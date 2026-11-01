@@ -1000,7 +1000,7 @@ static void coop_door_entry_check(unsigned boss_kind) {
       frame(i<360?SNES_PAD_RIGHT:0);
     }
     for(unsigned d=0xd18;d<0x10d8;d+=64)
-      if(g_ram[d] && g_ram[d+10]==boss_kind && (g_ram[d+0x27]&127))boss=d;
+      if(g_ram[d] && g_ram[d+10]==boss_kind && !g_ram[d+11] && (g_ram[d+0x27]&127))boss=d;
     printf("stock wide doorway: boss=%04x camera=%u,%u player=%u,%u lives=%u/%u\n",boss,
         coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+X2_COOP_BODY+5),
         coop_word(g_ram+X2_COOP_BODY+8),g_ram[0x1fb3],lives);
@@ -1049,7 +1049,7 @@ static void coop_door_entry_check(unsigned boss_kind) {
     }
     unsigned boss=0;
     for(unsigned d=0xd18;d<0x10d8;d+=64)
-      if(g_ram[d] && g_ram[d+10]==boss_kind && (g_ram[d+0x27]&127))boss=d;
+      if(g_ram[d] && g_ram[d+10]==boss_kind && !g_ram[d+11] && (g_ram[d+0x27]&127))boss=d;
     const uint8_t *a=coop_context.current==0?g_ram+X2_COOP_BODY:coop_context.players[0].body;
     const uint8_t *b=coop_context.current==1?g_ram+X2_COOP_BODY:coop_context.players[1].body;
     printf("native doorway: roster=%u case=%u entering=%u boss=%04x anchor=%u scene=%u/%u camera=%u,%u limits=%u..%u players=%u,%u/%u,%u locks=%u/%u\n",
@@ -1130,7 +1130,9 @@ static void coop_boss_check(bool rematch) {
   for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d]) {
     if(!rematch)printf("ordinary boss-room actor: stage=%u checkpoint=%u slot=%04x class=%02x sub=%02x mode=%u/%u xy=%u,%u hp=%u box=%04x\n",
         stage,checkpoint,d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,coop_word(g_ram+d+0x20));
-    if(g_ram[d+10]==boss_kind && (g_ram[d+0x27]&127))boss=d;
+    /* Native level parents use subtype0; class38's subtype2 child also has
+     * HP, so selecting the last live class match would test the wrong actor. */
+    if(g_ram[d+10]==boss_kind && !g_ram[d+11] && (g_ram[d+0x27]&127))boss=d;
   }
   printf("native boss prerequisite: rematch=%u stage=%u checkpoint=%u boss=%04x active=%u seats=%u/%u camera=%u,%u\n",
       rematch,g_ram[0x1fad],g_ram[0x1fb4],boss,X2CoopRuntimeActive(),coop_context.players[0].status,coop_context.players[1].status,

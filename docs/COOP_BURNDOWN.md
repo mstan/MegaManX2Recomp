@@ -130,7 +130,8 @@ selection by both new actors after the next loader; actual rollback passes.
 The earlier one-HP setup merely triggered transformation, and the6000-tick
 Zero-first run stopped with6 HP remaining; both are rejected fixture results.
 The7200-tick bound completes the real fight. Both full native/fresh/reset/plugin
-suites pass. Normal first-victory/reward checkpoints are3/8 on both OSes;
+suites pass. Normal first-victory/reward checkpoints are5/8 on Windows and4/8
+on Linux;
 this does not qualify either stage's complete route or every boss mechanic.
 
 Stage3/checkpoint5 is rejected as a final-boss fixture: no large boss appears.
@@ -152,6 +153,21 @@ verified clear ground, with zero velocity and matched previous coordinates.
 No victory/progression flags are supplied. Both rosters then retain their
 lives and reach the exact stock award. This supplies a result-flow prerequisite;
 pit/survivor behavior during boss defeat and the complete route remain open.
+
+Stage4/checkpoint2 qualifies in `stage4-boss.log` and `stage4-boss-linux.log`,
+both exit0. Parent38/sub0 has32 HP; child38/sub2 has2 HP, so the existing
+fixture now explicitly selects subtype0 instead of the last live class match.
+Both seats damage the parent, P2 supplies the actual killing blow, and both
+rosters match the detached original reward mask80/native weapon16 with zero
+life delta, native result continuation, different-stage initialization, both
+weapon selections and rollback. Complete native/fresh/reset/plugin gates pass.
+
+Stage5/checkpoint3 qualifies on Windows in `stage5-boss.log`, exit0. The
+original29:E918 record identifies parent34/sub0 at7616/1466; the runtime
+confirms that living32-HP parent. Both rosters retain the same real-damage,
+kill, original reward mask40/native weapon14, no-life-loss, result/next-stage,
+selection and rollback checks. Linux qualification is queued. These are
+reward/transition checkpoints, not full combat/route acceptance.
 
 Stage-label correction: the original stage1 enrollment capture is the robot
 junkyard (`build-coop-checks/stage1-enrollment.png`), not the Wire Sponge stage
