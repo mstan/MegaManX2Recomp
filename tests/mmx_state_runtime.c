@@ -1,6 +1,9 @@
 /* Run the shared real-ROM state checks with the desktop timing contract. */
 #define main MmxStateChecksMain
-#include "../snesrecomp/runner/tests/mmx_state_runtime.c"
+#ifndef MMX_SHARED_STATE_RUNTIME
+#define MMX_SHARED_STATE_RUNTIME "../snesrecomp/runner/tests/mmx_state_runtime.c"
+#endif
+#include MMX_SHARED_STATE_RUNTIME
 #undef main
 int main(int argc,char **argv) {
   RtlEnableExtendedFrameTiming();

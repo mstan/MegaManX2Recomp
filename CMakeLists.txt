@@ -18,7 +18,7 @@ add_executable(MegaManX2SNESRecomp
     ${SNESRECOMP_RUNNER_SOURCES}
     src/main.c src/gen_stubs.c src/x2_display.c src/x2_cpu_infra.c
     src/x2_rtl.c src/x2_spc_player.c src/mmx_replay.c src/mmx_startup.c src/mods/x2_widescreen_plugin.c
-    src/x2_zero_assets.c src/x2_zero_assets.cpp)
+    src/x2_zero_assets.c src/x2_zero_assets.cpp src/x2_coop_context.c src/x2_coop_controller.c)
 target_compile_features(MegaManX2SNESRecomp PRIVATE cxx_std_17)
 target_include_directories(MegaManX2SNESRecomp PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -51,6 +51,8 @@ if(TARGET mmx_state_tests)
     list(REMOVE_ITEM _state_sources "${SNESRECOMP_RUNNER_ROOT}/tests/mmx_state_runtime.c")
     list(APPEND _state_sources tests/mmx_state_runtime.c)
     set_property(TARGET mmx_state_tests PROPERTY SOURCES "${_state_sources}")
+    target_compile_definitions(mmx_state_tests PRIVATE
+        MMX_SHARED_STATE_RUNTIME="${SNESRECOMP_ROOT}/runner/tests/mmx_state_runtime.c")
 endif()
 
 # Keep capture identities tied to the exact game and engine source revisions.

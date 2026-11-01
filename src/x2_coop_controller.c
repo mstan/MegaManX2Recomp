@@ -1,0 +1,52 @@
+#include "x2_coop_controller.h"
+#include <string.h>
+
+static X2CoopRegisters registers(CpuState *c) {
+  cpu_mirrors_to_p(c);
+  X2CoopRegisters r={c->A,c->X,c->Y,c->S,c->D,c->DB,c->P};
+  return r;
+}
+static void restore(CpuState *c,const X2CoopRegisters *r) {
+  c->A=r->a;c->X=r->x;c->Y=r->y;c->D=r->d;c->DB=r->db;
+  c->P=r->p;cpu_p_to_mirrors(c);
+}
+int X2CoopControllerBoundary(X2CoopController *p,X2CoopContext *s,
+                             CpuState *c,uint8_t ram[0x20000],uint32_t pc) {
+  pc&=0x7fffff;
+  if (pc!=0x089430 && pc!=0x0894c3) return 0;
+  if (!p || !c || !ram || !X2CoopContextValid(s)) return -1;
+  if (c->emulation || c->D!=X2_COOP_BODY || p->pass>2) return -1;
+  if (pc==0x089430) {
+    if (p->pass==2) return s->current==1 ? 0 : -1;
+    if (p->pass || s->current || s->players[0].status!=X2_COOP_ALIVE) return -1;
+    p->entry=registers(c);p->pass=1;
+    return 0;
+  }
+  if (!p->pass || c->S!=p->entry.s) return -1;
+  if (p->pass==1) {
+    if (s->current) return -1;
+    if (s->players[1].status!=X2_COOP_ALIVE) {
+      X2CoopContextCapture(s,ram);p->pass=0;return 0;
+    }
+    p->result=registers(c);p->fire_command=ram[0x1f1e];
+    if (!X2CoopContextSelect(s,ram,1)) return -1;
+    /* $00:CE7E..CE90 prepares last position and the fire command before the
+     * native controller. The second seat needs its own preparation. */
+    if (!ram[0x1f2b]) {
+      memcpy(ram+X2_COOP_BODY+0x22,ram+X2_COOP_BODY+5,2);
+      memcpy(ram+X2_COOP_BODY+0x24,ram+X2_COOP_BODY+8,2);
+    }
+    ram[0x1f1e]=0;
+    uint8_t *body=ram+X2_COOP_BODY;
+    unsigned previous=body[0x36]|(unsigned)body[0x37]<<8;
+    X2CoopApplyActions(body,X2CoopActions(s->players[1].input,ram+0xffc0),(uint16_t)previous);
+    restore(c,&p->entry);p->pass=2;
+    return 0x089430;
+  }
+  if (s->current!=1) return -1;
+  ram[X2_COOP_BODY+0x2c]=0; /* Native $00:CEA8 is also seat-owned. */
+  if (!X2CoopContextSelect(s,ram,0)) return -1;
+  ram[0x1f1e]=p->fire_command;
+  restore(c,&p->result);p->pass=0;
+  return 0;
+}

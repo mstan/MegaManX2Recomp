@@ -33,7 +33,7 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Area | State | Evidence / next acceptance |
 | --- | --- | --- |
 | X3 Zero extraction and validated asset reader | Tested, Windows component accepted | Real X3 USA and copier-header imports byte-identical to frozen X1 Python extractor; all 152 body/blade/teleport and 66 charge poses, source animation/muzzle/bounds/palettes, 218 badge pixels. Five ROM-backed tests pass. Wrong/missing/truncated ROMs preserve prior cache; source cannot be overwritten; malformed packs rejected; failed publish removes its temporary file. Launcher activation remains separate. |
-| Native player/controller adaptation | Investigating | Verified controller `$08:9428`, body entry `$08:9430`, common epilogue `$08:94C3`; main frame `$00:CE73`; native input conversion `$00:E52E`; post-enemy terrain `$08:C314`. Implement and qualify two contexts, preserving one world tick. |
+| Native player/controller adaptation | Implemented components, gameplay unqualified | Context ownership/projection, transactional pointer-free context encoding and controller boundary adapter pass Windows and Linux component tests. Original `$00:E52E` ROM input mapper matches 12,288 pad/binding cases on both platforms. Native controller `$08:9428`, body entry `$08:9430`, epilogue `$08:94C3`; main frame `$00:CE73`; terrain `$08:C314`. No live hooks registered yet: draw-pointer suppression, safe enrollment, full pass-state snapshots and real gameplay fixture qualification must precede activation. |
 | Zero gameplay fidelity | Unimplemented | Port X3 charge/buster/saber sequence, collision, innate dash and X2-specific combat responses; compare with X3. |
 | Second-player rendering/HUD/effects | Unimplemented | Immutable seat graphics and independent resources, correct fades/priorities and four-column HUD. |
 | Co-op lifecycle, resources, menus | Unimplemented | Both rosters, collector ownership, shared subtanks/upgrades/lives, safe joins, deaths/team wipes and menu ownership. |
@@ -47,6 +47,13 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 No complete co-op gameplay area has been accepted yet. Asset import is a
 completed prerequisite, not a playable co-op result.
 
+The independent input check executes the original ROM routine using the
+existing `interp816` core and a bounded WRAM/LoROM bus; it does not replace
+the game's runtime. A bare-controller experiment with zeroed scene RAM was
+inadequate (out-of-window read at `$09:2CE5`) and is not gameplay evidence.
+Further controller qualification must use an initialized scene through the
+existing full host, rather than extending the input-only bus into another emulator.
+
 ## Reproduce the asset check
 
 Configure `tests` with CMake and `SNESRECOMP_ROOT` pointing to the pinned engine,
@@ -54,6 +61,8 @@ then build `x2_zero_import`. Run:
 
 ```text
 python tests/test_zero_import.py --exe build-coop-checks/x2_zero_import.exe --rom <private-X3-USA-ROM> --reference <frozen-X1-tools/extract_zero.py> --scratch build-coop-checks
+ctest --test-dir build-coop-checks --output-on-failure
+build-coop-checks/x2_native_input_test <private-X2-USA-ROM>
 ```
 
 `x2_zero_import build <X3-ROM> <private-cache>` and `check <private-cache>`
@@ -72,3 +81,15 @@ Worktree and retained build/check evidence: `G:/Temp/Codex/mmx2-coop`.
 `build-coop-checks` is agent-created disposable scratch, retained for continued
 qualification and to be removed at final completion. Original X1/X2 checkouts,
 owner ROMs, settings and saves are untouched.
+
+`build-coop-title` and ignored `src/gen`/`recomp/funcs.h` are also task-owned
+scratch. The generated C was copied from the original X2 checkout (same
+verified ROM), without modifying it. Build uses the exact engine/UI pins from
+`G:/Temp/Codex/mmx23-diagnostics-20261029/x2`. No source assets have been staged
+in delivery folders. Linux component checks ran under Ubuntu WSL using GCC 13
+and Clang 18; no data was installed on the Deck (its base environment lacks a
+C/C++ build toolchain).
+
+The importer preserves X1's pack coordinate convention, including its eight-pixel
+saber-bound adjustment. X2's collision/muzzle/foot-origin adaptation still needs
+native comparison; pack equality alone does not establish Zero gameplay fidelity.

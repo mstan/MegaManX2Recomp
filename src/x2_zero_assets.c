@@ -2,6 +2,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 enum {
   HEADER = 20, PALETTE = HEADER, BOUNDS = PALETTE + 256,
@@ -18,9 +22,22 @@ static unsigned word(const uint8_t *p) { return p[0] | (unsigned)p[1] << 8; }
 static void fail(char *error, size_t size, const char *message) {
   if (error && size) snprintf(error, size, "%s", message);
 }
+static FILE *open_pack(const char *path) {
+#ifdef _WIN32
+  int count=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,NULL,0);
+  if (!count) return NULL;
+  wchar_t *wide=malloc((size_t)count*sizeof(*wide));
+  if (!wide) return NULL;
+  FILE *f=NULL;
+  if (MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,wide,count)) f=_wfopen(wide,L"rb");
+  free(wide);return f;
+#else
+  return fopen(path,"rb");
+#endif
+}
 X2ZeroAssets *X2ZeroAssetsLoad(const char *path, char *error, size_t size) {
   if (!path || !*path) { fail(error,size,"Select a local Zero asset pack."); return NULL; }
-  FILE *f = fopen(path,"rb");
+  FILE *f = open_pack(path);
   if (!f) { fail(error,size,"Cannot open Zero asset pack."); return NULL; }
   X2ZeroAssets *a = malloc(sizeof(*a));
   int ok = a && fread(a->bytes,1,PACK_BYTES,f)==PACK_BYTES && fgetc(f)==EOF && !ferror(f);

@@ -1,0 +1,25 @@
+#pragma once
+#include "x2_coop_context.h"
+#include "cpu_state.h"
+
+typedef struct X2CoopRegisters {
+  uint16_t a,x,y,s,d;
+  uint8_t db,p;
+} X2CoopRegisters;
+typedef struct X2CoopController {
+  X2CoopRegisters entry, result;
+  uint8_t pass, fire_command;
+} X2CoopController;
+
+/* Native boundary adapter, used by the forthcoming hook/renderer integration.
+ * $08:9430 is AFTER PHP/PHD/SEP/PEA/PLD; $08:94C3 precedes PLD/PLP/RTL.
+ * Returns 0 to execute the original opcode, positive PC24 to redirect, or
+ * -1 on an inconsistent native stack/context. Never pushes a guest frame,
+ * runs the scheduler, rewinds clocks, or enrolls a player.
+ *
+ * Caller requirements: route the native controller through the interpreter;
+ * suppress the partner's duplicate native draw pointer; serialize this pass
+ * alongside the context/CPU before allowing snapshots. This adapter alone
+ * is not a playable co-op mode. */
+int X2CoopControllerBoundary(X2CoopController *pass, X2CoopContext *context,
+                              CpuState *cpu, uint8_t ram[0x20000], uint32_t pc);
