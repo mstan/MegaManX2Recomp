@@ -40,6 +40,33 @@ static bool select_player(unsigned seat) {
       X2ZeroGeometrySelect(&geometry,context->players[seat].character==X2_COOP_ZERO);
 }
 static void putword(uint8_t *p,unsigned value) {p[0]=(uint8_t)value;p[1]=(uint8_t)(value>>8);}
+static bool shared_screen(void) {
+  if(!running() || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b])return false;
+  for(unsigned seat=0;seat<2;++seat) {
+    const X2CoopPlayer *p=&context->players[seat];
+    const uint8_t *b=seat==context->current?g_ram+X2_COOP_BODY:p->body;
+    if(p->status!=X2_COOP_ALIVE || !(b[0x27]&127) || b[1]!=2 || b[0x6e] || b[0xa3] || b[2]==12 || b[2]==0x2c)return false;
+  }
+  return true;
+}
+static void constrain_player(void) {
+  if(!shared_screen())return;
+  uint8_t *b=g_ram+X2_COOP_BODY;
+  int x=(int16_t)word(b+5),left=(int)word(g_ram+0x1e66)+8,right=(int)word(g_ram+0x1e68)+248;
+  if(right<left)return;
+  int limited=x<left?left:x>right?right:x;
+  int other=(int)word(context->players[context->current^1].body+5);
+  if(limited<other-224)limited=other-224;
+  if(limited>other+224)limited=other+224;
+  if(limited!=x) {putword(b+5,(unsigned)limited);b[4]=0;putword(b+0x1a,0);}
+}
+static void camera_target(CpuState *cpu,uint32_t pc) {
+  if(!shared_screen() || cpu->D!=0x1e58)return;
+  unsigned axis=(pc&65535)==0xdec0 || (pc&65535)==0xdecb?8:5;
+  int a=(int)word(g_ram+X2_COOP_BODY+axis),b=(int)word(context->players[context->anchor^1].body+axis);
+  unsigned value=(unsigned)(a+(b-a)/2)&65535;
+  cpu->A=(uint16_t)value;cpu->_flag_Z=value==0;cpu->_flag_N=(value&32768)!=0;cpu_mirrors_to_p(cpu);
+}
 static void settle_deaths(void) {
   if(!running() || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f36])return;
   X2CoopContextCapture(context,g_ram);
@@ -168,6 +195,7 @@ static void boundary(CpuState *cpu,uint32_t pc) {
   }
   if((pc&65535)==0x94c3 && controller.pass && context->players[context->current].character==X2_COOP_ZERO)
     X2ZeroCombatEnd(&context->players[context->current].zero_combat,g_ram);
+  if((pc&65535)==0x94c3 && controller.pass)constrain_player();
   int route=X2CoopControllerBoundary(&controller,context,cpu,g_ram,pc);
   if(route<0) {
     fprintf(stderr,"[x2-coop] inconsistent native controller frame at $%06X\n",(unsigned)pc);
@@ -367,6 +395,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
      !interp_bridge_add_pre_opcode_hook(0x08c31d,terrain_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c325,terrain_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xce73,lifecycle))return false;
+  const unsigned cameras[]={0xdea1,0xdeac,0xdec0,0xdecb};
+  for(unsigned i=0;i<4;++i)if(!interp_bridge_add_pre_opcode_hook(cameras[i],camera_target))return false;
   const unsigned object_hooks[]={0xcf80,0xcfa0,0xd0a0,0xd0c1,0xd0c2,0xd0ef,
                                 0xd107,0xd123,0xd124,0xd14c};
   for(unsigned i=0;i<sizeof(object_hooks)/sizeof(object_hooks[0]);++i)

@@ -203,6 +203,29 @@ static void coop_combat_replay(const char *name) {
   check(RtlRollbackLoadFromMemory(saved,n),"combat fixture returns to its exact checkpoint");
   free(saved);free(expected);free(actual);
 }
+static void coop_camera_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"shared camera fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"shared camera fixture saves");
+  unsigned initial=coop_word(coop_context.players[1].body+5),outside=0,max_gap=0;
+  for(unsigned i=0;i<210;++i) {
+    /* Protection is a prerequisite; all movement, bounds and camera results
+     * must come from the production controller and original camera code. */
+    g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;
+    frame((SNES_PAD_RIGHT|((i%50)<20?SNES_PAD_B:0))<<12);
+    int a=(int)coop_word(g_ram+X2_COOP_BODY+5),b=(int)coop_word(coop_context.players[1].body+5);
+    unsigned gap=(unsigned)abs(a-b);if(gap>max_gap)max_gap=gap;
+    int camera=(int)coop_word(g_ram+0x1e5d);
+    if(i>120 && (a-camera<8 || a-camera>248 || b-camera<8 || b-camera>248))++outside;
+  }
+  printf("shared camera: p1=%u p2=%u camera=%u max_gap=%u outside=%u limits=%u..%u\n",
+      coop_word(g_ram+X2_COOP_BODY+5),coop_word(coop_context.players[1].body+5),coop_word(g_ram+0x1e5d),max_gap,outside,
+      coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68));
+  check(coop_word(coop_context.players[1].body+5)>initial && max_gap==224 && !outside,
+        "opposed seats retain X1's shared-screen distance and native camera bounds");
+  coop_combat_replay("shared midpoint camera rollback matches");
+  check(RtlLoadSnapshotFromMemory(saved,n),"shared camera fixture restores original world");free(saved);
+}
 static void coop_shot_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"shot presentation fixture allocates");
@@ -430,6 +453,7 @@ static void coop_native_check(unsigned roster) {
     }
     coop_withdraw_check();
     coop_weapon_check();
+    coop_camera_check();
     coop_shot_check();
     coop_zero_combat_check(zero);
     frame(SNES_PAD_Y<<12);

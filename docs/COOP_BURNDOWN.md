@@ -40,7 +40,7 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Campaign interactions/story | Unverified | Content-table-derived routes through intro, eight stages, X-Hunters, fortress, vehicles, upgrades, checkpoints and both story outcomes. |
 | Launcher/package/controller settings | Unimplemented | Default-disabled co-op package, X3 path/import validation, both roster assignments and two input seats. Do not advertise unfinished co-op. |
 | Save/rewind/rollback | Both roster checkpoint replay passes | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. Malformed co-op suffix is rejected before guest mutation. Suspended-pass captures, active co-op rewind UI, fresh-process active co-op, scenes and menus remain unqualified. Old builds are intentionally rejected. |
-| Netplay/cameras | Unimplemented | Real prediction correction/replay, state operations, session restoration, both cameras; distinguish local pair, two-machine LAN and WAN evidence. |
+| Netplay/cameras | Local unified-camera checkpoint tested; online unimplemented | Both rosters drive P2 through the initial obstruction with native jumping and reach exactly 224 pixels separation. Native midpoint camera settles at121 with P1=137/P2=361, keeping both within horizontal bounds for all89 settled samples. Actual rollback replay matches. Native authored room bounds and camera movement remain in use. Broader vertical/pit/scene behavior, online prediction correction/replay, state operations, restoration and independent cameras remain unqualified; distinguish local pair, two-machine LAN and WAN evidence. |
 | Stock/runtime/platform regression | Windows runtime and Linux components pass; broader gates unverified | Existing stock immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Co-op runtime also passes strict Linux C syntax checks; component tests run under WSL. Full Linux title, stock gameplay comparison and frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
 
@@ -132,3 +132,11 @@ partial uploads survive current-build load/rollback. The original 8 KB suffix
 buffer limit was removed after the expanded state check exposed it. No Cx4
 engine changes or replacement command model were added. Special-weapon palette
 isolation, broader effects and four-column HUD are still outstanding.
+
+Local shared-screen checkpoint: `build-coop-checks/camera-state3.log` (exit0).
+The first walking-only setup stopped at native terrain before reaching the
+distance limit, so it was insufficient. Native jumping then reached224 and
+exposed compiled camera child helpers bypassing the midpoint hooks. Routing
+those two existing helpers through the same native path fixed the demonstrated
+camera failure (camera9 to121; out-of-bounds samples89 to0). No replacement
+camera or room-bound tables were introduced.
