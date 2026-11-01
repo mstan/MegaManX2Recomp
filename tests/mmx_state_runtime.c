@@ -643,6 +643,65 @@ static void coop_zero_combat_check(unsigned zero) {
   coop_combat_replay("active saber phase and native hit ownership rollback match");
   check(RtlLoadSnapshotFromMemory(saved,n),"original combat fixture restores its starting world");free(saved);
 }
+static void coop_platform_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"native moving-platform fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native moving-platform fixture saves");
+  for(unsigned scenario=0;scenario<5;++scenario) {
+  check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform case restores");
+  unsigned mask=scenario==0?3:scenario&1?1:2;
+  if(scenario>=3) {
+    unsigned withdrawn=mask==1?1:0;
+    for(unsigned i=0;i<90;++i)frame(SNES_PAD_SELECT<<(withdrawn*12));
+    frame(0);
+    check(coop_context.players[withdrawn].status==X2_COOP_ABSENT && coop_context.anchor==(withdrawn^1),
+        "sole-rider fixture withdraws the other seat through normal input");
+  }
+  for(unsigned i=0;i<30;++i)frame(0);
+  unsigned d=0;
+  for(unsigned slot=0xd18;slot<0x10d8;slot+=64)if(!g_ram[slot]) {d=slot;break;}
+  check(d!=0,"native moving-platform fixture has an empty world actor slot");
+  /* Original large-actor table $00:FB8E, type2C -> FD36 -> $07:DC5A.
+   * Seed only its ordinary descriptor. Subtype20 selects the original
+   * horizontal motion path; no contact, rider or movement results are set. */
+  memset(g_ram+d,0,64);g_ram[d]=1;g_ram[d+10]=0x2c;g_ram[d+11]=0x20;
+  coop_place(g_ram+d,160,912);frame(0);
+  check(g_ram[d+1]==2,"original moving-platform initializer runs");
+  for(unsigned seat=0;seat<2;++seat) {
+    uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    coop_place(b,mask&(1u<<seat)?160+(seat?4:-4):240,840);
+    memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+  }
+  unsigned top[2]={0},start[3]={0};
+  for(unsigned i=0;i<80;++i) {
+    for(unsigned seat=0;seat<2;++seat) {
+      uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      b[0x28]=128;
+    }
+    frame(0);
+    if(i==48)start[0]=coop_word(g_ram+d+5);
+    for(unsigned seat=0;seat<2;++seat) {
+      const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      if(i==48)start[seat+1]=coop_word(b+5);
+      if(i>=48 && abs((int)coop_word(b+8)+13-((int)coop_word(g_ram+d+8)-27))<=2)++top[seat];
+    }
+  }
+  int delta=(int)coop_word(g_ram+d+5)-(int)start[0],moved[2];
+  for(unsigned seat=0;seat<2;++seat) {
+    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    moved[seat]=(int)coop_word(b+5)-(int)start[seat+1];
+    printf("native platform case=%u mask=%u anchor=%u actor=%04x mode=%u/%u xy=%u,%u seat=%u xy=%u,%u top_samples=%u carried=%d platform_delta=%d\n",
+        scenario,mask,coop_context.anchor,d,g_ram[d+2],g_ram[d+3],coop_word(g_ram+d+5),coop_word(g_ram+d+8),seat,coop_word(b+5),coop_word(b+8),top[seat],moved[seat],delta);
+    if(mask&(1u<<seat))check(top[seat]>=28 && moved[seat]==delta,
+        "original platform supports and carries each actual rider");
+    else if(coop_context.players[seat].status==X2_COOP_ALIVE)check(!top[seat] && !moved[seat],
+        "original platform does not drag a non-riding player");
+  }
+  check(g_ram[d] && delta>0,"original platform executes its native motion once");
+  coop_combat_replay("moving-platform rider ownership survives actual rollback");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform fixture restores its original scene");free(saved);
+}
 static void coop_zero_movement_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero movement fixture allocates");
@@ -817,6 +876,7 @@ static void coop_native_check(unsigned roster) {
     coop_weapon_picture_check();
     coop_zero_combat_check(zero);
     coop_zero_movement_check(zero);
+    coop_platform_check();
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);
     unsigned own=0,partner=0;
