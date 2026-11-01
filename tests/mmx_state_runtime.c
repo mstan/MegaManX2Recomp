@@ -38,7 +38,19 @@ static void coop_terrain_query(CpuState *cpu,uint32_t pc) {
   if(!X2CoopControllerRoutingEnabled())return;
   int type=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
                              (int)coop_word(g_ram),(int)coop_word(g_ram+2));
-  if(type!=(cpu->A&63))check(0,"landing query matches the original X2 collision lookup");
+  /* Native scripted beam-out can query negative world Y through uint16.
+   * Safe enrollment deliberately rejects those out-of-map coordinates;
+   * equivalence with the original lookup is required inside the map. */
+  if(coop_word(g_ram)>=8192 || coop_word(g_ram+2)>=8192) {
+    check(type==-1,"safe landing query rejects original out-of-map script coordinates");
+    return;
+  }
+  if(type!=(cpu->A&63)) {
+    printf("native terrain mismatch: xy=%u,%u helper=%d native=%u table=%02x:%04x scene=%u/%u stage=%u active=%u current=%u cpu=%02x/%02x/%04x\n",
+        coop_word(g_ram),coop_word(g_ram+2),type,cpu->A&63,g_ram[0x9c4],coop_word(g_ram+0x9c2),
+        g_ram[0xd1],g_ram[0xd2],g_ram[0x1fad],X2CoopRuntimeActive(),coop_context.current,cpu->DB,cpu->P,cpu->D);
+    check(0,"landing query matches the original X2 collision lookup");
+  }
   ++coop_native_terrain_queries;
 }
 static void coop_contact_observe(CpuState *cpu,uint32_t pc) {
@@ -965,27 +977,40 @@ static void coop_intro_arrival_check(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"introduction comparison restores its original scene");
   coop_enemy=saved_enemy;free(saved);
 }
-static void coop_boss_check(void) {
+static unsigned coop_unlocked_weapons(void) {
+  unsigned mask=0;
+  for(unsigned i=0;i<8;++i)if(g_ram[0x1fbb+i*2]&64)mask|=1u<<i;
+  return mask;
+}
+static unsigned coop_original_stage_award;
+static int coop_original_stage_lives;
+static void coop_boss_check(bool rematch) {
   if(!getenv("MMX2_BOSS_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
   unsigned saved_enemy=coop_enemy;
   int source_extra=g_ws_extra;
-  check(saved && ready && expected,"original rematch fixture allocates");
-  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"original rematch fixture saves");
+  check(saved && ready && expected,"original boss encounter fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"original boss encounter fixture saves");
   for(unsigned i=0;i<30;++i)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
   size_t en=RtlNetplaySnapshotToMemory(expected,cap);
   check(en && RtlLoadSnapshotFromMemory(saved,n),"source stage replay reference returns to its checkpoint");
-  check(!(g_ram[0x1fd9]&2),"Wire Sponge rematch result starts unset");
-  /* Same loader/checkpoint and prior-victory prerequisites as the existing
-   * widescreen encounter check. No boss, record-live or rematch result is set. */
+  unsigned before_weapons=coop_unlocked_weapons();
+  if(rematch)check(!(g_ram[0x1fd9]&2),"Wire Sponge rematch result starts unset");
+  else check(!before_weapons,"ordinary first-victory fixture starts without awarded weapons");
+  /* The rematch reuses the stock encounter check's prior-victory prerequisite.
+   * Ordinary first victory supplies none. Boss/live/result fields are untouched. */
   memset(g_ram+0x1f00,0,0x50);
-  for(unsigned d=0x1fba;d<0x1fca;d+=2) {g_ram[d]=0;g_ram[d+1]=0xdc;}
-  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=12;g_ram[0x1fae]=3;
-  g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=3;
+  if(rematch)for(unsigned d=0x1fba;d<0x1fca;d+=2) {g_ram[d]=0;g_ram[d+1]=0xdc;}
+  /* Original directory06:A4C5, resolved by00:E690 with DB06. Stage1 is
+   * the junkyard; stage2's third checkpoint is the next normal-room candidate.
+   * Its actual class23 encounter and original reward must qualify below. */
+  unsigned checkpoint=rematch?3:2;
+  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=rematch?12:2;g_ram[0x1fae]=rematch?3:0;
+  g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original checkpoint prerequisite hook registers");
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
-  check(coop_checkpoint<0 && g_ram[0x1fb4]==3,"original rematch loader selects its authored checkpoint");
+  check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
   for(unsigned i=0;i<840;++i) {
     /* Keep the disposable shooters alive during this long prerequisite,
      * as the stock encounter check does. Boss/result state stays original. */
@@ -996,53 +1021,115 @@ static void coop_boss_check(void) {
     frame(i>=120 && i<360?SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12):0);
   }
   unsigned boss=0;
-  for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x23 && (g_ram[d+0x27]&127))boss=d;
-  printf("native rematch prerequisite: checkpoint=%u boss=%04x active=%u seats=%u/%u camera=%u,%u\n",
-      g_ram[0x1fb4],boss,X2CoopRuntimeActive(),coop_context.players[0].status,coop_context.players[1].status,
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d]) {
+    if(!rematch)printf("ordinary boss-room actor: slot=%04x class=%02x sub=%02x mode=%u/%u xy=%u,%u hp=%u box=%04x\n",
+        d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,coop_word(g_ram+d+0x20));
+    if(g_ram[d+10]==0x23 && (g_ram[d+0x27]&127))boss=d;
+  }
+  printf("native boss prerequisite: rematch=%u stage=%u checkpoint=%u boss=%04x active=%u seats=%u/%u camera=%u,%u\n",
+      rematch,g_ram[0x1fad],g_ram[0x1fb4],boss,X2CoopRuntimeActive(),coop_context.players[0].status,coop_context.players[1].status,
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
-  check(boss && !(g_ram[0x1fd9]&2),"original rematch spawns a living Wire Sponge without completing it");
+  check(boss && !(g_ram[0x1fd9]&2),"original checkpoint spawns a living Wire Sponge without completing it");
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
-      coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the rematch arrival prerequisite");
+      coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
-  for(unsigned scenario=0;scenario<3;++scenario) {
-    unsigned seat=scenario==0?0:1;
+  bool reference=!rematch && !coop_original_stage_award;
+  for(unsigned step=0;step<3+(unsigned)reference;++step) {
+    bool stock=reference && step==0;
+    unsigned scenario=stock?2:step-(unsigned)reference,seat=stock || scenario==0?0:1;
+    if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original reward reference restores co-op attachment");
     check(RtlLoadSnapshotFromMemory(ready,rn),"boss damage case restores the same native encounter");
+    if(stock)check(X2CoopRuntimeDetach(),"specific reward reference uses the original single-player game");
     /* One HP is a kill prerequisite only. The native projectile, defeat
-     * routine and return script must set the rematch result themselves. */
+     * routine and return script must set the victory result themselves. */
     if(scenario==2)g_ram[boss+0x27]=1;
     unsigned lives=g_ram[0x1fb3],hp=g_ram[boss+0x27]&127,elapsed=0;
     for(;elapsed<180 && (g_ram[boss+0x27]&127)==hp;++elapsed) {
       unsigned x=coop_word(g_ram+boss+5),y=coop_word(g_ram+boss+8);
-      for(unsigned player=0;player<2;++player) {
-        uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      for(unsigned player=0;player<(stock?1u:2u);++player) {
+        uint8_t *body=stock || player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
         unsigned px=x-(player==seat?64:112),py=y+14;
-        if(px<0x318)px=0x318;if(px>0x3d0)px=0x3d0;
-        if(py<0x418)py=0x418;if(py>0x4d0)py=0x4d0;
+        unsigned cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
+        if(px<cx+24)px=cx+24;if(px>cx+208)px=cx+208;
+        if(py<cy+24)py=cy+24;if(py>cy+208)py=cy+208;
         coop_place(body,px,py);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
         body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
       }
       unsigned pad=elapsed%12==0?SNES_PAD_RIGHT:elapsed%12==1?SNES_PAD_Y:0;
       frame(pad<<(seat*12));
     }
-    unsigned shots=0;const uint8_t *pool=seat==coop_context.current?g_ram+X2_COOP_SHOTS:coop_context.players[seat].shots;
+    unsigned shots=0;const uint8_t *pool=stock || seat==coop_context.current?g_ram+X2_COOP_SHOTS:coop_context.players[seat].shots;
     for(unsigned slot=0;slot<X2_COOP_SHOT_BYTES;slot+=64)shots+=pool[slot]!=0;
-    printf("native boss damage: roster=%u seat=%u hp=%u->%u frames=%u live=%u class=%02x mode=%u/%u result=%02x shots=%u\n",
-        coop_context.players[0].character,seat,hp,g_ram[boss+0x27]&127,elapsed,g_ram[boss],g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[0x1fd9],shots);
+    printf("native boss damage: rematch=%u stock=%u roster=%u seat=%u hp=%u->%u frames=%u live=%u class=%02x mode=%u/%u result=%02x shots=%u\n",
+        rematch,stock,coop_context.players[0].character,seat,hp,g_ram[boss+0x27]&127,elapsed,g_ram[boss],g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[0x1fd9],shots);
     check(g_ram[boss] && g_ram[boss+10]==0x23 && (g_ram[boss+0x27]&127)<hp,
-        "either player can damage the real native rematch boss");
+        "either player can damage the real native boss");
     coop_combat_replay("native boss damage and shot ownership survive actual rollback");
     if(scenario==2) {
-      check(!(g_ram[boss+0x27]&127),"P2's real projectile supplies the rematch killing blow");
+      check(!(g_ram[boss+0x27]&127),"real native projectile supplies the boss killing blow");
       for(unsigned i=0;i<1200;++i)frame(0);
-      printf("native boss return: roster=%u flags=%02x checkpoint=%u lives=%u/%u seats=%u/%u scene=%u/%u\n",
-          coop_context.players[0].character,g_ram[0x1fd9],g_ram[0x1fb4],g_ram[0x1fb3],lives,
+      printf("native boss return: rematch=%u roster=%u flags=%02x checkpoint=%u lives=%u/%u seats=%u/%u scene=%u/%u\n",
+          rematch,coop_context.players[0].character,g_ram[0x1fd9],g_ram[0x1fb4],g_ram[0x1fb3],lives,
           coop_context.players[0].status,coop_context.players[1].status,g_ram[0xd1],g_ram[0xd2]);
-      check((g_ram[0x1fd9]&2) && g_ram[0x1fb4]==1,"native boss defeat records victory and returns to the rematch hub");
-      check(g_ram[0x1fb3]==lives && coop_context.players[0].status==X2_COOP_ALIVE &&
-          coop_context.players[1].status==X2_COOP_ALIVE,"native boss return preserves team life and both living seats");
+      if(rematch)check((g_ram[0x1fd9]&2) && g_ram[0x1fb4]==1,"native boss defeat records victory and returns to the rematch hub");
+      else if(stock) {
+        coop_original_stage_award=coop_unlocked_weapons()&~before_weapons;
+        coop_original_stage_lives=(int)g_ram[0x1fb3]-(int)lives;
+        printf("original specific reward: mask=%02x lives_delta=%d scene=%u/%u\n",
+            coop_original_stage_award,coop_original_stage_lives,g_ram[0xd1],g_ram[0xd2]);
+        check(coop_original_stage_award && !(coop_original_stage_award&(coop_original_stage_award-1)) &&
+            (g_ram[0xd1]!=4 || g_ram[0xd2]!=4),"original game establishes this boss's specific native weapon award");
+      } else {
+        unsigned awarded=coop_unlocked_weapons()&~before_weapons;
+        printf("ordinary stage reward: roster=%u before=%02x after=%02x scene=%u/%u\n",
+            coop_context.players[0].character,before_weapons,coop_unlocked_weapons(),g_ram[0xd1],g_ram[0xd2]);
+        check(awarded==coop_original_stage_award && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4),
+            "co-op first victory awards this boss's specific original weapon and enters the result flow");
+        /* Finish the original result continuation before asking the loader
+         * for another stage; do not overwrite an outstanding menu task. */
+        for(unsigned press=0;press<6 && g_ram[0xd1]==4;++press) {
+          for(unsigned i=0;i<6;++i)frame(SNES_PAD_START);
+          for(unsigned i=0;i<120;++i)frame(0);
+        }
+        printf("native result continuation: scene=%u/%u/%u stage=%u unlocks=%02x\n",
+            g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x1fad],coop_unlocked_weapons());
+        check(g_ram[0xd1]!=4,"original result continuation completes through native controller input");
+        /* Enter another authored stage through the same loader without
+         * supplying any weapon/progression result. This bypasses stage-select
+         * UI only; it tests that the actual reward reaches both new actors. */
+        memset(g_ram+0x1f00,0,0x50);
+        g_ram[0x1fad]=3;g_ram[0x1fae]=0;g_ram[0x1faf]=0x40;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
+        g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+        for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
+        for(unsigned i=0;i<360;++i) {
+          for(unsigned player=0;player<2;++player) {
+            uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+            body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
+          }
+          frame(0);
+        }
+        printf("native next-stage prerequisite: assist=%d stage=%u checkpoint=%u scene=%u/%u/%u native=%u/%u hp=%u flags=%02x lock=%u/%u active=%u seats=%u/%u anchor=%u xy=%u,%u / %u,%u camera=%u,%u\n",
+            coop_checkpoint,g_ram[0x1fad],g_ram[0x1fb4],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x9d9],g_ram[0x9da],
+            g_ram[0x9ff]&127,g_ram[0x1faf],g_ram[0x1f24],g_ram[0x1f2b],X2CoopRuntimeActive(),
+            coop_context.players[0].status,coop_context.players[1].status,coop_context.anchor,
+            coop_word(g_ram+0x9dd),coop_word(g_ram+0x9e0),coop_word(coop_context.players[1].body+5),coop_word(coop_context.players[1].body+8),
+            coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+        check(coop_checkpoint<0 && g_ram[0x1fad]==3 && coop_context.players[0].status==X2_COOP_ALIVE &&
+            coop_context.players[1].status==X2_COOP_ALIVE,"original next-stage initialization enrolls both living actors");
+        unsigned weapon=2;while(!(awarded&1)) {awarded>>=1;weapon+=2;}
+        frame(SNES_PAD_R|(SNES_PAD_R<<12));for(unsigned i=0;i<40;++i)frame(0);
+        const uint8_t *a=coop_context.current==0?g_ram+X2_COOP_BODY:coop_context.players[0].body;
+        const uint8_t *b=coop_context.current==1?g_ram+X2_COOP_BODY:coop_context.players[1].body;
+        printf("native reward selection: expected=%u selected=%u/%u unlocks=%02x\n",weapon,a[0x33],b[0x33],coop_unlocked_weapons());
+        check(a[0x33]==weapon && b[0x33]==weapon,"both seats select the genuinely awarded native weapon after stage initialization");
+        coop_combat_replay("native shared weapon reward and next-stage ownership survive actual rollback");
+      }
+      if(!stock)check((int)g_ram[0x1fb3]-(int)lives==(rematch?0:coop_original_stage_lives) &&
+          coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+          "native boss return preserves original team lives and both living seats");
     }
   }
-  check(RtlLoadSnapshotFromMemory(saved,n),"original rematch fixture restores its source stage");
+  check(RtlLoadSnapshotFromMemory(saved,n),"original boss encounter fixture restores its source stage");
   printf("cross-stage simulation margin: saved=%d restored=%d\n",source_extra,g_ws_extra);
   for(unsigned i=0;i<30;++i)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
   size_t an=RtlNetplaySnapshotToMemory(ready,cap);
@@ -1102,8 +1189,8 @@ static void coop_animation_observe(CpuState *cpu,uint32_t pc) {
       (g_ram[X2_COOP_BODY+0x16]==0 || g_ram[X2_COOP_BODY+0x16]==0x18) &&
       !coop_zero_map.offsets[sequence] && !(coop_unmapped_sequences[sequence/8]&(1u<<(sequence%8)))) {
     coop_unmapped_sequences[sequence/8]|=(uint8_t)(1u<<(sequence%8));
-    printf("native Zero unmapped animation start: sequence=%02x action=%u/%u stance=%02x pose=%02x\n",
-        sequence,g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],g_ram[X2_COOP_BODY+0x6f],g_ram[X2_COOP_BODY+0x17]);
+    printf("native Zero unmapped animation start: sequence=%02x action=%u/%u stance=%02x pose=%02x active=%u\n",
+        sequence,g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],g_ram[X2_COOP_BODY+0x6f],g_ram[X2_COOP_BODY+0x17],X2CoopRuntimeActive());
   }
   if((pc&65535)==0xc690 && coop_animation_starts++<16)
     printf("co-op animation start: seat=%u group=%u sequence=%u pose=%u bounds=%04x\n",
@@ -1133,7 +1220,7 @@ static void coop_native_check(unsigned roster) {
   }
   for(unsigned i=0;i<1800 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i) frame(0);
   for(unsigned i=0;i<240;++i) frame(0);
-  /* Select Wire Sponge through the original stage loader (same prerequisite
+  /* Select native stage1 junkyard through the original loader (same prerequisite
    * setup as tools/test_widescreen_encounters.py). No synthetic terrain,
    * movement or collision outcomes are installed. */
   memset(g_ram+0x1f00,0,0x50);
@@ -1238,7 +1325,8 @@ static void coop_native_check(unsigned roster) {
     coop_zero_movement_check(zero);
     coop_platform_check();
     coop_intro_arrival_check();
-    coop_boss_check();
+    coop_boss_check(true);
+    if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);
     unsigned own=0,partner=0;

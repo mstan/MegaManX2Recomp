@@ -47,6 +47,18 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 No complete co-op gameplay area has been accepted yet. These are bounded
 implementation checkpoints, not a public playable co-op package.
 
+Stage-label correction: the original stage1 enrollment capture is the robot
+junkyard (`build-coop-checks/stage1-enrollment.png`), not the Wire Sponge stage
+previously named in the inherited fixture notes. Numeric stage/checkpoint,
+actor identities and recorded mechanics remain valid; their coverage must not
+be expanded from that incorrect name. The ordinary first-victory probe at
+stage1/checkpoint4 did not find rematch class23 and is rejected as a fixture.
+Stage2/checkpoint2 then spawns the actual class23 boss at camera6144/0.
+Its reward is checked against the original single-player path with co-op
+detached, rather than accepting any newly unlocked weapon; qualification is
+recorded below. Stage1's rejected class23 request does not establish a defect
+in its actual boss encounter.
+
 Current campaign checkpoint: the original stage12/variant3/checkpoint3 Wire
 Sponge rematch now qualifies both seats in both rosters. Windows
 `boss-kill.log` records real native buster damage32 to31 in2 frames (X-first)
@@ -130,6 +142,28 @@ This is not a mixed-platform active-match claim. `netplay-item-v7-state.log`
 passes cold session repair plus synchronized save/load/cancel, with identical
 621093-byte slot12 contents and preserved private offline saves/settings.
 
+Ordinary first-victory/shared-reward checkpoint: `story-result-flow.log` on
+Windows and `story-linux.log` on Linux both exit0. From the same authored
+stage2/checkpoint2 class23 encounter, the original single-player game supplies
+the specific weapon mask20, native ID12, life delta0 and result state4/10.
+Co-op P2's real killing blow matches that exact award in both rosters. Original
+Start input completes the result continuation to state0/1/4; an assisted native
+stage3/checkpoint0 load then safely enrolls both actors at80/112,431. Both select
+the actual awarded ID12 with native shoulder input. Reward/ownership rollback
+and exact return-to-source future pass. The stage-select choice is bypassed,
+so this does not qualify the full selection UI, other bosses, routes or endings.
+
+The first attempt overwrote the loader request while the original result
+continuation was outstanding and never reached the checkpoint hook. Finishing
+that continuation through native input resolves the fixture, with no gameplay
+implementation change. The victory beam-out also exposed an overbroad QA
+comparison: original Y=-9 is outside the safe-landing helper's supported map.
+It deliberately returns-1 there while the native script lookup returns0.
+The check now requires exact native equality in-map and safe rejection outside;
+no terrain collision behavior was changed. The bounded independent focus
+review's corrective action—require this boss's specific original reward—was
+applied through the detached original-game reference.
+
 The independent input check executes the original ROM routine using the
 existing `interp816` core and a bounded WRAM/LoROM bus; it does not replace
 the game's runtime. A bare-controller experiment with zeroed scene RAM was
@@ -139,7 +173,7 @@ existing full host, rather than extending the input-only bus into another emulat
 
 The full-host test initially stayed in the attract/intro sequence. Its final
 fixture uses the original stage-loader request already exercised by
-`tools/test_widescreen_encounters.py` to enter Wire Sponge normally. It supplies
+`tools/test_widescreen_encounters.py` to enter native stage1's junkyard. It supplies
 stage prerequisites and clones an initialized native context only; it never
 writes movement/terrain outcomes. Hook counts stayed at zero until the
 generated controller entry was routed through the interpreter, following X1's
@@ -165,7 +199,7 @@ recording for this native checkpoint. Set `MMX2_COOP_ZERO_ROM` to the owner's
 X3 ROM. Raw run output and capacity/build
 records are retained in `build-coop-checks`. Never enable this fixture in a
 release. Its latest version uses production safe enrollment instead of cloning
-the partner. It qualifies one loaded Wire Sponge setup, not the campaign.
+the partner. It qualifies one loaded stage1 junkyard setup, not the campaign.
 
 `x2_zero_import build <X3-ROM> <private-cache>` and `check <private-cache>`
 exercise the same importer/reader compiled into the title. No derived assets
@@ -559,7 +593,7 @@ one validated landing hold; twelve79..84 gaps remain. This specifically covers
 the observed Zero-first native retry landing, not all death/teleport effects.
 
 Low-ceiling fixture decision: the strict full-solid32px passage query in the
-loaded Wire Sponge setup found no candidate (`low-ceiling-scan.log`). That is
+loaded stage1 junkyard setup found no candidate (`low-ceiling-scan.log`). That is
 a rejected fixture, not a gameplay failure or a passing low-ceiling check.
 The bounded query is retained only as prepared scratch in
 `build-coop-checks/low-ceiling-query-prepared.c`; no speculative slide hold or
