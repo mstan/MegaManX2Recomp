@@ -40,8 +40,8 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Campaign interactions/story | Native intro arrival and large-actor platform checkpoints tested; full campaign unverified | Original scripted arrival now completes naturally in691 frames in both rosters, matching stock player4016/655 and camera3936/512. The canonical noninteractive sequence runs under original ownership; the selected co-op roster safely enrolls when control returns. Post-arrival P2 input isolation and rollback pass. Original type2C horizontal platform also carries both riders, either rider with a nearby non-rider, and either sole survivor:32/32 top samples and8px per rider,0px per non-rider. Its seeded descriptor check does not qualify authored placement, other pools, vehicles or scripts. Full routes through intro, eight stages, X-Hunters, fortress, upgrades, checkpoints and both story outcomes remain. |
 | Launcher/package/controller settings | Development plugin startup tested; public/controller handoff incomplete | Development-only, default-disabled package requires the exact normalized X3 USA ROM. Real launcher provider rejects missing/wrong ROMs and unsupported character variants. Trusted plugin imports in memory before frame1; both roster choices boot and safely enroll through the original stage loader, with P2 movement isolated from P1. Disabling detaches. Physical controller ownership and final public catalog remain unqualified. |
 | Save/rewind/rollback | Both roster checkpoint replay and fresh-process active co-op pass | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. A new process imports the configured X3 profile before loading an active co-op save and reproduces its canonical replay. Mismatched roster and malformed co-op suffix reject before guest mutation. Repeated hardware resets execute the real boot, arm NMI and produce identical canonical state. Suspended-pass captures, active co-op rewind UI, broader scenes and menus remain unqualified. Old builds are intentionally rejected. |
-| Netplay/cameras | Local unified camera, Windows/Linux boot/session and two-machine LAN checkpoints tested; online gameplay incomplete | Both rosters reach224-pixel separation through native movement; midpoint camera settles121 with P1=137/P2=361 and0 offscreen settled samples. Development builds use the pinned shared lobby/rollback stack and require two players with original X3 Zero. Temporary settings preserve offline choices; fixed native/16:9/21:9/32:9 widths survive resizing/minimization. Standalone Windows and Linux pairs pass forced prediction corrections and synchronized state repair. Windows-to-Deck LAN also agrees before frame0 on the portable C capability transcript and boot digest, completes38 rollback episodes per peer, repairs deliberate guest divergence, and holds identical synchronized slot bytes while preserving offline saves. These are boot/session checks, not active campaign/gameplay or WAN qualification. Broader vertical/pit/scenes, online active combat and experimental independent cameras remain open. |
-| Stock/runtime/platform regression | Windows native suite and Windows/Linux title session gates pass; broader gameplay gates open | Existing stock immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Full Windows and Linux SDL3 titles build and pass real boot/network state checks; the Linux binary also runs on Deck with a private SDL3 library and no installation. Strict Linux runtime/components/import checks pass. Broader stock/co-op gameplay, Linux native mechanic checks and matched runtime frame times remain unverified. |
+| Netplay/cameras | Unified camera and active Windows/Linux pair checkpoints tested; full network gameplay incomplete | Both rosters reach224-pixel separation through native movement; midpoint camera settles121 with P1=137/P2=361 and0 offscreen settled samples. Development builds use the pinned shared lobby/rollback stack and require two players with original X3 Zero. Temporary settings preserve offline choices; fixed native/16:9/21:9/32:9 widths survive resizing/minimization. Standalone Windows and Linux pairs pass forced prediction corrections and synchronized state repair. Windows-to-Deck LAN also agrees before frame0 on the portable C capability transcript and boot digest, completes38 rollback episodes per peer, repairs deliberate guest divergence, and holds identical synchronized slot bytes while preserving offline saves. Active Zero-first21:9 Windows/Linux pairs also pass520 actual ticks under forced corrections, including original charge/beams/saber and P2 native pause, with matching final player state. Full online campaign, both-roster network mechanics, vertical/pit/scenes, special weapons, WAN and experimental independent cameras remain open. |
+| Stock/runtime/platform regression | Windows native suite and Windows/Linux title session gates pass; broader gameplay gates open | Existing stock immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Full Windows and Linux SDL3 titles build and pass real boot/network state checks; the Linux binary also runs on Deck with a private SDL3 library and no installation. Strict Linux runtime/components/import checks pass. The full Linux native mechanic/fresh/reset/plugin suite now passes. Broader stock/co-op campaign gameplay and matched runtime frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
 
 No complete co-op gameplay area has been accepted yet. These are bounded
@@ -382,3 +382,80 @@ Strict Linux runtime/components and six ROM-backed checks pass in
 control handoff; the rest of the intro, its linked boss/platform encounter and
 the broader campaign remain unqualified. The item-platform runtime patch stays
 prepared outside the source until its real encounter prerequisite is valid.
+
+
+Active-gameplay follow-up (source2e2d8ac plus QA-only port): the frozen X1
+`tests/mmx_netplay_test.inc` and `tools/test_netplay_pair.py` now have an X2
+port using the real shared LAN lobby and rollback loop. It imports the required
+X3 ROM separately for each peer, loads one current-build grounded prerequisite
+before connecting, and lets the guest adopt the host's Zero-first21:9 plan.
+`netplay-gameplay-natural.log` passes520 frames on both peers with one real
+rollback episode each after an intentional110ms guest delay. Final player
+positions167/192 and HP16/16 match; confirmed-through519/515. Both peers observe
+201-frame original Zero charge, native beams, saber and P2-owned native pause.
+Each restores its own offline plan afterward. This is a bounded active
+mechanics checkpoint, not full network campaign, special-weapon, LAN/WAN or
+independent-camera acceptance.
+
+The initial stronger corrupt-row run exposed a shared failure, tracked as
+`beads-3qv.1.21` under the shared recomp-net project. At pinned8c76fb6 with
+`RNET_RB_FORCE_MISPREDICT=20`, the follower accepts a correction beginning at
+load100 while its predicted remote row99 still needs repair. The shared driver
+logs `UNAPPLIED stage=sealing tick=99` outside span100..100, then a WRAM baseline
+fork (`f9cf6aa0/a5c140fa`). Retain both peer logs under
+`build-coop-checks/netplay-gameplay`; do not count the natural-delay result as
+resolving that stronger failure. The qualified fix and its integration are recorded below.
+
+The linked intro platform prerequisite is now valid. The original large-pool
+record03/class4/subtype0 at1980/02B0 spawns both type6 arms, which create their
+own six item3 solid segments after180 frames. The existing widescreen code
+expands the forward spawn operand beyond native+100; the earlier assist skipped
+the record because it assumed the native boundary. The corrected assist reads
+the current operand, changes only player/camera positions and protection, and
+never writes actor/live/contact/result flags. `intro-claws.log` passes both
+rosters and the full native/fresh/reset/plugin suite. The dedicated
+`MMX2_INTRO_ENCOUNTER_CHECK` case reproduces the original encounter prerequisites.
+A later support probe gave32/32 height samples for both seats, but the bodies
+were horizontally beyond the moving segment at the end: native map collision
+can explain the height. That probe does not prove direct top contact/carry.
+No item-pool runtime patch is adopted; contact/carry remains unqualified.
+
+
+Shared correction fix: `fix/late-row-before-baseline`, first qualified as
+45715b1 on8c76fb6, now rebased onto frozen upstream7a4d330 as
+01b83e11bd8e0a7ccd627c477be3b33241ca170b. The new dual-seat shared scenarios
+reproduce both baseline forks and chain stalls against the original driver.
+Aborting an episode whose load misses an earlier correction removes the fork;
+immediately retrying that already owed row removes the30-tick backoff stall.
+Both scenarios then have0 forks/0 stalls with matching confirmed toy timelines.
+The pre-existing shared driver suite and six input/rollback/control tests pass.
+Raw baseline/candidate logs are retained in `build-coop-checks` and
+`build-net-checks`; no criteria were weakened.
+
+The X2 active pair `netplay-gameplay-fast.log` exercises this realignment at
+input19/baseline20, completes520 actual simulation ticks per peer, and finishes
+with positions167/192, HP16/16, original charge201/beams/saber and native pause.
+Both complete28 episodes; host/guest replay41/28 ticks and confirm517/519.
+The harness now ends on the driver's simulation tick rather than counting host
+admissions, which can include replay work. The earlier admission-count run
+stopped one peer prematurely and is retained as a harness failure.
+
+`linux-native.log` (exit0) now qualifies the complete current native suite on
+Linux too: stock state/rewind, both co-op rosters and mechanics, original intro
+arrival/encounter prerequisites, fresh-process active-state replay, repeated
+reset and real plugin/launcher policy. It does not establish a campaign pass,
+physical input ownership, independent cameras, or runtime performance. The newer7a4d330-based pin passes its affected combined checks; no merge/release
+is authorized.
+
+
+Current pin01b83e1 qualification: both `netplay-gameplay-fast-current.log`
+and `netplay-gameplay-linux-current-qualified.log` exit0. Windows peers complete
+520ticks,26/27episodes and45/27 replay ticks; Linux peers complete520ticks,
+26/25episodes and53/37 replay ticks. Final positions167/192, HP16/16 and all
+four original combat/menu observations match. Current shared dual-seat checks
+pass in `net-dual-current.log`. This integrates the existing newer upstream
+boot-digest fixes without claiming new campaign or cross-build compatibility.
+The exact tested dependency commit is published in draft upstream PR
+https://github.com/RetroPortingToolKit/recomp-net/pull/48, assigned to
+TechnicallyComputers. It remains unmerged. X2's development branch pins that
+published commit for reproducibility; production co-op still defaults off.

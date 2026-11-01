@@ -750,6 +750,45 @@ static void coop_intro_arrival_check(void) {
   check(coop_word(g_ram+X2_COOP_BODY+5)==p1 && coop_word(coop_context.players[1].body+5)<p2,
         "post-arrival input belongs only to the selected player");
   coop_combat_replay("post-arrival co-op ownership survives actual rollback");
+  if(getenv("MMX2_INTRO_ENCOUNTER_CHECK")) {
+  /* Cross the actual forward spawn column. The existing widescreen code
+   * expands the native +100 operand; use that current original-code value.
+   * Only positions/protection are assisted, never actors or result flags. */
+  unsigned edge=coop_word(g_snes->cart->rom+0x5c8b),camera=0x1980-edge-1;
+  coop_place(g_ram+0x1e58,camera,0x200);
+  g_ram[0x1e7a]=(uint8_t)camera;g_ram[0x1e7b]=(uint8_t)(camera>>8);
+  g_ram[0x1e7c]=0;g_ram[0x1e7d]=2;
+  for(unsigned seat=0;seat<2;++seat) {
+    uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    coop_place(b,camera+136+(seat?4:-4),655);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[0x28]=128;
+  }
+  for(unsigned step=0;step<4;++step)frame(0);
+  for(unsigned seat=0;seat<2;++seat) {
+    uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    coop_place(b,0x1940+(seat?4:-4),655);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+  }
+  unsigned encounter_frames=0;
+  for(;encounter_frames<900;++encounter_frames) {
+    g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;frame(0);
+    unsigned found=0;
+    for(unsigned d=0x1518;d<0x1818;d+=48)found|=g_ram[d] && g_ram[d+10]==3 && g_ram[d+1];
+    if(found)break;
+  }
+  printf("intro encounter elapsed=%u\n",encounter_frames);
+  unsigned platforms=0;
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d])
+    printf("intro encounter actor=%04x type=%02x sub=%02x mode=%u/%u xy=%u,%u hp=%u links=%04x/%04x\n",
+        d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,
+        coop_word(g_ram+d+0x39),coop_word(g_ram+d+0x3b));
+  for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d]) {
+    printf("intro encounter item=%04x type=%02x sub=%02x mode=%u/%u xy=%u,%u parent=%04x/%04x\n",
+        d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),coop_word(g_ram+d+0x1e),coop_word(g_ram+d+0x29));
+    platforms+=g_ram[d+10]==3;
+  }
+  printf("intro encounter camera=%u,%u singleton=%u/%u action=%u/%u\n",coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),
+      g_ram[0x1f5d],g_ram[0x1f5e],g_ram[0x9da],g_ram[0x9db]);
+  check(platforms>0,"original intro encounter creates its own linked platforms");
+  }
   check(RtlLoadSnapshotFromMemory(saved,n),"introduction comparison restores its original scene");
   coop_enemy=saved_enemy;free(saved);
 }
@@ -915,6 +954,8 @@ static void coop_native_check(unsigned roster) {
       }
       fclose(f);
     }
+    if(roster==X2_COOP_ZERO && getenv("MMX2_NETPLAY_EXPORT"))
+      check(RtlSaveSnapshot(getenv("MMX2_NETPLAY_EXPORT")),"current grounded co-op prerequisite exports for peer check");
     coop_withdraw_check();
     coop_weapon_check();
     coop_camera_check();
@@ -1126,6 +1167,7 @@ static void coop_mod_startup_check(const char *x2_rom) {
   snes_mod_runtime_activate_plugins_c();check(!X2CoopSessionReady(),"trusted plugin cleanup returns to stock ownership");free(state);
   coop_netplay_policy_check(x2_rom);
 }
+#include "mmx_netplay_test.inc"
 int main(int argc,char **argv) {
   /* Reuse the very same compiled desktop host for muted two-peer checks.
    * Keep this dispatch in the QA executable; the release entry is unchanged. */
@@ -1135,6 +1177,11 @@ int main(int argc,char **argv) {
   }
   RtlEnableExtendedFrameTiming();
   int result=MmxStateChecksMain(argc,argv);
+#if defined(SNES_HAS_LOBBY_CLIENT) && defined(SNESRECOMP_NET_ROLLBACK)
+  if(!result && argc==2 && getenv("MMX2_NETPLAY_PAIR_ROOT")) {
+    coop_netplay_pair(argv[1]);return 0;
+  }
+#endif
   if(!result && argc==3 && getenv("MMX2_COOP_CONTROLLER_CHECK")) {
     coop_fresh_process_check();coop_mod_startup_check(argv[1]);
   }
