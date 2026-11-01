@@ -8,6 +8,7 @@
 #include "x2_coop_runtime.h"
 #include "x2_coop_session.h"
 #include "x2_netplay.h"
+#include "x2_display.h"
 #include "x2_coop_terrain.h"
 #include "snes/interp_bridge.h"
 #include "x2_zero_animation.h"
@@ -977,8 +978,8 @@ static void coop_intro_arrival_check(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"introduction comparison restores its original scene");
   coop_enemy=saved_enemy;free(saved);
 }
-static void coop_door_entry_check(void) {
-  if(!getenv("MMX2_DOOR_ENTRY_CHECK"))return;
+static void coop_door_entry_check(unsigned boss_kind) {
+  if(!getenv("MMX2_DOOR_ENTRY_CHECK") && !getenv("MMX2_DOOR_EXPORT"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native doorway fixture allocates");
   for(unsigned i=0;i<600;++i) {
@@ -988,6 +989,25 @@ static void coop_door_entry_check(void) {
   check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
       "authored pre-door checkpoint enrolls both players");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"authored pre-door prerequisite saves");
+  if(coop_context.players[0].character==X2_COOP_ZERO && getenv("MMX2_DOOR_EXPORT"))
+    check(RtlSaveSnapshot(getenv("MMX2_DOOR_EXPORT")),"original pre-door prerequisite exports for peer crossing");
+  if(!getenv("MMX2_DOOR_ENTRY_CHECK")) {free(saved);return;}
+  if(coop_context.players[0].character==X2_COOP_X) {
+    unsigned lives=g_ram[0x1fb3],boss=0;
+    check(X2CoopRuntimeDetach() && X2Display_SetFixedAspect("21:9"),"stock doorway uses original X with the wide room view");
+    for(unsigned i=0;i<720;++i) {
+      g_ram[X2_COOP_BODY+0x27]=(uint8_t)((g_ram[X2_COOP_BODY+0x27]&128)|g_ram[0x1fd1]);
+      frame(i<360?SNES_PAD_RIGHT:0);
+    }
+    for(unsigned d=0xd18;d<0x10d8;d+=64)
+      if(g_ram[d] && g_ram[d+10]==boss_kind && (g_ram[d+0x27]&127))boss=d;
+    printf("stock wide doorway: boss=%04x camera=%u,%u player=%u,%u lives=%u/%u\n",boss,
+        coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+X2_COOP_BODY+5),
+        coop_word(g_ram+X2_COOP_BODY+8),g_ram[0x1fb3],lives);
+    check(boss && g_ram[0x1fb3]==lives,"original single-player wide doorway streams its real boss without life loss");
+    check(X2Display_SetFixedAspect(NULL) && X2CoopRuntimeAttach(&coop_context,coop_zero_assets) &&
+        RtlLoadSnapshotFromMemory(saved,n),"stock door comparison restores the original co-op checkpoint and adaptive view");
+  }
   for(unsigned scenario=0;scenario<3;++scenario)for(unsigned seat=0;seat<2;++seat) {
     check(RtlLoadSnapshotFromMemory(saved,n),"door entry case restores the same authored checkpoint");
     unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0;
@@ -1029,7 +1049,7 @@ static void coop_door_entry_check(void) {
     }
     unsigned boss=0;
     for(unsigned d=0xd18;d<0x10d8;d+=64)
-      if(g_ram[d] && g_ram[d+10]==0x23 && (g_ram[d+0x27]&127))boss=d;
+      if(g_ram[d] && g_ram[d+10]==boss_kind && (g_ram[d+0x27]&127))boss=d;
     const uint8_t *a=coop_context.current==0?g_ram+X2_COOP_BODY:coop_context.players[0].body;
     const uint8_t *b=coop_context.current==1?g_ram+X2_COOP_BODY:coop_context.players[1].body;
     printf("native doorway: roster=%u case=%u entering=%u boss=%04x anchor=%u scene=%u/%u camera=%u,%u limits=%u..%u players=%u,%u/%u,%u locks=%u/%u\n",
@@ -1086,14 +1106,17 @@ static void coop_boss_check(bool rematch) {
   /* Original directory06:A4C5, resolved by00:E690 with DB06. Stage1 is
    * the junkyard; stage2's third checkpoint is the next normal-room candidate.
    * Its actual class23 encounter and original reward must qualify below. */
-  unsigned checkpoint=rematch?3:2;
-  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=rematch?12:2;g_ram[0x1fae]=rematch?3:0;
+  unsigned checkpoint=rematch?3:2,stage=rematch?12:2,boss_kind=0x23;
+  const char *encounter=getenv("MMX2_STAGE_BOSS");
+  if(!rematch && encounter)check(sscanf(encounter,"%u,%u,%x",&stage,&checkpoint,&boss_kind)==3 &&
+      stage>=1 && stage<=8 && checkpoint<10 && boss_kind<=255,"native stage/checkpoint/boss fixture is bounded");
+  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=rematch?3:0;
   g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original checkpoint prerequisite hook registers");
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
-  if(!rematch)coop_door_entry_check();
+  if(!rematch)coop_door_entry_check(boss_kind);
   for(unsigned i=0;i<840;++i) {
     /* Keep the disposable shooters alive during this long prerequisite,
      * as the stock encounter check does. Boss/result state stays original. */
@@ -1105,19 +1128,21 @@ static void coop_boss_check(bool rematch) {
   }
   unsigned boss=0;
   for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d]) {
-    if(!rematch)printf("ordinary boss-room actor: slot=%04x class=%02x sub=%02x mode=%u/%u xy=%u,%u hp=%u box=%04x\n",
-        d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,coop_word(g_ram+d+0x20));
-    if(g_ram[d+10]==0x23 && (g_ram[d+0x27]&127))boss=d;
+    if(!rematch)printf("ordinary boss-room actor: stage=%u checkpoint=%u slot=%04x class=%02x sub=%02x mode=%u/%u xy=%u,%u hp=%u box=%04x\n",
+        stage,checkpoint,d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,coop_word(g_ram+d+0x20));
+    if(g_ram[d+10]==boss_kind && (g_ram[d+0x27]&127))boss=d;
   }
   printf("native boss prerequisite: rematch=%u stage=%u checkpoint=%u boss=%04x active=%u seats=%u/%u camera=%u,%u\n",
       rematch,g_ram[0x1fad],g_ram[0x1fb4],boss,X2CoopRuntimeActive(),coop_context.players[0].status,coop_context.players[1].status,
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
-  check(boss && !(g_ram[0x1fd9]&2),"original checkpoint spawns a living Wire Sponge without completing it");
+  check(boss && !(g_ram[0x1fd9]&2),"original checkpoint spawns its living native boss without completing it");
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
   bool reference=!rematch && !coop_original_stage_award;
+  unsigned first_boss=boss;
   for(unsigned step=0;step<3+(unsigned)reference;++step) {
+    boss=first_boss;
     bool stock=reference && step==0;
     unsigned scenario=stock?2:step-(unsigned)reference,seat=stock || scenario==0?0:1;
     if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original reward reference restores co-op attachment");
@@ -1125,9 +1150,16 @@ static void coop_boss_check(bool rematch) {
     if(stock)check(X2CoopRuntimeDetach(),"specific reward reference uses the original single-player game");
     /* One HP is a kill prerequisite only. The native projectile, defeat
      * routine and return script must set the victory result themselves. */
-    if(scenario==2)g_ram[boss+0x27]=1;
-    unsigned lives=g_ram[0x1fb3],hp=g_ram[boss+0x27]&127,elapsed=0;
-    for(;elapsed<180 && (g_ram[boss+0x27]&127)==hp;++elapsed) {
+    /* Class3B has two original forms:03:ABEE changes to state4 below12 HP,
+     * then03:B05D raises HP to12. One-HP setup would merely trigger that
+     * transformation.03:B2A7 later spawns class4B with the remaining HP and
+     * deletes3B. Follow that actual successor and fight both forms. */
+    bool full_fight=scenario==2 && boss_kind==0x3b;
+    if(scenario==2 && !full_fight)g_ram[boss+0x27]=1;
+    unsigned lives=g_ram[0x1fb3],hp=g_ram[boss+0x27]&127,elapsed=0,damaged=0,fight_kind=boss_kind,transformed=0;
+    for(;elapsed<(full_fight?7200u:180u) && (full_fight?
+        g_ram[boss] && g_ram[boss+10]==fight_kind && (g_ram[boss+0x27]&127):
+        (g_ram[boss+0x27]&127)==hp);++elapsed) {
       unsigned x=coop_word(g_ram+boss+5),y=coop_word(g_ram+boss+8);
       for(unsigned player=0;player<(stock?1u:2u);++player) {
         uint8_t *body=stock || player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
@@ -1139,14 +1171,25 @@ static void coop_boss_check(bool rematch) {
         body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
       }
       unsigned pad=elapsed%12==0?SNES_PAD_RIGHT:elapsed%12==1?SNES_PAD_Y:0;
+      unsigned previous_hp=g_ram[boss+0x27]&127;
       frame(pad<<(seat*12));
+      damaged+=(g_ram[boss+0x27]&127)<previous_hp;
+      if(full_fight && !transformed && !g_ram[boss]) {
+        unsigned successor=0;
+        for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4b && (g_ram[d+0x27]&127))successor=d;
+        check(successor!=0,"original cocoon hands its live HP to the authored second-form actor");
+        printf("native boss handoff: stock=%u roster=%u seat=%u frame=%u from=%04x to=%04x class=4b hp=%u\n",
+            stock,coop_context.players[0].character,seat,elapsed,boss,successor,g_ram[successor+0x27]&127);
+        boss=successor;fight_kind=0x4b;transformed=1;
+      }
     }
     unsigned shots=0;const uint8_t *pool=stock || seat==coop_context.current?g_ram+X2_COOP_SHOTS:coop_context.players[seat].shots;
     for(unsigned slot=0;slot<X2_COOP_SHOT_BYTES;slot+=64)shots+=pool[slot]!=0;
     printf("native boss damage: rematch=%u stock=%u roster=%u seat=%u hp=%u->%u frames=%u live=%u class=%02x mode=%u/%u result=%02x shots=%u\n",
         rematch,stock,coop_context.players[0].character,seat,hp,g_ram[boss+0x27]&127,elapsed,g_ram[boss],g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[0x1fd9],shots);
-    check(g_ram[boss] && g_ram[boss+10]==0x23 && (g_ram[boss+0x27]&127)<hp,
+    check(full_fight?damaged!=0:g_ram[boss] && g_ram[boss+10]==boss_kind && (g_ram[boss+0x27]&127)<hp,
         "either player can damage the real native boss");
+    if(full_fight)check(transformed,"native multi-form fight reaches the real successor before claiming defeat");
     coop_combat_replay("native boss damage and shot ownership survive actual rollback");
     if(scenario==2) {
       check(!(g_ram[boss+0x27]&127),"real native projectile supplies the boss killing blow");

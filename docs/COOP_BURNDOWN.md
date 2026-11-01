@@ -92,6 +92,45 @@ The earlier01:F224 camera-region query prototype received zero calls in either
 door run (`room-owner.log`), so it is rejected and removed. Its exact patch is
 retained only as task scratch, not an adopted camera or scene implementation.
 
+Actual21:9 peer crossing exposed a further original stream-window defect:
+both players reach camera6144 but boss23 never appears. The original record
+29:DDFD is at6272/135; the128px wide frontier reaches it from pre-door
+camera5888. Reuse the existing scripted-door protection used for Serges and
+story Zero: stage2 keeps native stream timing through that look-ahead interval.
+Do not change object visibility/rendering or build another streaming system.
+The720-tick baseline fails in `netplay-door-cross720-p1-windows.log`.
+The candidate passes actual P1 and P2 entry in
+`netplay-door-frontier-p{1,2}-windows.log`: both peers retain bossD18 and both
+living players inside, at6171/6203 or6203/6171, y175, HP16/16. P1 completes
+34/34 rollback episodes with35/67 replay ticks; P2 completes38/41 with62/59.
+The prepared pre-door fixture is621094 bytes, SHA256
+`6a0ffea3a754ef36645066c8b247bbb1bba87d87c5c7d58ff77d1117344d9744`.
+Linux also passes both actual entrants in
+`netplay-door-frontier-p{1,2}-linux.log`, using that same Windows-produced
+fixture. Positions, room, boss and HP match the Windows result; these are
+separate same-platform sessions, not a mixed-platform active match.
+`door-frontier-native.log` exits0, including original single-player21:9 entry
+with real bossD18 and no life loss, all12 co-op door cases, original reward
+and complete native/fresh/reset/plugin checks. The matching Linux native gate
+is pending. Other prior widescreen room checks are not repeated.
+
+Stage1 first victory now qualifies on Windows and Linux in
+`stage1-complete.log` and `stage1-complete-linux.log`, both exit0.
+Its original boss is class3B, not23. Below12 HP,03:ABEE changes its form and
+03:B05D restores12 HP;03:B2A7 then spawns actual class4B, transfers remaining
+HP and removes3B. Removal alone is explicitly rejected as kill evidence.
+The existing fixture follows the real successor and fights both forms with
+native shots without reducing either form's HP as a prerequisite. P2 reaches
+the successor at4391/5418 ticks and final zero HP at5246/6326 for the two
+rosters. The original detached stock reference and both co-op rosters obtain
+exact reward mask04/native weapon6, zero life delta, original result flow and
+selection by both new actors after the next loader; actual rollback passes.
+The earlier one-HP setup merely triggered transformation, and the6000-tick
+Zero-first run stopped with6 HP remaining; both are rejected fixture results.
+The7200-tick bound completes the real fight. Both full native/fresh/reset/plugin
+suites pass. Normal first-victory/reward checkpoints are2/8 on both OSes;
+this does not qualify either stage's complete route or every boss mechanic.
+
 Stage-label correction: the original stage1 enrollment capture is the robot
 junkyard (`build-coop-checks/stage1-enrollment.png`), not the Wire Sponge stage
 previously named in the inherited fixture notes. Numeric stage/checkpoint,

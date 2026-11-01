@@ -7,7 +7,8 @@ static X2CoopContext pair_context(void) {
         X2CoopContextLoad(&state,data+8,X2CoopContextSize()),"pair context decodes");
   free(data);return state;
 }
-static uint16_t pair_pad(unsigned tick,int seat) {
+static uint16_t pair_pad(unsigned tick,int seat,unsigned door) {
+  if(door)return seat==((int)door-1) && tick<360?SNES_PAD_RIGHT:0;
   if(tick<40)return seat?SNES_PAD_RIGHT:0;
   if(tick<70)return seat?SNES_PAD_B:SNES_PAD_RIGHT;
   if(tick<100)return tick%12==0?SNES_PAD_Y:0;
@@ -20,6 +21,8 @@ static void coop_netplay_pair(const char *rom) {
   const char *root=getenv("MMX2_NETPLAY_PAIR_ROOT"),*x3=getenv("MMX2_COOP_ZERO_ROM");
   const char *fixture=getenv("MMX2_NETPLAY_FIXTURE"),*coop="megaman-x2.coop";
   int guest=getenv("MMX2_NETPLAY_PAIR_GUEST")!=NULL;
+  unsigned door=getenv("MMX2_NETPLAY_PAIR_DOOR")?(unsigned)atoi(getenv("MMX2_NETPLAY_PAIR_DOOR")):0;
+  check(door<=2,"peer doorway entrant is a real seat");
   check(root && x3 && fixture && snes_mod_runtime_initialize_c(root,"megaman-x2-us",
       "f3246755f608a1e1dc9c848b61da3b824c7853b29b3be40df6fc7f2793a887ed"),"pair catalog initializes");
   const RecompLauncherCModProvider *base=snes_mod_runtime_launcher_provider_c();
@@ -79,10 +82,10 @@ static void coop_netplay_pair(const char *rom) {
   check(!snes_netplay_start(&result.net_cfg),"real gameplay rollback session starts");
   size_t state_size=X2CoopRuntimeStateSize();uint8_t *data=malloc(state_size);
   check(data!=NULL,"live pair inspection allocates");
-  unsigned frames=0,charge=0,beams=0,saber=0,menu=0;int delayed=0;started=SDL_GetTicks();
-  while(snes_netplay_sim_tick()<520 && SDL_GetTicks()-started<45000) {
+  unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=door?720:520;int delayed=0;started=SDL_GetTicks();
+  while(snes_netplay_sim_tick()<limit && SDL_GetTicks()-started<45000) {
     if(guest && frames==40 && !delayed) {SDL_Delay(110);delayed=1;}
-    if(snes_netplay_needs_local_sample())snes_netplay_stage_local(pair_pad(snes_netplay_sim_tick(),guest));
+    if(snes_netplay_needs_local_sample())snes_netplay_stage_local(pair_pad(snes_netplay_sim_tick(),guest,door));
     if(snes_netplay_poll_admit()) {
       NetplayReplayFrame(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());
       snes_netplay_finish_frame();++frames;
@@ -98,11 +101,26 @@ static void coop_netplay_pair(const char *rom) {
     if(snes_netplay_rb_desync_count())break;
   }
   free(data);
-  check(snes_netplay_sim_tick()==520 && !snes_netplay_rb_desync_count(),"two peers advance gameplay without digest fork");
+  check(snes_netplay_sim_tick()==limit && !snes_netplay_rb_desync_count(),"two peers advance gameplay without digest fork");
   X2CoopContext state=pair_context();
   check(state.players[0].status==X2_COOP_ALIVE && state.players[1].status==X2_COOP_ALIVE,"both independent contexts remain alive");
-  check(coop_word(state.players[1].body+5)>coop_word(initial.players[1].body+5),"remote seat moves its own native player");
-  check(charge>=201 && beams && saber && menu,"online gameplay exercises original charge, beams, saber and native pause");
+  unsigned boss=0;
+  if(door) {
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x23 && (g_ram[d+0x27]&127))boss=d;
+    printf("PAIR_DOOR entrant=%u boss=%04x anchor=%u scene=%u/%u camera=%u,%u xy=%u,%u/%u,%u\n",door,boss,state.anchor,
+        g_ram[0xd1],g_ram[0xd2],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),
+        coop_word(state.players[0].body+5),coop_word(state.players[0].body+8),
+        coop_word(state.players[1].body+5),coop_word(state.players[1].body+8));
+    check(boss && state.anchor==door-1,"online entrant opens the original doorway and streams its real boss");
+    for(unsigned seat=0;seat<2;++seat) {
+      unsigned x=coop_word(state.players[seat].body+5),left=coop_word(g_ram+0x1e5d);
+      check(state.players[seat].body[0xe] && x>=left+12 && x+12<left+256,
+          "online doorway returns both living players inside the original room");
+    }
+  } else {
+    check(coop_word(state.players[1].body+5)>coop_word(initial.players[1].body+5),"remote seat moves its own native player");
+    check(charge>=201 && beams && saber && menu,"online gameplay exercises original charge, beams, saber and native pause");
+  }
   printf("PAIR_RESULT seat=%d frames=%u confirmed=%u episodes=%u replay=%llu x=%u,%u hp=%u,%u charge=%u beams=%u saber=%u menu=%u\n",
       guest,snes_netplay_sim_tick(),snes_netplay_rb_confirmed_through(),snes_netplay_rb_episode_count(),
       (unsigned long long)snes_netplay_rb_resim_ticks(),coop_word(state.players[0].body+5),coop_word(state.players[1].body+5),

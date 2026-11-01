@@ -18,6 +18,7 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--force-mispredict", type=int, default=0, help="Inject corrupt late rows with the shared validation knob")
     p.add_argument("--guest-force-mispredict", type=int, help="Use a different guest injection interval to exercise overlapping corrections")
+    p.add_argument("--door-entry", type=int, choices=(1, 2), help="Cross the authored final doorway with this entrant")
     args = p.parse_args()
     for key in ("exe", "rom", "catalog", "x3", "fixture"):
         setattr(args, key, getattr(args, key).resolve(strict=True))
@@ -53,6 +54,8 @@ def main():
                 env["RNET_RB_FORCE_MISPREDICT"] = str(interval)
             if seat:
                 env["MMX2_NETPLAY_PAIR_GUEST"] = "1"
+            if args.door_entry:
+                env["MMX2_NETPLAY_PAIR_DOOR"] = str(args.door_entry)
             log = (work / "pair.log").open("wb")
             logs.append(log)
             processes.append(subprocess.Popen([str(peer_exe), str(args.rom)], cwd=work,
@@ -76,6 +79,8 @@ def main():
         lines = [line for line in log.splitlines() if line.startswith("PAIR_RESULT")]
         print(f"Peer {seat}: exit={process.returncode}; log={root / f'peer{seat}/pair.log'}")
         print("\n".join(lines if lines else log.splitlines()[-18:]))
+        if args.door_entry:
+            print("\n".join(line for line in log.splitlines() if line.startswith("PAIR_DOOR")))
         ok &= process.returncode == 0 and "X2 NETPLAY PAIR CHECKS PASSED" in log
         if lines:
             results.append(dict(item.split("=", 1) for item in lines[0].split()[1:]))
