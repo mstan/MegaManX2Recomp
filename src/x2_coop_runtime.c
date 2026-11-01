@@ -1,6 +1,7 @@
 #include "x2_coop_runtime.h"
 #include "x2_zero_geometry.h"
 #include "x2_coop_terrain.h"
+#include "x2_coop_shot_art.h"
 #include "snes/interp_bridge.h"
 #include "snes/snes.h"
 #include "snes/cart.h"
@@ -24,6 +25,13 @@ static X2ZeroAnimationMap animations;
 static X2ZeroGeometry geometry;
 static uint16_t zero_pixels[128*128];
 static PpuExtraObject zero_object;
+static X2ShotArt shot_art[2][9];
+static X2ShotArt visible_art[2][9];
+static X2CoopContext visible;
+static uint16_t visible_camera[2];
+static uint16_t shot_pixels[2][9][256*256];
+static PpuExtraObject frame_objects[19];
+static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static bool running(void) {return context && !life.wipe && !life.suspended;}
 bool X2CoopRuntimeActive(void) {return running();}
@@ -68,6 +76,7 @@ static void restart_roster(void) {
     X2CoopContextCapture(context,g_ram);
   }
   if(!select_player(0))abort();
+  for(unsigned seat=0;seat<2;++seat)for(unsigned i=0;i<9;++i)X2ShotArtInit(&shot_art[seat][i],g_ppu->vram);
 }
 static void place_player(unsigned seat,unsigned x,unsigned y) {
   X2CoopContextCapture(context,g_ram);
@@ -181,11 +190,30 @@ static void animation(CpuState *cpu,uint32_t pc) {
 }
 static void chr(CpuState *cpu,uint32_t pc) {
   (void)pc;
+  if(running() && shot_address(cpu->D) && !X2ZeroCombatOwns(g_ram,cpu->D)) {
+    uint8_t *b=g_ram+cpu->D;
+    if((b[0x17]&128) && !X2ShotArtUpload(&shot_art[context->current][(cpu->D-X2_COOP_SHOTS)/64],
+        g_snes->cart->rom,g_snes->cart->romImageSize,g_ram,b)) {
+      fprintf(stderr,"[x2-coop] unresolved native shot upload d=%04x group=%02x pose=%02x table=%04x\n",
+          cpu->D,b[0x16],b[0x17],word(b+0x31));abort();
+    }
+    if(context->current!=context->anchor) {
+      b[0x17]&=127;interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc9b6);
+    }
+    return;
+  }
   if(!running() || cpu->D!=X2_COOP_BODY || context->players[context->current].character!=X2_COOP_ZERO)return;
   /* PHP already ran. Return through the real PLP/RTL, keeping X's CHR
    * allocations while the private original X3 plane draws Zero. */
   g_ram[X2_COOP_BODY+0x17]&=127;
   interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc9b6);
+}
+static void shot_queue(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  /* The original visibility test and $0E remain authoritative. Its late
+   * pointer queue cannot distinguish projected seats; private planes can. */
+  if(running() && context->current!=context->anchor && shot_address(cpu->D))
+    interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd8af);
 }
 static void terrain_boundary(CpuState *cpu,uint32_t pc) {
   if(!running())return;
@@ -349,6 +377,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
     if(!interp_bridge_add_pre_opcode_hook(0x080000|contact_hooks[i],contact_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd49c,draw_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0xd4a6,draw_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0xd88c,shot_queue))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd0a8,zero_projectile) ||
      !interp_bridge_add_pre_opcode_hook(0x08d7b1,zero_projectile) ||
      !interp_bridge_add_pre_opcode_hook(0x08dad7,zero_projectile) ||
@@ -362,8 +391,10 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   for(unsigned seat=0;seat<2;++seat)life.enrolled[seat]=s->players[seat].status!=X2_COOP_ABSENT;
   life.stage=g_ram[0x1fad];
   animations=map;context=s;assets=a;
+  for(unsigned seat=0;seat<2;++seat)for(unsigned i=0;i<9;++i)X2ShotArtInit(&shot_art[seat][i],g_ppu->vram);
   if(!select_player(s->anchor))abort();
   X2CoopControllerSetRoutingEnabled(true);
+  X2CoopRuntimeLatchFrame();
   return true;
 }
 bool X2CoopRuntimeDetach(void) {
@@ -376,16 +407,14 @@ bool X2CoopRuntimeDetach(void) {
   context=NULL;assets=NULL;memset(&controller,0,sizeof(controller));
   return true;
 }
-void X2CoopRuntimePrepareFrame(void) {
-  if(!context || !g_ppu)return;
-  if(!running()) {PpuSetExtraObjects(g_ppu,NULL,0);return;}
-  unsigned zero=context->players[0].character==X2_COOP_ZERO?0:1;
-  const X2CoopPlayer *p=&context->players[zero];
-  const uint8_t *body=context->current==zero?g_ram+X2_COOP_BODY:p->body;
+static bool prepare_zero(void) {
+  unsigned zero=visible.players[0].character==X2_COOP_ZERO?0:1;
+  const X2CoopPlayer *p=&visible.players[zero];
+  const uint8_t *body=p->body;
   if(p->status!=X2_COOP_ALIVE || !p->zero_animation.valid || !body[0x0e] ||
       !X2ZeroAssetsRenderPose(assets,X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose),
                              (body[0x11]&64)!=0,zero_pixels,128)) {
-    PpuSetExtraObjects(g_ppu,NULL,0);return;
+    return false;
   }
   int blade=X2ZeroCombatBlade(&p->zero_combat),charge=X2ZeroCombatChargePose(&p->zero_combat);
   int flash=X2ZeroCombatFlash(&p->zero_combat);
@@ -402,15 +431,42 @@ void X2CoopRuntimePrepareFrame(void) {
     }
   }
   zero_object=(PpuExtraObject){
-    .x=(int)word(body+5)-(int)word(g_ram+0x1e5d)-64,
-    .y=(int)word(body+8)-(int)word(g_ram+0x1e60)-72,
+    .x=(int)word(body+5)-(int)visible_camera[0]-64,
+    .y=(int)word(body+8)-(int)visible_camera[1]-72,
     .width=128,.height=128,.stride=128,
     .priority=(body[0x11]>>4)&3,.oamSlot=127,.order=1,.pixels=zero_pixels};
-  PpuSetExtraObjects(g_ppu,&zero_object,1);
+  return true;
+}
+void X2CoopRuntimeLatchFrame(void) {
+  if(!context)return;
+  visible=*context;X2CoopContextCapture(&visible,g_ram);
+  memcpy(visible_art,shot_art,sizeof(shot_art));
+  visible_camera[0]=(uint16_t)word(g_ram+0x1e5d);visible_camera[1]=(uint16_t)word(g_ram+0x1e60);
+}
+void X2CoopRuntimePrepareFrame(void) {
+  if(!context || !g_ppu)return;
+  if(!running()) {PpuSetExtraObjects(g_ppu,NULL,0);return;}
+  size_t count=0;
+  if(prepare_zero())frame_objects[count++]=zero_object;
+  for(unsigned seat=0;seat<2;++seat)if(seat!=visible.anchor && visible.players[seat].status==X2_COOP_ALIVE)
+    for(unsigned i=0;i<9;++i) {
+      const uint8_t *b=visible.players[seat].shots+i*64;
+      if(!b[0] || !b[0x0e] || word(b+0x3e)==0x5a53)continue;
+      X2ShotImage image;
+      if(!X2ShotArtRender(&visible_art[seat][i],g_snes->cart->rom,g_snes->cart->romImageSize,b,
+          g_ppu->cgram,shot_pixels[seat][i],&image) || !image.width || !image.height)continue;
+      frame_objects[count++]=(PpuExtraObject){
+        .x=(int)word(b+5)-(int)visible_camera[0]+image.x,
+        .y=(int)word(b+8)-(int)visible_camera[1]+image.y,
+        .width=(uint16_t)image.width,.height=(uint16_t)image.height,.stride=256,
+        .priority=(b[0x11]>>4)&3,.oamSlot=(uint8_t)(108+seat*9+i),.order=1,
+        .pixels=shot_pixels[seat][i]+(image.y+128)*256+image.x+128};
+    }
+  PpuSetExtraObjects(g_ppu,frame_objects,count);
 }
 /* Canonical current-build state: no pointers, padding, ROM paths, rendered
  * pixels or inferred native call frames. Every suspended pass is explicit. */
-size_t X2CoopRuntimeStateSize(void) {return X2CoopContextSize()+151;}
+size_t X2CoopRuntimeStateSize(void) {return X2CoopContextSize()*2+151+sizeof(shot_art)*2+4;}
 static void put16(uint8_t **out,unsigned v) {uint8_t *p=*out;p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);*out+=2;}
 static unsigned get16(const uint8_t **in) {unsigned v=word(*in);*in+=2;return v;}
 static void putregs(uint8_t **p,const X2CoopRegisters *r) {
@@ -424,7 +480,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=1;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=2;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -438,13 +494,17 @@ size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   }
   for(unsigned i=0;i<2;++i) {*p++=life.enrolled[i];*p++=life.hold[i];*p++=life.armed[i];}
   *p++=life.wipe;*p++=life.suspended;*p++=life.stage;
+  memcpy(p,shot_art,sizeof(shot_art));p+=sizeof(shot_art);
+  if(!X2CoopContextSave(&visible,p,X2CoopContextSize()))return 0;
+  p+=X2CoopContextSize();memcpy(p,visible_art,sizeof(visible_art));p+=sizeof(visible_art);
+  put16(&p,visible_camera[0]);put16(&p,visible_camera[1]);
   return size;
 }
 static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,Lifecycle *l) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=1 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=2 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
@@ -463,6 +523,8 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
     if(l->enrolled[i]>1 || l->hold[i]>90 || l->armed[i]>1)return false;
   }
   l->wipe=*p++;l->suspended=*p++;l->stage=*p++;
+  X2CoopContext picture;
+  if(!X2CoopContextLoad(&picture,p+sizeof(shot_art),X2CoopContextSize()))return false;
   if(l->wipe>1 || l->suspended>1 || l->stage>12)return false;
   if(c->pass>2 || t->pass>2 || o->pass>2 || hit->pass>2 || sprite->pass>2 || t->pc ||
       (c->pass!=0)+(t->pass!=0)+(o->pass!=0)+(hit->pass!=0)+(sprite->pass!=0)>1)return false;
@@ -487,6 +549,14 @@ bool X2CoopRuntimeStateLoad(const void *data,size_t size) {
   X2CoopContext s;X2CoopController c;NativePass t,o,h,d;Lifecycle l;
   if(!decode(data,size,&s,&c,&t,&o,&h,&d,&l))return false;
   if(context) {*context=s;controller=c;terrain=t;objects=o;contact=h;draw=d;life=l;}
+  if(context) {
+    const uint8_t *p=(const uint8_t*)data+X2CoopContextSize()+151;
+    memcpy(shot_art,p,sizeof(shot_art));p+=sizeof(shot_art);
+    if(!X2CoopContextLoad(&visible,p,X2CoopContextSize()))abort();
+    p+=X2CoopContextSize();
+    memcpy(visible_art,p,sizeof(visible_art));p+=sizeof(visible_art);
+    visible_camera[0]=(uint16_t)get16(&p);visible_camera[1]=(uint16_t)get16(&p);
+  }
   return true;
 }
 void X2CoopRuntimeStateLoaded(void) {

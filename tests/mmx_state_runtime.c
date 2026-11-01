@@ -203,6 +203,60 @@ static void coop_combat_replay(const char *name) {
   check(RtlRollbackLoadFromMemory(saved,n),"combat fixture returns to its exact checkpoint");
   free(saved);free(expected);free(actual);
 }
+static void coop_shot_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"shot presentation fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"shot presentation fixture saves");
+  frame(SNES_PAD_Y|(SNES_PAD_Y<<12));for(unsigned i=0;i<5;++i)frame(0);
+  unsigned opaque=0,planes=0;const PpuExtraObject *partner_plane=NULL;
+  for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
+    const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot==127)continue;
+    ++planes;partner_plane=o;
+    for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x)opaque+=(o->pixels[y*o->stride+x]&32768)!=0;
+    printf("shot plane: xy=%d,%d size=%u,%u opaque=%u\n",o->x,o->y,o->width,o->height,opaque);
+  }
+  check(planes>0 && opaque>0,"partner native buster submits visible private pixels");
+  for(unsigned seat=0;seat<2;++seat)for(unsigned i=0;i<9;++i) {
+    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+i*64:coop_context.players[seat].shots+i*64;
+    if(b[0])printf("shot art fixture: seat=%u slot=%u class=%u xy=%u,%u group=%02x pose=%02x flags=%02x tile=%02x table=%04x\n",
+        seat,i,b[10],coop_word(b+5),coop_word(b+8),b[0x16],b[0x17],b[0x11],b[0x18],coop_word(b+0x31));
+  }
+  /* Compare the partner plane against the independent, real Cx4 output for
+   * the anchor's identical basic buster. Neither its OAM nor VRAM is written
+   * by this check. This catches pose bytes, flip, palette and frame timing. */
+  unsigned native=128;
+  for(unsigned i=0;i<128;++i)if((g_ppu->oam[i*2+1]&0xffff)==0x64fd && (g_ppu->oam[i*2]>>8)<224) {native=i;break;}
+  check(native<128 && partner_plane && partner_plane->width==8 && partner_plane->height==8,
+        "real Cx4 supplies the matching anchor buster reference");
+  unsigned different=0,xy=g_ppu->oam[native*2],attr=g_ppu->oam[native*2+1]>>8;
+  for(unsigned y=0;y<8;++y)for(unsigned x=0;x<8;++x) {
+    unsigned tx=attr&64?7-x:x,ty=attr&128?7-y:y;
+    unsigned tile=g_ppu->oam[native*2+1]&255;
+    unsigned base=(attr&1?PPU_objTileAdr2(g_ppu):PPU_objTileAdr1(g_ppu))+tile*16+ty,color=0;
+    unsigned lo=g_ppu->vram[base&32767],hi=g_ppu->vram[(base+8)&32767];
+    color=((lo>>(7-tx))&1)|(((lo>>(15-tx))&1)<<1)|(((hi>>(7-tx))&1)<<2)|(((hi>>(15-tx))&1)<<3);
+    uint16_t expected=color?(uint16_t)(32768|g_ppu->cgram[128+((attr>>1)&7)*16+color]):0;
+    different+=expected!=partner_plane->pixels[y*partner_plane->stride+x];
+  }
+  check(!different,"all partner buster pixels match real native Cx4/OAM art and palette");
+  int distance=(int)coop_word(g_ram+X2_COOP_SHOTS+5)-(int)coop_word(coop_context.players[1].shots+5);
+  printf("shot presentation alignment: native=%u,%u partner=%d,%d world_delta=%d pixel_differences=%u\n",
+      xy&255,xy>>8,partner_plane->x,partner_plane->y,distance,different);
+  check((int)(xy&255)-partner_plane->x==distance && (int)(xy>>8)==partner_plane->y,
+        "partner shot position uses the native presentation frame");
+  const char *capture=getenv("MMX2_COOP_SCREENSHOT");
+  if(capture) {
+    char path[1024];check(snprintf(path,sizeof(path),"%s.shots-%u.ppm",capture,coop_context.players[0].character)<(int)sizeof(path),"shot capture path fits");
+    FILE *f=fopen(path,"wb");check(f!=NULL,"shot capture opens");
+    unsigned width=256+g_ppu->extraLeftRight*2;fprintf(f,"P6\n%u 224\n255\n",width);
+    for(unsigned y=0;y<224;++y)for(unsigned x=0;x<width;++x) {
+      const uint8_t *p=g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4;uint8_t rgb[3]={p[2],p[1],p[0]};fwrite(rgb,1,3,f);
+    }
+    fclose(f);
+  }
+  coop_combat_replay("visible native shot caches rollback match");
+  check(RtlLoadSnapshotFromMemory(saved,n),"shot fixture restores original world");free(saved);
+}
 static void coop_zero_combat_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero combat fixture allocates");
@@ -376,6 +430,7 @@ static void coop_native_check(unsigned roster) {
     }
     coop_withdraw_check();
     coop_weapon_check();
+    coop_shot_check();
     coop_zero_combat_check(zero);
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);

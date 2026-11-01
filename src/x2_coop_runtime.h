@@ -18,6 +18,8 @@ const X2CoopController *X2CoopRuntimeController(void);
 /* Rebuild host-only presentation after simulation, before native scanout.
  * Uses the existing PPU object compositor in both renderer implementations. */
 void X2CoopRuntimePrepareFrame(void);
+/* Latch the same completed update that native NMI has just presented. */
+void X2CoopRuntimeLatchFrame(void);
 /* Current-build snapshot suffix, including suspended native passes. An active
  * state requires the matching roster and verified resources already attached. */
 size_t X2CoopRuntimeStateSize(void);

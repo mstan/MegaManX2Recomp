@@ -118,6 +118,7 @@ void RunOneFrameOfGame(void) {
     g_snes->inNmi = true;
     x2_run_nmi(frame_end);
   }
+  X2CoopRuntimeLatchFrame();
 
   /* Slice cap: a backstop, not the loop's normal exit. The exit is the master
    * deadline. Sized so the deadline is reachable even when each slice is short
@@ -794,8 +795,10 @@ void X2StateSaveExtra(SaveLoadInfo *sli) {
   c.host_frames = (uint32_t)s_lle_host_frames;
   sli->func(sli, &c, sizeof(c));
   RtlSaveExecutionState(sli);
-  uint8_t coop[8192];size_t n=X2CoopRuntimeStateSave(coop,sizeof(coop));
-  if(!n)RtlStateStreamFail(sli);else sli->func(sli,coop,n);
+  size_t n=X2CoopRuntimeStateSize();uint8_t *coop=malloc(n);
+  if(!coop || X2CoopRuntimeStateSave(coop,n)!=n)RtlStateStreamFail(sli);
+  else sli->func(sli,coop,n);
+  free(coop);
 }
 
 void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
@@ -827,12 +830,13 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   s_lle_extra_loaded = true;
   s_execution_loaded = RtlLoadExecutionState(sli);
   if(!s_execution_loaded)RtlStateStreamFail(sli);
-  uint8_t coop[8192];size_t n=X2CoopRuntimeStateSize();
-  if(n>sizeof(coop))RtlStateStreamFail(sli);
+  size_t n=X2CoopRuntimeStateSize();uint8_t *coop=malloc(n);
+  if(!coop)RtlStateStreamFail(sli);
   else {
     sli->func(sli,coop,n);
     if(!X2CoopRuntimeStateLoad(coop,n))RtlStateStreamFail(sli);
   }
+  free(coop);
   fprintf(stderr, "[x2_rtl] LLE load extra resume=$%06X master=%llu\n",
           (unsigned)s_lle_resume_pc,
           (unsigned long long)g_cpu.master_cycles);
