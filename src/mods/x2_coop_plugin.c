@@ -1,5 +1,7 @@
 #include "mod_runtime.h"
 #include "x2_coop_session.h"
+#include "x2_netplay.h"
+#include "x2_display.h"
 #include "sdl_compat.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +13,7 @@ static void failed(const char *error) {
 }
 static void reset(void) {
   if(!X2CoopSessionDisable())failed("Cannot change characters during an unfinished game update. Restart the game.");
+  X2Display_SetFixedAspect(NULL);
 }
 static void activate(void) {
   char path[4096],role[16]={0},error[256];
@@ -19,6 +22,7 @@ static void activate(void) {
   snes_mod_runtime_feature_option_value_c("megaman-x2.coop","coop","player1",role,sizeof(role));
   if(strcmp(role,"x") && strcmp(role,"zero"))failed("Choose X or Zero for Player 1.");
   if(!X2CoopSessionEnable(path,!strcmp(role,"zero"),error,sizeof(error)))failed(error);
+  if(!X2NetplayApplyView())failed("Cannot apply the room's fixed online view.");
   fprintf(stderr,"[x2-coop] original X3 Zero ready; Player 1=%s, Player 2=%s\n",
       !strcmp(role,"zero")?"Zero":"X",!strcmp(role,"zero")?"X":"Zero");
 }

@@ -1,8 +1,19 @@
 #include "x2_display.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "widescreen.h"
+static int fixed_width;
+bool X2Display_SetFixedAspect(const char *aspect) {
+  if(!aspect)fixed_width=0;
+  else if(!strcmp(aspect,"native"))fixed_width=256;
+  else if(!strcmp(aspect,"16:9"))fixed_width=342;
+  else if(!strcmp(aspect,"21:9"))fixed_width=448;
+  else if(!strcmp(aspect,"32:9"))fixed_width=682;
+  else return false;
+  return true;
+}
 
 static int ClampEven(int64_t value) {
   value &= ~1;
@@ -14,8 +25,9 @@ static int ClampEven(int64_t value) {
 
 int X2Display_ComputeFrameWidth(int drawable_width, int drawable_height,
                                  bool widescreen) {
-  if (!widescreen || drawable_width <= 0 || drawable_height <= 0)
-    return 256;
+  if (!widescreen)return 256;
+  if(fixed_width)return fixed_width;
+  if(drawable_width <= 0 || drawable_height <= 0)return 256;
 
   /* 224 * 6 / 7 preserves the SNES 7:6 pixel aspect while matching the
    * requested display aspect. Use 64-bit arithmetic for hostile window sizes. */

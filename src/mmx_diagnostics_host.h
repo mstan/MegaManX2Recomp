@@ -6,6 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 static void (*diagnostic_prepare)(int,int,int *,int *);
+static void (*diagnostic_shutdown)(void);
+static void diagnostic_on_shutdown(void) {
+  MmxReplayShutdown();
+  if(diagnostic_shutdown)diagnostic_shutdown();
+}
 static void diagnostic_prepare_frame(int dw,int dh,int *w,int *h) {
   diagnostic_prepare(dw,dh,w,h);
   int extra; MmxReplayViewport(w,&extra);
@@ -38,7 +43,8 @@ static int MmxDiagnosticDesktopMain(const SnesDesktopHostGame *base,int argc,cha
   game.prepare_frame=diagnostic_prepare_frame;
   game.after_run_frame=diagnostic_after_frame;
   game.after_config=diagnostic_after_config;
-  game.on_shutdown=MmxReplayShutdown;
+  diagnostic_shutdown=base->on_shutdown;
+  game.on_shutdown=diagnostic_on_shutdown;
   int result=snesrecomp_desktop_main(&game,argc,argv);
   MmxReplayShutdown();
   return MmxReplayPlaying() && (MmxReplayFailed() || !MmxReplayFinished()) ? 2:result;

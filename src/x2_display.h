@@ -12,6 +12,8 @@ void X2Display_SetWidescreenEnabled(bool enabled);
 bool X2Display_IsWidescreenEnabled(void);
 bool X2Display_IsWidescreenActive(void);
 int X2Display_GetCurrentFrameWidth(void);
+/* A room fixes simulation width before frame0. NULL restores adaptive view. */
+bool X2Display_SetFixedAspect(const char *aspect);
 
 typedef struct X2DisplayViewport {
   int x, y, width, height;

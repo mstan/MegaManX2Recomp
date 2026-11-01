@@ -40,7 +40,7 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Campaign interactions/story | Large-actor platform checkpoint tested; campaign unverified | Original type2C horizontal platform carries both riders, either rider with a nearby non-rider, and either sole survivor after normal withdrawal, in both rosters. Each rider has32/32 top samples and receives the platform's8-pixel delta; non-riders receive0. This seeded descriptor check does not qualify authored placement/spawning, other platform pools, vehicles or scripts. Content-table-derived routes through intro, eight stages, X-Hunters, fortress, upgrades, checkpoints and both story outcomes remain. |
 | Launcher/package/controller settings | Development plugin startup tested; public/controller handoff incomplete | Development-only, default-disabled package requires the exact normalized X3 USA ROM. Real launcher provider rejects missing/wrong ROMs and unsupported character variants. Trusted plugin imports in memory before frame1; both roster choices boot and safely enroll through the original stage loader, with P2 movement isolated from P1. Disabling detaches. Physical controller ownership and final public catalog remain unqualified. |
 | Save/rewind/rollback | Both roster checkpoint replay and fresh-process active co-op pass | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. A new process imports the configured X3 profile before loading an active co-op save and reproduces its canonical replay. Mismatched roster and malformed co-op suffix reject before guest mutation. Repeated hardware resets execute the real boot, arm NMI and produce identical canonical state. Suspended-pass captures, active co-op rewind UI, broader scenes and menus remain unqualified. Old builds are intentionally rejected. |
-| Netplay/cameras | Local unified-camera checkpoint tested; online unimplemented | Both rosters drive P2 through the initial obstruction with native jumping and reach exactly 224 pixels separation. Native midpoint camera settles at121 with P1=137/P2=361, keeping both within horizontal bounds for all89 settled samples. Actual rollback replay matches. Native authored room bounds and camera movement remain in use. Broader vertical/pit/scene behavior, online prediction correction/replay, state operations, restoration and independent cameras remain unqualified; distinguish local pair, two-machine LAN and WAN evidence. |
+| Netplay/cameras | Local unified camera and same-machine online boot/session checkpoints tested; online gameplay incomplete | Both rosters reach224-pixel separation through native movement; midpoint camera settles121 with P1=137/P2=361 and0 offscreen settled samples. The development build now links the pinned shared lobby/rollback stack and requires exactly two players with original X3 Zero. Temporary room settings preserve offline selections; native/16:9/21:9/32:9 views stay fixed at256/342/448/682 across peer window sizes and minimization. A real same-machine pair agrees before frame0 on the portable C capability transcript and boot digest; forced prediction corrections and synchronized save/load repair pass while preserving offline saves. These are boot/session checks through the compiled native QA desktop host, not campaign gameplay or two-machine LAN/WAN evidence. Broader vertical/pit/scenes, online active combat, independent cameras and cross-platform runtime qualification remain open. |
 | Stock/runtime/platform regression | Windows runtime and Linux components pass; broader gates unverified | Existing stock immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Co-op runtime also passes strict Linux C syntax checks; component tests run under WSL. Full Linux title, stock gameplay comparison and frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
 
@@ -266,3 +266,56 @@ both-roster co-op, fresh-process/reset and launcher suite passes, as do strict
 Linux runtime/component and six ROM-backed import/animation checks. Only the
 large world actor pool is adapted here; authored campaign placements and other
 platform pools require separate decisions.
+
+Item-platform candidate remains prepared, not adopted. Its patch is retained
+at `build-coop-checks/item-platform-prepared.patch`; none of its runtime/test
+changes are on the branch. Original item type3 uses contact `01:D822` and is
+spawned by a linked type6 world actor (`01:B3C3`). Two descriptor setups failed
+before obtaining that platform; the attempted type4 parent creates resident
+effects, not the required item directly, and has authored coordinates. An
+intro-loader/position-assist attempt stopped at camera4925 with type9 actors,
+without the required linked platform. These failures do not establish either
+player's platform behavior. Obtain the actual authored encounter/checkpoint
+before applying and qualifying the candidate; do not broaden its acceptance
+from the already passing large-actor fixture.
+
+Netplay session checkpoint: `build-coop-checks/netplay-cold-gate.log` (exit0),
+plus `netplay-cold-boot.log` and `netplay-state-rollback.log` (both exit0).
+The X1-derived policy keeps the co-op mod on for two seated players, verifies
+the one allowed X3 USA donor through the actual resource/import gate, preserves
+the host roster and fixed view in the shared effective mod set, and restores
+offline selections/adaptive view on exit. The shared effective-set API lists
+versions/options; it does not list resource hashes. An initial test incorrectly
+expected that hash in its text and was corrected to check the real resource
+verification separately. Donor paths never enter the effective set.
+
+Development builds now link the exact `framework_pins.txt` network revisions.
+Session startup exchanges actual SDL CPU features and available backends under
+namespace`X2C1`, advertises only portable C profile0, and waits for the immutable
+acknowledged capability transcript before rollback boot capture/frame0. No
+accelerated simulation profile or cross-build compatibility is claimed.
+Both online seats use dedicated state folders, including the host; shared
+cold-boot rules and a title-specific diagnostic-replay refusal protect session
+input/state ownership. The diagnostic shutdown adapter now preserves the
+title's cleanup callback.
+
+The existing frozen-X1 desktop test is ported as `tools/test_netplay_desktop.py`.
+It reuses `mmx_state_tests --desktop`, the same compiled game/desktop host, for
+this initial gate. With dummy video/audio and real SPC emulation, the first pair
+simulated600 frames each in10.067/9.990 seconds and agreed on boot digest
+`3002f984` and capability transcript`844aadcf`. The Zero-first21:9 pair then
+completed33/34 actual rollback episodes under forced late/corrupt rows. A
+deliberately divergent guest pause was replaced by the host state; save/load/
+cancel completed on both peers with identical621093-byte slot data. Both
+offline state sentinels stayed unchanged. Native/launcher/reset checks and
+strict Linux/component/six-ROM checks pass. The final standalone Windows title
+and full Linux title are separate gates still being completed.
+
+Network dependency worktrees at`G:/Temp/Codex/mmx2-coop-net` are task-owned,
+detached at the exact pins, with no owner source edits. Retain them while the
+builds need them, then remove through Git's worktree cleanup. Pair profiles,
+copies, logs, session saves and captures remain task-owned scratch under
+`build-coop-checks`. The first cold-boot test also generated a small replay
+because the inherited test filtered the recording override; subsequent runs
+explicitly disable recording. Full Linux output is`build-coop-linux`. WSL
+configuration uses Windows Git to read the Windows worktree metadata correctly.

@@ -33,6 +33,26 @@ label = "X"
 value = "zero"
 label = "Zero"
 
+[[option]]
+feature = "coop"
+id = "online-view"
+label = "Online view"
+description = "The host fixes the same view for both players. Window resizing scales the picture. Offline play uses the normal widescreen setting."
+type = "choice"
+default = "16:9"
+[[option.choice]]
+value = "native"
+label = "4:3"
+[[option.choice]]
+value = "16:9"
+label = "16:9"
+[[option.choice]]
+value = "21:9"
+label = "21:9"
+[[option.choice]]
+value = "32:9"
+label = "32:9"
+
 [[resource]]
 feature = "coop"
 id = "x3-rom"

@@ -7,6 +7,7 @@
 #undef main
 #include "x2_coop_runtime.h"
 #include "x2_coop_session.h"
+#include "x2_netplay.h"
 #include "x2_coop_terrain.h"
 #include "snes/interp_bridge.h"
 #include "x2_zero_animation.h"
@@ -930,6 +931,80 @@ static void coop_fresh_process_check(void) {
   same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),"repeated co-op hardware resets boot identically");
   check(X2CoopSessionDisable(),"fresh co-op startup profile detaches cleanly");free(expected);free(actual);
 }
+static RecompLauncherCNetplayLaunch policy_launch;
+static int policy_slots,policy_spectators;
+static int policy_fill(void *ctx,RecompLauncherCNetplayLaunch *out) {(void)ctx;*out=policy_launch;return 1;}
+static int policy_allow_spectators(void *ctx,int enabled) {(void)ctx;policy_spectators=enabled;return 1;}
+static int policy_create(void *ctx,const char *name,char *endpoint,const char *password,
+    const RecompLauncherCSettings *settings,int lan,int slots) {
+  (void)ctx;(void)name;(void)endpoint;(void)password;(void)settings;(void)lan;policy_slots=slots;return 0;
+}
+static void coop_netplay_policy_check(const char *x2_rom) {
+  const char *package="megaman-x2.coop",*feature="coop";
+  RecompLauncherCNetplayCallbacks base={0};
+  base.fill_launch=policy_fill;base.create=policy_create;base.allow_spectators_set=policy_allow_spectators;
+  RecompLauncherCGameInfo info={0};info.mods=snes_mod_runtime_launcher_provider_c();info.netplay=&base;info.netplay_supported=1;
+  X2NetplayConfigureLauncher(&info);
+  check(info.netplay_mode_changed && info.mods->commit_netplay,"title installs the X1-derived co-op netplay policy");
+  const RecompLauncherCModProvider *p=info.mods;RecompLauncherCModOption option;
+  check(p->feature_option_get(p->ctx,package,feature,0,&option) && !strcmp(option.id,"player1") &&
+        !p->feature_option_get(p->ctx,package,feature,1,&option),"offline settings hide the room-only fixed view");
+  check(!p->feature_set_option(p->ctx,package,feature,"online-view","21:9"),"offline settings reject room-only view mutations");
+  info.netplay_mode_changed(1);char reason[512]={0};
+  check(X2NetplayActive() && X2NetplayPrepare(1,reason,sizeof(reason)),"entering Netplay prepares a temporary required co-op plan");
+  check(!p->feature_enable(p->ctx,package,feature,0) &&
+        !p->feature_enable(p->ctx,"megaman-x2.enhancement.widescreen","widescreen",0),"room policy prevents disabling co-op or bypassing its fixed view");
+  check(!X2NetplayReady(reason,sizeof(reason)),"netplay cannot link before the required profile activates");
+  static const char *const views[]={"native","16:9","21:9","32:9"};
+  static const int widths[]={256,342,448,682};
+  char identity[8192];
+  for(unsigned v=0;v<4;++v) {
+    check(p->feature_set_option(p->ctx,package,feature,"online-view",views[v]) &&
+          p->feature_set_option(p->ctx,package,feature,"player1",v&1?"zero":"x") &&
+          p->commit_netplay(p->ctx,x2_rom),"online commit retains the required co-op and host choices");
+    snes_mod_runtime_activate_plugins_c();
+    check(X2NetplayReady(reason,sizeof(reason)),"required original X3 profile activates before network linking");
+    for(unsigned w=0;w<3;++w) {
+      static const int dw[]={960,1280,3840},dh[]={720,720,1080};
+      check(X2Display_ComputeFrameWidth(dw[w],dh[w],X2Display_IsWidescreenEnabled())==widths[v],
+          "room simulation width stays fixed across different peer window sizes");
+    }
+    check(X2Display_ComputeFrameWidth(0,0,X2Display_IsWidescreenEnabled())==widths[v],
+        "minimizing a peer window cannot change the agreed simulation width");
+    int bytes=snes_mod_runtime_effective_set_c(identity,sizeof(identity));
+    printf("co-op room identity: view=%s width=%d bytes=%d\n",views[v],widths[v],bytes);
+    check(bytes>0 && bytes<(int)sizeof(identity) && strstr(identity,package) && strstr(identity,"online-view") && strstr(identity,views[v]) &&
+          !strstr(identity,"F:/Projects") && !strstr(identity,"F:\\Projects"),
+          "room identity includes host choices while keeping donor paths local");
+    RecompLauncherCModResource source;
+    check(p->feature_resource_get(p->ctx,package,feature,0,&source) && source.required && source.verified,
+        "online activation independently verifies the one allowed original X3 donor hash");
+  }
+  policy_launch=(RecompLauncherCNetplayLaunch){0};policy_launch.max_slots=2;policy_launch.player_count=2;policy_launch.occupied_mask=3;
+  RecompLauncherCNetplayLaunch launch;
+  check(info.netplay->fill_launch(info.netplay->ctx,&launch),"room policy accepts two occupied player seats");
+  policy_launch.is_spectator=1;check(!info.netplay->fill_launch(info.netplay->ctx,&launch),"room policy rejects spectator launch");policy_launch.is_spectator=0;
+  policy_launch.player_count=1;check(!info.netplay->fill_launch(info.netplay->ctx,&launch),"room policy rejects an incomplete pair");policy_launch.player_count=2;
+  policy_launch.max_slots=3;check(!info.netplay->fill_launch(info.netplay->ctx,&launch),"room policy rejects extra seats");policy_launch.max_slots=2;
+  policy_launch.local_slot=2;check(!info.netplay->fill_launch(info.netplay->ctx,&launch),"room policy rejects a non-player local seat");policy_launch.local_slot=0;
+  char endpoint[64]="127.0.0.1:7777";policy_spectators=1;
+  check(info.netplay->create(info.netplay->ctx,"policy test",endpoint,"",NULL,1,8)==0 && policy_slots==2 && !policy_spectators,
+        "room creation delegates exactly two slots with spectators disabled");
+  info.netplay_mode_changed(0);
+  check(!X2NetplayActive() && !snes_mod_runtime_feature_enabled_c(package,feature) &&
+        !snes_mod_runtime_feature_enabled_c("megaman-x2.enhancement.widescreen","widescreen"),
+        "leaving Netplay restores the offline feature selections");
+  check(X2Display_ComputeFrameWidth(960,720,true)==256 && X2Display_ComputeFrameWidth(1280,720,true)==342,
+        "leaving Netplay restores adaptive offline simulation width");
+  check(p->commit(p->ctx,x2_rom),"restored offline plan commits");snes_mod_runtime_activate_plugins_c();
+  check(!X2CoopSessionReady(),"offline plugin cleanup detaches the temporary online profile");
+  /* No replay frame may run: this tests the title-specific cold-start gate,
+   * before the shared host can mistake playback for a normal netplay launch. */
+  FILE *replay=fopen("offline-replay-gate.replay","w");check(replay!=NULL,"cold-start replay gate fixture opens");fclose(replay);
+  check(MmxReplayPlayback("offline-replay-gate.replay") && !X2NetplayPrepare(0,reason,sizeof(reason)) &&
+        strstr(reason,"diagnostic replay"),"netplay refuses title-specific diagnostic playback before frame0");
+  MmxReplayShutdown();remove("offline-replay-gate.replay");
+}
 static void coop_mod_startup_check(const char *x2_rom) {
   const char *root=getenv("MMX2_COOP_CATALOG");if(!root)return;
   const char *package="megaman-x2.coop",*feature="coop";
@@ -998,8 +1073,15 @@ static void coop_mod_startup_check(const char *x2_rom) {
   }
   check(p->feature_enable(p->ctx,package,feature,0) && p->commit(p->ctx,x2_rom),"launcher commits co-op disabled again");
   snes_mod_runtime_activate_plugins_c();check(!X2CoopSessionReady(),"trusted plugin cleanup returns to stock ownership");free(state);
+  coop_netplay_policy_check(x2_rom);
 }
 int main(int argc,char **argv) {
+  /* Reuse the very same compiled desktop host for muted two-peer checks.
+   * Keep this dispatch in the QA executable; the release entry is unchanged. */
+  if(argc>1 && !strcmp(argv[1],"--desktop")) {
+    for(int i=1;i<argc;++i)argv[i]=argv[i+1];
+    return MmxDesktopMain(argc-1,argv);
+  }
   RtlEnableExtendedFrameTiming();
   int result=MmxStateChecksMain(argc,argv);
   if(!result && argc==3 && getenv("MMX2_COOP_CONTROLLER_CHECK")) {
