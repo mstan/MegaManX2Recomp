@@ -977,6 +977,88 @@ static void coop_intro_arrival_check(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"introduction comparison restores its original scene");
   coop_enemy=saved_enemy;free(saved);
 }
+static void coop_door_entry_check(void) {
+  if(!getenv("MMX2_DOOR_ENTRY_CHECK"))return;
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"native doorway fixture allocates");
+  for(unsigned i=0;i<600;++i) {
+    if(coop_context.players[1].status==X2_COOP_ALIVE && !g_ram[X2_COOP_BODY+2])break;
+    frame(0);
+  }
+  check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+      "authored pre-door checkpoint enrolls both players");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"authored pre-door prerequisite saves");
+  for(unsigned scenario=0;scenario<3;++scenario)for(unsigned seat=0;seat<2;++seat) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"door entry case restores the same authored checkpoint");
+    unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0;
+    if(scenario==1) {
+      frame(0);
+      for(unsigned i=0;i<180 && coop_context.players[other].status==X2_COOP_ALIVE;++i)
+        frame(SNES_PAD_SELECT<<(other*12));
+      check(coop_context.players[other].status==X2_COOP_ABSENT && coop_context.anchor==seat,
+          "door sole-survivor case withdraws the partner through native input");
+    } else if(scenario==2) {
+      /* Zero HP is only a fallen-partner prerequisite, not proof of a
+       * particular death cause. The original life/door results are untouched. */
+      uint8_t *b=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+      b[0x27]&=128;
+      for(unsigned i=0;i<30 && coop_context.players[other].status==X2_COOP_ALIVE;++i)frame(0);
+      check(coop_context.players[other].status==X2_COOP_FALLEN && coop_context.anchor==seat,
+          "door fallen-partner prerequisite leaves the living seat in control");
+    }
+    for(unsigned i=0;i<720;++i) {
+      X2CoopPlayer *partner=&coop_context.players[other];
+      if(!scenario && !transported && !partner->body[0xe]) {
+        /* Distinct private resources are prerequisites during transport.
+         * Returning must retain them rather than initialize a fresh player. */
+        partner->body[0x27]=(uint8_t)((partner->body[0x27]&128)|5);
+        partner->energy[1]=(uint8_t)((partner->energy[1]&192)|7);transported=1;
+      }
+      for(unsigned player=0;player<2;++player)if(coop_context.players[player].status==X2_COOP_ALIVE) {
+        uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+        if(b[0xe])b[0x27]=(uint8_t)((b[0x27]&128)|g_ram[0x1fd1]);
+      }
+      frame(i<360?SNES_PAD_RIGHT<<(seat*12):0);
+      if(transported && !returned && partner->body[0xe]) {
+        check((partner->body[0x27]&127)==5 && (partner->energy[1]&63)==7,
+            "door transport preserves the living partner's private HP and energy");returned=1;
+      }
+      if(!replayed && g_ram[0x1f28]) {
+        coop_combat_replay("active original door walk/camera script survives actual rollback");replayed=1;
+      }
+    }
+    unsigned boss=0;
+    for(unsigned d=0xd18;d<0x10d8;d+=64)
+      if(g_ram[d] && g_ram[d+10]==0x23 && (g_ram[d+0x27]&127))boss=d;
+    const uint8_t *a=coop_context.current==0?g_ram+X2_COOP_BODY:coop_context.players[0].body;
+    const uint8_t *b=coop_context.current==1?g_ram+X2_COOP_BODY:coop_context.players[1].body;
+    printf("native doorway: roster=%u case=%u entering=%u boss=%04x anchor=%u scene=%u/%u camera=%u,%u limits=%u..%u players=%u,%u/%u,%u locks=%u/%u\n",
+        coop_context.players[0].character,scenario,seat,boss,coop_context.anchor,g_ram[0xd1],g_ram[0xd2],
+        coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),
+        coop_word(a+5),coop_word(a+8),coop_word(b+5),coop_word(b+8),g_ram[0x1f24],g_ram[0x1f4f]);
+    if(!boss) {
+      const unsigned pools[][3]={{0xd18,0x10d8,64},{0x1518,0x1818,48},{0x1818,0x1d18,32},{0x1d18,0x1e58,16}};
+      for(unsigned pool=0;pool<4;++pool)for(unsigned d=pools[pool][0];d<pools[pool][1];d+=pools[pool][2])if(g_ram[d])
+        printf("closed doorway object: pool=%u d=%04x kind=%02x sub=%02x mode=%u/%u xy=%u,%u\n",
+            pool,d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8));
+    }
+    check(boss!=0,"either player can cross the original final doorway and trigger the real boss");
+    check(replayed && g_ram[0x1fb3]==lives && coop_context.players[seat].status==X2_COOP_ALIVE,
+        "native doorway completes with a living owner and no team life charge");
+    check(coop_context.players[other].status==(scenario==1?X2_COOP_ABSENT:scenario==2?X2_COOP_FALLEN:X2_COOP_ALIVE),
+        "native doorway preserves the partner's living, withdrawn or fallen status");
+    if(!scenario)check(transported && returned,"original doorway parks and safely returns its living partner");
+    if(!scenario)for(unsigned player=0;player<2;++player) {
+      const uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      unsigned x=coop_word(body+5),left=coop_word(g_ram+0x1e5d);
+      check(body[0xe] && x>=left+12 && x+12<left+256,
+          "both living players finish inside the original doorway without a stranded partner");
+    }
+    coop_combat_replay("native doorway ownership and boss arrival survive actual rollback");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"native doorway fixture restores its pre-door checkpoint");free(saved);
+}
+
 static unsigned coop_unlocked_weapons(void) {
   unsigned mask=0;
   for(unsigned i=0;i<8;++i)if(g_ram[0x1fbb+i*2]&64)mask|=1u<<i;
@@ -1011,6 +1093,7 @@ static void coop_boss_check(bool rematch) {
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
+  if(!rematch)coop_door_entry_check();
   for(unsigned i=0;i<840;++i) {
     /* Keep the disposable shooters alive during this long prerequisite,
      * as the stock encounter check does. Boss/result state stays original. */

@@ -14,7 +14,7 @@ void X2CoopRegistersRestore(CpuState *c,const X2CoopRegisters *r) {
   c->P=r->p;cpu_p_to_mirrors(c);
 }
 int X2CoopControllerBoundary(X2CoopController *p,X2CoopContext *s,
-                             CpuState *c,uint8_t ram[0x20000],uint32_t pc) {
+                             CpuState *c,uint8_t ram[0x20000],uint32_t pc,bool partner_enabled) {
   pc&=0x7fffff;
   if (pc!=0x089430 && pc!=0x0894c3) return 0;
   if (!p || !c || !ram || !X2CoopContextValid(s)) return -1;
@@ -33,7 +33,7 @@ int X2CoopControllerBoundary(X2CoopController *p,X2CoopContext *s,
   if (!p->pass || c->S!=p->entry.s) return -1;
   if (p->pass==1) {
     if (s->current!=primary) return -1;
-    if (s->players[secondary].status!=X2_COOP_ALIVE) {
+    if (!partner_enabled || s->players[secondary].status!=X2_COOP_ALIVE) {
       X2CoopContextCapture(s,ram);p->pass=0;return 0;
     }
     p->result=X2CoopRegistersCapture(c);p->fire_command=ram[0x1f1e];

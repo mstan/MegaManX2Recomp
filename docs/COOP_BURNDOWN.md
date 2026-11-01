@@ -47,6 +47,41 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 No complete co-op gameplay area has been accepted yet. These are bounded
 implementation checkpoints, not a public playable co-op package.
 
+Original final-door ownership now qualifies at stage2/checkpoint2. Baseline
+P1-only Right opens the door and spawns boss23; the same original checkpoint
+with P2-only Right leaves camera5888, P2 blocked6121 and P1 at6016
+(`door-objects.log`). The live door is item07 at1548, subtype83, x6136/y135;
+its native entry test is01:DFC8..DFED and success beginsDFEE. Retry only that
+test for the other living seat, then retain the successful seat as the world
+owner. Animation, walk, camera, closing and boss streaming still run once.
+
+Opening the door alone was insufficient: its trailing living partner could
+remain outside the closed wall at6137/143. A serialized scene parks that
+partner's simulation/art, clears its active shots, and safely places it beside
+the owner after the original release01:E176. Private HP, energy and selection
+are retained; absent/fallen seats are never enrolled by this scene. The native
+closing phaseE126 must route through the interpreter for its release hook;
+the first scene prototype omitted that route and is rejected as incomplete.
+Transport currently parks/returns the body without X1's animated beam effect;
+that visual transition remains open, alongside other door/script variants.
+
+`door-release.log` and `door-release-linux.log` both exit0: twelve cases per OS
+cover both rosters, either entrant with both alive, either sole survivor after
+real Select withdrawal, and either survivor with a zero-HP fallen prerequisite.
+Every case triggers the real boss with no team-life charge, preserves partner
+status and passes actual rollback during the original walk/camera script.
+Both living players finish at6171/6203, y175 inside camera6144/0, instead of a
+stranded partner. During transport, private HP5/energy7 are supplied and their
+exact retention is checked at the first visible return before later HP guards.
+The fallen prerequisite is not evidence for a specific death cause. Full
+native/fresh-process/reset/plugin checks also pass, and both component tests
+pass. X2RSv8 adds the scene byte and door-query pass tag; new-format network
+qualification is pending. No complete campaign area is accepted by this check.
+
+The earlier01:F224 camera-region query prototype received zero calls in either
+door run (`room-owner.log`), so it is rejected and removed. Its exact patch is
+retained only as task scratch, not an adopted camera or scene implementation.
+
 Stage-label correction: the original stage1 enrollment capture is the robot
 junkyard (`build-coop-checks/stage1-enrollment.png`), not the Wire Sponge stage
 previously named in the inherited fixture notes. Numeric stage/checkpoint,

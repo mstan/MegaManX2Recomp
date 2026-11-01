@@ -26,6 +26,8 @@ void X2CoopControllerSetRoutingEnabled(bool enabled);
  * Caller requirements: route the native controller through the interpreter;
  * suppress the partner's duplicate native draw pointer; serialize this pass
  * alongside the context/CPU before allowing snapshots. This adapter alone
- * is not a playable co-op mode. */
+ * is not a playable co-op mode. partner_enabled=false parks a living partner
+ * while an original scene owns the world actor; it does not change status. */
 int X2CoopControllerBoundary(X2CoopController *pass, X2CoopContext *context,
-                              CpuState *cpu, uint8_t ram[0x20000], uint32_t pc);
+                              CpuState *cpu, uint8_t ram[0x20000], uint32_t pc,
+                              bool partner_enabled);

@@ -21,31 +21,35 @@ int main(void) {
     CpuState c={0};c.D=X2_COOP_BODY;c.S=0x01f0;c.P=0x30;c.A=5;c.X=6;c.Y=7;
     c.PB=roster?0x88:8;
     cpu_p_to_mirrors(&c);c.master_cycles=100;c.cycles=20;
-    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x889430));
+    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x889430,true));
     CHECK(p.pass==1 && c.S==0x1f0);
     /* Native first-player routine has returned, using its own body/shots. */
     ram[X2_COOP_BODY+5]=40;ram[X2_COOP_BODY+0x27]=21;
     ram[X2_COOP_SHOTS]=1;ram[0x1f1e]=9;
     c.A=0x88;c.X=0x22;c.Y=0x33;c.master_cycles=200;c.cycles=30;
-    CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x8894c3)==((int)c.PB<<16|0x9430));
+    CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x8894c3,true)==((int)c.PB<<16|0x9430));
     CHECK(p.pass==2 && s.current==secondary && c.S==0x1f0);
     CHECK(c.A==5 && c.X==6 && c.Y==7 && c.master_cycles==200 && c.cycles==30);
     CHECK(ram[X2_COOP_BODY+5]==80 && ram[X2_COOP_BODY+0x22]==(roster?3:80));
     CHECK(ram[X2_COOP_BODY+0x24]==(roster?4:100) && !ram[0x1f1e] && !ram[X2_COOP_SHOTS]);
     CHECK(ram[X2_COOP_BODY+0x37]==0x80 && ram[X2_COOP_BODY+0x3b]==0x80);
-    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430));
+    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,true));
     ram[X2_COOP_BODY+5]=84;ram[X2_COOP_BODY+0x27]=12;
     ram[X2_COOP_BODY+0x2c]=0x80;ram[X2_COOP_SHOTS]=2;ram[0x1f1e]=7;
     c.A=0xee;c.master_cycles=300;c.cycles=40;
-    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3));
+    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3,true));
     CHECK(!p.pass && s.current==primary && c.S==0x1f0 && c.A==0x88 && c.X==0x22 && c.Y==0x33);
     CHECK(c.master_cycles==300 && c.cycles==40);
     CHECK(ram[X2_COOP_BODY+5]==40 && ram[X2_COOP_BODY+0x27]==21 && ram[X2_COOP_SHOTS]==1 && ram[0x1f1e]==9);
     CHECK(s.players[secondary].body[5]==84 && s.players[secondary].body[0x27]==12 && !s.players[secondary].body[0x2c] && s.players[secondary].shots[0]==2);
+    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,false));
+    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3,false));
+    CHECK(!p.pass && s.current==primary && s.players[secondary].status==X2_COOP_ALIVE &&
+          s.players[secondary].body[5]==84 && s.players[secondary].body[0x27]==12);
     /* Reject an unbalanced guest frame without hiding it by restoring S. */
-    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430));
+    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,true));
     c.S--;
-    CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3)==-1);
+    CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3,true)==-1);
     CHECK(c.S==0x1ef && p.pass==1);
   }
   puts("X2 native boundary adapter: both rosters, one stack frame, independent input/body/shots, return registers and monotonic clocks passed (component test)");
