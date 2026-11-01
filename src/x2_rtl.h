@@ -29,5 +29,6 @@ bool X2UseNativeFrame(void);
 void X2StateSaveExtra(struct SaveLoadInfo *sli);
 void X2StateLoadExtra(struct SaveLoadInfo *sli, uint32_t version);
 void X2OnStateLoaded(uint32_t version);
+bool X2StatePreflight(const void *data,size_t size);
 
 #endif  /* X2_RTL_H_ */

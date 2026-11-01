@@ -15,4 +15,5 @@ const RtlGameInfo kX2GameInfo = {
   .state_save_extra = &X2StateSaveExtra,
   .state_load_extra = &X2StateLoadExtra,
   .on_state_loaded = &X2OnStateLoaded,
+  .snapshot_preflight = &X2StatePreflight,
 };

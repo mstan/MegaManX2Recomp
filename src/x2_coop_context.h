@@ -23,6 +23,7 @@ typedef struct X2CoopPlayer {
   uint16_t input;
   uint8_t character, status;
   X2ZeroAnimation zero_animation;
+  uint8_t shot_command;             /* $1F1E, native per-seat fire latch */
 } X2CoopPlayer;
 typedef struct X2CoopContext {
   X2CoopPlayer players[2];

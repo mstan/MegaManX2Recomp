@@ -3,9 +3,9 @@
 
 /* Controller/presentation integration checkpoint. The lifecycle owner supplies
  * initialized, safely placed contexts and verified owner-imported assets.
- * Currently qualifies X in seat 1 and Zero in seat 2; reverse-roster drawing,
- * combat, lifecycle and pass snapshots must be implemented before a public
- * co-op package is enabled. Caller retains ownership of context and assets. */
+ * Supports either X/Zero roster. Combat, lifecycle, effects and campaign
+ * interactions must be qualified before a public co-op package is enabled.
+ * Caller retains ownership of context and assets. */
 bool X2CoopRuntimeAttach(X2CoopContext *context, const X2ZeroAssets *assets);
 /* Refuses to abandon a suspended native pass. Reset/load integration must
  * handle that state explicitly before freeing the owner's context/assets. */
@@ -14,3 +14,10 @@ const X2CoopController *X2CoopRuntimeController(void);
 /* Rebuild host-only presentation after simulation, before native scanout.
  * Uses the existing PPU object compositor in both renderer implementations. */
 void X2CoopRuntimePrepareFrame(void);
+/* Current-build snapshot suffix, including suspended native passes. An active
+ * state requires the matching roster and verified resources already attached. */
+size_t X2CoopRuntimeStateSize(void);
+size_t X2CoopRuntimeStateSave(void *data,size_t capacity);
+bool X2CoopRuntimeStateValid(const void *data,size_t size);
+bool X2CoopRuntimeStateLoad(const void *data,size_t size);
+void X2CoopRuntimeStateLoaded(void);

@@ -9,7 +9,10 @@ from pathlib import Path
 import re
 
 MARKER='/*X2-COOP*/'
-ENTRY=re.compile(r'RecompReturn bank_([0-9A-Fa-f]{2})_(9428|C690|C673|C9B8|C314)_M[01]X[01]\(CpuState \*cpu\) \{')
+ENTRY=re.compile(r'RecompReturn bank_([0-9A-Fa-f]{2})_([0-9A-Fa-f]{4})_M[01]X[01]\(CpuState \*cpu\) \{')
+TARGETS={0:{0xcf80,0xd0a0,0xd0c2,0xd107,0xd124,0xd49c},
+         8:{0x9428,0xc690,0xc673,0xc9b8,0xc314,
+            0xd752,0xd79a,0xd963,0xda28,0xda72,0xda9b}}
 
 def apply(source):
     output=[]
@@ -20,7 +23,7 @@ def apply(source):
             continue
         output.append(line)
         entry=ENTRY.match(line)
-        if entry and (int(entry[1],16)&127)==8:
+        if entry and int(entry[2],16) in TARGETS.get(int(entry[1],16)&127,set()):
             if pending:
                 raise ValueError('Missing native controller prologue')
             pending=int(entry[1],16)<<16|int(entry[2],16)
@@ -36,7 +39,7 @@ def main():
     parser.add_argument('--gen-dir',required=True,type=Path)
     args=parser.parse_args()
     count=0
-    for pattern in ('bank08*.c','bank88*.c'):
+    for pattern in ('bank00*.c','bank80*.c','bank08*.c','bank88*.c'):
         for path in args.gen_dir.glob(pattern):
             source=path.read_text(encoding='utf-8')
             updated,n=apply(source);count+=n

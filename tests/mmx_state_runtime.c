@@ -15,6 +15,8 @@ static unsigned coop_animation_starts;
 static unsigned coop_zero_chr_skipped;
 static unsigned coop_partner_terrain;
 static unsigned coop_zero_geometry;
+static unsigned coop_partner_objects,coop_partner_shots;
+static unsigned coop_partner_contact,coop_enemy;
 static X2ZeroAssets *coop_zero_assets;
 static X2ZeroAnimationMap coop_zero_map;
 static void coop_zero_chr(CpuState *cpu,uint32_t pc) {
@@ -25,6 +27,73 @@ static void coop_zero_chr(CpuState *cpu,uint32_t pc) {
   }
 }
 static unsigned coop_word(const uint8_t *p) { return p[0]|(unsigned)p[1]<<8; }
+static void coop_contact_observe(CpuState *cpu,uint32_t pc) {
+  if(coop_context.current==1)++coop_partner_contact;
+  unsigned d=cpu->D;
+  if((pc&65535)==0xd752 && d>=0xd18 && d<0x10d8 && !((d-0xd18)%64) &&
+      g_ram[d] && (g_ram[d+0x27]&127) && g_ram[d+0x26] && !(g_ram[d+0x26]&128))
+    coop_enemy=d;
+}
+static void coop_place(uint8_t *body,unsigned x,unsigned y) {
+  body[5]=(uint8_t)x;body[6]=(uint8_t)(x>>8);
+  body[8]=(uint8_t)y;body[9]=(uint8_t)(y>>8);
+}
+static void coop_contact_check(void) {
+  /* Reach a real loaded enemy through normal world updates. Teleport only
+   * the disposable test bodies for the contact; never write its damage, HP,
+   * overlap return or the player's damage/invulnerability/result flags. */
+  for(unsigned i=0;i<300 && !coop_enemy;++i)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+  check(coop_enemy && g_ram[coop_enemy],"original stage spawns a damaging enemy");
+  unsigned ex=coop_word(g_ram+coop_enemy+5),ey=coop_word(g_ram+coop_enemy+8);
+  unsigned hp1=g_ram[X2_COOP_BODY+0x27]&127,hp2=coop_context.players[1].body[0x27]&127;
+  printf("co-op contact fixture: slot=%04x class=%u position=%u,%u hp=%u damage=%u seats=%u,%u\n",
+      coop_enemy,g_ram[coop_enemy+10],ex,ey,g_ram[coop_enemy+0x27]&127,g_ram[coop_enemy+0x26],hp1,hp2);
+  coop_place(g_ram+X2_COOP_BODY,ex-80,ey);
+  coop_place(coop_context.players[1].body,ex,ey);
+  for(unsigned i=0;i<4 && (coop_context.players[1].body[0x27]&127)==hp2;++i)frame(0);
+  check(coop_partner_contact>0,"real enemies check partner contact");
+  check((coop_context.players[1].body[0x27]&127)<hp2 && (g_ram[X2_COOP_BODY+0x27]&127)==hp1,
+        "real enemy contact damages only the overlapping seat");
+}
+static void coop_object_observe(CpuState *cpu,uint32_t pc) {
+  (void)cpu;
+  if(coop_context.current==1) {
+    ++coop_partner_objects;
+    if((pc&65535)==0xd0a0)++coop_partner_shots;
+  }
+}
+static void coop_snapshot_check(void) {
+  const size_t cap=2u*1024u*1024u;
+  uint8_t *start=malloc(cap),*expected=malloc(cap),*actual=malloc(cap);
+  check(start && expected && actual,"co-op snapshot buffers allocate");
+  size_t n=RtlSaveSnapshotToMemory(start,cap);
+  check(n>0,"active co-op snapshot saves");
+  for(unsigned i=0;i<30;++i)frame((i<8?SNES_PAD_Y:0)|((i<12?SNES_PAD_LEFT:0)<<12));
+  size_t en=RtlSaveSnapshotToMemory(expected,cap);
+  check(RtlLoadSnapshotFromMemory(start,n),"active co-op snapshot loads");
+  size_t an=RtlSaveSnapshotToMemory(actual,cap);
+  same(start,n,actual,an,"co-op complete immediate restore");
+  for(unsigned i=0;i<30;++i)frame((i<8?SNES_PAD_Y:0)|((i<12?SNES_PAD_LEFT:0)<<12));
+  an=RtlSaveSnapshotToMemory(actual,cap);
+  same(expected,en,actual,an,"co-op 30-frame deterministic replay");
+  /* Reject malformed owned-state bytes before any guest writes. */
+  size_t suffix=an-X2CoopRuntimeStateSize();
+  actual[suffix+6]=1;
+  check(!RtlLoadSnapshotFromMemory(actual,an),"bad co-op suffix rejects before guest mutation");
+  actual[suffix+6]=0;
+  size_t after=RtlSaveSnapshotToMemory(start,cap);
+  same(actual,an,start,after,"rejected co-op snapshot preserves the live machine");
+  /* Use the real rollback format, including the shared timing residue. */
+  n=RtlRollbackSaveToMemory(start,cap);check(n>0,"co-op rollback captures");
+  for(unsigned i=0;i<20;++i)frame(SNES_PAD_RIGHT<<12);
+  en=RtlNetplaySnapshotToMemory(expected,cap);
+  check(RtlRollbackLoadFromMemory(start,n),"co-op rollback restores");
+  for(unsigned i=0;i<20;++i)frame(SNES_PAD_RIGHT<<12);
+  an=RtlNetplaySnapshotToMemory(actual,cap);
+  same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),
+       "co-op rollback replay preserves canonical netplay state");
+  free(start);free(expected);free(actual);
+}
 static void coop_terrain_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(coop_context.current==1)++coop_partner_terrain;
@@ -40,7 +109,7 @@ static void coop_boundary(CpuState *cpu,uint32_t pc) {
   (void)cpu;
   const X2CoopController *pass=X2CoopRuntimeController();
   if((pc&65535)==0x9430 && !pass->pass)++coop_entries;
-  if((pc&65535)==0x9430 && coop_context.current==1) {
+  if((pc&65535)==0x9430 && coop_context.players[coop_context.current].character==X2_COOP_ZERO) {
     const uint8_t *g=g_snes->cart->rom+0x32153;
     if((int8_t)g[6]-g[8]!=-26 || (int8_t)g[6]+g[8]!=16)
       check(0,"Zero native terrain shape is taller with the same foot origin");
@@ -48,7 +117,7 @@ static void coop_boundary(CpuState *cpu,uint32_t pc) {
   }
   if((pc&65535)==0x94c3 && pass->pass==2 && coop_context.current==1)++coop_returns;
 }
-static void coop_native_check(void) {
+static void coop_native_check(unsigned roster) {
   /* The state suite can finish in the attract sequence. Reuse the existing
    * encounter check's four explicit Start presses to enter original gameplay;
    * no player/action/terrain/result flags are manufactured. */
@@ -67,13 +136,17 @@ static void coop_native_check(void) {
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i) frame(0);
   for(unsigned i=0;i<120;++i) frame(0);
-  printf("co-op fixture: scene=%u/%u/%u player=%u/%u hp=%u\n",g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x9d9],g_ram[0x9da],g_ram[0x9ff]&127);
+  printf("co-op fixture: roster=%u scene=%u/%u/%u player=%u/%u hp=%u\n",roster,g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x9d9],g_ram[0x9da],g_ram[0x9ff]&127);
   check(g_ram[0x9d9]==2,"co-op fixture has initialized native player");
-  check(X2CoopContextInit(&coop_context,g_ram,X2_COOP_X),"co-op context initializes");
+  check(X2CoopContextInit(&coop_context,g_ram,roster),"co-op context initializes");
   /* A controller-only fixture: clone native X's initialized context. This
    * bypasses enrollment/landing; full collision/combat/lifecycle remain separate. */
   coop_context.players[1]=coop_context.players[0];
-  coop_context.players[1].character=X2_COOP_ZERO;
+  coop_context.players[1].character=(uint8_t)(roster^1);
+  unsigned zero=roster==X2_COOP_ZERO?0:1;
+  coop_entries=coop_returns=coop_animation_starts=coop_zero_chr_skipped=0;
+  coop_partner_terrain=coop_zero_geometry=coop_partner_objects=coop_partner_shots=0;
+  coop_partner_contact=coop_enemy=0;
   const char *zero_rom=getenv("MMX2_COOP_ZERO_ROM");
   check(zero_rom!=NULL,"native Zero fixture requires owner X3 ROM");
   {
@@ -82,7 +155,7 @@ static void coop_native_check(void) {
     coop_zero_assets=X2ZeroAssetsLoad("zero-coop-test.bin",error,sizeof(error));
     check(coop_zero_assets!=NULL,"native fixture loads original Zero resources");
     check(X2ZeroAnimationMapBuild(&coop_zero_map,g_snes->cart->rom,g_snes->cart->romImageSize,coop_zero_assets),"native X2 animations map to original Zero graphs");
-    check(X2ZeroAnimationStart(&coop_zero_map,coop_zero_assets,0x49,&coop_context.players[1].zero_animation),"Zero idle initializes from original graph");
+    check(X2ZeroAnimationStart(&coop_zero_map,coop_zero_assets,0x49,&coop_context.players[zero].zero_animation),"Zero idle initializes from original graph");
   }
   check(interp_bridge_add_pre_opcode_hook(0x089430,coop_boundary) &&
         interp_bridge_add_pre_opcode_hook(0x0894c3,coop_boundary),"co-op native hooks register");
@@ -90,6 +163,11 @@ static void coop_native_check(void) {
         interp_bridge_add_pre_opcode_hook(0x08c673,coop_animation_observe),"native animation observation registers");
   check(interp_bridge_add_pre_opcode_hook(0x08c9b9,coop_zero_chr),"Zero keeps native X CHR isolated");
   check(interp_bridge_add_pre_opcode_hook(0x08c31d,coop_terrain_observe),"native partner terrain observation registers");
+  check(interp_bridge_add_pre_opcode_hook(0x00cf80,coop_object_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x00d0a0,coop_object_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x00d107,coop_object_observe),"native owned-object observation registers");
+  check(interp_bridge_add_pre_opcode_hook(0x08d752,coop_contact_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x08d79a,coop_contact_observe),"native contact observation registers");
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"game runtime attaches verified original Zero resources");
   unsigned initial=coop_word(coop_context.players[1].body+5);
   for(unsigned i=0;i<30;++i) frame(SNES_PAD_RIGHT<<12);
@@ -101,15 +179,19 @@ static void coop_native_check(void) {
   check(p2>initial && p2>p1,"seat 2 native input moves its own body");
   check(coop_partner_terrain>=20,"partner runs native post-enemy terrain pass");
   check(coop_zero_geometry>=20,"native Zero geometry follows each player projection");
+  check(coop_partner_objects>=60 && coop_partner_shots>=20,"partner runs native owned shot and auxiliary loops");
   printf("co-op native floor: p1_y=%u p2_y=%u partner_passes=%u\n",coop_word(g_ram+0x9e0),
          coop_word(coop_context.players[1].body+8),coop_partner_terrain);
   if(coop_zero_assets) {
-    check(coop_context.players[1].zero_animation.valid && coop_context.players[1].zero_animation.pose>=3 &&
+    check(coop_context.players[zero].zero_animation.valid,"Zero keeps original animation state in either roster");
+    if(!roster)check(coop_context.players[1].zero_animation.pose>=3 &&
           coop_context.players[1].zero_animation.pose<=12,"moving seat uses original Zero running animation");
     check(g_ppu->extraObjectCount==1,"original Zero surface binds to existing PPU compositor");
-    check(coop_zero_chr_skipped>1,"Zero animation changes preserve the native X CHR owner");
+    check(coop_zero_chr_skipped>0,"Zero animation changes preserve the native X CHR owner");
     const char *shot=getenv("MMX2_COOP_SCREENSHOT");
     if(shot) {
+      char path[1024];
+      if(roster) {check(snprintf(path,sizeof(path),"%s.reverse.ppm",shot)<(int)sizeof(path),"reverse capture path fits");shot=path;}
       FILE *f=fopen(shot,"wb");check(f!=NULL,"native fixture capture opens");
       unsigned width=256+g_ppu->extraLeftRight*2;
       fprintf(f,"P6\n%u 224\n255\n",width);
@@ -119,6 +201,17 @@ static void coop_native_check(void) {
       }
       fclose(f);
     }
+    frame(SNES_PAD_Y<<12);
+    for(unsigned i=0;i<5;++i)frame(0);
+    unsigned own=0,partner=0;
+    for(unsigned i=0;i<X2_COOP_SHOT_BYTES;i+=0x40) {
+      own+=g_ram[X2_COOP_SHOTS+i]!=0;
+      partner+=coop_context.players[1].shots[i]!=0;
+    }
+    printf("co-op native buster: anchor_slots=%u partner_slots=%u partner_loops=%u\n",own,partner,coop_partner_shots);
+    check(partner>0 && !own,"seat 2 creates and advances its own native buster slots");
+    coop_snapshot_check();
+    coop_contact_check();
     check(X2CoopRuntimeDetach(),"co-op runtime detaches after balanced native passes");
     X2ZeroAssetsFree(coop_zero_assets);coop_zero_assets=NULL;
   }
@@ -134,7 +227,9 @@ int main(int argc,char **argv) {
       frame(i<60?SNES_PAD_RIGHT:0);
     }
     MmxReplayShutdown();
-    if(getenv("MMX2_COOP_CONTROLLER_CHECK")) coop_native_check();
+    if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
+      coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+    }
   }
   return result;
 }

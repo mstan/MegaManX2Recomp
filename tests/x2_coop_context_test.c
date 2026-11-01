@@ -8,7 +8,7 @@ static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static int owned(unsigned a) {
   return (a>=X2_COOP_BODY && a<X2_COOP_AUX+X2_COOP_AUX_BYTES) ||
          (a>=X2_COOP_SHOTS && a<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES) ||
-         (a>=X2_COOP_ENERGY && a<X2_COOP_ENERGY+X2_COOP_ENERGY_BYTES);
+         (a>=X2_COOP_ENERGY && a<X2_COOP_ENERGY+X2_COOP_ENERGY_BYTES) || a==0x1f1e;
 }
 int main(void) {
   static uint8_t ram[0x20000],original[0x20000],payload[8192],again[8192];
@@ -27,9 +27,10 @@ int main(void) {
     X2CoopPlayer *p=&state.players[1];
     memset(p->body,0x22,sizeof(p->body));memset(p->auxiliaries,0x33,sizeof(p->auxiliaries));
     memset(p->shots,0x44,sizeof(p->shots));memset(p->energy,0x55,sizeof(p->energy));
-    p->status=X2_COOP_ALIVE;
+    p->status=X2_COOP_ALIVE;p->shot_command=0xa5;
     CHECK(X2CoopContextSelect(&state,ram,1));
     CHECK(state.current==1 && ram[X2_COOP_BODY]==0x22 && ram[X2_COOP_SHOTS]==0x44);
+    CHECK(ram[0x1f1e]==0xa5);
     for(unsigned i=0;i<sizeof(ram);++i) if(!owned(i)) CHECK(ram[i]==original[i]);
     for(unsigned i=0;i<16;++i)
       CHECK(ram[X2_COOP_ENERGY+i]==(0x55|((i&1)?original[X2_COOP_ENERGY+i]&128:0)));
@@ -38,6 +39,7 @@ int main(void) {
     ram[X2_COOP_ENERGY+1]|=128;
     CHECK(X2CoopContextSelect(&state,ram,0));
     CHECK(!memcmp(ram+X2_COOP_BODY,original+X2_COOP_BODY,X2_COOP_BODY_BYTES));
+    CHECK(ram[0x1f1e]==original[0x1f1e]);
     CHECK(ram[X2_COOP_ENERGY+1]&128);
     CHECK(X2CoopContextSelect(&state,ram,1));
     CHECK(ram[X2_COOP_BODY+0x27]==17 && ram[X2_COOP_SHOTS+9]==77);

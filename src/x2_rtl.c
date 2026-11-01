@@ -780,7 +780,7 @@ typedef struct X2LleSaveChunk {
 void X2StateSaveExtra(SaveLoadInfo *sli) {
   X2LleSaveChunk c;
   memset(&c, 0, sizeof(c));
-  c.magic = kX2LleSaveMagic + 1;
+  c.magic = kX2LleSaveMagic + 2;
   c.resume_pc24 = s_lle_resume_pc;
   c.A = g_cpu.A; c.X = g_cpu.X; c.Y = g_cpu.Y; c.S = g_cpu.S; c.D = g_cpu.D;
   c.DB = g_cpu.DB; c.PB = g_cpu.PB; c.P = g_cpu.P;
@@ -794,6 +794,8 @@ void X2StateSaveExtra(SaveLoadInfo *sli) {
   c.host_frames = (uint32_t)s_lle_host_frames;
   sli->func(sli, &c, sizeof(c));
   RtlSaveExecutionState(sli);
+  uint8_t coop[8192];size_t n=X2CoopRuntimeStateSave(coop,sizeof(coop));
+  if(!n)RtlStateStreamFail(sli);else sli->func(sli,coop,n);
 }
 
 void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
@@ -802,11 +804,11 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   memset(&c, 0, sizeof(c));
   sli->func(sli, &c, sizeof(c));
   s_execution_loaded = false;
-  if (c.magic != kX2LleSaveMagic && c.magic != kX2LleSaveMagic + 1) {
+  if (c.magic != kX2LleSaveMagic + 2) {
     fprintf(stderr,
             "[x2_rtl] save extra: bad magic $%08X — ignoring LLE chunk\n",
             (unsigned)c.magic);
-    s_lle_extra_loaded = false;
+    s_lle_extra_loaded = false;RtlStateStreamFail(sli);
     return;
   }
   g_cpu.A = c.A; g_cpu.X = c.X; g_cpu.Y = c.Y; g_cpu.S = c.S; g_cpu.D = c.D;
@@ -823,8 +825,14 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   s_lle_resume_pc = c.resume_pc24 & 0xFFFFFFu;
   s_lle_host_frames = c.host_frames;
   s_lle_extra_loaded = true;
-  if (c.magic == kX2LleSaveMagic + 1)
-    s_execution_loaded = RtlLoadExecutionState(sli);
+  s_execution_loaded = RtlLoadExecutionState(sli);
+  if(!s_execution_loaded)RtlStateStreamFail(sli);
+  uint8_t coop[8192];size_t n=X2CoopRuntimeStateSize();
+  if(n>sizeof(coop))RtlStateStreamFail(sli);
+  else {
+    sli->func(sli,coop,n);
+    if(!X2CoopRuntimeStateLoad(coop,n))RtlStateStreamFail(sli);
+  }
   fprintf(stderr, "[x2_rtl] LLE load extra resume=$%06X master=%llu\n",
           (unsigned)s_lle_resume_pc,
           (unsigned long long)g_cpu.master_cycles);
@@ -837,6 +845,7 @@ void X2OnStateLoaded(uint32_t version) {
   WsShadowReset();
   if (s_execution_loaded) RtlApplyExecutionState();
   s_execution_loaded = false;
+  X2CoopRuntimeStateLoaded();
   if (s_lle_extra_loaded) {
     /* Frame-zero captures precede the first RESET. Keep that cold cursor
      * distinct from a machine that has executed a guest frame. */
@@ -851,4 +860,13 @@ void X2OnStateLoaded(uint32_t version) {
             "[x2_rtl] state loaded without LLE chunk — cold booting\n");
   }
   s_lle_extra_loaded = false;
+}
+bool X2StatePreflight(const void *data,size_t size) {
+  size_t n=X2CoopRuntimeStateSize();
+  uint32_t version,header[2],magic;
+  size_t guest=RtlSnapshotGuestSize(&version);
+  if(!data || size<n+sizeof(X2LleSaveChunk)+guest)return false;
+  memcpy(header,data,sizeof(header));memcpy(&magic,(const uint8_t *)data+guest,sizeof(magic));
+  if(header[1]!=version || magic!=kX2LleSaveMagic+2)return false;
+  return X2CoopRuntimeStateValid((const uint8_t *)data+size-n,n);
 }
