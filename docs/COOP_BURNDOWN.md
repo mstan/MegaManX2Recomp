@@ -47,6 +47,34 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 No complete co-op gameplay area has been accepted yet. These are bounded
 implementation checkpoints, not a public playable co-op package.
 
+Current campaign checkpoint: the original stage12/variant3/checkpoint3 Wire
+Sponge rematch now qualifies both seats in both rosters. Windows
+`boss-kill.log` records real native buster damage32 to31 in2 frames (X-first)
+or8 frames (Zero-first), with actual rollback. With one boss HP supplied only
+as a prerequisite, P2's actual shot supplies the killing blow; the original
+defeat script sets1FD9=02 and returns to hub checkpoint1. Both seats are alive
+and team lives remain2/2 or1/1. Player HP is replenished during the long
+encounter setup; no actor/live/contact/victory/return result is supplied.
+An earlier Zero-first attempt lost both shooters to ordinary contact before
+the firing case; its disappearing boss was rejected as damage evidence.
+This is one rematch, not an eight-boss or campaign acceptance.
+
+That stage visit exposed a real state defect: viewport margin drives native
+object streaming before presentation recomputes it, but the old LLE save chunk
+omitted it. Restoring a wide source stage from the native-framed rematch room
+skipped a spawn boundary and changed the canonical future at offset65572.
+The current chunk3 saves/restores the margin and rejects values above272
+before guest mutation. Both rosters now restore margin43 and reproduce the
+source stage's exact30-frame future, including the later original enemy spawn.
+Malformed-margin rejection preserves the complete live state. Linux's full
+native/fresh/reset/plugin suite and new-format active network pair pass;
+Windows cold network save/load/cancel/repair agrees on identical621093-byte
+slots, and its active pair also passes520ticks. Linux active peers complete
+27/28 episodes, Windows25/27, with matching167/192 positions, HP16/16 and
+original charge/beams/saber/P2 pause. Evidence: `viewport-linux-native.log`,
+`netplay-viewport-state.log`, `netplay-viewport-{linux,windows}-active.log`.
+The expanded Linux rematch check is pending at this checkpoint.
+
 The independent input check executes the original ROM routine using the
 existing `interp816` core and a bounded WRAM/LoROM bus; it does not replace
 the game's runtime. A bare-controller experiment with zeroed scene RAM was

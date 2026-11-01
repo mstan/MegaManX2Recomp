@@ -52,10 +52,18 @@ static void coop_place(uint8_t *body,unsigned x,unsigned y) {
   body[8]=(uint8_t)y;body[9]=(uint8_t)(y>>8);
 }
 static void coop_combat_replay(const char *name);
+static int coop_checkpoint=-1;
+static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
+  (void)cpu;(void)pc;
+  if(coop_checkpoint>=0) {g_ram[0x1fb4]=(uint8_t)coop_checkpoint;coop_checkpoint=-1;}
+}
 static void coop_contact_check(void) {
   /* Reach a real loaded enemy through normal world updates. Teleport only
    * the disposable test bodies for the contact; never write its damage, HP,
    * overlap return or the player's damage/invulnerability/result flags. */
+  /* Earlier cases can restore a different world into these slot addresses.
+   * Reacquire through actual contact updates rather than reuse an observer. */
+  coop_enemy=0;
   for(unsigned i=0;i<300 && !coop_enemy;++i)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
   check(coop_enemy && g_ram[coop_enemy],"original stage spawns a damaging enemy");
   unsigned ex=coop_word(g_ram+coop_enemy+5),ey=coop_word(g_ram+coop_enemy+8);
@@ -147,6 +155,14 @@ static void coop_snapshot_check(void) {
   actual[suffix+6]=0;
   size_t after=RtlSaveSnapshotToMemory(start,cap);
   same(actual,an,start,after,"rejected co-op snapshot preserves the live machine");
+  /* The LLE chunk's last uint32 is the next native tick's viewport margin.
+   * Invalid input must fail preflight, before touching the live guest. */
+  size_t margin=RtlSnapshotGuestSize(NULL)+52;
+  check(margin+4<=an,"viewport margin lies within the current save chunk");
+  memset(actual+margin,255,4);
+  check(!RtlLoadSnapshotFromMemory(actual,an),"out-of-range simulation viewport rejects before guest mutation");
+  after=RtlSaveSnapshotToMemory(actual,cap);
+  same(start,an,actual,after,"rejected viewport preserves the live machine");
   /* Use the real rollback format, including the shared timing residue. */
   n=RtlRollbackSaveToMemory(start,cap);check(n>0,"co-op rollback captures");
   for(unsigned i=0;i<20;++i)frame(SNES_PAD_RIGHT<<12);
@@ -807,6 +823,96 @@ static void coop_intro_arrival_check(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"introduction comparison restores its original scene");
   coop_enemy=saved_enemy;free(saved);
 }
+static void coop_boss_check(void) {
+  if(!getenv("MMX2_BOSS_CHECK"))return;
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
+  unsigned saved_enemy=coop_enemy;
+  int source_extra=g_ws_extra;
+  check(saved && ready && expected,"original rematch fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"original rematch fixture saves");
+  for(unsigned i=0;i<30;++i)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+  size_t en=RtlNetplaySnapshotToMemory(expected,cap);
+  check(en && RtlLoadSnapshotFromMemory(saved,n),"source stage replay reference returns to its checkpoint");
+  check(!(g_ram[0x1fd9]&2),"Wire Sponge rematch result starts unset");
+  /* Same loader/checkpoint and prior-victory prerequisites as the existing
+   * widescreen encounter check. No boss, record-live or rematch result is set. */
+  memset(g_ram+0x1f00,0,0x50);
+  for(unsigned d=0x1fba;d<0x1fca;d+=2) {g_ram[d]=0;g_ram[d+1]=0xdc;}
+  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=12;g_ram[0x1fae]=3;
+  g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=3;
+  check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original checkpoint prerequisite hook registers");
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
+  check(coop_checkpoint<0 && g_ram[0x1fb4]==3,"original rematch loader selects its authored checkpoint");
+  for(unsigned i=0;i<840;++i) {
+    /* Keep the disposable shooters alive during this long prerequisite,
+     * as the stock encounter check does. Boss/result state stays original. */
+    for(unsigned player=0;player<2;++player) {
+      uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
+    }
+    frame(i>=120 && i<360?SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12):0);
+  }
+  unsigned boss=0;
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x23 && (g_ram[d+0x27]&127))boss=d;
+  printf("native rematch prerequisite: checkpoint=%u boss=%04x active=%u seats=%u/%u camera=%u,%u\n",
+      g_ram[0x1fb4],boss,X2CoopRuntimeActive(),coop_context.players[0].status,coop_context.players[1].status,
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+  check(boss && !(g_ram[0x1fd9]&2),"original rematch spawns a living Wire Sponge without completing it");
+  check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
+      coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the rematch arrival prerequisite");
+  size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  for(unsigned scenario=0;scenario<3;++scenario) {
+    unsigned seat=scenario==0?0:1;
+    check(RtlLoadSnapshotFromMemory(ready,rn),"boss damage case restores the same native encounter");
+    /* One HP is a kill prerequisite only. The native projectile, defeat
+     * routine and return script must set the rematch result themselves. */
+    if(scenario==2)g_ram[boss+0x27]=1;
+    unsigned lives=g_ram[0x1fb3],hp=g_ram[boss+0x27]&127,elapsed=0;
+    for(;elapsed<180 && (g_ram[boss+0x27]&127)==hp;++elapsed) {
+      unsigned x=coop_word(g_ram+boss+5),y=coop_word(g_ram+boss+8);
+      for(unsigned player=0;player<2;++player) {
+        uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+        unsigned px=x-(player==seat?64:112),py=y+14;
+        if(px<0x318)px=0x318;if(px>0x3d0)px=0x3d0;
+        if(py<0x418)py=0x418;if(py>0x4d0)py=0x4d0;
+        coop_place(body,px,py);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
+        body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
+      }
+      unsigned pad=elapsed%12==0?SNES_PAD_RIGHT:elapsed%12==1?SNES_PAD_Y:0;
+      frame(pad<<(seat*12));
+    }
+    unsigned shots=0;const uint8_t *pool=seat==coop_context.current?g_ram+X2_COOP_SHOTS:coop_context.players[seat].shots;
+    for(unsigned slot=0;slot<X2_COOP_SHOT_BYTES;slot+=64)shots+=pool[slot]!=0;
+    printf("native boss damage: roster=%u seat=%u hp=%u->%u frames=%u live=%u class=%02x mode=%u/%u result=%02x shots=%u\n",
+        coop_context.players[0].character,seat,hp,g_ram[boss+0x27]&127,elapsed,g_ram[boss],g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[0x1fd9],shots);
+    check(g_ram[boss] && g_ram[boss+10]==0x23 && (g_ram[boss+0x27]&127)<hp,
+        "either player can damage the real native rematch boss");
+    coop_combat_replay("native boss damage and shot ownership survive actual rollback");
+    if(scenario==2) {
+      check(!(g_ram[boss+0x27]&127),"P2's real projectile supplies the rematch killing blow");
+      for(unsigned i=0;i<1200;++i)frame(0);
+      printf("native boss return: roster=%u flags=%02x checkpoint=%u lives=%u/%u seats=%u/%u scene=%u/%u\n",
+          coop_context.players[0].character,g_ram[0x1fd9],g_ram[0x1fb4],g_ram[0x1fb3],lives,
+          coop_context.players[0].status,coop_context.players[1].status,g_ram[0xd1],g_ram[0xd2]);
+      check((g_ram[0x1fd9]&2) && g_ram[0x1fb4]==1,"native boss defeat records victory and returns to the rematch hub");
+      check(g_ram[0x1fb3]==lives && coop_context.players[0].status==X2_COOP_ALIVE &&
+          coop_context.players[1].status==X2_COOP_ALIVE,"native boss return preserves team life and both living seats");
+    }
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"original rematch fixture restores its source stage");
+  printf("cross-stage simulation margin: saved=%d restored=%d\n",source_extra,g_ws_extra);
+  for(unsigned i=0;i<30;++i)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+  size_t an=RtlNetplaySnapshotToMemory(ready,cap);
+  same(expected,RtlNetplaySnapshotHashedBytes(en),ready,RtlNetplaySnapshotHashedBytes(an),
+      "cross-stage load reproduces the source stage's native future");
+  check(RtlLoadSnapshotFromMemory(saved,n),"cross-stage comparison restores its source checkpoint");
+  printf("source stage restored: stage=%u checkpoint=%u camera=%u,%u bodies=%u,%u / %u,%u observer=%04x\n",
+      g_ram[0x1fad],g_ram[0x1fb4],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),
+      coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),
+      coop_word(coop_context.players[1].body+5),coop_word(coop_context.players[1].body+8),saved_enemy);
+  coop_checkpoint=-1;coop_enemy=saved_enemy;free(saved);free(ready);free(expected);
+}
 static void coop_zero_movement_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero movement fixture allocates");
@@ -985,6 +1091,7 @@ static void coop_native_check(unsigned roster) {
     coop_zero_movement_check(zero);
     coop_platform_check();
     coop_intro_arrival_check();
+    coop_boss_check();
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);
     unsigned own=0,partner=0;

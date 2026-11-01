@@ -784,12 +784,13 @@ typedef struct X2LleSaveChunk {
   uint64_t cycles;
   uint64_t master_cycles;
   uint32_t host_frames;
+  uint32_t ws_extra;
 } X2LleSaveChunk;
 
 void X2StateSaveExtra(SaveLoadInfo *sli) {
   X2LleSaveChunk c;
   memset(&c, 0, sizeof(c));
-  c.magic = kX2LleSaveMagic + 2;
+  c.magic = kX2LleSaveMagic + 3;
   c.resume_pc24 = s_lle_resume_pc;
   c.A = g_cpu.A; c.X = g_cpu.X; c.Y = g_cpu.Y; c.S = g_cpu.S; c.D = g_cpu.D;
   c.DB = g_cpu.DB; c.PB = g_cpu.PB; c.P = g_cpu.P;
@@ -801,6 +802,9 @@ void X2StateSaveExtra(SaveLoadInfo *sli) {
   c.cycles = g_cpu.cycles;
   c.master_cycles = g_cpu.master_cycles;
   c.host_frames = (uint32_t)s_lle_host_frames;
+  /* The next native tick uses this margin for its object spawn windows.
+   * Presentation derives the following margin after that simulation tick. */
+  c.ws_extra = g_ws_active ? (uint32_t)g_ws_extra : 0;
   sli->func(sli, &c, sizeof(c));
   RtlSaveExecutionState(sli);
   size_t n=X2CoopRuntimeStateSize();uint8_t *coop=malloc(n);
@@ -815,7 +819,7 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   memset(&c, 0, sizeof(c));
   sli->func(sli, &c, sizeof(c));
   s_execution_loaded = false;
-  if (c.magic != kX2LleSaveMagic + 2) {
+  if (c.magic != kX2LleSaveMagic + 3 || c.ws_extra > kWsExtraMax) {
     fprintf(stderr,
             "[x2_rtl] save extra: bad magic $%08X — ignoring LLE chunk\n",
             (unsigned)c.magic);
@@ -835,6 +839,8 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   g_cpu.ram = g_ram;
   s_lle_resume_pc = c.resume_pc24 & 0xFFFFFFu;
   s_lle_host_frames = c.host_frames;
+  g_ws_extra = (int)c.ws_extra;
+  g_ws_active = c.ws_extra != 0;
   s_lle_extra_loaded = true;
   s_execution_loaded = RtlLoadExecutionState(sli);
   if(!s_execution_loaded)RtlStateStreamFail(sli);
@@ -875,11 +881,11 @@ void X2OnStateLoaded(uint32_t version) {
 }
 bool X2StatePreflight(const void *data,size_t size) {
   size_t n=X2CoopRuntimeStateSize();
-  uint32_t version,header[2],magic;
+  uint32_t version,header[2];X2LleSaveChunk chunk;
   size_t guest=RtlSnapshotGuestSize(&version);
   if(!data || size<n+sizeof(X2LleSaveChunk)+guest)return false;
-  memcpy(header,data,sizeof(header));memcpy(&magic,(const uint8_t *)data+guest,sizeof(magic));
-  if(header[1]!=version || magic!=kX2LleSaveMagic+2)return false;
+  memcpy(header,data,sizeof(header));memcpy(&chunk,(const uint8_t *)data+guest,sizeof(chunk));
+  if(header[1]!=version || chunk.magic!=kX2LleSaveMagic+3 || chunk.ws_extra>kWsExtraMax)return false;
   return X2CoopRuntimeStateValid((const uint8_t *)data+size-n,n);
 }
 static void x2_reset_execution_clock(void) {
