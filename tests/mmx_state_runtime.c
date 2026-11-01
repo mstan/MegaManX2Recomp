@@ -60,10 +60,46 @@ static void coop_contact_check(void) {
       coop_enemy,g_ram[coop_enemy+10],ex,ey,g_ram[coop_enemy+0x27]&127,g_ram[coop_enemy+0x26],hp1,hp2);
   coop_place(g_ram+X2_COOP_BODY,ex-80,ey);
   coop_place(coop_context.players[1].body,ex,ey);
+  const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
+  check(ready!=NULL,"fatal-contact fixture snapshot allocates");
+  size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
   for(unsigned i=0;i<4 && (coop_context.players[1].body[0x27]&127)==hp2;++i)frame(0);
   check(coop_partner_contact>0,"real enemies check partner contact");
   check((coop_context.players[1].body[0x27]&127)<hp2 && (g_ram[X2_COOP_BODY+0x27]&127)==hp1,
         "real enemy contact damages only the overlapping seat");
+  unsigned lives=g_ram[0x1fb3];check(lives>0,"native team starts with spare lives");
+  check(RtlLoadSnapshotFromMemory(ready,n),"fatal partner setup restores");
+  /* Two HP is the prerequisite; the original enemy's actual two-damage hit
+   * must produce the zero-HP/fallen result. No death/result flag is written. */
+  coop_context.players[1].body[0x27]=2;
+  for(unsigned i=0;i<4 && coop_context.players[1].status==X2_COOP_ALIVE;++i)frame(0);
+  check(coop_context.players[1].status==X2_COOP_FALLEN && g_ram[0x1fb3]==lives,
+        "fatal partner contact waits without consuming a team life");
+  frame(SNES_PAD_SELECT<<12);frame(0);
+  check(coop_context.players[1].status==X2_COOP_FALLEN,"Select cannot revive a fallen partner");
+  check(RtlLoadSnapshotFromMemory(ready,n),"fatal anchor setup restores");
+  coop_place(g_ram+X2_COOP_BODY,ex,ey);g_ram[X2_COOP_BODY+0x27]=2;
+  coop_place(coop_context.players[1].body,ex-80,ey);
+  for(unsigned i=0;i<4 && coop_context.players[0].status==X2_COOP_ALIVE;++i)frame(0);
+  check(coop_context.players[0].status==X2_COOP_FALLEN && coop_context.anchor==1 && coop_context.current==1 &&
+      g_ram[0x1fb3]==lives,"fatal anchor contact transfers the living world actor without a lost life");
+  frame(SNES_PAD_SELECT);frame(0);
+  check(coop_context.players[0].status==X2_COOP_FALLEN,"Select cannot revive fallen P1");
+  check(RtlLoadSnapshotFromMemory(ready,n),"team wipe setup restores");
+  coop_place(g_ram+X2_COOP_BODY,ex,ey);g_ram[X2_COOP_BODY+0x27]=2;
+  coop_place(coop_context.players[1].body,ex,ey);coop_context.players[1].body[0x27]=2;
+  for(unsigned i=0;i<4 && (coop_context.players[0].status==X2_COOP_ALIVE ||
+      coop_context.players[1].status==X2_COOP_ALIVE);++i)frame(0);
+  check(coop_context.players[0].status==X2_COOP_FALLEN && coop_context.players[1].status==X2_COOP_FALLEN,
+        "one actual enemy hit can wipe both overlapping seats");
+  for(unsigned i=0;i<1800 && (g_ram[0x1fb3]==lives || coop_context.players[1].status!=X2_COOP_ALIVE);++i)frame(0);
+  printf("co-op team retry: lives=%u before=%u scene=%u/%u player=%u/%u hp=%u seats=%u/%u\n",
+      g_ram[0x1fb3],lives,g_ram[0xd1],g_ram[0xd2],g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],
+      g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[0].status,coop_context.players[1].status);
+  check(g_ram[0x1fb3]+1==lives,"team wipe consumes exactly one native team life");
+  check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "native team restart revives and safely enrolls both seats");
+  free(ready);
 }
 static void coop_object_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;
@@ -145,7 +181,8 @@ static void coop_boundary(CpuState *cpu,uint32_t pc) {
   (void)cpu;
   const X2CoopController *pass=X2CoopRuntimeController();
   if((pc&65535)==0x9430 && !pass->pass)++coop_entries;
-  if((pc&65535)==0x9430 && coop_context.players[coop_context.current].character==X2_COOP_ZERO) {
+  if((pc&65535)==0x9430 && X2CoopRuntimeActive() &&
+      coop_context.players[coop_context.current].character==X2_COOP_ZERO) {
     const uint8_t *g=g_snes->cart->rom+0x32153;
     if((int8_t)g[6]-g[8]!=-26 || (int8_t)g[6]+g[8]!=16)
       check(0,"Zero native terrain shape is taller with the same foot origin");

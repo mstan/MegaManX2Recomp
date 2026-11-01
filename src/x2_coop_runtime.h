@@ -8,6 +8,9 @@
  * interactions must be qualified before a public co-op package is enabled.
  * Caller retains ownership of context and assets. */
 bool X2CoopRuntimeAttach(X2CoopContext *context, const X2ZeroAssets *assets);
+/* False while native stage initialization or the sole retail team retry owns
+ * the actor. Configuration remains attached across those original routines. */
+bool X2CoopRuntimeActive(void);
 /* Refuses to abandon a suspended native pass. Reset/load integration must
  * handle that state explicitly before freeing the owner's context/assets. */
 bool X2CoopRuntimeDetach(void);
