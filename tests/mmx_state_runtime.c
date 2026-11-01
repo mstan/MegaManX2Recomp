@@ -51,6 +51,7 @@ static void coop_place(uint8_t *body,unsigned x,unsigned y) {
   body[5]=(uint8_t)x;body[6]=(uint8_t)(x>>8);
   body[8]=(uint8_t)y;body[9]=(uint8_t)(y>>8);
 }
+static void coop_combat_replay(const char *name);
 static void coop_contact_check(void) {
   /* Reach a real loaded enemy through normal world updates. Teleport only
    * the disposable test bodies for the contact; never write its damage, HP,
@@ -95,7 +96,21 @@ static void coop_contact_check(void) {
       coop_context.players[1].status==X2_COOP_ALIVE);++i)frame(0);
   check(coop_context.players[0].status==X2_COOP_FALLEN && coop_context.players[1].status==X2_COOP_FALLEN,
         "one actual enemy hit can wipe both overlapping seats");
-  for(unsigned i=0;i<1800 && (g_ram[0x1fb3]==lives || coop_context.players[1].status!=X2_COOP_ALIVE);++i)frame(0);
+  unsigned landing=0,missing_landing=0,settling=0;
+  for(unsigned i=0;i<1816;++i) {
+    frame(0);
+    if(coop_context.players[0].character==X2_COOP_ZERO &&
+        coop_context.players[0].status==X2_COOP_ALIVE &&
+        g_ram[X2_COOP_BODY+2]==0x22 && g_ram[X2_COOP_BODY+3]==4) {
+      ++landing;missing_landing+=!coop_context.players[0].zero_animation.valid;
+      if(landing==1)coop_combat_replay("native Zero landing survives actual rollback");
+    }
+    if(g_ram[0x1fb3]!=lives && coop_context.players[1].status==X2_COOP_ALIVE && ++settling>=16)break;
+  }
+  if(coop_context.players[0].character==X2_COOP_ZERO) {
+    printf("native Zero landing: samples=%u missing=%u\n",landing,missing_landing);
+    check(landing>0 && !missing_landing,"native Zero stage-retry landing retains original source animation");
+  }
   printf("co-op team retry: lives=%u before=%u scene=%u/%u player=%u/%u hp=%u seats=%u/%u\n",
       g_ram[0x1fb3],lives,g_ram[0xd1],g_ram[0xd2],g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],
       g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[0].status,coop_context.players[1].status);

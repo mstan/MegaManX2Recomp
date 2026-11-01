@@ -77,6 +77,23 @@ bool X2ZeroAnimationMapBuild(X2ZeroAnimationMap *out,const uint8_t *rom,
     if(native_id>=result.native_sequences || result.offsets[native_id] || !valid[zero_id]) {free(sources);return false;}
     result.offsets[native_id]=(uint16_t)word(zero+zero_id*2);++result.matched;
   }
+  /* X2's teleport landing70 and X3's7E have the same transition and final
+   * sentinel. X2 holds its last transition pose; original X3 Zero holds
+   * idle. Native $08:A624 consumes the sentinel and returns to player control.
+   * Validate that sole difference before using Zero's original graph. */
+  const AnimationGraph *landing=sources+0x7e;
+  if(result.native_sequences<=0x70 || result.offsets[0x70] || !valid[0x7e] ||
+      !graph(&candidate,native,length,word(native+0x70*2),directory) || candidate.count<2 ||
+      candidate.count!=landing->count || candidate.loop!=candidate.count-1 || landing->loop!=candidate.loop) {
+    free(sources);return false;
+  }
+  unsigned last=candidate.count-1;
+  if(memcmp(candidate.records,landing->records,last*3) ||
+      candidate.records[last][0]!=255 || candidate.records[last][1]!=128 || candidate.records[last][2]!=62 ||
+      landing->records[last][0]!=255 || landing->records[last][1]!=128 || landing->records[last][2]!=0) {
+    free(sources);return false;
+  }
+  result.offsets[0x70]=(uint16_t)word(zero+0x7e*2);++result.matched;
   free(sources);*out=result;return true;
 }
 static bool record(const X2ZeroAssets *a,unsigned offset,X2ZeroAnimation *s) {

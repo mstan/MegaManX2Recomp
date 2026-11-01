@@ -54,11 +54,14 @@ int main(int argc,char **argv) {
     printf("native_sequences=%u exact_zero_graphs=%u resolved_zero_graphs=%u\n",map.native_sequences,map.exact,map.matched);
     printf("animation_offsets=");for(unsigned i=0;i<map.native_sequences;++i)printf("%s%04x",i?",":"",map.offsets[i]);puts("");
     X2ZeroAnimation animation={0};
-    ok=map.native_sequences==133 && map.exact==100 && map.matched==120 &&
+    ok=map.native_sequences==133 && map.exact==100 && map.matched==121 &&
        X2ZeroAnimationStart(&map,a,0x52,&animation) && animation.pose==3 && animation.timer==2;
     for(unsigned i=0;i<200 && ok;++i)ok=X2ZeroAnimationAdvance(a,&animation) && X2ZeroAnimationValid(&animation);
     ok=ok && X2ZeroAnimationStart(&map,a,0x66,&animation) && animation.pose==81 &&
        !X2ZeroAnimationStart(&map,a,255,&animation) && X2ZeroAnimationValid(&animation) && !animation.valid;
+    ok=ok && X2ZeroAnimationStart(&map,a,0x70,&animation) && animation.pose==61 && animation.timer==2;
+    for(unsigned i=0;i<7 && ok;++i)ok=X2ZeroAnimationAdvance(a,&animation);
+    ok=ok && animation.pose==0 && animation.timer==255 && animation.flags==128;
     static uint8_t ram[0x20000];ram[0xd1]=ram[0xd2]=4;ram[0x9d9]=2;
     ram[0x9ff]=16;ram[0xa03]=4;ram[0xa0f]=64;
     X2ZeroCombat combat={0};

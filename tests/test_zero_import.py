@@ -110,15 +110,24 @@ class ImportTests(unittest.TestCase):
                 if flags&128:p+=int.from_bytes(data[p:p+2],'little',signed=True)
             return tuple(rows),seen[p]
         x3_graphs=[graph(reference,word(reference,j*2)) for j in range(136)]
-        exact=bridged=0
+        exact=bridged=landing=0
         for i,offset in enumerate(offsets):
             if not offset:continue
             original=graph(native,word(native,i*2));imported=graph(zero,offset)
             if original==imported:exact+=1;continue
+            if i==0x70:
+                self.assertEqual(imported,x3_graphs[0x7e])
+                self.assertEqual(offset,word(zero,0x7e*2))
+                self.assertEqual(original[0][:-1],imported[0][:-1])
+                self.assertEqual(original[0][-1],(255,128,62))
+                self.assertEqual(imported[0][-1],(255,128,0))
+                self.assertEqual(original[1],len(original[0])-1)
+                self.assertEqual(imported[1],original[1])
+                landing+=1;continue
             # Same original X3 sequence key selects X or Zero's own graph.
             self.assertTrue(any(original==x3_graphs[j] and offset==word(zero,j*2) for j in range(136)),i)
             bridged+=1
-        self.assertEqual((exact,bridged),(100,20))
+        self.assertEqual((exact,bridged,landing),(100,20,1))
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

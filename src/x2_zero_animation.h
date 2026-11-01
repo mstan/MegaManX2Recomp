@@ -12,7 +12,8 @@ typedef struct X2ZeroAnimationMap {
 } X2ZeroAnimationMap;
 
 /* Match complete native X2 animation graphs to original X3 Zero graphs, with
- * verified X3 X -> Zero sequence aliases for Zero's additional hair frames.
+ * verified X3 X -> Zero sequence aliases for Zero's additional hair frames
+ * and the original landing transition's terminal hold.
  * Source Zero graphs retain their original poses, loops, flags and durations.
  * Unresolved X2-specific sequences remain explicit zeros, never guessed poses.
  * Call once with the verified X2 USA image, before runtime ROM patches. */
