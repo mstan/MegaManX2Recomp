@@ -280,6 +280,52 @@ static void coop_shot_check(void) {
   coop_combat_replay("visible native shot caches rollback match");
   check(RtlLoadSnapshotFromMemory(saved,n),"shot fixture restores original world");free(saved);
 }
+static void coop_menu_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"native pause ownership fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native pause ownership fixture saves");
+  for(unsigned seat=0;seat<2;++seat) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"native pause ownership fixture restores");
+    /* Unlocks are prerequisites, not selection results. */
+    for(unsigned i=1;i<16;i+=2)g_ram[X2_COOP_ENERGY+i]|=64;
+    g_ram[X2_COOP_BODY+0x27]=136;coop_context.players[1].body[0x27]=134;g_ram[0x1fb6]=0x8e;
+    frame(SNES_PAD_START<<(seat*12));
+    for(unsigned i=0;i<180 && (g_ram[0x1ed9]!=2 || X2CoopRuntimeMenuOwner()!=seat+1);++i)frame(0);
+    printf("native co-op menu opens: seat=%u state=%u/%u cursor=%u owner=%u world=%u/%u\n",
+        seat,g_ram[0x1ed9],g_ram[0x1eda],g_ram[0x1ee2],coop_context.anchor,g_ram[0xd1],g_ram[0xd2]);
+    check(g_ram[0x1ed9]==2 && X2CoopRuntimeMenuOwner()==seat+1 && coop_context.anchor==seat,"either seat opens its own original pause menu");
+    for(unsigned i=0;i<20;++i)frame(0);
+    unsigned cursor=g_ram[0x1ee2];
+    frame(SNES_PAD_DOWN<<((seat^1)*12));for(unsigned i=0;i<5;++i)frame(0);
+    check(g_ram[0x1ee2]==cursor,"other seat cannot move the owner's native menu cursor");
+    frame(SNES_PAD_DOWN<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
+    printf("native co-op menu selection: seat=%u cursor=%u before=%u\n",seat,g_ram[0x1ee2],cursor);
+    check(g_ram[0x1ee2]==2,"owner selects the next unlocked native special weapon");
+    coop_combat_replay("active owner menu rollback matches");
+    unsigned other_hp=coop_context.players[seat^1].body[0x27]&127;
+    frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
+    check(g_ram[0x1eda]==2,"owner reaches the shared native subtank menu");
+    frame(SNES_PAD_Y<<(seat*12));frame(0);
+    coop_combat_replay("active subtank healing rollback matches");
+    for(unsigned i=0;i<70;++i)frame(0);
+    printf("native co-op subtank: owner=%u hp=%u other=%u tank=%02x\n",seat,
+        g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[seat^1].body[0x27]&127,g_ram[0x1fb6]);
+    check((g_ram[X2_COOP_BODY+0x27]&127)==g_ram[0x1fd1] &&
+        (coop_context.players[seat^1].body[0x27]&127)==other_hp && (g_ram[0x1fb6]&31)<14,
+        "shared subtank drains through native healing for only its menu owner");
+    frame(SNES_PAD_LEFT<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
+    check(!g_ram[0x1eda] && g_ram[0x1ee2]==2,"subtank returns to the owner's selected native weapon");
+    frame(SNES_PAD_START<<(seat*12));
+    for(unsigned i=0;i<240 && X2CoopRuntimeMenuOwner();++i)frame(0);
+    for(unsigned i=0;i<5;++i)frame(0);
+    unsigned chosen=seat==coop_context.current?g_ram[X2_COOP_BODY+0x33]:coop_context.players[seat].body[0x33];
+    unsigned other=seat!=coop_context.current?g_ram[X2_COOP_BODY+0x33]:coop_context.players[seat^1].body[0x33];
+    printf("native co-op menu exits: seat=%u state=%u anchor=%u selections=%u/%u\n",seat,g_ram[0x1ed9],coop_context.anchor,chosen,other);
+    check(!X2CoopRuntimeMenuOwner() && !coop_context.anchor && chosen==2 && !other,
+          "native menu commits only its owner's weapon and restores the world anchor");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"native menu fixture restores original inventory");free(saved);
+}
 static void coop_zero_combat_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero combat fixture allocates");
@@ -454,6 +500,7 @@ static void coop_native_check(unsigned roster) {
     coop_withdraw_check();
     coop_weapon_check();
     coop_camera_check();
+    coop_menu_check();
     coop_shot_check();
     coop_zero_combat_check(zero);
     frame(SNES_PAD_Y<<12);
