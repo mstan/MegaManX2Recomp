@@ -410,9 +410,10 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
   X2CoopContextCapture(context,g_ram);
   if(life.scene) {
     unsigned owner=(life.scene&127)-1,other=owner^1;
-    if(life.scene&128) {
+    if((life.scene&128) && !g_ram[0x1f24] && !g_ram[0x1f2b] &&
+        !g_ram[X2_COOP_BODY+0x6e] && !g_ram[X2_COOP_BODY+0xa3]) {
       uint16_t x,y;
-      if(X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+      if(X2CoopFindSceneReturn(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
                           context->players[other].character,&x,&y)) {
         place_player(other,x,y);life.scene=0;
       }

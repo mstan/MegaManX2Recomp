@@ -26,6 +26,22 @@ static bool blocked(int type,int x,int y) {
   if(type<0 || type>=0x33)return true;
   int h=surface(type,x);return h>=0 && h<=(y&15);
 }
+/* Common clearance for ground enrollment and an already living scene return.
+ * Keep the whole body visible and clear of terrain, hazards and actors. */
+static bool clear_placement(const uint8_t *r,const uint8_t *rom,size_t size,
+                            int px,int py,int x,int floor,int height) {
+  int camera_x=(int)word(r+0x1e5d),camera_y=(int)word(r+0x1e60);
+  if(x-12<camera_x || x+12>=camera_x+256 || floor-height<camera_y || floor>camera_y+224)return false;
+  for(int cx=px;cx!=x;cx+=x>px?1:-1)
+    if(blocked(X2CoopTerrainClass(r,rom,size,cx,py-8),cx,py-8))return false;
+  for(int y=floor-height;y<floor;++y)for(int dx=-10;dx<=10;dx+=5)
+    if(blocked(X2CoopTerrainClass(r,rom,size,x+dx,y),x+dx,y))return false;
+  for(unsigned d=0xcc8;d<0x10d8;d+=d==0xcc8?0x50:64)if(r[d]) {
+    int dx=(int)word(r+d+5)-x,dy=(int)word(r+d+8)-(floor-16);
+    if(dx>-28 && dx<28 && dy>-40 && dy<32)return false;
+  }
+  return true;
+}
 bool X2CoopFindLanding(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
                         unsigned character,uint16_t *out_x,uint16_t *out_y) {
   if(!r || !rom || !out_x || !out_y || character>1)return false;
@@ -39,17 +55,27 @@ bool X2CoopFindLanding(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
       int floor=py+16+offset;
       int h=surface(X2CoopTerrainClass(r,rom,size,x,floor),x);
       if(h<0 || h!=(floor&15) || floor-height<camera_y || floor>=camera_y+224)continue;
-      bool clear=true;
-      for(int cx=px;cx!=x && clear;cx+=x>px?1:-1)
-        if(blocked(X2CoopTerrainClass(r,rom,size,cx,py-8),cx,py-8))clear=false;
-      for(int y=floor-height;y<floor && clear;++y)for(int dx=-10;dx<=10;dx+=5)
-        if(blocked(X2CoopTerrainClass(r,rom,size,x+dx,y),x+dx,y)) {clear=false;break;}
-      /* Native ride and enemy slots retain their own occupied space. */
-      for(unsigned d=0xcc8;d<0x10d8 && clear;d+=d==0xcc8?0x50:64)if(r[d]) {
-        int dx=(int)word(r+d+5)-x,dy=(int)word(r+d+8)-(floor-16);
-        if(dx>-28 && dx<28 && dy>-40 && dy<32)clear=false;
+      if(clear_placement(r,rom,size,px,py,x,floor,height)) {
+        *out_x=(uint16_t)x;*out_y=(uint16_t)(floor-16);return true;
       }
-      if(clear) {*out_x=(uint16_t)x;*out_y=(uint16_t)(floor-16);return true;}
+    }
+  }
+  return false;
+}
+
+bool X2CoopFindSceneReturn(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
+                            unsigned character,uint16_t *out_x,uint16_t *out_y) {
+  if(X2CoopFindLanding(r,rom,size,character,out_x,out_y))return true;
+  if(!r || !rom || !out_x || !out_y || character>1)return false;
+  /* A released door must not park a living partner until the owner lands.
+   * Resume native gravity in clear space beside the owner. This never joins
+   * an absent player or revives a fallen player; the scene owns those checks. */
+  int px=(int)word(r+0x9dd),py=(int)word(r+0x9e0),height=character?44:36;
+  const int gaps[]={32,-32,48,-48,64,-64,16,-16,0};
+  for(unsigned i=0;i<sizeof(gaps)/sizeof(gaps[0]);++i) {
+    int x=px+gaps[i];
+    if(clear_placement(r,rom,size,px,py,x,py+16,height)) {
+      *out_x=(uint16_t)x;*out_y=(uint16_t)py;return true;
     }
   }
   return false;

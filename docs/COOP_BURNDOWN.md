@@ -130,7 +130,7 @@ selection by both new actors after the next loader; actual rollback passes.
 The earlier one-HP setup merely triggered transformation, and the6000-tick
 Zero-first run stopped with6 HP remaining; both are rejected fixture results.
 The7200-tick bound completes the real fight. Both full native/fresh/reset/plugin
-suites pass. Normal first-victory/reward checkpoints are5/8 on Windows and4/8
+suites pass. Normal first-victory/reward checkpoints are8/8 on Windows and8/8
 on Linux;
 this does not qualify either stage's complete route or every boss mechanic.
 
@@ -162,12 +162,105 @@ rosters match the detached original reward mask80/native weapon16 with zero
 life delta, native result continuation, different-stage initialization, both
 weapon selections and rollback. Complete native/fresh/reset/plugin gates pass.
 
-Stage5/checkpoint3 qualifies on Windows in `stage5-boss.log`, exit0. The
+Stage5/checkpoint3 qualifies in `stage5-boss.log` and
+`stage5-boss-linux.log`, both exit0. The
 original29:E918 record identifies parent34/sub0 at7616/1466; the runtime
 confirms that living32-HP parent. Both rosters retain the same real-damage,
 kill, original reward mask40/native weapon14, no-life-loss, result/next-stage,
-selection and rollback checks. Linux qualification is queued. These are
-reward/transition checkpoints, not full combat/route acceptance.
+selection and rollback checks. These are reward/transition checkpoints, not
+full combat/route acceptance.
+
+Stage6/checkpoint3 qualifies in `stage6-intro.log` (Windows full native suite)
+and `stage6-focus-linux.log` (Linux focused native suite), both exit0. The
+original class1D/sub0 intro performs its physical bounces and fills32 HP;
+the fixture waits320..345 additional native frames rather than manufacturing
+battle/health fields. Both rosters and both seats damage that real parent,
+P2 supplies the killing blow, and the original award is mask01/native weapon2.
+Native result continuation, zero life delta, different-stage initialization,
+both weapon selections, actual rollback and fresh-process/reset/plugin checks
+pass. The earlier Linux full-suite180-second timeout under contention is not
+a game failure or passing evidence.
+
+The existing native host now offers `MMX2_BOSS_FOCUS=1` with the existing boss
+and story-result checks. It skips previously closed combat/HUD/rematch checks
+while retaining the stock reward reference, both rosters/seats, real damage,
+kill/result/transfer, rollback and common fresh-process/reset/plugin tail.
+It is a focused qualification, not a repeated full mechanics-suite claim.
+This applies the bounded focus audit's corrective next action: complete
+Linux stage6 before further stage7 position experiments.
+
+Stage7/checkpoint3 is the original class35/sub0 encounter (29:EFD1), not
+class4D at the unrelated29:F06B record. The custom checkpoint2 ROM-table
+position assist was rejected and removed; no owner ROM was changed.
+The ordinary840-frame setup leaves P1 on sloped terrain with no acceptable
+nearby partner landing.55 more frames of ordinary Right input reach clear
+ground at6027/962 and production enrollment supplies P2 without relaxation.
+`stage7-approach-windows.log` and `stage7-approach-linux.log` both exit0:
+stock full-HP damage and killing blow,
+both co-op rosters/seats, exact award mask10/native weapon8, zero life delta,
+native result/different-stage initialization, both weapon selections,
+actual rollback and fresh-process/reset/plugin checks pass on both OSes.
+This qualifies that reward/transfer checkpoint, not the complete route or all
+stationary/sloped enrollment positions.
+
+Stage8/checkpoint3 (class3C/sub0) now qualifies in
+`stage8-air-resources-windows.log`, `stage8-air-resources-linux.log` and
+`stage8-air-resources-deck.log`, all exit0 including fresh/reset/plugin tails.
+The native03:B9AC submerged phase lasts224 ticks, so the old180-tick attack
+window was rejected. Stock full-HP damage and killing blow both occur at501;
+co-op actual attacks land at519..585. Both rosters/seats damage the parent,
+P2 supplies the real killing blow, and original reward08/native weapon10,
+zero life delta, native result/different-stage initialization, both new weapon
+selections and rollback match. All eight normal reward/transfer checkpoints
+are qualified on Windows/Linux; complete routes/boss mechanics remain open.
+
+The blocked-shooter investigation exposed an actual production return defect.
+`stage8-settle-baseline-windows.log` preserves a neutral1800-frame failure:
+canonical scene130 keeps P1 parked under P2 ownership at3862/1479 before aiming.
+Native door completion was observed; waiting for map ground could park a
+living player indefinitely while the owner remained airborne. The speculative
+X1 narrow-floor/39..3A-clearance port did not resolve the interrupted setup
+and was removed. The adopted return first prefers the existing ground query,
+then validates the whole returning body in clear visible space beside its
+living owner and resumes native gravity. Native control/script locks must be
+released. Voluntary joins still require ground; absent/fallen seats remain
+excluded. No serialized layout changes (X2RSv8).
+
+The authored stage8 door now parks a real partner, seeds private HP5/energy7,
+and returns that visible actor at frame756 (X-first) or755 (Zero-first),
+position3899/1471, retaining both resources. Actual rollback during parking
+and after return reproduces ownership and resumed physics. Subsequent native
+attacks prove both returned players are controllable. Windows QA binary
+9edec881201aa4e67a8f8bed71e2d3a161e6df58c48f5db42d1d4ed38b717d65;
+Linux/Deck binary c1566b4be7ec97ed6788bd6360d5f33d45015b9bd5c02d5fc5aa47912e3e71f4.
+The initial Windows candidate also passes in `stage8-air-return-windows.log`.
+
+The generic stage2 doorway recipe remains rejected for stage8: immediate
+Right, including an attempted120-frame neutral arrival prerequisite, loses
+a life in detached original single-player and never reaches the boss
+(`stage8-door-initial-linux.log`, `stage8-air-return-door-windows.log`).
+It does not qualify either stage8 entrant. The authored boss setup above
+qualifies its actual P2-owned return in both rosters. Other entry routes,
+sole survivors and the stage's full route remain open.
+
+Current ready-to-test queue: affected full stage2 doorway/native regression
+is running on SERVER with a private600-second-per-process wall-clock budget
+(the initial complete run reached the180-second harness deadline). Functional
+assertions are unchanged. It exports an X-first grounded prerequisite for the
+existing real two-peer host, whose `--roster x|zero` extension is built on both
+OSes. Qualify that X-first online path next; no new harness is introduced.
+Prepared `air-return-full-{windows,linux}-job.json` exports remain available
+if another required native run is needed, but do not repeat the completed
+stage8 or closed combat/HUD checks merely to produce an export.
+
+Private capacity bundles retained only for ongoing tests: SERVER
+`G:/Temp/Codex/mmx2-coop-air-return-20261101` and Deck
+`/home/deck/.local/state/codex/mmx2-coop-air-return-20261101`, plus local
+`server-air-return-20261101.zip` and `deck-air-resources-20261101.zip`.
+They contain temporary owner ROM copies and must be cleaned after retaining
+needed evidence. SERVER's SDL3 requires the bundled libiconv-2.dll; the first
+private bundle launch omitted it and is not a game failure. No remote runtime
+installation or machine-wide environment change was made.
 
 Stage-label correction: the original stage1 enrollment capture is the robot
 junkyard (`build-coop-checks/stage1-enrollment.png`), not the Wire Sponge stage

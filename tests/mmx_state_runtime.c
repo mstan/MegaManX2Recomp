@@ -1117,14 +1117,46 @@ static void coop_boss_check(bool rematch) {
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
   if(!rematch)coop_door_entry_check(boss_kind);
+  unsigned door_seeded=0,door_returned=0,door_seat=0;
   for(unsigned i=0;i<840;++i) {
     /* Keep the disposable shooters alive during this long prerequisite,
      * as the stock encounter check does. Boss/result state stays original. */
     for(unsigned player=0;player<2;++player) {
       uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
-      body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
+      if(!(door_seeded && !door_returned && player==door_seat))
+        body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
     }
     frame(i>=120 && i<360?SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12):0);
+    if(!rematch && stage==8) {
+      if(!X2CoopRuntimeStateSave(ready,cap))check(false,"native scene return observation serializes");
+      unsigned scene=ready[X2CoopContextSize()+180]; /* X2RSv8 lifecycle.scene */
+      if(scene && !door_seeded) {
+        door_seat=((scene&127)-1)^1;X2CoopPlayer *p=&coop_context.players[door_seat];
+        check(p->status==X2_COOP_ALIVE && !p->body[0xe],"authored stage8 door parks its living partner");
+        p->body[0x27]=(uint8_t)((p->body[0x27]&128)|5);
+        p->energy[1]=(uint8_t)((p->energy[1]&192)|7);door_seeded=1;
+        coop_combat_replay("authored stage8 parked ownership and private resources survive actual rollback");
+      }
+      if(door_seeded && !door_returned && !scene) {
+        const X2CoopPlayer *p=&coop_context.players[door_seat];
+        check(p->status==X2_COOP_ALIVE && p->body[0xe] && (p->body[0x27]&127)==5 && (p->energy[1]&63)==7,
+            "authored airborne door return restores the visible partner with private HP and energy");
+        printf("native airborne door return: roster=%u seat=%u frame=%u xy=%u,%u hp=%u energy=%u\n",
+            coop_context.players[0].character,door_seat,i,coop_word(p->body+5),coop_word(p->body+8),p->body[0x27]&127,p->energy[1]&63);
+        door_returned=1;coop_combat_replay("authored airborne door return and resumed physics survive actual rollback");
+      }
+    }
+  }
+  if(!rematch && stage==8)check(door_seeded && door_returned,"authored stage8 scene returns its living partner before boss qualification");
+  if(!rematch && stage==7) {
+    unsigned approach=0;
+    for(;approach<120 && coop_context.players[1].status==X2_COOP_ABSENT;++approach) {
+      g_ram[X2_COOP_BODY+0x27]=(uint8_t)((g_ram[X2_COOP_BODY+0x27]&128)|g_ram[0x1fd1]);
+      frame(SNES_PAD_RIGHT);
+    }
+    printf("native stage7 enrollment approach: frames=%u seats=%u/%u player=%u,%u\n",approach,
+        coop_context.players[0].status,coop_context.players[1].status,
+        coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8));
   }
   unsigned boss=0;
   for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d]) {
@@ -1132,21 +1164,36 @@ static void coop_boss_check(bool rematch) {
         stage,checkpoint,d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,coop_word(g_ram+d+0x20));
     /* Native level parents use subtype0; class38's subtype2 child also has
      * HP, so selecting the last live class match would test the wrong actor. */
-    if(g_ram[d+10]==boss_kind && !g_ram[d+11] && (g_ram[d+0x27]&127))boss=d;
+    if(g_ram[d+10]==boss_kind && !g_ram[d+11])boss=d;
   }
+  /* Some original intros have several physical bounces before filling the
+   * health bar. Wait for native battle mode/full HP, never seed those fields.
+   * Already-ready encounters retain their established840-frame setup. */
+  unsigned intro=0;
+  for(;boss && g_ram[boss] && intro<1800 && (g_ram[boss+1]!=2 || (g_ram[boss+0x27]&127)!=32);++intro) {
+    for(unsigned player=0;player<2;++player)if(coop_context.players[player].status==X2_COOP_ALIVE) {
+      uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
+    }
+    frame(0);
+  }
+  if(boss)printf("native boss intro ready: kind=%02x extra=%u mode=%u/%u/%u hp=%u\n",
+      boss_kind,intro,g_ram[boss+1],g_ram[boss+2],g_ram[boss+3],g_ram[boss+0x27]&127);
   printf("native boss prerequisite: rematch=%u stage=%u checkpoint=%u boss=%04x active=%u seats=%u/%u camera=%u,%u\n",
       rematch,g_ram[0x1fad],g_ram[0x1fb4],boss,X2CoopRuntimeActive(),coop_context.players[0].status,coop_context.players[1].status,
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
-  check(boss && !(g_ram[0x1fd9]&2),"original checkpoint spawns its living native boss without completing it");
+  check(boss && g_ram[boss] && g_ram[boss+10]==boss_kind && g_ram[boss+1]==2 &&
+      (g_ram[boss+0x27]&127)==32 && !(g_ram[0x1fd9]&2),"original checkpoint spawns its living native boss without completing it");
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
   bool reference=!rematch && !coop_original_stage_award;
   unsigned first_boss=boss;
-  for(unsigned step=0;step<3+(unsigned)reference;++step) {
+  unsigned references=reference?2:0;
+  for(unsigned step=0;step<3+references;++step) {
     boss=first_boss;
-    bool stock=reference && step==0;
-    unsigned scenario=stock?2:step-(unsigned)reference,seat=stock || scenario==0?0:1;
+    bool stock=step<references;
+    unsigned scenario=stock?(step?2:0):step-references,seat=stock || scenario==0?0:1;
     if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original reward reference restores co-op attachment");
     check(RtlLoadSnapshotFromMemory(ready,rn),"boss damage case restores the same native encounter");
     if(stock)check(X2CoopRuntimeDetach(),"specific reward reference uses the original single-player game");
@@ -1159,7 +1206,9 @@ static void coop_boss_check(bool rematch) {
     bool full_fight=scenario==2 && boss_kind==0x3b;
     if(scenario==2 && !full_fight)g_ram[boss+0x27]=1;
     unsigned lives=g_ram[0x1fb3],hp=g_ram[boss+0x27]&127,elapsed=0,damaged=0,fight_kind=boss_kind,transformed=0;
-    for(;elapsed<(full_fight?7200u:180u) && (full_fight?
+    /* Original03:B9AC starts class3C's224-tick submerged invulnerability. */
+    unsigned attack_budget=full_fight?7200u:boss_kind==0x3c?900u:180u;
+    for(;elapsed<attack_budget && (full_fight?
         g_ram[boss] && g_ram[boss+10]==fight_kind && (g_ram[boss+0x27]&127):
         (g_ram[boss+0x27]&127)==hp);++elapsed) {
       unsigned x=coop_word(g_ram+boss+5),y=coop_word(g_ram+boss+8);
@@ -1451,36 +1500,51 @@ static void coop_native_check(unsigned roster) {
       }
       fclose(f);
     }
-    if(roster==X2_COOP_ZERO && getenv("MMX2_NETPLAY_EXPORT"))
-      check(RtlSaveSnapshot(getenv("MMX2_NETPLAY_EXPORT")),"current grounded co-op prerequisite exports for peer check");
-    coop_withdraw_check();
-    coop_weapon_check();
-    coop_camera_check();
-    coop_hud_check();
-    coop_x_palette_check();
-    coop_weapon_hud_check();
-    coop_pickup_check();
-    coop_menu_check();
-    coop_shot_check();
-    coop_weapon_picture_check();
-    coop_zero_combat_check(zero);
-    if(getenv("MMX2_AIR_COMBAT_CHECK"))coop_zero_air_combat_check(zero);
-    coop_zero_movement_check(zero);
-    coop_platform_check();
-    coop_intro_arrival_check();
-    coop_boss_check(true);
-    if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
-    frame(SNES_PAD_Y<<12);
-    for(unsigned i=0;i<5;++i)frame(0);
-    unsigned own=0,partner=0;
-    for(unsigned i=0;i<X2_COOP_SHOT_BYTES;i+=0x40) {
-      own+=g_ram[X2_COOP_SHOTS+i]!=0;
-      partner+=coop_context.players[1].shots[i]!=0;
+    if(getenv("MMX2_NETPLAY_EXPORT")) {
+      const char *role=getenv("MMX2_NETPLAY_EXPORT_ROSTER");if(!role)role="zero";
+      check(!strcmp(role,"x") || !strcmp(role,"zero"),"grounded export names a supported original roster");
+      unsigned selected=!strcmp(role,"zero")?X2_COOP_ZERO:X2_COOP_X;
+      if(roster==selected)check(RtlSaveSnapshot(getenv("MMX2_NETPLAY_EXPORT")),
+          "current grounded co-op prerequisite exports for the requested roster");
     }
-    printf("co-op native buster: anchor_slots=%u partner_slots=%u partner_loops=%u\n",own,partner,coop_partner_shots);
-    check(partner>0 && !own,"seat 2 creates and advances its own native buster slots");
-    coop_snapshot_check();
-    coop_contact_check();
+    bool focused=getenv("MMX2_BOSS_FOCUS")!=NULL;
+    if(focused)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
+        "focused qualification requires the real normal boss/result checks");
+    /* Reuse this native host for individual campaign decisions. The common
+     * fresh-process/reset/plugin tail remains; settled mechanic checks need
+     * not run again when only an encounter prerequisite changes. */
+    if(!focused) {
+      coop_withdraw_check();
+      coop_weapon_check();
+      coop_camera_check();
+      coop_hud_check();
+      coop_x_palette_check();
+      coop_weapon_hud_check();
+      coop_pickup_check();
+      coop_menu_check();
+      coop_shot_check();
+      coop_weapon_picture_check();
+      coop_zero_combat_check(zero);
+      if(getenv("MMX2_AIR_COMBAT_CHECK"))coop_zero_air_combat_check(zero);
+      coop_zero_movement_check(zero);
+      coop_platform_check();
+      coop_intro_arrival_check();
+      coop_boss_check(true);
+    }
+    if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
+    if(!focused) {
+      frame(SNES_PAD_Y<<12);
+      for(unsigned i=0;i<5;++i)frame(0);
+      unsigned own=0,partner=0;
+      for(unsigned i=0;i<X2_COOP_SHOT_BYTES;i+=0x40) {
+        own+=g_ram[X2_COOP_SHOTS+i]!=0;
+        partner+=coop_context.players[1].shots[i]!=0;
+      }
+      printf("co-op native buster: anchor_slots=%u partner_slots=%u partner_loops=%u\n",own,partner,coop_partner_shots);
+      check(partner>0 && !own,"seat 2 creates and advances its own native buster slots");
+      coop_snapshot_check();
+      coop_contact_check();
+    }
     if(roster==X2_COOP_ZERO) {
       const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*expected=malloc(cap);
       check(saved && expected,"fresh co-op process buffers allocate");size_t n=RtlSaveSnapshotToMemory(saved,cap);
