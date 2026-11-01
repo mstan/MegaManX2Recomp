@@ -75,8 +75,18 @@ stranded partner. During transport, private HP5/energy7 are supplied and their
 exact retention is checked at the first visible return before later HP guards.
 The fallen prerequisite is not evidence for a specific death cause. Full
 native/fresh-process/reset/plugin checks also pass, and both component tests
-pass. X2RSv8 adds the scene byte and door-query pass tag; new-format network
-qualification is pending. No complete campaign area is accepted by this check.
+pass. X2RSv8 adds the scene byte and door-query pass tag. New-format active
+network checks pass on Windows and Linux:520 ticks per peer, matching167/192
+positions, HP16/16, original charge/beams/saber and P2 pause. Windows completes
+27/27 episodes with29/27 replay ticks; Linux27/26 episodes with52/51 replay
+ticks. Both load the same frozen Linux-produced621094-byte grounded fixture
+SHA256 `bac7fe57a385a4dd2ce308683ccf978cf4d21c5dfaf849604edcd5246dfa1da7`.
+That tests cross-platform fixture loading, not a mixed-platform active match.
+The cold Windows save/load/cancel/divergence-repair gate also exits0, with
+identical621094-byte slot12 and offline saves/settings preserved. Evidence:
+`netplay-door-v8-{windows,linux,state}.log`. No complete campaign area is
+accepted by these checks, and actual door crossing over a peer pair remains
+separate from the original-script rollback qualification above.
 
 The earlier01:F224 camera-region query prototype received zero calls in either
 door run (`room-owner.log`), so it is rejected and removed. Its exact patch is
