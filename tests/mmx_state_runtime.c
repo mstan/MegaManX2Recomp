@@ -20,6 +20,7 @@ static unsigned coop_zero_geometry;
 static unsigned coop_partner_objects,coop_partner_shots;
 static unsigned coop_partner_contact,coop_enemy;
 static unsigned coop_native_terrain_queries;
+static uint8_t coop_unmapped_sequences[32];
 static X2ZeroAssets *coop_zero_assets;
 static X2ZeroAnimationMap coop_zero_map;
 static void coop_zero_chr(CpuState *cpu,uint32_t pc) {
@@ -642,12 +643,56 @@ static void coop_zero_combat_check(unsigned zero) {
   coop_combat_replay("active saber phase and native hit ownership rollback match");
   check(RtlLoadSnapshotFromMemory(saved,n),"original combat fixture restores its starting world");free(saved);
 }
+static void coop_zero_movement_check(unsigned zero) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"original Zero movement fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"original Zero movement fixture saves");
+  const uint8_t *initial=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+  unsigned start_y=coop_word(initial+8),min_y=start_y,air=0,dash=0,invalid=0;
+  uint8_t gaps[32]={0};
+  for(unsigned i=0;i<240;++i) {
+    unsigned input=i<24?SNES_PAD_RIGHT:i<42?SNES_PAD_RIGHT|SNES_PAD_A:
+        i<58?SNES_PAD_RIGHT|SNES_PAD_A|SNES_PAD_B:i<82?SNES_PAD_LEFT|SNES_PAD_B:
+        i<106?SNES_PAD_LEFT|SNES_PAD_Y:i<142?SNES_PAD_RIGHT|SNES_PAD_B:
+        i<156?SNES_PAD_RIGHT|SNES_PAD_Y:i<196?SNES_PAD_LEFT|SNES_PAD_A:
+        SNES_PAD_RIGHT|((i%30)<15?SNES_PAD_B:0);
+    g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;
+    frame(input<<(zero*12));
+    const X2CoopPlayer *p=&coop_context.players[zero];
+    const uint8_t *b=zero==coop_context.current?g_ram+X2_COOP_BODY:p->body;
+    unsigned y=coop_word(b+8);if(y<min_y)min_y=y;
+    air+=(b[0x2b]&4)==0;
+    int vx=(int16_t)coop_word(b+0x1a);dash+=(b[0x2b]&4) && abs(vx)>=0x300;
+    if(b[0xe] && !p->zero_animation.valid) {
+      ++invalid;unsigned seq=b[0x6f];
+      if(!(gaps[seq/8]&(1u<<(seq%8)))) {
+        gaps[seq/8]|=(uint8_t)(1u<<(seq%8));
+        printf("Zero movement animation gap: seat=%u frame=%u input=%03x action=%u/%u sequence=%02x pose=%02x xy=%u,%u\n",
+            zero,i,input,b[2],b[3],seq,b[0x17],coop_word(b+5),y);
+      }
+    }
+  }
+  printf("original Zero movement: seat=%u air_frames=%u dash_frames=%u height=%u..%u invalid_frames=%u\n",
+      zero,air,dash,min_y,start_y,invalid);
+  check(air>=20 && dash && min_y+32<start_y,"original controls perform real Zero jumps and ground dashes");
+  check(!invalid,"ordinary Zero run, dash, jump, turn and airborne fire keep original source animation");
+  coop_combat_replay("airborne movement and original Zero animation rollback match");
+  check(RtlLoadSnapshotFromMemory(saved,n),"original Zero movement fixture restores its starting world");free(saved);
+}
 static void coop_terrain_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(coop_context.current==1)++coop_partner_terrain;
 }
 static void coop_animation_observe(CpuState *cpu,uint32_t pc) {
   if(cpu->D!=X2_COOP_BODY)return;
+  unsigned sequence=cpu->A&255;
+  if((pc&65535)==0xc690 && coop_context.players[coop_context.current].character==X2_COOP_ZERO &&
+      (g_ram[X2_COOP_BODY+0x16]==0 || g_ram[X2_COOP_BODY+0x16]==0x18) &&
+      !coop_zero_map.offsets[sequence] && !(coop_unmapped_sequences[sequence/8]&(1u<<(sequence%8)))) {
+    coop_unmapped_sequences[sequence/8]|=(uint8_t)(1u<<(sequence%8));
+    printf("native Zero unmapped animation start: sequence=%02x action=%u/%u stance=%02x pose=%02x\n",
+        sequence,g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],g_ram[X2_COOP_BODY+0x6f],g_ram[X2_COOP_BODY+0x17]);
+  }
   if((pc&65535)==0xc690 && coop_animation_starts++<16)
     printf("co-op animation start: seat=%u group=%u sequence=%u pose=%u bounds=%04x\n",
            coop_context.current,g_ram[X2_COOP_BODY+0x16],cpu->A&255,
@@ -696,6 +741,7 @@ static void coop_native_check(unsigned roster) {
   coop_partner_terrain=coop_zero_geometry=coop_partner_objects=coop_partner_shots=0;
   coop_partner_contact=coop_enemy=0;
   coop_native_terrain_queries=0;
+  memset(coop_unmapped_sequences,0,sizeof(coop_unmapped_sequences));
   const char *zero_rom=getenv("MMX2_COOP_ZERO_ROM");
   check(zero_rom!=NULL,"native Zero fixture requires owner X3 ROM");
   {
@@ -770,6 +816,7 @@ static void coop_native_check(unsigned roster) {
     coop_shot_check();
     coop_weapon_picture_check();
     coop_zero_combat_check(zero);
+    coop_zero_movement_check(zero);
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);
     unsigned own=0,partner=0;

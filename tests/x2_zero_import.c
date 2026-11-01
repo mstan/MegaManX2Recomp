@@ -51,9 +51,10 @@ int main(int argc,char **argv) {
     X2ZeroCombatRemoveBounds(rom);
     sha256_compute(rom,(size_t)size,digest);ok=ok && !memcmp(digest,expected,32);free(rom);
     if(!ok){X2ZeroAssetsFree(a);return 1;}
-    printf("native_sequences=%u exact_zero_graphs=%u\n",map.native_sequences,map.matched);
+    printf("native_sequences=%u exact_zero_graphs=%u resolved_zero_graphs=%u\n",map.native_sequences,map.exact,map.matched);
+    printf("animation_offsets=");for(unsigned i=0;i<map.native_sequences;++i)printf("%s%04x",i?",":"",map.offsets[i]);puts("");
     X2ZeroAnimation animation={0};
-    ok=map.native_sequences==133 && map.matched==100 &&
+    ok=map.native_sequences==133 && map.exact==100 && map.matched==120 &&
        X2ZeroAnimationStart(&map,a,0x52,&animation) && animation.pose==3 && animation.timer==2;
     for(unsigned i=0;i<200 && ok;++i)ok=X2ZeroAnimationAdvance(a,&animation) && X2ZeroAnimationValid(&animation);
     ok=ok && X2ZeroAnimationStart(&map,a,0x66,&animation) && animation.pose==81 &&

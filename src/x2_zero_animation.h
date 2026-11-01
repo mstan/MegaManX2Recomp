@@ -8,13 +8,13 @@ typedef struct X2ZeroAnimation {
 } X2ZeroAnimation;
 typedef struct X2ZeroAnimationMap {
   uint16_t offsets[256];
-  uint16_t native_sequences, matched;
+  uint16_t native_sequences, matched, exact;
 } X2ZeroAnimationMap;
 
-/* Match complete native X2 animation graphs to original X3 Zero graphs.
- * This preserves aliases, loop destinations, poses, event flags and durations;
- * numeric sequence IDs differ between games. Missing matches remain explicit
- * zeros for the character/combat adapter to handle, never guessed pose IDs.
+/* Match complete native X2 animation graphs to original X3 Zero graphs, with
+ * verified X3 X -> Zero sequence aliases for Zero's additional hair frames.
+ * Source Zero graphs retain their original poses, loops, flags and durations.
+ * Unresolved X2-specific sequences remain explicit zeros, never guessed poses.
  * Call once with the verified X2 USA image, before runtime ROM patches. */
 bool X2ZeroAnimationMapBuild(X2ZeroAnimationMap *out, const uint8_t *rom,
                               size_t size, const X2ZeroAssets *assets);

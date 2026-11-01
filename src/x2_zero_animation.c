@@ -60,6 +60,23 @@ bool X2ZeroAnimationMapBuild(X2ZeroAnimationMap *out,const uint8_t *rom,
       }
     }
   }
+  result.exact=result.matched;
+  /* X3's native X and Zero directories share sequence keys at $3F:8000.
+   * These X2 graphs match X3 X byte-for-byte. Zero's corresponding graph
+   * includes extra hair/follow-through frames, so it cannot match X2's X
+   * graph directly. The ROM-backed check independently verifies every alias
+   * against both original ROMs and the imported Zero directory. */
+  static const uint8_t aliases[][2]={
+    {0x01,0x01},{0x02,0x02},{0x03,0x03},{0x04,0x05},{0x05,0x06},{0x06,0x07},
+    {0x13,0x16},{0x14,0x17},{0x15,0x18},{0x16,0x19},
+    {0x4a,0x51},{0x4b,0x52},{0x4c,0x53},{0x4d,0x55},{0x4e,0x56},{0x4f,0x57},
+    {0x5c,0x66},{0x5d,0x67},{0x5e,0x68},{0x5f,0x69}
+  };
+  for(unsigned i=0;i<sizeof(aliases)/sizeof(aliases[0]);++i) {
+    unsigned native_id=aliases[i][0],zero_id=aliases[i][1];
+    if(native_id>=result.native_sequences || result.offsets[native_id] || !valid[zero_id]) {free(sources);return false;}
+    result.offsets[native_id]=(uint16_t)word(zero+zero_id*2);++result.matched;
+  }
   free(sources);*out=result;return true;
 }
 static bool record(const X2ZeroAssets *a,unsigned offset,X2ZeroAnimation *s) {

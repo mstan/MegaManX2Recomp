@@ -34,7 +34,7 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | --- | --- | --- |
 | X3 Zero extraction and validated asset reader | Tested prerequisite | Six ROM-backed checks pass on Windows and Linux. Imports match the frozen X1 extractor; all 152 body/blade/teleport and 66 charge poses, animation/muzzle/bounds/palettes and original badge are present. Every mirrored RGB15 pose matches the source palette. Bad input/publication checks preserve the owner's ROM and prior cache. Launcher activation remains separate. |
 | Native player/controller adaptation | Both roster checkpoints tested; full gameplay unqualified | Native input mapper matches 12,288 cases on Windows/Linux. Both rosters safely enroll and complete 30 paired native controller/terrain passes (P1 X=128, P2 X=135). Native shot and charge/effect loops run once for each seat; P2 buster creates its own slot while P1 has none. Real class-17 enemy contact reduces only the overlapping seat HP. Generated routing defaults off until attachment. |
-| Zero gameplay fidelity | Ground charge/combo checkpoint tested; broader combat incomplete | Full original animation-graph comparison finds 100 exact matches among 133 X2 sequences; unmatched sequences remain explicit gaps. Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at 201 held frames, emit/recover the first burst at 8/18 and second at 10/29, and damage a real class-17 enemy on saber frame 7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. Air/ground transitions, low-ceiling dash exit, remaining animations, audio and broader combat responses remain unqualified. |
+| Zero gameplay fidelity | Ground combat and ordinary movement checkpoints tested; broader combat incomplete | Among133 X2 sequences,100 match Zero's graphs exactly and20 use independently verified X3 X/Zero sequence correspondences, retaining Zero's extra hair/follow-through frames. Thirteen X2-specific sequences remain explicit gaps. Real run/dash/jump/turn/airborne-fire sequences now keep valid source animation in both rosters (previously161 invalid frames in the tested path, now0). Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at201 held frames, emit/recover the first burst at8/18 and second at10/29, and damage a real class-17 enemy on saber frame7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. Air/ground combat transitions, low-ceiling dash exit, remaining animations, audio and broader combat responses remain unqualified. |
 | Second-player rendering/HUD/effects | Body, both-seat buster, HUD and normal-weapon isolation checkpoints tested | Original Zero plane uses the existing PPU compositor and skips native X CHR uploads. Native X descriptor is copied from the X seat into Cx4 RAM. Both seats now retain native shot DMA destinations privately and use the original visibility result, avoiding the aliased late pointer queue and shared weapon bulk uploads. All64 buster pixels, including36 opaque pixels, and presentation positions match an independent stock Cx4/OAM capture made with co-op detached, in both rosters. Thirty-six active projectile cases (buster plus eight weapons, both seats, both rosters) retain identical pixels/palettes/positions while the other seat changes weapons. Four fixed HP/weapon columns reserve blank buster columns, use the original Zero badge and actual rendered left margin. Twenty partial/full HP cases match native OAM pixels. Both personal meters/icons match all1536 native pixels for each of eight weapons in both rosters after real native shoulder-button cycling. X's private body palette matches240 native charge frames per roster. Other renderer implementation, OAM ordering, charged/special native fidelity, auxiliary weapon effects and broader viewport changes remain unqualified. |
 | Co-op lifecycle, resources, menus | Enrollment, withdrawal, energy, menus, basic pickups and fatal-contact retry checkpoints tested | Both rosters auto-enroll on verified clear ground with working native action fields. Both seats remain alive at89 Select frames and withdraw at90; rejoin retains HP/energy. P1 withdrawal transfers world/input ownership to P2. All eight native special weapons spend only the firing seat's energy; shared unlock/dirty bits survive projection (native words1FBA..1FC9, flagsC0). Either seat owns its native weapon/subtank menu; other-seat cursor input is ignored and the original world anchor returns. Shared subtank heals only its menu owner. Twenty-four native pickup cases cover both seats/rosters: large HP +8 to collector only, selected/automatic weapon energy4 to12 while other stays10, full-HP overflow tank80 to82 while injured partner is untouched, and exactly one shared life even with both seats overlapping. Active native refill rollback matches. Fatal enemy contact leaves a survivor running without life loss; fallen Select cannot revive. A team wipe consumes exactly one retail life and safely re-enrolls both. Broader transitions, pit/spike/script deaths, death/teleport art, upgrades and remaining menus remain unqualified. |
 | Campaign interactions/story | Unverified | Content-table-derived routes through intro, eight stages, X-Hunters, fortress, vehicles, upgrades, checkpoints and both story outcomes. |
@@ -219,3 +219,31 @@ also verify the owner's lock while active and the original global lock blocking
 both seats. Windows component/native-input and Linux component/import/strict
 runtime checks pass. The actual desktop descriptor now exposes two input seats;
 physical controller ownership still needs its running-build handoff.
+
+Ordinary Zero movement checkpoint: `build-coop-checks/movement-final.log`
+(exit0). The original test path exposed161 visible frames with invalid source
+animation, including native starts5C,4A,4D,06,01,4C and13. Stance byte6F did not
+identify the actual failing animation-start argument. Comparing X2 X directly
+to X3 Zero missed Zero's additional hair and follow-through records. Twenty
+explicit aliases now use exact X2-X / X3-X graph matches, then the same original
+X3 sequence key in Zero's directory. The independent ROM-backed test derives
+those correspondences from both owner ROMs and verifies every mapped offset;
+it does not mirror the alias table. The original100 exact matches remain.
+
+Both roster movement runs now have0 invalid frames: P2 Zero has127 airborne
+and36 ground-dash frames, P1 Zero126/19; jumps reach870/869 from943. Actual
+rollback reproduces movement and source animation. All weapon, combat, menu,
+pickup, lifecycle, stock, fresh-process and plugin checks still pass. Windows
+and Linux component/import checks also pass. Remaining13 sequences are not
+guessed; native70 was observed during a later death/retry path and still needs
+its character-specific disposition.
+
+The Windows development executable at28abbcc completed a real desktop smoke
+with original X3 Zero activated before frame1 and600 simulated/presented frames,
+using dummy video/audio and a disposable profile. Its SHA-256 was
+`7b42a1f47831c9649204d71cc8ce5d1e0e3ea66d6c49124cf4cc20e6e8b3fa71`.
+Evidence: `build-coop-checks/title-smoke-result.json` and the profile's existing
+`last_run_report.json`. This boot-only smoke does not qualify gameplay frame
+times, physical controllers or the subsequent animation change. The task-owned
+`build-coop-checks/title-smoke` profile and generated build-folder keybinds are
+retained with the other disposable scratch.

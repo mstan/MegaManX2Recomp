@@ -87,7 +87,38 @@ class ImportTests(unittest.TestCase):
             self.skipTest('--x2 supplies the native movement reference')
         pack=self.root/'zero.bin'
         self.command('build', ARGS.rom, pack)
-        self.command('map', ARGS.x2, pack)
+        result=self.command('map', ARGS.x2, pack)
+        offsets=[int(v,16) for line in result.stdout.splitlines() if line.startswith('animation_offsets=')
+                 for v in line.split('=',1)[1].split(',')]
+        self.assertEqual(len(offsets),133)
+        x2=ARGS.x2.read_bytes();x3=ARGS.rom.read_bytes()
+        if len(x3)&0x7fff==512:x3=x3[512:]
+        def lorom(pc):return (pc>>16&127)*32768+(pc&32767)
+        def word(data,p):return int.from_bytes(data[p:p+2],'little')
+        def pointer(data,pc):return int.from_bytes(data[lorom(pc):lorom(pc)+3],'little')
+        begin=pointer(x2,0x2fa000);end=pointer(x2,0x2fa003)
+        native=x2[lorom(begin):lorom(begin)+end-begin]
+        begin=pointer(x3,0x3f8000);zero_base=pointer(x3,0x3f80de)
+        reference=x3[lorom(begin):lorom(zero_base)+0x474]
+        zero=pack.read_bytes()[476:476+0x474]
+        def graph(data,p):
+            rows=[];seen={}
+            while p not in seen:
+                self.assertLess(len(rows),512)
+                self.assertTrue(0<=p<=len(data)-3 and data[p])
+                seen[p]=len(rows);rows.append(tuple(data[p:p+3]));flags=data[p+1];p+=3
+                if flags&128:p+=int.from_bytes(data[p:p+2],'little',signed=True)
+            return tuple(rows),seen[p]
+        x3_graphs=[graph(reference,word(reference,j*2)) for j in range(136)]
+        exact=bridged=0
+        for i,offset in enumerate(offsets):
+            if not offset:continue
+            original=graph(native,word(native,i*2));imported=graph(zero,offset)
+            if original==imported:exact+=1;continue
+            # Same original X3 sequence key selects X or Zero's own graph.
+            self.assertTrue(any(original==x3_graphs[j] and offset==word(zero,j*2) for j in range(136)),i)
+            bridged+=1
+        self.assertEqual((exact,bridged),(100,20))
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
