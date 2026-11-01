@@ -10,6 +10,10 @@ typedef struct X2CoopController {
   X2CoopRegisters entry, result;
   uint8_t pass, fire_command;
 } X2CoopController;
+/* Startup policy for generated entry routing. False in stock gameplay.
+ * The gameplay owner must meet the caller requirements below before enabling. */
+bool X2CoopControllerRoutingEnabled(void);
+void X2CoopControllerSetRoutingEnabled(bool enabled);
 
 /* Native boundary adapter, used by the forthcoming hook/renderer integration.
  * $08:9430 is AFTER PHP/PHD/SEP/PEA/PLD; $08:94C3 precedes PLD/PLP/RTL.

@@ -1,5 +1,8 @@
 #include "x2_coop_controller.h"
 #include <string.h>
+static bool routing_enabled;
+bool X2CoopControllerRoutingEnabled(void) { return routing_enabled; }
+void X2CoopControllerSetRoutingEnabled(bool enabled) { routing_enabled=enabled; }
 
 static X2CoopRegisters registers(CpuState *c) {
   cpu_mirrors_to_p(c);

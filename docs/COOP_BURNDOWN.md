@@ -33,7 +33,7 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Area | State | Evidence / next acceptance |
 | --- | --- | --- |
 | X3 Zero extraction and validated asset reader | Tested, Windows component accepted | Real X3 USA and copier-header imports byte-identical to frozen X1 Python extractor; all 152 body/blade/teleport and 66 charge poses, source animation/muzzle/bounds/palettes, 218 badge pixels. Five ROM-backed tests pass. Wrong/missing/truncated ROMs preserve prior cache; source cannot be overwritten; malformed packs rejected; failed publish removes its temporary file. Launcher activation remains separate. |
-| Native player/controller adaptation | Implemented components, gameplay unqualified | Context ownership/projection, transactional pointer-free context encoding and controller boundary adapter pass Windows and Linux component tests. Original `$00:E52E` ROM input mapper matches 12,288 pad/binding cases on both platforms. Native controller `$08:9428`, body entry `$08:9430`, epilogue `$08:94C3`; main frame `$00:CE73`; terrain `$08:C314`. No live hooks registered yet: draw-pointer suppression, safe enrollment, full pass-state snapshots and real gameplay fixture qualification must precede activation. |
+| Native player/controller adaptation | Native movement checkpoint tested; full gameplay unqualified | Windows/Linux context and boundary component checks pass. Original `$00:E52E` ROM input mapper matches 12,288 pad/binding cases on both platforms. The existing full Windows host, original Wire Sponge loader and real Cx4 run 30 paired native controller passes: P1 stays at X=128, P2 moves 128→167, all 30 returns balanced. This fixture clones initialized native X for both seats; it does not establish Zero, rendering or interactions. Generated entry routing was necessary because compiled `$08:9428` bypasses interpreter hooks. No production co-op hooks enabled. |
 | Zero gameplay fidelity | Unimplemented | Port X3 charge/buster/saber sequence, collision, innate dash and X2-specific combat responses; compare with X3. |
 | Second-player rendering/HUD/effects | Unimplemented | Immutable seat graphics and independent resources, correct fades/priorities and four-column HUD. |
 | Co-op lifecycle, resources, menus | Unimplemented | Both rosters, collector ownership, shared subtanks/upgrades/lives, safe joins, deaths/team wipes and menu ownership. |
@@ -41,7 +41,7 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Launcher/package/controller settings | Unimplemented | Default-disabled co-op package, X3 path/import validation, both roster assignments and two input seats. Do not advertise unfinished co-op. |
 | Save/rewind/rollback | Unverified for co-op | Full-state immediate restore and deterministic replay, including suspended second passes, scenes and menus. Preserve native saves. |
 | Netplay/cameras | Unimplemented | Real prediction correction/replay, state operations, session restoration, both cameras; distinguish local pair, two-machine LAN and WAN evidence. |
-| Stock/runtime/platform regression | Unverified | Stock X2 matched workload, Cx4, native/wide resizing, frame times; Windows/Linux builds. |
+| Stock/runtime/platform regression | Windows build and stock state checks pass; broader gates unverified | Full Windows title and runtime checks build. Existing immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Co-op pass snapshots are not integrated. Components compile/run on Linux; full Linux title, stock gameplay comparison and frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
 
 No complete co-op gameplay area has been accepted yet. Asset import is a
@@ -54,6 +54,15 @@ inadequate (out-of-window read at `$09:2CE5`) and is not gameplay evidence.
 Further controller qualification must use an initialized scene through the
 existing full host, rather than extending the input-only bus into another emulator.
 
+The full-host test initially stayed in the attract/intro sequence. Its final
+fixture uses the original stage-loader request already exercised by
+`tools/test_widescreen_encounters.py` to enter Wire Sponge normally. It supplies
+stage prerequisites and clones an initialized native context only; it never
+writes movement/terrain outcomes. Hook counts stayed at zero until the
+generated controller entry was routed through the interpreter, following X1's
+established approach. `tools/apply_coop_hooks.py` is idempotent and is included
+in the supported generation recipe. Its routing policy defaults to false.
+
 ## Reproduce the asset check
 
 Configure `tests` with CMake and `SNESRECOMP_ROOT` pointing to the pinned engine,
@@ -64,6 +73,14 @@ python tests/test_zero_import.py --exe build-coop-checks/x2_zero_import.exe --ro
 ctest --test-dir build-coop-checks --output-on-failure
 build-coop-checks/x2_native_input_test <private-X2-USA-ROM>
 ```
+
+For the native controller fixture, build `mmx_state_tests` with
+`MMX_STATE_TESTS=ON`, set `MMX2_COOP_CONTROLLER_CHECK=1`, then use the engine's
+`runner/tests/run_mmx_state_tests.py`. Set `SDL_VIDEODRIVER=dummy` and
+`SDL_AUDIODRIVER=dummy`; use a task-local TEMP/TMP directory and disable replay
+recording for this controller-only check. Raw run output and capacity/build
+records are retained in `build-coop-checks`. Never enable this fixture in a
+release or treat the native-X clone as implemented Zero.
 
 `x2_zero_import build <X3-ROM> <private-cache>` and `check <private-cache>`
 exercise the same importer/reader compiled into the title. No derived assets
