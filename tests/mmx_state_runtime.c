@@ -703,6 +703,56 @@ static void coop_platform_check(void) {
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform fixture restores its original scene");free(saved);
 }
+static void coop_intro_arrival_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  unsigned saved_enemy=coop_enemy;
+  check(saved!=NULL,"native introduction comparison allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native introduction comparison saves");
+  /* Run the same original stage0 loader/arrival with co-op detached and
+   * attached. No scripted camera, player action or completion result is set. */
+  unsigned arrival_action[2]={0};
+  unsigned arrival_frames[2],arrival_end[2][4];
+  for(unsigned enabled=0;enabled<2;++enabled) {
+  if(!enabled)check(X2CoopRuntimeDetach(),"intro reference detaches co-op for original control behavior");
+  memset(g_ram+0x1f00,0,0x50);
+  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=0;g_ram[0x1fae]=0;
+  g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
+  unsigned arrival=0;
+  for(;arrival<1800 && g_ram[0x9da]==0x5a;++arrival) {
+    g_ram[0x9d8+0x28]=128;coop_context.players[1].body[0x28]=128;frame(0);
+  }
+  arrival_action[enabled]=g_ram[0x9da];
+  arrival_frames[enabled]=arrival;
+  arrival_end[enabled][0]=coop_word(g_ram+0x9dd);arrival_end[enabled][1]=coop_word(g_ram+0x9e0);
+  arrival_end[enabled][2]=coop_word(g_ram+0x1e5d);arrival_end[enabled][3]=coop_word(g_ram+0x1e60);
+  printf("intro native arrival: coop=%u frames=%u action=%u/%u xy=%u,%u camera=%u,%u partner=%u,%u\n",
+      enabled,arrival,g_ram[0x9da],g_ram[0x9db],coop_word(g_ram+0x9dd),coop_word(g_ram+0x9e0),
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(coop_context.players[1].body+5),coop_word(coop_context.players[1].body+8));
+  if(!enabled) {
+    check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"intro comparison reattaches the same original Zero assets");
+    check(RtlLoadSnapshotFromMemory(saved,n),"intro comparison restores the exact original checkpoint");
+  }
+  }
+  check(arrival_action[0]!=0x5a,"stock introduction completes its scripted arrival");
+  check(arrival_action[1]!=0x5a,"co-op introduction completes its scripted arrival");
+  check(arrival_frames[0]==arrival_frames[1] && !memcmp(arrival_end[0],arrival_end[1],sizeof(arrival_end[0])),
+      "original arrival timing and player/camera positions match with co-op configured");
+  for(unsigned i=0;i<120;++i)frame(0);
+  check(X2CoopRuntimeActive() && coop_context.current==0 && coop_context.anchor==0 &&
+        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "co-op safely enrolls both roster members after the original arrival");
+  unsigned p1=coop_word(g_ram+X2_COOP_BODY+5),p2=coop_word(coop_context.players[1].body+5);
+  for(unsigned i=0;i<30;++i) {
+    g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;frame(SNES_PAD_LEFT<<12);
+  }
+  check(coop_word(g_ram+X2_COOP_BODY+5)==p1 && coop_word(coop_context.players[1].body+5)<p2,
+        "post-arrival input belongs only to the selected player");
+  coop_combat_replay("post-arrival co-op ownership survives actual rollback");
+  check(RtlLoadSnapshotFromMemory(saved,n),"introduction comparison restores its original scene");
+  coop_enemy=saved_enemy;free(saved);
+}
 static void coop_zero_movement_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero movement fixture allocates");
@@ -878,6 +928,7 @@ static void coop_native_check(unsigned roster) {
     coop_zero_combat_check(zero);
     coop_zero_movement_check(zero);
     coop_platform_check();
+    coop_intro_arrival_check();
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);
     unsigned own=0,partner=0;

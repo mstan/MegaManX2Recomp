@@ -41,6 +41,13 @@ static bool has_hud;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static bool running(void) {return context && !life.wipe && !life.suspended;}
+static bool stage_player_ready(void) {
+  /* Stage0's action5A owns the original scripted arrival and camera. It is
+   * not controllable gameplay: midpoint/tether and partner projection can
+   * prevent its camera-relative transition from ever completing. */
+  return g_ram[0xd0]==2 && g_ram[0xd1]==4 && g_ram[0xd2]==4 && g_ram[X2_COOP_BODY+1]==2 &&
+      !(g_ram[0x1fad]==0 && g_ram[X2_COOP_BODY+2]==0x5a);
+}
 bool X2CoopRuntimeActive(void) {return running();}
 bool X2CoopRuntimeAttached(void) {return context!=NULL;}
 unsigned X2CoopRuntimeMenuOwner(void) {return context?life.menu_owner:0;}
@@ -313,7 +320,7 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
   if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || solid.pass || item.active || context->current!=context->anchor)abort();
   if(life.menu_owner)return;
   memset(riders,0,sizeof(riders));
-  bool native_stage=g_ram[0xd0]==2 && g_ram[0xd1]==4 && g_ram[0xd2]==4 && g_ram[X2_COOP_BODY+1]==2;
+  bool native_stage=stage_player_ready();
   if(!native_stage || g_ram[0x1fad]!=life.stage) {
     life.suspended=1;life.hold[0]=life.hold[1]=0;
     if(!X2ZeroGeometrySelect(&geometry,false))abort();
@@ -607,8 +614,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   memset(&life,0,sizeof(life));
   for(unsigned seat=0;seat<2;++seat)life.enrolled[seat]=s->players[seat].status!=X2_COOP_ABSENT;
   life.stage=g_ram[0x1fad];
-  life.suspended=!(g_ram[0xd0]==2 && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
-      g_ram[X2_COOP_BODY+1]==2 && (g_ram[X2_COOP_BODY+0x27]&127));
+  life.suspended=!(stage_player_ready() && (g_ram[X2_COOP_BODY+0x27]&127));
   animations=map;context=s;assets=a;
   for(unsigned seat=0;seat<2;++seat)reset_shot_art(seat,context->players[seat].body[0x33]);
   if(!select_player(s->anchor))abort();
