@@ -6,7 +6,7 @@
  * unique per ROM so sibling Mega Man X ports never collide. */
 const RtlGameInfo kX2GameInfo = {
   .title = "x2",
-  .initialize = &MmxReplayRomLoaded,
+  .initialize = &X2RomLoaded,
   .frame_begin = &MmxReplayBegin,
   .frame_end = &MmxReplayEnd,
   .run_frame = &RunOneFrameOfGame,
@@ -16,4 +16,5 @@ const RtlGameInfo kX2GameInfo = {
   .state_load_extra = &X2StateLoadExtra,
   .on_state_loaded = &X2OnStateLoaded,
   .snapshot_preflight = &X2StatePreflight,
+  .hardware_reset = &X2HardwareReset,
 };

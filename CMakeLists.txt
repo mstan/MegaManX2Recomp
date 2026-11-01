@@ -17,7 +17,7 @@ include(${SNESRECOMP_ROOT}/runner/runner.cmake)
 add_executable(MegaManX2SNESRecomp
     ${SNESRECOMP_RUNNER_SOURCES}
     src/main.c src/gen_stubs.c src/x2_display.c src/x2_cpu_infra.c
-    src/x2_rtl.c src/x2_spc_player.c src/mmx_replay.c src/mmx_startup.c src/mods/x2_widescreen_plugin.c
+    src/x2_rtl.c src/x2_spc_player.c src/mmx_replay.c src/mmx_startup.c src/mods/x2_widescreen_plugin.c src/mods/x2_coop_plugin.c src/x2_coop_session.c
     src/x2_zero_assets.c src/x2_zero_assets.cpp src/x2_zero_animation.c src/x2_zero_geometry.c src/x2_zero_combat.c
     src/x2_coop_context.c src/x2_coop_controller.c src/x2_coop_terrain.c src/x2_coop_runtime.c src/x2_coop_shot_art.c src/x2_coop_hud.c)
 target_compile_features(MegaManX2SNESRecomp PRIVATE cxx_std_17)
@@ -40,6 +40,10 @@ snesrecomp_target_fiber_compat(MegaManX2SNESRecomp)
 snesrecomp_target_desktop_host(MegaManX2SNESRecomp TIER2)
 snesrecomp_target_generated_code(MegaManX2SNESRecomp ${CMAKE_CURRENT_SOURCE_DIR}/src/gen)
 snesrecomp_target_mod_catalog(MegaManX2SNESRecomp ${CMAKE_CURRENT_SOURCE_DIR}/mods/preloaded)
+option(MMX2_COOP_DEVELOPMENT "Stage the unfinished co-op package for isolated development QA" OFF)
+if(MMX2_COOP_DEVELOPMENT)
+    snesrecomp_target_mod_catalog(MegaManX2SNESRecomp ${CMAKE_CURRENT_SOURCE_DIR}/mods/development)
+endif()
 
 include(${RECOMP_UI_ROOT}/recomp_ui.cmake)
 recomp_target_launcher_ui(MegaManX2SNESRecomp CONSOLE snes

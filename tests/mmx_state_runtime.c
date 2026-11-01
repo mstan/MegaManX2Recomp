@@ -6,6 +6,7 @@
 #include MMX_SHARED_STATE_RUNTIME
 #undef main
 #include "x2_coop_runtime.h"
+#include "x2_coop_session.h"
 #include "x2_coop_terrain.h"
 #include "snes/interp_bridge.h"
 #include "x2_zero_animation.h"
@@ -660,13 +661,123 @@ static void coop_native_check(unsigned roster) {
     check(partner>0 && !own,"seat 2 creates and advances its own native buster slots");
     coop_snapshot_check();
     coop_contact_check();
+    if(roster==X2_COOP_ZERO) {
+      const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*expected=malloc(cap);
+      check(saved && expected,"fresh co-op process buffers allocate");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+      check(n && RtlSaveSnapshot("saves/coop.sav"),"active co-op saves for a fresh process");
+      for(unsigned i=0;i<8;++i)frame((i<4?SNES_PAD_Y:0)|(SNES_PAD_RIGHT<<12));
+      size_t en=RtlNetplaySnapshotToMemory(expected,cap);en=RtlNetplaySnapshotHashedBytes(en);
+      FILE *f=fopen("saves/coop_expected.bin","wb");check(f && en && fwrite(expected,1,en,f)==en,"fresh co-op replay reference saves");fclose(f);
+      check(RtlLoadSnapshotFromMemory(saved,n),"fresh co-op fixture returns to its checkpoint");free(saved);free(expected);
+    }
     check(X2CoopRuntimeDetach(),"co-op runtime detaches after balanced native passes");
     X2ZeroAssetsFree(coop_zero_assets);coop_zero_assets=NULL;
   }
 }
+static void coop_fresh_process_check(void) {
+  char error[256];
+  check(X2CoopSessionEnable(getenv("MMX2_COOP_ZERO_ROM"),X2_COOP_ZERO,error,sizeof(error)),
+        "fresh startup imports X3 and attaches the configured co-op profile");
+  check(X2CoopSessionReady() && RtlLoadSnapshot("saves/coop.sav"),"fresh process loads active co-op before entering its stage");
+  for(unsigned i=0;i<8;++i)frame((i<4?SNES_PAD_Y:0)|(SNES_PAD_RIGHT<<12));
+  const size_t cap=2u*1024u*1024u;uint8_t *expected=malloc(cap),*actual=malloc(cap);
+  check(expected && actual,"fresh active co-op comparison allocates");
+  FILE *f=fopen("saves/coop_expected.bin","rb");check(f!=NULL,"fresh co-op replay reference opens");
+  size_t en=fread(expected,1,cap,f);check(!ferror(f) && fgetc(f)==EOF,"fresh co-op reference reads");fclose(f);
+  size_t an=RtlNetplaySnapshotToMemory(actual,cap);
+  same(expected,en,actual,RtlNetplaySnapshotHashedBytes(an),"fresh-process active co-op replay matches canonical state");
+  RtlReset(1);check(X2CoopSessionReady() && !X2CoopRuntimeActive(),"hardware reset retains the profile and suspends gameplay ownership");
+  for(unsigned i=0;i<160;++i)frame(0);
+  check(g_snes->nmiEnabled && g_cpu.master_cycles>50000000,"co-op hardware reset executes the real boot and arms NMI");
+  en=RtlNetplaySnapshotToMemory(expected,cap);
+  RtlReset(1);for(unsigned i=0;i<160;++i)frame(0);
+  an=RtlNetplaySnapshotToMemory(actual,cap);
+  if(en==an && memcmp(expected,actual,RtlNetplaySnapshotHashedBytes(an))) {
+    size_t wram;RtlSnapshotGuestLayout(NULL,&wram);
+    printf("reset comparison: WRAM offset=%zu guest=%zu nmi=%u master=%llu\n",wram,RtlSnapshotGuestSize(NULL),g_snes->nmiEnabled,(unsigned long long)g_cpu.master_cycles);
+    unsigned shown=0;
+    for(size_t i=0;i<RtlNetplaySnapshotHashedBytes(an) && shown<12;++i)if(expected[i]!=actual[i]) {
+      printf("reset difference: offset=%zu wram_delta=%lld before=%02x after=%02x\n",i,(long long)i-(long long)wram,expected[i],actual[i]);++shown;
+    }
+  }
+  same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),"repeated co-op hardware resets boot identically");
+  check(X2CoopSessionDisable(),"fresh co-op startup profile detaches cleanly");free(expected);free(actual);
+}
+static void coop_mod_startup_check(const char *x2_rom) {
+  const char *root=getenv("MMX2_COOP_CATALOG");if(!root)return;
+  const char *package="megaman-x2.coop",*feature="coop";
+  check(snes_mod_runtime_initialize_c(root,"megaman-x2-us",
+        "f3246755f608a1e1dc9c848b61da3b824c7853b29b3be40df6fc7f2793a887ed"),"development co-op catalog parses through the real mod runtime");
+  const RecompLauncherCModProvider *p=snes_mod_runtime_launcher_provider_c();
+  check(p && p->feature_resource_set_path && p->feature_set_option,"launcher exposes co-op resource and roster controls");
+  /* Clear only this disposable profile, so the gate is repeatable. */
+  check(p->feature_enable(p->ctx,package,feature,0) &&
+        p->feature_resource_set_path(p->ctx,package,feature,"x3-rom","") &&
+        p->commit(p->ctx,x2_rom),"disabled co-op starts without requiring the donor ROM");
+  snes_mod_runtime_activate_plugins_c();check(!X2CoopSessionReady(),"disabled co-op leaves the stock game detached");
+  check(p->feature_enable(p->ctx,package,feature,1) && !p->commit(p->ctx,x2_rom),"launcher blocks enabled co-op with no X3 ROM");
+  check(p->feature_resource_set_path(p->ctx,package,feature,"x3-rom",x2_rom) &&
+        !p->commit(p->ctx,x2_rom),"launcher blocks a wrong donor ROM before activation");
+  check(p->feature_resource_set_path(p->ctx,package,feature,"x3-rom",getenv("MMX2_COOP_ZERO_ROM")),"launcher accepts the owner's local X3 path");
+  RecompLauncherCModResource resource;
+  check(p->feature_resource_count(p->ctx,package,feature)==1 &&
+        p->feature_resource_get(p->ctx,package,feature,0,&resource) && resource.required && resource.verified,
+        "launcher verifies the required normalized X3 USA resource");
+  check(!p->feature_set_option(p->ctx,package,feature,"player1","modern"),"launcher rejects an unsupported Zero variant");
+  size_t size=X2CoopRuntimeStateSize();uint8_t *state=malloc(size);check(state!=NULL,"startup context inspection allocates");
+  for(unsigned role=0;role<2;++role) {
+    check(p->feature_set_option(p->ctx,package,feature,"player1",role?"zero":"x") &&
+          p->commit(p->ctx,x2_rom),"launcher commits the selected original X/Zero roster");
+    RtlReset(1);snes_mod_runtime_activate_plugins_c();
+    check(X2CoopSessionReady() && !X2CoopRuntimeActive(),"trusted plugin attaches before the first boot frame");
+    for(unsigned i=0;i<160;++i)frame(0);
+    check(g_snes->nmiEnabled && g_cpu.master_cycles>50000000,"launcher-selected co-op executes the original boot");
+    /* Enter through the original title/intro first, so retail code installs
+     * the starting inventory and player constants before selecting a stage. */
+    for(unsigned press=0;press<24 && (g_ram[0xd0]!=2 || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++press) {
+      for(unsigned i=0;i<6;++i)frame(SNES_PAD_START);
+      for(unsigned i=0;i<120;++i)frame(0);
+    }
+    for(unsigned i=0;i<1800 && (g_ram[0xd0]!=2 || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
+    for(unsigned i=0;i<240;++i)frame(0);
+    printf("launcher before stage: pc=%06x scene=%u/%u/%u/%u stage=%u checkpoint=%u body=%u/%u script=%u/%u freezes=%u/%u\n",
+        interp_bridge_lle_resume_pc(),g_ram[0xd0],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x1fad],g_ram[0x1fb4],
+        g_ram[0x9d9],g_ram[0x9da],g_ram[0xa46],g_ram[0xa7b],g_ram[0x1f24],g_ram[0x1f2b]);
+    check(g_ram[0xd0]==2 && g_ram[0xd1]==4 && g_ram[0xd2]==4 && g_ram[0x9d9]==2,
+          "original Start input enters gameplay rather than the attract demo");
+    memset(g_ram+0x1f00,0,0x50);
+    g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=1;g_ram[0x1fae]=0;
+    g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;
+    g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+    for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
+    for(unsigned i=0;i<120;++i)frame(0);
+    X2CoopContext before,after;
+    check(X2CoopRuntimeStateSave(state,size)==size && X2CoopContextLoad(&before,state+8,X2CoopContextSize()),"launcher startup context decodes");
+    printf("launcher enrollment: role=%u scene=%u/%u/%u body=%u hp=%u max=%u active=%u seats=%u/%u x=%u/%u\n",
+        role,g_ram[0xd0],g_ram[0xd1],g_ram[0xd2],g_ram[0x9d9],g_ram[0x9ff]&127,g_ram[0x1fd1],
+        X2CoopRuntimeActive(),before.players[0].status,before.players[1].status,
+        coop_word(before.players[0].body+5),coop_word(before.players[1].body+5));
+    printf("launcher stage cursor: pc=%06x cpu=%02x:%04x S=%04x D=%04x checkpoint=%u stage=%u script=%u/%u freezes=%u/%u\n",
+        interp_bridge_lle_resume_pc(),g_cpu.PB,g_cpu.A,g_cpu.S,g_cpu.D,g_ram[0x1fb4],g_ram[0x1fad],
+        g_ram[0xa46],g_ram[0xa7b],g_ram[0x1f24],g_ram[0x1f2b]);
+    check(X2CoopRuntimeActive() && before.players[0].character==role && before.players[1].character==(role^1) &&
+          before.players[0].status==X2_COOP_ALIVE && before.players[1].status==X2_COOP_ALIVE,
+          "configured roster auto-enrolls both live players through native stage initialization");
+    for(unsigned i=0;i<30;++i)frame(SNES_PAD_RIGHT<<12);
+    check(X2CoopRuntimeStateSave(state,size)==size && X2CoopContextLoad(&after,state+8,X2CoopContextSize()),"launcher movement context decodes");
+    check(coop_word(after.players[1].body+5)>coop_word(before.players[1].body+5) &&
+          coop_word(after.players[0].body+5)==coop_word(before.players[0].body+5),"launcher-started co-op isolates the two native input seats");
+    if(!role)check(!RtlLoadSnapshot("saves/coop.sav"),"active Zero-first state rejects a mismatched configured roster");
+  }
+  check(p->feature_enable(p->ctx,package,feature,0) && p->commit(p->ctx,x2_rom),"launcher commits co-op disabled again");
+  snes_mod_runtime_activate_plugins_c();check(!X2CoopSessionReady(),"trusted plugin cleanup returns to stock ownership");free(state);
+}
 int main(int argc,char **argv) {
   RtlEnableExtendedFrameTiming();
   int result=MmxStateChecksMain(argc,argv);
+  if(!result && argc==3 && getenv("MMX2_COOP_CONTROLLER_CHECK")) {
+    coop_fresh_process_check();coop_mod_startup_check(argv[1]);
+  }
   if(!result && argc==2) {
     /* Exercise adaptive native/wide bounds in the same diagnostic stream. */
     for(int i=0;i<120;++i) {

@@ -18,6 +18,10 @@ typedef struct X2ZeroAssets X2ZeroAssets;
 /* All views remain valid until Free. Failed loads return NULL and never
  * publish partially initialized resources. Only the current pack is accepted. */
 X2ZeroAssets *X2ZeroAssetsLoad(const char *path, char *error, size_t error_size);
+/* Startup imports directly into private memory; no writable cache directory
+ * is required. Uses the same verified ROM/extractor/pack validation. */
+X2ZeroAssets *X2ZeroAssetsFromRom(const char *path,char *error,size_t error_size);
+X2ZeroAssets *X2ZeroAssetsLoadBytes(const void *data,size_t bytes,char *error,size_t error_size);
 void X2ZeroAssetsFree(X2ZeroAssets *assets);
 const uint8_t *X2ZeroAssetsPose(const X2ZeroAssets *assets, unsigned pose);
 const uint8_t *X2ZeroAssetsChargePose(const X2ZeroAssets *assets, unsigned pose);

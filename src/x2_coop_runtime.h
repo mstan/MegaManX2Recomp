@@ -1,13 +1,19 @@
 #pragma once
 #include "x2_coop_controller.h"
 
-/* Gameplay integration checkpoint. Caller supplies an initialized native
- * anchor and verified owner-imported assets. An absent partner is enrolled
+/* Gameplay integration checkpoint. Caller supplies a context for the current
+ * machine and verified owner-imported assets. Before gameplay, ownership stays
+ * suspended until retail code initializes the native anchor. A partner enrolls
  * only after the runtime finds a clear landing in the live collision map.
  * Supports either X/Zero roster. Combat, lifecycle, effects and campaign
  * interactions must be qualified before a public co-op package is enabled.
  * Caller retains ownership of context and assets. */
 bool X2CoopRuntimeAttach(X2CoopContext *context, const X2ZeroAssets *assets);
+/* SnesInit has constructed a new cart. Discard old-machine host ownership
+ * without dereferencing or restoring the previous cart's allocation. */
+void X2CoopRuntimeMachineReset(void);
+void X2CoopRuntimeHardwareReset(void);
+bool X2CoopRuntimeAttached(void);
 /* False while native stage initialization or the sole retail team retry owns
  * the actor. Configuration remains attached across those original routines. */
 bool X2CoopRuntimeActive(void);

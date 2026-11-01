@@ -11,6 +11,20 @@
  * development. It never enables co-op or accepts an arbitrary source ROM. */
 int main(int argc,char **argv) {
   char error[256];
+  if(argc==4 && !strcmp(argv[1],"compare-rom")) {
+    X2ZeroAssets *a=X2ZeroAssetsFromRom(argv[2],error,sizeof(error)),*b=X2ZeroAssetsLoad(argv[3],error,sizeof(error));
+    if(!a || !b) {fprintf(stderr,"%s\n",error);X2ZeroAssetsFree(a);X2ZeroAssetsFree(b);return 1;}
+    int ok=1;
+    for(unsigned i=0;i<152;++i)ok=ok && !memcmp(X2ZeroAssetsPose(a,i),X2ZeroAssetsPose(b,i),128*128);
+    for(unsigned i=0;i<66;++i)ok=ok && !memcmp(X2ZeroAssetsChargePose(a,i),X2ZeroAssetsChargePose(b,i),128*128);
+    for(unsigned i=0;i<128;++i)ok=ok && X2ZeroAssetsColor(a,i)==X2ZeroAssetsColor(b,i);
+    for(unsigned i=0;i<48;++i)ok=ok && X2ZeroAssetsChargeColor(a,i/16,i%16)==X2ZeroAssetsChargeColor(b,i/16,i%16);
+    for(unsigned i=0;i<256;++i)ok=ok && X2ZeroAssetsHudColor(a,i%16,i/16)==X2ZeroAssetsHudColor(b,i%16,i/16);
+    ok=ok && !memcmp(X2ZeroAssetsAnimation(a),X2ZeroAssetsAnimation(b),X2_ZERO_ANIMATION_BYTES) &&
+        !memcmp(X2ZeroAssetsMuzzle(a),X2ZeroAssetsMuzzle(b),X2_ZERO_MUZZLE_BYTES) &&
+        !memcmp(X2ZeroAssetsSaberBounds(a),X2ZeroAssetsSaberBounds(b),40);
+    X2ZeroAssetsFree(a);X2ZeroAssetsFree(b);return ok?0:1;
+  }
   if(argc==4 && !strcmp(argv[1],"map")) {
     X2ZeroAssets *a=X2ZeroAssetsLoad(argv[3],error,sizeof(error));
     if(!a) {fprintf(stderr,"%s\n",error);return 1;}
@@ -70,8 +84,9 @@ int main(int argc,char **argv) {
     }
     puts("Imported original X3 Zero assets."); return 0;
   }
-  if (argc==3 && !strcmp(argv[1],"check")) {
-    X2ZeroAssets *a=X2ZeroAssetsLoad(argv[2],error,sizeof(error));
+  if(argc==3 && (!strcmp(argv[1],"check") || !strcmp(argv[1],"check-rom"))) {
+    X2ZeroAssets *a=!strcmp(argv[1],"check")?X2ZeroAssetsLoad(argv[2],error,sizeof(error)):
+        X2ZeroAssetsFromRom(argv[2],error,sizeof(error));
     if (!a) { fprintf(stderr,"%s\n",error); return 1; }
     unsigned visible=0, pixels=0;
     static uint16_t right[128*128],left[128*128];

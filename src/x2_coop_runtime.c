@@ -41,6 +41,7 @@ static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS
 static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static bool running(void) {return context && !life.wipe && !life.suspended;}
 bool X2CoopRuntimeActive(void) {return running();}
+bool X2CoopRuntimeAttached(void) {return context!=NULL;}
 unsigned X2CoopRuntimeMenuOwner(void) {return context?life.menu_owner:0;}
 static bool select_player(unsigned seat) {
   return X2CoopContextSelect(context,g_ram,seat) &&
@@ -242,7 +243,7 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || item.active || context->current!=context->anchor)abort();
   if(life.menu_owner)return;
-  bool native_stage=g_ram[0xd1]==4 && g_ram[0xd2]==4 && g_ram[X2_COOP_BODY+1]==2;
+  bool native_stage=g_ram[0xd0]==2 && g_ram[0xd1]==4 && g_ram[0xd2]==4 && g_ram[X2_COOP_BODY+1]==2;
   if(!native_stage || g_ram[0x1fad]!=life.stage) {
     life.suspended=1;life.hold[0]=life.hold[1]=0;
     if(!X2ZeroGeometrySelect(&geometry,false))abort();
@@ -531,12 +532,36 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   memset(&life,0,sizeof(life));
   for(unsigned seat=0;seat<2;++seat)life.enrolled[seat]=s->players[seat].status!=X2_COOP_ABSENT;
   life.stage=g_ram[0x1fad];
+  life.suspended=!(g_ram[0xd0]==2 && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
+      g_ram[X2_COOP_BODY+1]==2 && (g_ram[X2_COOP_BODY+0x27]&127));
   animations=map;context=s;assets=a;
   for(unsigned seat=0;seat<2;++seat)reset_shot_art(seat,context->players[seat].body[0x33]);
   if(!select_player(s->anchor))abort();
+  if(life.suspended && !X2ZeroGeometrySelect(&geometry,false))abort();
+  if(!life.suspended && context->players[context->current].character==X2_COOP_ZERO &&
+      !context->players[context->current].zero_animation.valid) {
+    g_ram[X2_COOP_BODY+0x16]=0;memset(g_ram+X2_COOP_AUX,0,96);
+    if(!X2ZeroAnimationStart(&animations,assets,g_ram[X2_COOP_BODY+0x6f],&context->players[context->current].zero_animation))
+      X2ZeroAnimationStart(&animations,assets,0x49,&context->players[context->current].zero_animation);
+    X2CoopContextCapture(context,g_ram);
+  }
   X2CoopControllerSetRoutingEnabled(true);
   X2CoopRuntimeLatchFrame();
   return true;
+}
+void X2CoopRuntimeMachineReset(void) {
+  X2CoopControllerSetRoutingEnabled(false);context=NULL;assets=NULL;has_hud=false;
+  memset(&geometry,0,sizeof(geometry));memset(&controller,0,sizeof(controller));
+  memset(&terrain,0,sizeof(terrain));memset(&objects,0,sizeof(objects));
+  memset(&contact,0,sizeof(contact));memset(&draw,0,sizeof(draw));memset(&item,0,sizeof(item));
+  memset(&life,0,sizeof(life));
+}
+void X2CoopRuntimeHardwareReset(void) {
+  if(context) {
+    if(!X2ZeroGeometrySelect(&geometry,false))abort();
+    X2ZeroCombatRemoveBounds(g_snes->cart->rom);
+  }
+  X2CoopRuntimeMachineReset();
 }
 bool X2CoopRuntimeDetach(void) {
   if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || item.active ||
@@ -680,7 +705,8 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   }
   const uint8_t *weapons=(const uint8_t*)data+size-2;
   if(weapons[0]>16 || weapons[1]>16 || ((weapons[0]|weapons[1])&1))return false;
-  p+=8;if(!assets || !X2CoopContextLoad(s,p,X2CoopContextSize()))return false;
+  p+=8;if(!assets || !X2CoopContextLoad(s,p,X2CoopContextSize()) ||
+      s->players[0].character!=context->players[0].character)return false;
   p+=X2CoopContextSize();c->entry=getregs(&p);c->result=getregs(&p);
   c->pass=*p++;c->fire_command=*p++;
   NativePass *passes[]={t,o,hit,sprite};
@@ -704,6 +730,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   for(unsigned i=0;i<16;++i)if(owners[i]>2)return false;
   X2CoopContext picture;
   if(!X2CoopContextLoad(&picture,p+sizeof(shot_art),X2CoopContextSize()))return false;
+  if(picture.players[0].character!=s->players[0].character)return false;
   if(l->wipe>1 || l->suspended>1 || l->stage>12)return false;
   if(c->pass>2 || t->pass>2 || o->pass>2 || hit->pass>2 || sprite->pass>2 || t->pc ||
       (c->pass!=0)+(t->pass!=0)+(o->pass!=0)+(hit->pass!=0)+(sprite->pass!=0)+active>1)return false;

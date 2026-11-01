@@ -9,6 +9,8 @@ struct SaveLoadInfo;
 /* Whole-program LLE bring-up driver. See x2_rtl.c. */
 void RunOneFrameOfGame(void);
 void X2DrawPpuFrame(void);
+void X2RomLoaded(void);
+void X2HardwareReset(void);
 
 /* Per-frame 16:9 HUD anchoring. Measured slot map in
  * docs/OAM_SURVEY.md; inert unless widescreen is active AND the

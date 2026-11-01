@@ -25,6 +25,8 @@ class ImportTests(unittest.TestCase):
         original = self.root/'zero.bin'
         self.command('build', ARGS.rom, original)
         self.command('check', original)
+        self.command('check-rom', ARGS.rom)
+        self.command('compare-rom', ARGS.rom, original)
         spec = importlib.util.spec_from_file_location('x1_zero_reference', ARGS.reference)
         reference = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(reference)
@@ -34,6 +36,7 @@ class ImportTests(unittest.TestCase):
         headered.write_bytes(bytes(512)+ARGS.rom.read_bytes())
         alternate = self.root/'headered.bin'
         self.command('build', headered, alternate)
+        self.command('compare-rom', headered, alternate)
         self.assertEqual(original.read_bytes(), alternate.read_bytes())
 
     def test_wrong_missing_and_truncated_rom_preserve_cache(self):
@@ -43,6 +46,7 @@ class ImportTests(unittest.TestCase):
         for data in (b'', bytes(32768), ARGS.rom.read_bytes()[:-1]):
             bad.write_bytes(data)
             self.command('build', bad, cache, ok=False)
+            self.command('check-rom', bad, ok=False)
             self.assertEqual(cache.read_bytes(), b'preserve previous cache')
         self.command('build', self.root/'missing.sfc', cache, ok=False)
         self.assertEqual(cache.read_bytes(), b'preserve previous cache')

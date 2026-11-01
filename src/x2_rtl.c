@@ -5,7 +5,7 @@
  * IRQs as they latch, and cap each host frame at one NTSC frame of master
  * clocks so a boot clear-loop cannot monopolize the bridge.
  *
- * AOT coverage is an optimization layered on top: whatever recomp/*.cfg
+ * AOT coverage is an optimization layered on top: whatever the recomp configs
  * declares gets emitted into src/gen and the bridge calls it; everything else
  * runs the real ROM bytes on the interpreter tier. There is deliberately no
  * host-side task scheduler here — Mega Man X 1's fiber scheduler is an MMX1
@@ -14,6 +14,7 @@
 #include "x2_rtl.h"
 #include "mmx_replay.h"
 #include "x2_coop_runtime.h"
+#include "x2_coop_session.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -880,4 +881,53 @@ bool X2StatePreflight(const void *data,size_t size) {
   memcpy(header,data,sizeof(header));memcpy(&magic,(const uint8_t *)data+guest,sizeof(magic));
   if(header[1]!=version || magic!=kX2LleSaveMagic+2)return false;
   return X2CoopRuntimeStateValid((const uint8_t *)data+size-n,n);
+}
+static void x2_reset_execution_clock(void) {
+  /* X2 boots its RESET vector with a new CPU clock, unlike hosts whose soft
+   * reset keeps a monotonic clock. Rebase the shared pacing anchors at that
+   * same boundary, before the first opcode can observe the old machine. */
+  cpu_state_init(&g_cpu,g_ram);
+  g_memsel=0;g_snesrecomp_last_hdmaen=0;
+  g_snes->beamMasterLast=0;
+  rtl_reset_host_pacing();
+  interp_bridge_reset_dynamic_cache();
+  interp_bridge_set_lle_resume_pc(0);
+  interp_bridge_set_master_deadline(0);
+  (void)interp_bridge_lle_took_wai();
+}
+void X2RomLoaded(void) {
+  X2CoopRuntimeMachineReset();
+  X2CoopSessionMachineReset();
+  x2_reset_execution_clock();
+  s_lle_did_reset=false;s_lle_resume_pc=0;s_lle_host_frames=0;
+  s_lle_extra_loaded=s_execution_loaded=false;
+  s_x2_ws_stream_scanned=s_x2_ws_stream_valid=false;
+  memset(&s_x2_ws_stream_rom,0,sizeof(s_x2_ws_stream_rom));
+  s_x2_ws_rom_scanned=s_x2_ws_rom_valid=false;s_x2_ws_rom_imm_count=0;
+  MmxReplayRomLoaded();
+}
+void X2HardwareReset(void) {
+  x2_reset_execution_clock();
+  /* These counters are in the shared snapshot tail. A hardware reset must
+   * start them at the same values as a newly allocated machine. */
+  memset(&g_snes->dbgIrqLatches,0,
+         offsetof(Snes,inVblank)-offsetof(Snes,dbgIrqLatches));
+  X2CoopRuntimeHardwareReset();
+  if(s_x2_ws_rom_valid)for(int i=0;i<s_x2_ws_rom_imm_count;++i) {
+    s_x2_ws_rom_imms[i].operand[0]=(uint8_t)s_x2_ws_rom_imms[i].base;
+    s_x2_ws_rom_imms[i].operand[1]=(uint8_t)(s_x2_ws_rom_imms[i].base>>8);
+  }
+  if(s_x2_ws_stream_valid) {
+    static const uint8_t original[]={0xad,0x5d,0x1e,0x85,0,0x80,0x18};
+    memcpy(s_x2_ws_stream_rom.left_arm,original,sizeof(original));
+    s_x2_ws_stream_rom.right_operand[0]=0;s_x2_ws_stream_rom.right_operand[1]=1;
+    s_x2_ws_stream_rom.grid_operand[0]=0x20;s_x2_ws_stream_rom.grid_operand[1]=0;
+    s_x2_ws_stream_rom.columns_operand[0]=10;s_x2_ws_stream_rom.columns_operand[1]=0;
+  }
+  s_lle_did_reset=false;s_lle_resume_pc=0;s_lle_host_frames=0;
+  s_lle_extra_loaded=s_execution_loaded=false;
+  s_x2_ws_stream_scanned=s_x2_ws_stream_valid=false;
+  s_x2_ws_rom_scanned=s_x2_ws_rom_valid=false;s_x2_ws_rom_imm_count=0;
+  if(!X2CoopSessionHardwareReset())abort();
+  MmxReplayStateLoaded();
 }

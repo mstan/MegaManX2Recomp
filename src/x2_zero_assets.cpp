@@ -188,3 +188,9 @@ int X2ZeroAssetsBuild(const char *rom,const char *output,char *error,size_t size
     return 1;
   } catch (const std::exception& e) { if (error && size) std::snprintf(error,size,"%s",e.what());return 0; }
 }
+X2ZeroAssets *X2ZeroAssetsFromRom(const char *path,char *error,size_t size) {
+  try {
+    Rom r(path,3);Bytes bytes=zero_assets(r);
+    return X2ZeroAssetsLoadBytes(bytes.data(),bytes.size(),error,size);
+  } catch(const std::exception& e) {if(error && size)std::snprintf(error,size,"%s",e.what());return nullptr;}
+}

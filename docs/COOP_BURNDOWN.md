@@ -38,8 +38,8 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Second-player rendering/HUD/effects | Body, basic buster and four-column HUD checkpoints tested in both rosters | Original Zero plane uses the existing PPU compositor and skips native X CHR uploads. Native X descriptor is copied from the X seat into Cx4 RAM. Per-seat shot art retains native partial/empty pose uploads privately; partner visibility uses the original native test and avoids the aliased late pointer queue. Basic buster has36 opaque pixels; all64 pixels including transparency/flip/palette match the real anchor Cx4/OAM output in both rosters. Latched presentation fixes the demonstrated five-pixel one-update discrepancy (native x158, partner x126, world separation32). Four fixed HP/weapon columns reserve blank buster columns, use the original Zero badge and actual rendered left margin. Twenty partial/full HP cases match native OAM pixels. Both personal meters/icons match all1536 native pixels for each of eight weapons in both rosters after real native shoulder-button cycling. X's private body palette matches240 native charge frames per roster. Other renderer implementation, OAM ordering, charged/special-weapon projectile/effect presentation and broader viewport changes remain unqualified. |
 | Co-op lifecycle, resources, menus | Enrollment, withdrawal, energy, menus, basic pickups and fatal-contact retry checkpoints tested | Both rosters auto-enroll on verified clear ground with working native action fields. Both seats remain alive at89 Select frames and withdraw at90; rejoin retains HP/energy. P1 withdrawal transfers world/input ownership to P2. All eight native special weapons spend only the firing seat's energy; shared unlock/dirty bits survive projection (native words1FBA..1FC9, flagsC0). Either seat owns its native weapon/subtank menu; other-seat cursor input is ignored and the original world anchor returns. Shared subtank heals only its menu owner. Twenty-four native pickup cases cover both seats/rosters: large HP +8 to collector only, selected/automatic weapon energy4 to12 while other stays10, full-HP overflow tank80 to82 while injured partner is untouched, and exactly one shared life even with both seats overlapping. Active native refill rollback matches. Fatal enemy contact leaves a survivor running without life loss; fallen Select cannot revive. A team wipe consumes exactly one retail life and safely re-enrolls both. Broader transitions, pit/spike/script deaths, death/teleport art, upgrades and remaining menus remain unqualified. |
 | Campaign interactions/story | Unverified | Content-table-derived routes through intro, eight stages, X-Hunters, fortress, vehicles, upgrades, checkpoints and both story outcomes. |
-| Launcher/package/controller settings | Unimplemented | Default-disabled co-op package, X3 path/import validation, both roster assignments and two input seats. Do not advertise unfinished co-op. |
-| Save/rewind/rollback | Both roster checkpoint replay passes | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. Malformed co-op suffix is rejected before guest mutation. Suspended-pass captures, active co-op rewind UI, fresh-process active co-op, scenes and menus remain unqualified. Old builds are intentionally rejected. |
+| Launcher/package/controller settings | Development plugin startup tested; public/controller handoff incomplete | Development-only, default-disabled package requires the exact normalized X3 USA ROM. Real launcher provider rejects missing/wrong ROMs and unsupported character variants. Trusted plugin imports in memory before frame1; both roster choices boot and safely enroll through the original stage loader, with P2 movement isolated from P1. Disabling detaches. Physical controller ownership and final public catalog remain unqualified. |
+| Save/rewind/rollback | Both roster checkpoint replay and fresh-process active co-op pass | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. A new process imports the configured X3 profile before loading an active co-op save and reproduces its canonical replay. Mismatched roster and malformed co-op suffix reject before guest mutation. Repeated hardware resets execute the real boot, arm NMI and produce identical canonical state. Suspended-pass captures, active co-op rewind UI, broader scenes and menus remain unqualified. Old builds are intentionally rejected. |
 | Netplay/cameras | Local unified-camera checkpoint tested; online unimplemented | Both rosters drive P2 through the initial obstruction with native jumping and reach exactly 224 pixels separation. Native midpoint camera settles at121 with P1=137/P2=361, keeping both within horizontal bounds for all89 settled samples. Actual rollback replay matches. Native authored room bounds and camera movement remain in use. Broader vertical/pit/scene behavior, online prediction correction/replay, state operations, restoration and independent cameras remain unqualified; distinguish local pair, two-machine LAN and WAN evidence. |
 | Stock/runtime/platform regression | Windows runtime and Linux components pass; broader gates unverified | Existing stock immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Co-op runtime also passes strict Linux C syntax checks; component tests run under WSL. Full Linux title, stock gameplay comparison and frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
@@ -130,8 +130,8 @@ per shot; completed-update context/camera/art is latched after NMI, matching the
 native presentation frame. Live and latched art/context are serialized, so
 partial uploads survive current-build load/rollback. The original 8 KB suffix
 buffer limit was removed after the expanded state check exposed it. No Cx4
-engine changes or replacement command model were added. Special-weapon palette
-isolation, broader effects and four-column HUD are still outstanding.
+engine changes or replacement command model were added. Broader special-weapon
+projectile/effect isolation remains outstanding; the HUD checkpoint follows below.
 
 Local shared-screen checkpoint: `build-coop-checks/camera-state3.log` (exit0).
 The first walking-only setup stopped at native terrain before reaching the
@@ -175,3 +175,25 @@ cases pass for both seats and rosters, including coincident one-up contacts.
 Actual rollback during active health and weapon refills matches. Native in-level
 spawn/drop and artwork prerequisites, upgrades and scripted collectibles still
 require campaign coverage.
+
+Startup checkpoint: `build-coop-checks/session-resume.log` (exit0). The real
+launcher provider parses the development manifest, blocks missing/wrong donor
+ROMs, verifies X3 USA and commits either original roster. Trusted activation
+imports directly into memory and attaches before boot. Native stage entry
+enrolls both players at128/192; P2-only input moves P2 while P1 stays put.
+The first setup requested a stage while still in the attract demo; qualification
+now waits for real gameplay after original Start input. No result flags are set.
+Fresh-process active co-op replay and repeated reset hashes match. X2 resets
+its CPU clock to zero, so its reset callback also rebases shared pacing, clears
+the existing interpreter dynamic cache and resets interrupt diagnostic counters.
+Both resets run160 frames, execute more than50 million master clocks and arm
+NMI. A stalled equal pair cannot pass. Windows/Linux importer checks include
+byte-equivalence between memory import and the frozen-X1-reference file pack.
+
+`-DMMX2_COOP_DEVELOPMENT=ON` stages the unfinished catalog from
+`mods/development` for isolated QA. It is OFF by default; no release delivery
+is authorized by this checkpoint. Use a fresh build/staging directory when
+returning to a release catalog, because the shared catalog copy does not delete
+previously staged packages. The task-owned `build-coop-checks/session-profile`
+contains disposable native saves and launcher selections for targeted fresh-
+process/reset checks; retain until those checks are no longer needed, then clean.

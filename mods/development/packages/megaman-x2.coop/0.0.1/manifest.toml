@@ -1,0 +1,50 @@
+format_version = 1
+id = "megaman-x2.coop"
+version = "0.0.1"
+name = "X / Zero Co-op (Development)"
+author = "mstan"
+description = "Development co-op build. Campaign interactions and online play are still being qualified."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "requires-same-mods"
+
+[[target]]
+game_id = "megaman-x2-us"
+rom_sha256 = "f3246755f608a1e1dc9c848b61da3b824c7853b29b3be40df6fc7f2793a887ed"
+
+[[feature]]
+id = "coop"
+name = "Co-op (Development)"
+description = "Two players as X and original X3 Zero, with independent health and X2 weapons. Campaign and online qualification are incomplete."
+group = "Characters"
+default_enabled = false
+
+[[option]]
+feature = "coop"
+id = "player1"
+label = "Player 1 character"
+description = "Player 2 uses the other character."
+type = "choice"
+default = "x"
+[[option.choice]]
+value = "x"
+label = "X"
+[[option.choice]]
+value = "zero"
+label = "Zero"
+
+[[resource]]
+feature = "coop"
+id = "x3-rom"
+label = "Mega Man X3 ROM"
+description = "Select your original Mega Man X3 USA ROM to import Zero."
+format = "file"
+file_patterns = "*.sfc,*.smc"
+file_description = "Mega Man X3 USA ROM"
+shared_key = "megaman-x.source.x3"
+normalized_sha256 = "65b03268afac296330e8ff8d60dd0825879e13ed658b37713c034a3bd074f1d7"
+required = true
+
+[[plugin]]
+feature = "coop"
+id = "megaman-x2.coop"

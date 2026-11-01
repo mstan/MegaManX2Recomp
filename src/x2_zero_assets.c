@@ -35,16 +35,9 @@ static FILE *open_pack(const char *path) {
   return fopen(path,"rb");
 #endif
 }
-X2ZeroAssets *X2ZeroAssetsLoad(const char *path, char *error, size_t size) {
-  if (!path || !*path) { fail(error,size,"Select a local Zero asset pack."); return NULL; }
-  FILE *f = open_pack(path);
-  if (!f) { fail(error,size,"Cannot open Zero asset pack."); return NULL; }
-  X2ZeroAssets *a = malloc(sizeof(*a));
-  int ok = a && fread(a->bytes,1,PACK_BYTES,f)==PACK_BYTES && fgetc(f)==EOF && !ferror(f);
-  fclose(f);
-  if (!ok) { free(a); fail(error,size,"Incomplete or oversized Zero asset pack."); return NULL; }
+static X2ZeroAssets *validate(X2ZeroAssets *a,char *error,size_t size) {
   const uint8_t *b=a->bytes;
-  ok = !memcmp(b,"MMXZERO7",8) && word(b+8)==128 && word(b+10)==128 &&
+  int ok = !memcmp(b,"MMXZERO7",8) && word(b+8)==128 && word(b+10)==128 &&
        word(b+12)==64 && word(b+14)==64 && word(b+16)==117 && word(b+18)==35;
   /* Sprite pixels index the original 128-color OBJ palette. */
   for (size_t i=POSES; ok && i<CHARGE_COLORS; ++i) ok=b[i]<128;
@@ -59,6 +52,22 @@ X2ZeroAssets *X2ZeroAssetsLoad(const char *path, char *error, size_t size) {
   if (!ok) { free(a); fail(error,size,"Invalid Zero asset pack."); return NULL; }
   if (error && size) error[0]=0;
   return a;
+}
+X2ZeroAssets *X2ZeroAssetsLoad(const char *path,char *error,size_t size) {
+  if(!path || !*path) {fail(error,size,"Select a local Zero asset pack.");return NULL;}
+  FILE *f=open_pack(path);
+  if(!f) {fail(error,size,"Cannot open Zero asset pack.");return NULL;}
+  X2ZeroAssets *a=malloc(sizeof(*a));
+  int ok=a && fread(a->bytes,1,PACK_BYTES,f)==PACK_BYTES && fgetc(f)==EOF && !ferror(f);
+  fclose(f);
+  if(!ok) {free(a);fail(error,size,"Incomplete or oversized Zero asset pack.");return NULL;}
+  return validate(a,error,size);
+}
+X2ZeroAssets *X2ZeroAssetsLoadBytes(const void *data,size_t bytes,char *error,size_t size) {
+  if(!data || bytes!=PACK_BYTES) {fail(error,size,"Incomplete or oversized Zero asset pack.");return NULL;}
+  X2ZeroAssets *a=malloc(sizeof(*a));
+  if(!a) {fail(error,size,"Cannot allocate Zero assets.");return NULL;}
+  memcpy(a->bytes,data,bytes);return validate(a,error,size);
 }
 void X2ZeroAssetsFree(X2ZeroAssets *a) { free(a); }
 const uint8_t *X2ZeroAssetsPose(const X2ZeroAssets *a,unsigned pose) {
