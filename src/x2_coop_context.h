@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "x2_zero_animation.h"
+#include "x2_zero_combat.h"
 
 /* Verified X2 USA ownership windows. Never substitute X1's offsets here.
  * The scheduler at $00:CE73 updates the world once; callers project a seat
@@ -11,7 +12,7 @@ enum {
   X2_COOP_BODY = 0x09d8, X2_COOP_BODY_BYTES = 0x110,
   X2_COOP_AUX = 0x0ae8, X2_COOP_AUX_BYTES = 0x1e0,
   X2_COOP_SHOTS = 0x10d8, X2_COOP_SHOT_BYTES = 0x240,
-  X2_COOP_ENERGY = 0x1fbb, X2_COOP_ENERGY_BYTES = 16,
+  X2_COOP_ENERGY = 0x1fba, X2_COOP_ENERGY_BYTES = 16,
   X2_COOP_X = 0, X2_COOP_ZERO = 1,
   X2_COOP_ABSENT = 0, X2_COOP_ALIVE = 1, X2_COOP_FALLEN = 2
 };
@@ -24,6 +25,7 @@ typedef struct X2CoopPlayer {
   uint16_t previous_actions;         /* before NMI remaps the projected body */
   uint8_t character, status;
   X2ZeroAnimation zero_animation;
+  X2ZeroCombat zero_combat;
   uint8_t shot_command;             /* $1F1E, native per-seat fire latch */
 } X2CoopPlayer;
 typedef struct X2CoopContext {

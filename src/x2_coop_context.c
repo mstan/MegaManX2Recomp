@@ -9,8 +9,9 @@ bool X2CoopContextValid(const X2CoopContext *s) {
     const X2CoopPlayer *p=&s->players[seat];
     if (p->status>X2_COOP_FALLEN || p->input>4095) return false;
     if (!X2ZeroAnimationValid(&p->zero_animation)) return false;
+    if (!X2ZeroCombatValid(&p->zero_combat)) return false;
     /* Unlock bits belong to the shared native inventory, never the seat. */
-    for (unsigned i=1;i<X2_COOP_ENERGY_BYTES;i+=2) if (p->energy[i]&128) return false;
+    for (unsigned i=1;i<X2_COOP_ENERGY_BYTES;i+=2) if (p->energy[i]&192) return false;
   }
   return true;
 }
@@ -21,7 +22,7 @@ void X2CoopContextCapture(X2CoopContext *s,const uint8_t r[0x20000]) {
   memcpy(p->auxiliaries,r+X2_COOP_AUX,sizeof(p->auxiliaries));
   memcpy(p->shots,r+X2_COOP_SHOTS,sizeof(p->shots));
   memcpy(p->energy,r+X2_COOP_ENERGY,sizeof(p->energy));
-  for (unsigned i=1;i<sizeof(p->energy);i+=2) p->energy[i]&=127;
+  for (unsigned i=1;i<sizeof(p->energy);i+=2) p->energy[i]&=63;
   p->shot_command=r[0x1f1e];
 }
 bool X2CoopContextInit(X2CoopContext *s,const uint8_t r[0x20000],unsigned character) {
@@ -43,7 +44,7 @@ bool X2CoopContextSelect(X2CoopContext *s,uint8_t r[0x20000],unsigned seat) {
   memcpy(r+X2_COOP_AUX,p->auxiliaries,sizeof(p->auxiliaries));
   memcpy(r+X2_COOP_SHOTS,p->shots,sizeof(p->shots));
   for (unsigned i=0;i<sizeof(p->energy);++i) {
-    unsigned shared=(i&1) ? r[X2_COOP_ENERGY+i]&128 : 0;
+    unsigned shared=(i&1) ? r[X2_COOP_ENERGY+i]&192 : 0;
     r[X2_COOP_ENERGY+i]=(uint8_t)(p->energy[i]|shared);
   }
   s->current=(uint8_t)seat;
@@ -66,12 +67,12 @@ void X2CoopApplyActions(uint8_t body[X2_COOP_BODY_BYTES],uint16_t actions,uint16
   putword(body+0x3a,actions&~previous);
 }
 enum { PLAYER_BYTES=X2_COOP_BODY_BYTES+X2_COOP_AUX_BYTES+X2_COOP_SHOT_BYTES+X2_COOP_ENERGY_BYTES+4,
-       STATE_BYTES=8+(PLAYER_BYTES+9)*2 };
+       STATE_BYTES=8+(PLAYER_BYTES+34)*2 };
 size_t X2CoopContextSize(void) { return STATE_BYTES; }
 size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
   if (!out || capacity<STATE_BYTES || !X2CoopContextValid(s)) return 0;
   uint8_t *b=out;
-  memcpy(b,"X2CC",4);b[4]=4;b[5]=s->initialized;b[6]=s->current;b[7]=s->anchor;b+=8;
+  memcpy(b,"X2CC",4);b[4]=6;b[5]=s->initialized;b[6]=s->current;b[7]=s->anchor;b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&s->players[seat];
     memcpy(b,p->body,sizeof(p->body));b+=sizeof(p->body);
@@ -83,13 +84,18 @@ size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
     b[3]=p->zero_animation.flags;b[4]=p->zero_animation.pose;b[5]=p->zero_animation.valid;b+=6;
     *b++=p->shot_command;
     putword(b,p->previous_actions);b+=2;
+    const X2ZeroCombat *z=&p->zero_combat;
+    const uint16_t words[]={z->charge,z->slash,z->projectile,z->hits,z->burst_offset,z->shot_mask,z->held_vy};
+    for(unsigned i=0;i<7;++i) {putword(b,words[i]);b+=2;}
+    const uint8_t bytes[]={z->combo,z->phase,z->air,z->facing,z->burst_timer,z->burst,z->end,z->ready,z->gravity,z->transition,z->fired};
+    memcpy(b,bytes,sizeof(bytes));b+=sizeof(bytes);
   }
   return STATE_BYTES;
 }
 bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
   if (!s || !data || size!=STATE_BYTES) return false;
   const uint8_t *b=data;
-  if(memcmp(b,"X2CC",4) || b[4]!=4) return false;
+  if(memcmp(b,"X2CC",4) || b[4]!=6) return false;
   X2CoopContext next={0};next.initialized=b[5];next.current=b[6];next.anchor=b[7];b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     X2CoopPlayer *p=&next.players[seat];
@@ -102,6 +108,11 @@ bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
     p->zero_animation.flags=b[3];p->zero_animation.pose=b[4];p->zero_animation.valid=b[5];b+=6;
     p->shot_command=*b++;
     p->previous_actions=(uint16_t)(b[0]|b[1]<<8);b+=2;
+    X2ZeroCombat *z=&p->zero_combat;
+    uint16_t *words[]={&z->charge,&z->slash,&z->projectile,&z->hits,&z->burst_offset,&z->shot_mask,&z->held_vy};
+    for(unsigned i=0;i<7;++i) {*words[i]=(uint16_t)(b[0]|b[1]<<8);b+=2;}
+    z->combo=*b++;z->phase=*b++;z->air=*b++;z->facing=*b++;z->burst_timer=*b++;
+    z->burst=*b++;z->end=*b++;z->ready=*b++;z->gravity=*b++;z->transition=*b++;z->fired=*b++;
   }
   if(!X2CoopContextValid(&next)) return false;
   *s=next;return true;

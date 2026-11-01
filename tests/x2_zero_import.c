@@ -1,6 +1,7 @@
 #include "x2_zero_assets.h"
 #include "x2_zero_animation.h"
 #include "x2_zero_geometry.h"
+#include "x2_zero_combat.h"
 #include "sha256.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -32,6 +33,8 @@ int main(int argc,char **argv) {
        (int8_t)rom[0x32153+6]+rom[0x32153+8]==16 &&
        (int8_t)rom[0x33045+6]-rom[0x33045+8]==-18 &&
        X2ZeroGeometrySelect(&geometry,false);
+    ok=ok && X2ZeroCombatInstallBounds(rom,(size_t)size,a);
+    X2ZeroCombatRemoveBounds(rom);
     sha256_compute(rom,(size_t)size,digest);ok=ok && !memcmp(digest,expected,32);free(rom);
     if(!ok){X2ZeroAssetsFree(a);return 1;}
     printf("native_sequences=%u exact_zero_graphs=%u\n",map.native_sequences,map.matched);
@@ -41,6 +44,24 @@ int main(int argc,char **argv) {
     for(unsigned i=0;i<200 && ok;++i)ok=X2ZeroAnimationAdvance(a,&animation) && X2ZeroAnimationValid(&animation);
     ok=ok && X2ZeroAnimationStart(&map,a,0x66,&animation) && animation.pose==81 &&
        !X2ZeroAnimationStart(&map,a,255,&animation) && X2ZeroAnimationValid(&animation) && !animation.valid;
+    static uint8_t ram[0x20000];ram[0xd1]=ram[0xd2]=4;ram[0x9d9]=2;
+    ram[0x9ff]=16;ram[0xa03]=4;ram[0xa0f]=64;
+    X2ZeroCombat combat={0};
+    for(unsigned i=1;i<=201;++i) {
+      ram[0xa0f]=64;ram[0xa13]=i==1?64:0;
+      X2ZeroCombatBegin(&combat,a,ram);X2ZeroCombatEnd(&combat,ram);
+      ok=ok && combat.charge==i && X2ZeroCombatValid(&combat);
+    }
+    ram[0xa0f]=ram[0xa13]=0;
+    unsigned emitted=0,terminal=0,recovered=0;
+    for(unsigned i=1;i<=19;++i) {
+      X2ZeroCombatBegin(&combat,a,ram);X2ZeroCombatEnd(&combat,ram);
+      if(!emitted && ram[0x10d8])emitted=i;
+      if(!terminal && combat.end)terminal=i;
+      if(i>1 && !recovered && !combat.burst)recovered=i;
+    }
+    printf("original_zero_first_burst: emission=%u terminal=%u recovered=%u\n",emitted,terminal,recovered);
+    ok=ok && emitted==8 && recovered==18 && !combat.burst && combat.combo==1 && combat.ready;
     X2ZeroAssetsFree(a);return ok?0:1;
   }
   if (argc==4 && !strcmp(argv[1],"build")) {

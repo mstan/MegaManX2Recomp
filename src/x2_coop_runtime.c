@@ -53,6 +53,7 @@ static void settle_deaths(void) {
   }
   for(unsigned seat=0;seat<2;++seat)if(dead&(1u<<seat)) {
     X2CoopPlayer *p=&context->players[seat];p->body[0xe]=0;
+    memset(&p->zero_combat,0,sizeof(p->zero_combat));
     memset(p->auxiliaries,0,sizeof(p->auxiliaries));memset(p->shots,0,sizeof(p->shots));
     p->shot_command=0;life.hold[seat]=life.armed[seat]=0;
   }
@@ -94,6 +95,7 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
     uint8_t *o=p->auxiliaries+part*32;o[0]=1;o[11]=(uint8_t)part;o[16]=0x5d;
   }
   memset(&p->zero_animation,0,sizeof(p->zero_animation));
+  memset(&p->zero_combat,0,sizeof(p->zero_combat));
   if(p->character==X2_COOP_ZERO)X2ZeroAnimationStart(&animations,assets,0x49,&p->zero_animation);
   p->previous_actions=0;p->shot_command=0;p->status=X2_COOP_ALIVE;
   life.enrolled[seat]=1;life.hold[seat]=life.armed[seat]=0;
@@ -155,12 +157,16 @@ static void boundary(CpuState *cpu,uint32_t pc) {
   if((pc&65535)==0x9430 && !controller.pass) {
     context->players[0].input=RtlGetPadState(0);context->players[1].input=RtlGetPadState(1);
   }
+  if((pc&65535)==0x94c3 && controller.pass && context->players[context->current].character==X2_COOP_ZERO)
+    X2ZeroCombatEnd(&context->players[context->current].zero_combat,g_ram);
   int route=X2CoopControllerBoundary(&controller,context,cpu,g_ram,pc);
   if(route<0) {
     fprintf(stderr,"[x2-coop] inconsistent native controller frame at $%06X\n",(unsigned)pc);
     abort(); /* Cannot continue an unbalanced guest frame. Never repair S. */
   }
   if(!X2ZeroGeometrySelect(&geometry,context->players[context->current].character==X2_COOP_ZERO))abort();
+  if((pc&65535)==0x9430 && context->players[context->current].character==X2_COOP_ZERO)
+    X2ZeroCombatBegin(&context->players[context->current].zero_combat,assets,g_ram);
   if(route)interp_bridge_pre_opcode_redirect((uint32_t)route);
   else if(!controller.pass)settle_deaths();
 }
@@ -280,6 +286,44 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
   if(!select_player(context->anchor))abort();
   draw.pass=0;
 }
+static void zero_projectile(CpuState *cpu,uint32_t pc) {
+  if(!running() || context->players[context->current].character!=X2_COOP_ZERO)return;
+  X2ZeroCombat *z=&context->players[context->current].zero_combat;
+  unsigned at=pc&65535;
+  if((pc>>16&127)==0) {
+    if(X2ZeroCombatOwns(g_ram,cpu->D))interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd0af);
+  } else if(at==0xd7b1) {
+    if(X2ZeroCombatAlreadyHit(z,g_ram,cpu->D,cpu->X))
+      interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd7c4);
+  } else {
+    unsigned value=X2ZeroCombatDamage(z,g_ram,cpu->D,cpu->X,cpu->A&255);
+    cpu_write_a_m(cpu,(uint16_t)value);cpu->_flag_Z=value==0;cpu->_flag_N=(value&128)!=0;cpu_mirrors_to_p(cpu);
+  }
+}
+static void zero_muzzle(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(!running() || context->players[context->current].character!=X2_COOP_ZERO ||
+      cpu->D<X2_COOP_SHOTS || cpu->D>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES ||
+      (cpu->D-X2_COOP_SHOTS)%64)return;
+  const X2CoopPlayer *p=&context->players[context->current];
+  unsigned pose=X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose);
+  const uint8_t *muzzle=X2ZeroAssetsMuzzle(assets);
+  unsigned off=pose<117?muzzle[pose]:0;
+  if(!off) {
+    unsigned seq=g_ram[cpu->D+0x3c]/2;
+    unsigned anim=seq<256?animations.offsets[seq]:0;
+    if(!anim)return;
+    pose=X2ZeroAssetsAnimation(assets)[anim+2];off=muzzle[pose];
+  }
+  if(!off)return;
+  int dx=(int8_t)muzzle[121+off],dy=(int8_t)muzzle[120+off]-8;
+  if(!(g_ram[cpu->D+0x11]&64))dx=-dx;
+  putword(g_ram+cpu->D+5,word(g_ram+X2_COOP_BODY+5)+dx);
+  unsigned base=word(g_ram+X2_COOP_BODY+8),offset=(uint16_t)dy,sum=base+offset,result=sum&65535;
+  putword(g_ram+cpu->D+8,result);
+  cpu->A=(uint16_t)result;cpu->_flag_C=sum>65535;cpu->_flag_Z=result==0;cpu->_flag_N=(result&32768)!=0;
+  cpu->_flag_V=(~(base^offset)&(base^result)&32768)!=0;cpu_mirrors_to_p(cpu);
+}
 bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   if(context || !X2CoopContextValid(s) || !a || s->current!=s->anchor ||
       s->players[s->anchor].status!=X2_COOP_ALIVE ||
@@ -305,6 +349,11 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
     if(!interp_bridge_add_pre_opcode_hook(0x080000|contact_hooks[i],contact_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd49c,draw_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0xd4a6,draw_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0xd0a8,zero_projectile) ||
+     !interp_bridge_add_pre_opcode_hook(0x08d7b1,zero_projectile) ||
+     !interp_bridge_add_pre_opcode_hook(0x08dad7,zero_projectile) ||
+     !interp_bridge_add_pre_opcode_hook(0x018960,zero_muzzle))return false;
+  if(!X2ZeroCombatInstallBounds(g_snes->cart->rom,g_snes->cart->romImageSize,a))return false;
   memset(&controller,0,sizeof(controller));memset(&terrain,0,sizeof(terrain));
   memset(&objects,0,sizeof(objects));
   memset(&contact,0,sizeof(contact));
@@ -322,6 +371,7 @@ bool X2CoopRuntimeDetach(void) {
       (context && context->current!=context->anchor))return false;
   X2CoopControllerSetRoutingEnabled(false);
   if(context && !X2ZeroGeometrySelect(&geometry,false))return false;
+  if(context)X2ZeroCombatRemoveBounds(g_snes->cart->rom);
   if(context && g_ppu)PpuSetExtraObjects(g_ppu,NULL,0);
   context=NULL;assets=NULL;memset(&controller,0,sizeof(controller));
   return true;
@@ -333,8 +383,23 @@ void X2CoopRuntimePrepareFrame(void) {
   const X2CoopPlayer *p=&context->players[zero];
   const uint8_t *body=context->current==zero?g_ram+X2_COOP_BODY:p->body;
   if(p->status!=X2_COOP_ALIVE || !p->zero_animation.valid || !body[0x0e] ||
-      !X2ZeroAssetsRenderPose(assets,p->zero_animation.pose,(body[0x11]&64)!=0,zero_pixels,128)) {
+      !X2ZeroAssetsRenderPose(assets,X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose),
+                             (body[0x11]&64)!=0,zero_pixels,128)) {
     PpuSetExtraObjects(g_ppu,NULL,0);return;
+  }
+  int blade=X2ZeroCombatBlade(&p->zero_combat),charge=X2ZeroCombatChargePose(&p->zero_combat);
+  int flash=X2ZeroCombatFlash(&p->zero_combat);
+  const uint8_t *source=X2ZeroAssetsPose(assets,X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose));
+  const uint8_t *saber=blade<0?NULL:X2ZeroAssetsPose(assets,(unsigned)blade);
+  const uint8_t *particle=charge<0?NULL:X2ZeroAssetsChargePose(assets,(unsigned)charge);
+  for(unsigned y=0;y<128;++y)for(unsigned x=0;x<128;++x) {
+    unsigned at=y*128+((body[0x11]&64)?127-x:x),color=saber && saber[at]?saber[at]:source[at];
+    if(color)zero_pixels[y*128+x]=(uint16_t)(0x8000|(flash>=0 && color>=16 && color<32?
+        X2ZeroAssetsChargeColor(assets,(unsigned)flash,color-16):X2ZeroAssetsColor(assets,color)));
+    if(particle && particle[at]) {
+      unsigned palette=p->zero_combat.charge>=81 && p->zero_combat.charge<201?32:0;
+      zero_pixels[y*128+x]=(uint16_t)(0x8000|X2ZeroAssetsColor(assets,palette+particle[at]));
+    }
   }
   zero_object=(PpuExtraObject){
     .x=(int)word(body+5)-(int)word(g_ram+0x1e5d)-64,

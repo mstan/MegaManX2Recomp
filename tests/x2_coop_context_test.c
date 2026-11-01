@@ -26,14 +26,14 @@ int main(void) {
     /* A lifecycle owner has independently placed/enrolled the second body. */
     X2CoopPlayer *p=&state.players[1];
     memset(p->body,0x22,sizeof(p->body));memset(p->auxiliaries,0x33,sizeof(p->auxiliaries));
-    memset(p->shots,0x44,sizeof(p->shots));memset(p->energy,0x55,sizeof(p->energy));
+    memset(p->shots,0x44,sizeof(p->shots));memset(p->energy,0x15,sizeof(p->energy));
     p->status=X2_COOP_ALIVE;p->shot_command=0xa5;
     CHECK(X2CoopContextSelect(&state,ram,1));
     CHECK(state.current==1 && ram[X2_COOP_BODY]==0x22 && ram[X2_COOP_SHOTS]==0x44);
     CHECK(ram[0x1f1e]==0xa5);
     for(unsigned i=0;i<sizeof(ram);++i) if(!owned(i)) CHECK(ram[i]==original[i]);
     for(unsigned i=0;i<16;++i)
-      CHECK(ram[X2_COOP_ENERGY+i]==(0x55|((i&1)?original[X2_COOP_ENERGY+i]&128:0)));
+      CHECK(ram[X2_COOP_ENERGY+i]==(0x15|((i&1)?original[X2_COOP_ENERGY+i]&192:0)));
     ram[X2_COOP_BODY+0x27]=17;ram[X2_COOP_SHOTS+9]=77;
     /* Acquisition while P2 is projected must not disappear when P1 returns. */
     ram[X2_COOP_ENERGY+1]|=128;

@@ -166,6 +166,100 @@ static void coop_withdraw_check(void) {
         "P1 rejoins safely and recovers the native world anchor");
   frame(0);
 }
+static void coop_weapon_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"native weapon fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native weapon fixture saves");
+  for(unsigned weapon=2;weapon<=16;weapon+=2) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"native weapon fixture restores");
+    unsigned at=X2_COOP_ENERGY+weapon-2;
+    /* Owned full/fractional energy plus shared unlocks are prerequisites;
+     * only the native firing path may spend the partner's reserve. */
+    g_ram[at]=0;g_ram[at+1]=0xdc;
+    coop_context.players[1].energy[weapon-2]=0;
+    coop_context.players[1].energy[weapon-1]=14;
+    coop_context.players[1].body[0x33]=(uint8_t)weapon;
+    coop_context.players[1].body[0x67]=g_snes->cart->rom[0x32f56+weapon/2];
+    frame(SNES_PAD_Y<<12);for(unsigned i=0;i<5;++i)frame(0);
+    unsigned partner=coop_word(coop_context.players[1].energy+weapon-2);
+    printf("co-op weapon %u: anchor=%u partner=%u unlocks=%02x\n",weapon/2,
+        coop_word(g_ram+at)&0x3fff,partner,g_ram[at+1]&0xc0);
+    check(partner<14*256 && (coop_word(g_ram+at)&0x3fff)==28*256 && (g_ram[at+1]&0x40),
+          "native special weapon spends only its collector seat's energy and preserves shared unlock");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"native weapon fixture restores its original inventory");free(saved);
+}
+static void coop_combat_replay(const char *name) {
+  const size_t cap=2u*1024u*1024u;
+  uint8_t *saved=malloc(cap),*expected=malloc(cap),*actual=malloc(cap);
+  check(saved && expected && actual,"active combat replay buffers allocate");
+  size_t n=RtlRollbackSaveToMemory(saved,cap);check(n>0,"active combat rollback captures");
+  for(unsigned i=0;i<8;++i)frame(0);
+  size_t en=RtlNetplaySnapshotToMemory(expected,cap);
+  check(RtlRollbackLoadFromMemory(saved,n),"active combat rollback restores");
+  for(unsigned i=0;i<8;++i)frame(0);
+  size_t an=RtlNetplaySnapshotToMemory(actual,cap);
+  same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),name);
+  check(RtlRollbackLoadFromMemory(saved,n),"combat fixture returns to its exact checkpoint");
+  free(saved);free(expected);free(actual);
+}
+static void coop_zero_combat_check(unsigned zero) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"original Zero combat fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"original Zero combat fixture saves");
+  unsigned input=SNES_PAD_Y<<(zero*12);
+  for(unsigned i=0;i<201;++i)frame(input);
+  X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
+  printf("co-op original Zero charge: seat=%u held=%u phase=%u\n",zero,z->charge,z->phase);
+  check(z->charge==201,"original Zero reaches saber charge at 201 gameplay frames");
+  coop_combat_replay("charged Zero release rollback matches");
+  unsigned emitted=0,recovered=0;
+  for(unsigned i=1;i<=18;++i) {
+    frame(0);if(!emitted && z->fired)emitted=i;if(!recovered && !z->burst)recovered=i;
+    if(i==8)coop_combat_replay("active original Zero beam rollback matches");
+  }
+  printf("co-op original Zero first burst: emitted=%u recovered=%u mask=%03x\n",emitted,recovered,z->shot_mask);
+  check(emitted==8 && recovered==18 && z->combo==1 && z->ready,"original Zero first beam follows X3's 8/18 frame timing");
+  emitted=recovered=0;
+  for(unsigned i=1;i<=29;++i) {
+    frame(i==1?input:0);if(!emitted && z->fired)emitted=i;if(!recovered && !z->burst)recovered=i;
+  }
+  printf("co-op original Zero second burst: emitted=%u recovered=%u mask=%03x\n",emitted,recovered,z->shot_mask);
+  check(emitted==10 && recovered==29 && z->combo==2 && z->ready,"original Zero second beam follows X3's 10/29 frame timing");
+  for(unsigned i=0;i<180 && (z->shot_mask || coop_context.players[zero].body[0x7d]);++i)frame(0);
+  check(!z->shot_mask && !coop_context.players[zero].body[0x7d],"original combo waits for native beams and their effects to retire");
+  coop_enemy=0;
+  for(unsigned i=0;i<300 && !coop_enemy;++i)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+  check(coop_enemy && g_ram[coop_enemy] && (g_ram[coop_enemy+0x27]&127),"saber fixture reaches a real living enemy");
+  unsigned ex=coop_word(g_ram+coop_enemy+5),ey=coop_word(g_ram+coop_enemy+8);
+  uint8_t *body=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+  uint8_t *other=zero!=coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero^1].body;
+  coop_place(other,ex-80,coop_word(other+8));
+  coop_place(body,ex-20,ey+18);body[0x69]&=191;
+  frame(0);frame(input);
+  check(z->slash==1 && z->projectile>=X2_COOP_SHOTS && z->projectile<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES,
+        "original charge combo begins the saber attack");
+  const uint8_t *saber=zero==coop_context.current?g_ram+z->projectile:
+      coop_context.players[zero].shots+z->projectile-X2_COOP_SHOTS;
+  check(saber[0] && coop_word(saber+0x3e)==0x5a53,"saber owns its tagged native projectile slot");
+  for(unsigned i=0;i<24 && !z->hits;++i) {
+    frame(0);
+    if(z->slash>=7 && z->slash<=13) {
+      const uint8_t *shot=zero==coop_context.current?g_ram+z->projectile:
+          coop_context.players[zero].shots+z->projectile-X2_COOP_SHOTS;
+      unsigned box=coop_word(shot+0x20),enemy_box=coop_word(g_ram+coop_enemy+0x20);
+      const uint8_t *b=g_snes->cart->rom+0x30000+(box&32767);
+      const uint8_t *e=g_snes->cart->rom+0x30000+(enemy_box&32767);
+      printf("saber probe: age=%u shot=%u,%u face=%02x box=%04x(%d,%d,%u,%u) enemy=%u,%u box=%04x(%d,%d,%u,%u)\n",
+          z->slash,coop_word(shot+5),coop_word(shot+8),shot[0x11],box,(int8_t)b[0],(int8_t)b[1],b[2],b[3],
+          coop_word(g_ram+coop_enemy+5),coop_word(g_ram+coop_enemy+8),enemy_box,(int8_t)e[0],(int8_t)e[1],e[2],e[3]);
+    }
+  }
+  printf("co-op original saber: age=%u hit_slots=%04x enemy_hp=%u\n",z->slash,z->hits,g_ram[coop_enemy+0x27]&127);
+  check(z->hits && !(g_ram[coop_enemy+0x27]&127),"original saber arc reaches native enemy damage and destroys the eligible enemy");
+  coop_combat_replay("active saber phase and native hit ownership rollback match");
+  check(RtlLoadSnapshotFromMemory(saved,n),"original combat fixture restores its starting world");free(saved);
+}
 static void coop_terrain_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(coop_context.current==1)++coop_partner_terrain;
@@ -281,6 +375,8 @@ static void coop_native_check(unsigned roster) {
       fclose(f);
     }
     coop_withdraw_check();
+    coop_weapon_check();
+    coop_zero_combat_check(zero);
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);
     unsigned own=0,partner=0;
