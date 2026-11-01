@@ -22,6 +22,9 @@ const X2CoopController *X2CoopRuntimeController(void);
 void X2CoopRuntimePrepareFrame(void);
 /* Latch the same completed update that native NMI has just presented. */
 void X2CoopRuntimeLatchFrame(void);
+/* Drawing only; caller saves/restores the real CGRAM around native scanout. */
+bool X2CoopRuntimeRenderPalette(uint16_t colors[256]);
+bool X2CoopRuntimeHasHud(void);
 /* Current-build snapshot suffix, including suspended native passes. An active
  * state requires the matching roster and verified resources already attached. */
 size_t X2CoopRuntimeStateSize(void);

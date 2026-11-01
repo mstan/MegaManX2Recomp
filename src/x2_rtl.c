@@ -750,6 +750,11 @@ static void x2_patch_ws_interp_obj_windows(void) {
 
 void X2DrawPpuFrame(void) {
   X2CoopRuntimePrepareFrame();
+  uint16_t original_colors[256],draw_colors[256],original_hud[16];
+  memcpy(original_colors,g_ppu->cgram,sizeof(original_colors));memcpy(draw_colors,original_colors,sizeof(draw_colors));
+  bool palette=X2CoopRuntimeRenderPalette(draw_colors),hud=X2CoopRuntimeHasHud();
+  if(palette)memcpy(g_ppu->cgram+144,draw_colors+144,16*sizeof(uint16_t));
+  if(hud)for(unsigned i=0;i<16;++i) {original_hud[i]=g_ppu->oam[i*2];g_ppu->oam[i*2]=(g_ppu->oam[i*2]&255)|0xe000;}
   /* Presentation only. IRQs are serviced inside RunOneFrameOfGame while the
    * bridge advances the beam — never mutate g_cpu here. */
   SimpleHdma hdma_chans[8];
@@ -762,6 +767,8 @@ void X2DrawPpuFrame(void) {
     for (int ch = 0; ch < 8; ch++)
       SimpleHdma_DoLine(&hdma_chans[ch]);
   }
+  if(palette)memcpy(g_ppu->cgram+144,original_colors+144,16*sizeof(uint16_t));
+  if(hud)for(unsigned i=0;i<16;++i)g_ppu->oam[i*2]=original_hud[i];
 }
 
 /* ── save-state extras: the LLE host cursor ───────────────────────────── */

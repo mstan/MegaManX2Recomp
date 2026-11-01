@@ -2,6 +2,7 @@
 #include "x2_zero_geometry.h"
 #include "x2_coop_terrain.h"
 #include "x2_coop_shot_art.h"
+#include "x2_coop_hud.h"
 #include "snes/interp_bridge.h"
 #include "snes/snes.h"
 #include "snes/cart.h"
@@ -28,10 +29,13 @@ static uint16_t zero_pixels[128*128];
 static PpuExtraObject zero_object;
 static X2ShotArt shot_art[2][9];
 static X2ShotArt visible_art[2][9];
+static uint8_t cached_weapon[2];
 static X2CoopContext visible;
 static uint16_t visible_camera[2];
 static uint16_t shot_pixels[2][9][256*256];
-static PpuExtraObject frame_objects[19];
+static PpuExtraObject frame_objects[20];
+static uint16_t hud_pixels[64*96];
+static bool has_hud;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static bool running(void) {return context && !life.wipe && !life.suspended;}
@@ -42,6 +46,13 @@ static bool select_player(unsigned seat) {
       X2ZeroGeometrySelect(&geometry,context->players[seat].character==X2_COOP_ZERO);
 }
 static void putword(uint8_t *p,unsigned value) {p[0]=(uint8_t)value;p[1]=(uint8_t)(value>>8);}
+static void reset_shot_art(unsigned seat,unsigned weapon) {
+  if(weapon>16 || (weapon&1))weapon=0;
+  X2ShotArtInit(&shot_art[seat][0],g_ppu->vram);
+  if(!X2ShotArtWeapon(&shot_art[seat][0],g_snes->cart->rom,g_snes->cart->romImageSize,weapon))abort();
+  for(unsigned i=1;i<9;++i)shot_art[seat][i]=shot_art[seat][0];
+  cached_weapon[seat]=(uint8_t)weapon;
+}
 static bool shared_screen(void) {
   if(!running() || life.menu_owner || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b])return false;
   for(unsigned seat=0;seat<2;++seat) {
@@ -141,7 +152,7 @@ static void restart_roster(void) {
     X2CoopContextCapture(context,g_ram);
   }
   if(!select_player(0))abort();
-  for(unsigned seat=0;seat<2;++seat)for(unsigned i=0;i<9;++i)X2ShotArtInit(&shot_art[seat][i],g_ppu->vram);
+  for(unsigned seat=0;seat<2;++seat)reset_shot_art(seat,context->players[seat].body[0x33]);
 }
 static void place_player(unsigned seat,unsigned x,unsigned y) {
   X2CoopContextCapture(context,g_ram);
@@ -172,6 +183,7 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
   memset(&p->zero_combat,0,sizeof(p->zero_combat));
   if(p->character==X2_COOP_ZERO)X2ZeroAnimationStart(&animations,assets,0x49,&p->zero_animation);
   p->previous_actions=0;p->shot_command=0;p->status=X2_COOP_ALIVE;
+  reset_shot_art(seat,weapon);
   life.enrolled[seat]=1;life.hold[seat]=life.armed[seat]=0;
 }
 static void lifecycle(CpuState *cpu,uint32_t pc) {
@@ -241,6 +253,10 @@ static void boundary(CpuState *cpu,uint32_t pc) {
     abort(); /* Cannot continue an unbalanced guest frame. Never repair S. */
   }
   if(!X2ZeroGeometrySelect(&geometry,context->players[context->current].character==X2_COOP_ZERO))abort();
+  if((pc&65535)==0x9430) {
+    unsigned weapon=g_ram[X2_COOP_BODY+0x33];if(weapon>16 || (weapon&1))weapon=0;
+    if(cached_weapon[context->current]!=weapon)reset_shot_art(context->current,weapon);
+  }
   if((pc&65535)==0x9430 && context->players[context->current].character==X2_COOP_ZERO)
     X2ZeroCombatBegin(&context->players[context->current].zero_combat,assets,g_ram);
   if(route)interp_bridge_pre_opcode_redirect((uint32_t)route);
@@ -422,7 +438,7 @@ static void zero_muzzle(CpuState *cpu,uint32_t pc) {
 bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   if(context || !X2CoopContextValid(s) || !a || s->current!=s->anchor ||
       s->players[s->anchor].status!=X2_COOP_ALIVE ||
-      !g_snes || !g_snes->cart)return false;
+      !g_snes || !g_snes->cart || !g_ppu)return false;
   X2ZeroAnimationMap map;
   if(!X2ZeroAnimationMapBuild(&map,g_snes->cart->rom,g_snes->cart->romImageSize,a))return false;
   if(!X2ZeroGeometryInit(&geometry,g_snes->cart->rom,g_snes->cart->romImageSize))return false;
@@ -462,7 +478,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   for(unsigned seat=0;seat<2;++seat)life.enrolled[seat]=s->players[seat].status!=X2_COOP_ABSENT;
   life.stage=g_ram[0x1fad];
   animations=map;context=s;assets=a;
-  for(unsigned seat=0;seat<2;++seat)for(unsigned i=0;i<9;++i)X2ShotArtInit(&shot_art[seat][i],g_ppu->vram);
+  for(unsigned seat=0;seat<2;++seat)reset_shot_art(seat,context->players[seat].body[0x33]);
   if(!select_player(s->anchor))abort();
   X2CoopControllerSetRoutingEnabled(true);
   X2CoopRuntimeLatchFrame();
@@ -516,16 +532,20 @@ void X2CoopRuntimeLatchFrame(void) {
 }
 void X2CoopRuntimePrepareFrame(void) {
   if(!context || !g_ppu)return;
-  if(!running()) {PpuSetExtraObjects(g_ppu,NULL,0);return;}
+  has_hud=false;
+  if(!running() || life.menu_owner) {PpuSetExtraObjects(g_ppu,NULL,0);return;}
   size_t count=0;
   if(prepare_zero())frame_objects[count++]=zero_object;
-  for(unsigned seat=0;seat<2;++seat)if(seat!=visible.anchor && visible.players[seat].status==X2_COOP_ALIVE)
+  for(unsigned seat=0;seat<2;++seat)if(seat!=visible.anchor && visible.players[seat].status==X2_COOP_ALIVE) {
+    uint16_t colors[256];memcpy(colors,g_ppu->cgram,sizeof(colors));
+    unsigned weapon=visible.players[seat].body[0x33];if(weapon>16 || (weapon&1))weapon=0;
+    if(!X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x40+weapon,48,colors))abort();
     for(unsigned i=0;i<9;++i) {
       const uint8_t *b=visible.players[seat].shots+i*64;
       if(!b[0] || !b[0x0e] || word(b+0x3e)==0x5a53)continue;
       X2ShotImage image;
       if(!X2ShotArtRender(&visible_art[seat][i],g_snes->cart->rom,g_snes->cart->romImageSize,b,
-          g_ppu->cgram,shot_pixels[seat][i],&image) || !image.width || !image.height)continue;
+          colors,shot_pixels[seat][i],&image) || !image.width || !image.height)continue;
       frame_objects[count++]=(PpuExtraObject){
         .x=(int)word(b+5)-(int)visible_camera[0]+image.x,
         .y=(int)word(b+8)-(int)visible_camera[1]+image.y,
@@ -533,11 +553,30 @@ void X2CoopRuntimePrepareFrame(void) {
         .priority=(b[0x11]>>4)&3,.oamSlot=(uint8_t)(108+seat*9+i),.order=1,
         .pixels=shot_pixels[seat][i]+(image.y+128)*256+image.x+128};
     }
+  }
+  if(X2CoopHudPresent(g_ppu)) {
+    X2CoopHudRender(g_ppu,&visible,assets,g_snes->cart->rom,g_snes->cart->romImageSize,g_ram[0x1fd1],hud_pixels);
+    frame_objects[count++]=(PpuExtraObject){.x=8-g_ppu->extraLeftCur,.y=0,.width=64,.height=96,.stride=64,
+        .priority=3,.oamSlot=0,.order=1,.pixels=hud_pixels};has_hud=true;
+  }
   PpuSetExtraObjects(g_ppu,frame_objects,count);
+}
+bool X2CoopRuntimeHasHud(void) {return context && has_hud;}
+bool X2CoopRuntimeRenderPalette(uint16_t colors[256]) {
+  if(!running() || life.menu_owner)return false;
+  unsigned x=visible.players[0].character==X2_COOP_X?0:1;
+  unsigned weapon=visible.players[x].body[0x33];if(weapon>16 || (weapon&1))weapon=0;
+  if(!X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x100+weapon,0,colors))abort();
+  const uint8_t *b=visible.players[x].body;
+  if(b[0x5b] && b[0x82]<32) {
+    unsigned index=word(g_snes->cart->rom+0x32f88+(b[0x82]^2));
+    if(index && !X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,index,16,colors))abort();
+  }
+  return true;
 }
 /* Canonical current-build state: no pointers, padding, ROM paths, rendered
  * pixels or inferred native call frames. Every suspended pass is explicit. */
-size_t X2CoopRuntimeStateSize(void) {return X2CoopContextSize()*2+CORE_STATE_BYTES+sizeof(shot_art)*2+4;}
+size_t X2CoopRuntimeStateSize(void) {return X2CoopContextSize()*2+CORE_STATE_BYTES+sizeof(shot_art)*2+6;}
 static void put16(uint8_t **out,unsigned v) {uint8_t *p=*out;p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);*out+=2;}
 static unsigned get16(const uint8_t **in) {unsigned v=word(*in);*in+=2;return v;}
 static void putregs(uint8_t **p,const X2CoopRegisters *r) {
@@ -551,7 +590,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=3;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=4;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -570,18 +609,21 @@ size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   if(!X2CoopContextSave(&visible,p,X2CoopContextSize()))return 0;
   p+=X2CoopContextSize();memcpy(p,visible_art,sizeof(visible_art));p+=sizeof(visible_art);
   put16(&p,visible_camera[0]);put16(&p,visible_camera[1]);
+  *p++=cached_weapon[0];*p++=cached_weapon[1];
   return size;
 }
 static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,Lifecycle *l) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=3 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=4 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
     return true;
   }
+  const uint8_t *weapons=(const uint8_t*)data+size-2;
+  if(weapons[0]>16 || weapons[1]>16 || ((weapons[0]|weapons[1])&1))return false;
   p+=8;if(!assets || !X2CoopContextLoad(s,p,X2CoopContextSize()))return false;
   p+=X2CoopContextSize();c->entry=getregs(&p);c->result=getregs(&p);
   c->pass=*p++;c->fire_command=*p++;
@@ -631,6 +673,7 @@ bool X2CoopRuntimeStateLoad(const void *data,size_t size) {
     p+=X2CoopContextSize();
     memcpy(visible_art,p,sizeof(visible_art));p+=sizeof(visible_art);
     visible_camera[0]=(uint16_t)get16(&p);visible_camera[1]=(uint16_t)get16(&p);
+    cached_weapon[0]=*p++;cached_weapon[1]=*p++;
   }
   return true;
 }

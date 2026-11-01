@@ -233,7 +233,7 @@ static void coop_shot_check(void) {
   frame(SNES_PAD_Y|(SNES_PAD_Y<<12));for(unsigned i=0;i<5;++i)frame(0);
   unsigned opaque=0,planes=0;const PpuExtraObject *partner_plane=NULL;
   for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
-    const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot==127)continue;
+    const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot==127 || !o->oamSlot)continue;
     ++planes;partner_plane=o;
     for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x)opaque+=(o->pixels[y*o->stride+x]&32768)!=0;
     printf("shot plane: xy=%d,%d size=%u,%u opaque=%u\n",o->x,o->y,o->width,o->height,opaque);
@@ -325,6 +325,101 @@ static void coop_menu_check(void) {
           "native menu commits only its owner's weapon and restores the world anchor");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native menu fixture restores original inventory");free(saved);
+}
+static void coop_hud_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"native HUD comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+  check(n>0,"native HUD comparison saves");
+  const unsigned cases[][2]={{16,1},{16,7},{16,8},{16,9},{16,15},{16,16},{28,13},{28,28},{32,31},{32,32}};
+  for(unsigned c=0;c<sizeof(cases)/sizeof(cases[0]);++c) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"native HUD comparison restores");
+    g_ram[0x1fd1]=(uint8_t)cases[c][0];g_ram[X2_COOP_BODY+0x27]=(uint8_t)(128|cases[c][1]);
+    frame(0);frame(0);
+    const PpuExtraObject *hud=NULL;
+    for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(!g_ppu->extraObjects[i].oamSlot)hud=&g_ppu->extraObjects[i];
+    check(hud && hud->width==64 && hud->height==96 && hud->x==8-g_ppu->extraLeftCur,
+        "fixed four-column HUD stays inside the actual native or wide viewport");
+    uint16_t reference[16*80]={0};
+    /* Real original Cx4/OAM bar strips are the independent reference. Only
+     * decode the native HP column, excluding the character badge. */
+    for(int slot=6;slot>=0;--slot) {
+      unsigned xy=g_ppu->oam[slot*2],attr=g_ppu->oam[slot*2+1];
+      int sx=(int)(xy&255)-8,sy=(int)(xy>>8);
+      if(sx || sy>=80 || (attr>>8)!=0x34)continue;
+      for(unsigned y=0;y<16 && sy+(int)y<80;++y)for(unsigned x=0;x<16;++x) {
+        unsigned tile=((attr&255)+y/8*16+x/8)&255,at=(PPU_objTileAdr1(g_ppu)+tile*16+(y&7))&32767;
+        unsigned lo=g_ppu->vram[at],hi=g_ppu->vram[(at+8)&32767],shift=7-(x&7);
+        unsigned color=((lo>>shift)&1)|(((lo>>(shift+8))&1)<<1)|(((hi>>shift)&1)<<2)|(((hi>>(shift+8))&1)<<3);
+        if(color)reference[(sy+y)*16+x]=(uint16_t)(32768|g_ppu->cgram[160+color]);
+      }
+    }
+    unsigned different=0,reserved=0;
+    for(unsigned y=0;y<80;++y)for(unsigned x=0;x<16;++x)different+=reference[y*16+x]!=hud->pixels[y*hud->stride+x];
+    for(unsigned y=0;y<96;++y)for(unsigned x=16;x<32;++x)reserved+=hud->pixels[y*hud->stride+x]!=0 || hud->pixels[y*hud->stride+x+32]!=0;
+    printf("native HP HUD: maximum=%u value=%u pixel_differences=%u reserved_pixels=%u\n",cases[c][0],cases[c][1],different,reserved);
+    check(!different && !reserved,"partial HP strips match native output while both buster columns stay reserved");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"native HUD comparison restores original HP");free(saved);
+}
+static void coop_x_palette_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"native X palette comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+  check(n>0,"native X palette comparison saves");
+  unsigned x=coop_context.players[0].character==X2_COOP_X?0:1,different=0,unresolved=0;
+  for(unsigned i=0;i<240;++i) {
+    frame(SNES_PAD_Y<<(x*12));uint16_t colors[256];memcpy(colors,g_ppu->cgram,sizeof(colors));
+    unresolved+=!X2CoopRuntimeRenderPalette(colors);
+    if(memcmp(colors+144,g_ppu->cgram+144,16*sizeof(uint16_t))) {
+      if(different<4) {
+        const uint8_t *b=x==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[x].body;
+        printf("native X palette difference: frame=%u phase=%u index=%u timer=%u\n",i,b[0x5b],b[0x82],b[0x5a]);
+      }
+      ++different;
+    }
+  }
+  printf("native X charge palette: seat=%u frames=240 differences=%u\n",x,different);
+  check(!different && !unresolved,"private X colors preserve the complete native charge flash cadence");
+  check(RtlLoadSnapshotFromMemory(saved,n),"native X palette comparison restores original world");free(saved);
+}
+static void coop_weapon_hud_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"eight-weapon HUD comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+  check(n>0,"eight-weapon HUD comparison saves");
+  for(unsigned i=0;i<16;i+=2) {
+    g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;
+    coop_context.players[1].energy[i]=0;coop_context.players[1].energy[i+1]=14;
+  }
+  for(unsigned weapon=2;weapon<=16;weapon+=2) {
+    frame(SNES_PAD_R|(SNES_PAD_R<<12));for(unsigned i=0;i<40;++i)frame(0);
+    printf("native weapon cycling: expected=%u selected=%u/%u\n",weapon,g_ram[X2_COOP_BODY+0x33],coop_context.players[1].body[0x33]);
+    check(g_ram[X2_COOP_BODY+0x33]==weapon && coop_context.players[1].body[0x33]==weapon,
+        "both seats cycle to the next native unlocked weapon");
+    g_ram[X2_COOP_ENERGY+weapon-1]=(uint8_t)((g_ram[X2_COOP_ENERGY+weapon-1]&192)|142);
+    frame(0);frame(0);
+    const PpuExtraObject *hud=NULL;
+    for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(!g_ppu->extraObjects[i].oamSlot)hud=&g_ppu->extraObjects[i];
+    check(hud!=NULL,"both weapon columns remain in the fixed HUD");uint16_t reference[16*96]={0};
+    for(int slot=15;slot>=7;--slot) {
+      unsigned xy=g_ppu->oam[slot*2],attr=g_ppu->oam[slot*2+1];
+      int sx=(int)(xy&255)-24,sy=(int)(xy>>8);if(sx || sy>=96 || (attr>>8)!=0x36)continue;
+      for(unsigned y=0;y<16 && sy+(int)y<96;++y)for(unsigned x=0;x<16;++x) {
+        unsigned tile=((attr&255)+y/8*16+x/8)&255,at=(PPU_objTileAdr1(g_ppu)+tile*16+(y&7))&32767;
+        unsigned lo=g_ppu->vram[at],hi=g_ppu->vram[(at+8)&32767],shift=7-(x&7);
+        unsigned color=((lo>>shift)&1)|(((lo>>(shift+8))&1)<<1)|(((hi>>shift)&1)<<2)|(((hi>>(shift+8))&1)<<3);
+        if(color)reference[(sy+y)*16+x]=(uint16_t)(32768|g_ppu->cgram[176+color]);
+      }
+    }
+    unsigned different=0,opaque=0;
+    for(unsigned y=0;y<96;++y)for(unsigned x=0;x<16;++x) {
+      unsigned color=reference[y*16+x];opaque+=color!=0;
+      different+=hud->pixels[y*hud->stride+x+16]!=color;
+      different+=hud->pixels[y*hud->stride+x+48]!=color;
+    }
+    printf("native weapon HUD: weapon=%u opaque=%u differences=%u\n",weapon/2,opaque,different);
+    check(opaque>0 && !different,"both personal weapon bars and icons match native OAM/VRAM/palette pixels");
+  }
+  coop_combat_replay("personal weapon art caches and fixed HUD rollback match");
+  check(RtlLoadSnapshotFromMemory(saved,n),"weapon HUD comparison restores original inventory");free(saved);
 }
 static void coop_zero_combat_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
@@ -482,7 +577,9 @@ static void coop_native_check(unsigned roster) {
     check(coop_context.players[zero].zero_animation.valid,"Zero keeps original animation state in either roster");
     if(!roster)check(coop_context.players[1].zero_animation.pose>=3 &&
           coop_context.players[1].zero_animation.pose<=12,"moving seat uses original Zero running animation");
-    check(g_ppu->extraObjectCount==1,"original Zero surface binds to existing PPU compositor");
+    unsigned zero_planes=0;
+    for(size_t i=0;i<g_ppu->extraObjectCount;++i)zero_planes+=g_ppu->extraObjects[i].oamSlot==127;
+    check(zero_planes==1,"original Zero surface binds to existing PPU compositor");
     check(coop_zero_chr_skipped>0,"Zero animation changes preserve the native X CHR owner");
     const char *shot=getenv("MMX2_COOP_SCREENSHOT");
     if(shot) {
@@ -500,6 +597,9 @@ static void coop_native_check(unsigned roster) {
     coop_withdraw_check();
     coop_weapon_check();
     coop_camera_check();
+    coop_hud_check();
+    coop_x_palette_check();
+    coop_weapon_hud_check();
     coop_menu_check();
     coop_shot_check();
     coop_zero_combat_check(zero);

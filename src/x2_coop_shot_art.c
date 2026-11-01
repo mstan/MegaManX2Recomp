@@ -11,6 +11,39 @@ void X2ShotArtInit(X2ShotArt *art,const uint16_t vram[0x8000]) {
     unsigned v=vram[0x6000+i/2];art->tiles[i]=(uint8_t)v;art->tiles[i+1]=(uint8_t)(v>>8);
   }
 }
+bool X2ShotArtWeapon(X2ShotArt *art,const uint8_t *rom,size_t size,unsigned weapon) {
+  if(!art || !rom || weapon>16 || (weapon&1))return false;
+  unsigned a;
+  if(!read_rom(rom,size,0x69664+0x3e + weapon,&a,2))return false;
+  a|=0x60000;
+  for(unsigned i=0;i<64;++i,a+=7) {
+    unsigned count,target,source;
+    if(!read_rom(rom,size,a,&count,2))return false;
+    if(count&1)return true;
+    if(!count || !read_rom(rom,size,a+2,&target,2) || !read_rom(rom,size,a+4,&source,3))return false;
+    size_t from=((source>>16)&127)*32768+(source&32767);
+    if((source&65535)<32768 || from>size || count>size-from || target<0x6000 || target*2+count>0xe000)return false;
+    memcpy(art->tiles+(target-0x6000)*2,rom+from,count);
+  }
+  return false;
+}
+bool X2NativePalette(const uint8_t *rom,size_t size,unsigned key,unsigned offset,uint16_t colors[256]) {
+  if(!rom || !colors || key>512 || offset>255)return false;
+  unsigned a;
+  if(!read_rom(rom,size,0x6817a+key,&a,2))return false;
+  a|=0x60000;
+  for(unsigned i=0;i<32;++i,a+=4) {
+    unsigned count,source,dest;
+    if(!read_rom(rom,size,a,&count,1))return false;
+    if(!count)return true;
+    if(!read_rom(rom,size,a+1,&source,2) || !read_rom(rom,size,a+3,&dest,1) || dest+offset+count>256)return false;
+    for(unsigned j=0;j<count;++j) {
+      unsigned color;if(!read_rom(rom,size,0x50000|(source+j*2),&color,2))return false;
+      colors[dest+offset+j]=(uint16_t)(color&32767);
+    }
+  }
+  return false;
+}
 bool X2ShotArtUpload(X2ShotArt *art,const uint8_t *rom,size_t size,
                      const uint8_t *ram,const uint8_t *b) {
   if(!art || !rom || !ram || !b)return false;
