@@ -111,8 +111,10 @@ fixture. Positions, room, boss and HP match the Windows result; these are
 separate same-platform sessions, not a mixed-platform active match.
 `door-frontier-native.log` exits0, including original single-player21:9 entry
 with real bossD18 and no life loss, all12 co-op door cases, original reward
-and complete native/fresh/reset/plugin checks. The matching Linux native gate
-is pending. Other prior widescreen room checks are not repeated.
+and complete native/fresh/reset/plugin checks. The matching
+`door-frontier-native-linux.log` also exits0 with the same stock and co-op
+door results and full native gates. Other prior widescreen room checks are
+not repeated.
 
 Stage1 first victory now qualifies on Windows and Linux in
 `stage1-complete.log` and `stage1-complete-linux.log`, both exit0.
