@@ -67,6 +67,15 @@ const uint8_t *X2ZeroAssetsPose(const X2ZeroAssets *a,unsigned pose) {
 const uint8_t *X2ZeroAssetsChargePose(const X2ZeroAssets *a,unsigned pose) {
   return a && pose<X2_ZERO_CHARGE_POSES ? a->bytes+CHARGE+pose*POSE_BYTES : NULL;
 }
+int X2ZeroAssetsRenderPose(const X2ZeroAssets *a,unsigned pose,int facing_left,uint16_t *pixels,size_t stride) {
+  const uint8_t *source=X2ZeroAssetsPose(a,pose);
+  if(!source || !pixels || stride<128 || stride>SIZE_MAX/sizeof(*pixels)/128)return 0;
+  for(unsigned y=0;y<128;++y)for(unsigned x=0;x<128;++x) {
+    unsigned color=source[y*128+(facing_left?127-x:x)];
+    pixels[y*stride+x]=color ? (uint16_t)(X2ZeroAssetsColor(a,color)|0x8000) : 0;
+  }
+  return 1;
+}
 uint16_t X2ZeroAssetsColor(const X2ZeroAssets *a,unsigned index) {
   return a && index<128 ? (uint16_t)(word(a->bytes+PALETTE+index*2)&0x7fff) : 0;
 }

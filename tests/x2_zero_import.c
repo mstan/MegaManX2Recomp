@@ -1,11 +1,48 @@
 #include "x2_zero_assets.h"
+#include "x2_zero_animation.h"
+#include "x2_zero_geometry.h"
+#include "sha256.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* Also the private offline importer used while the gameplay port is under
  * development. It never enables co-op or accepts an arbitrary source ROM. */
 int main(int argc,char **argv) {
   char error[256];
+  if(argc==4 && !strcmp(argv[1],"map")) {
+    X2ZeroAssets *a=X2ZeroAssetsLoad(argv[3],error,sizeof(error));
+    if(!a) {fprintf(stderr,"%s\n",error);return 1;}
+    FILE *f=fopen(argv[2],"rb");if(!f){X2ZeroAssetsFree(a);return 1;}
+    fseek(f,0,SEEK_END);long size=ftell(f);rewind(f);
+    if(size<=0 || size>8*1024*1024){fclose(f);X2ZeroAssetsFree(a);return 1;}
+    uint8_t *rom=malloc((size_t)size);
+    if(!rom || fread(rom,1,(size_t)size,f)!=(size_t)size){free(rom);fclose(f);X2ZeroAssetsFree(a);return 1;}
+    fclose(f);
+    uint8_t digest[32];sha256_compute(rom,(size_t)size,digest);
+    static const uint8_t expected[32]={0xf3,0x24,0x67,0x55,0xf6,0x08,0xa1,0xe1,
+      0xdc,0x9c,0x84,0x8b,0x61,0xda,0x3b,0x82,0x4c,0x78,0x53,0xb2,0x9b,0x3b,0xe4,0x0d,
+      0xf6,0xfc,0x7f,0x27,0x93,0xa8,0x87,0xed};
+    X2ZeroAnimationMap map;
+    int ok=!memcmp(digest,expected,32) && X2ZeroAnimationMapBuild(&map,rom,(size_t)size,a);
+    if(!ok){free(rom);X2ZeroAssetsFree(a);return 1;}
+    X2ZeroGeometry geometry;
+    ok=X2ZeroGeometryInit(&geometry,rom,(size_t)size) && X2ZeroGeometrySelect(&geometry,true);
+    ok=ok && (int8_t)rom[0x32153+6]-rom[0x32153+8]==-26 &&
+       (int8_t)rom[0x32153+6]+rom[0x32153+8]==16 &&
+       (int8_t)rom[0x33045+6]-rom[0x33045+8]==-18 &&
+       X2ZeroGeometrySelect(&geometry,false);
+    sha256_compute(rom,(size_t)size,digest);ok=ok && !memcmp(digest,expected,32);free(rom);
+    if(!ok){X2ZeroAssetsFree(a);return 1;}
+    printf("native_sequences=%u exact_zero_graphs=%u\n",map.native_sequences,map.matched);
+    X2ZeroAnimation animation={0};
+    ok=map.native_sequences==133 && map.matched==100 &&
+       X2ZeroAnimationStart(&map,a,0x52,&animation) && animation.pose==3 && animation.timer==2;
+    for(unsigned i=0;i<200 && ok;++i)ok=X2ZeroAnimationAdvance(a,&animation) && X2ZeroAnimationValid(&animation);
+    ok=ok && X2ZeroAnimationStart(&map,a,0x66,&animation) && animation.pose==81 &&
+       !X2ZeroAnimationStart(&map,a,255,&animation) && X2ZeroAnimationValid(&animation) && !animation.valid;
+    X2ZeroAssetsFree(a);return ok?0:1;
+  }
   if (argc==4 && !strcmp(argv[1],"build")) {
     if (!X2ZeroAssetsBuild(argv[2],argv[3],error,sizeof(error))) {
       fprintf(stderr,"%s\n",error); return 1;
@@ -16,9 +53,14 @@ int main(int argc,char **argv) {
     X2ZeroAssets *a=X2ZeroAssetsLoad(argv[2],error,sizeof(error));
     if (!a) { fprintf(stderr,"%s\n",error); return 1; }
     unsigned visible=0, pixels=0;
+    static uint16_t right[128*128],left[128*128];
     for (unsigned i=0;i<X2_ZERO_POSES;++i) {
       const uint8_t *p=X2ZeroAssetsPose(a,i);
-      for (unsigned j=0;j<128*128;++j) pixels+=p[j]!=0;
+      if(!X2ZeroAssetsRenderPose(a,i,0,right,128) || !X2ZeroAssetsRenderPose(a,i,1,left,128))return 1;
+      for (unsigned j=0;j<128*128;++j) {
+        pixels+=p[j]!=0;
+        if(right[j]!=(p[j]?(X2ZeroAssetsColor(a,p[j])|0x8000):0) || left[(j/128)*128+127-j%128]!=right[j])return 1;
+      }
     }
     for (unsigned y=0;y<16;++y) for(unsigned x=0;x<16;++x)
       visible+=X2ZeroAssetsHudColor(a,x,y)>=0;

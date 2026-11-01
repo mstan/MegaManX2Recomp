@@ -32,10 +32,10 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 
 | Area | State | Evidence / next acceptance |
 | --- | --- | --- |
-| X3 Zero extraction and validated asset reader | Tested, Windows component accepted | Real X3 USA and copier-header imports byte-identical to frozen X1 Python extractor; all 152 body/blade/teleport and 66 charge poses, source animation/muzzle/bounds/palettes, 218 badge pixels. Five ROM-backed tests pass. Wrong/missing/truncated ROMs preserve prior cache; source cannot be overwritten; malformed packs rejected; failed publish removes its temporary file. Launcher activation remains separate. |
-| Native player/controller adaptation | Native movement checkpoint tested; full gameplay unqualified | Windows/Linux context and boundary component checks pass. Original `$00:E52E` ROM input mapper matches 12,288 pad/binding cases on both platforms. The existing full Windows host, original Wire Sponge loader and real Cx4 run 30 paired native controller passes: P1 stays at X=128, P2 moves 128→167, all 30 returns balanced. This fixture clones initialized native X for both seats; it does not establish Zero, rendering or interactions. Generated entry routing was necessary because compiled `$08:9428` bypasses interpreter hooks. No production co-op hooks enabled. |
-| Zero gameplay fidelity | Unimplemented | Port X3 charge/buster/saber sequence, collision, innate dash and X2-specific combat responses; compare with X3. |
-| Second-player rendering/HUD/effects | Unimplemented | Immutable seat graphics and independent resources, correct fades/priorities and four-column HUD. |
+| X3 Zero extraction and validated asset reader | Tested prerequisite | Six ROM-backed checks pass on Windows and Linux. Imports match the frozen X1 extractor; all 152 body/blade/teleport and 66 charge poses, animation/muzzle/bounds/palettes and original badge are present. Every mirrored RGB15 pose matches the source palette. Bad input/publication checks preserve the owner's ROM and prior cache. Launcher activation remains separate. |
+| Native player/controller adaptation | Movement/terrain checkpoint tested; full gameplay unqualified | Original `| Native player/controller adaptation | Native movement checkpoint tested; full gameplay unqualified | Windows/Linux context and boundary component checks pass. Original `$00:E52E` ROM input mapper matches 12,288 pad/binding cases on both platforms. The existing full Windows host, original Wire Sponge loader and real Cx4 run 30 paired native controller passes: P1 stays at X=128, P2 moves 128→167, all 30 returns balanced. This fixture clones initialized native X for both seats; it does not establish Zero, rendering or interactions. Generated entry routing was necessary because compiled `$08:9428` bypasses interpreter hooks. No production co-op hooks enabled. |:E52E` mapper matches 12,288 cases on Windows/Linux. Full Windows host, original Wire Sponge loader and real Cx4 complete 30 paired controller and post-enemy terrain passes: P1 X=128, P2 X=167, all returns balanced. Production runtime callbacks now own these passes; the fixture observes them. Enrollment is bypassed by cloning initialized native X, so this is not lifecycle acceptance. Generated routing remains disabled until runtime attachment. |
+| Zero gameplay fidelity | Animation/geometry checkpoint tested; combat incomplete | Full original animation-graph comparison finds 100 exact matches among 133 X2 sequences; unmatched sequences remain explicit gaps. Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Role switches restore original X tables and the original ROM hash after detachment. Charge/buster/saber, low-ceiling dash exit, remaining animations and combat responses remain unqualified. |
+| Second-player rendering/HUD/effects | Original Zero body tested in one scene | Existing PPU extra-object compositor draws the imported Zero plane with native priority/window/brightness/math handling. Private Zero animation skips X CHR uploads, preserving X's tiles. Wire Sponge capture visually shows X and running Zero. Both renderer implementations, reverse roster, OAM ordering, effects and four-column HUD remain unqualified. |
 | Co-op lifecycle, resources, menus | Unimplemented | Both rosters, collector ownership, shared subtanks/upgrades/lives, safe joins, deaths/team wipes and menu ownership. |
 | Campaign interactions/story | Unverified | Content-table-derived routes through intro, eight stages, X-Hunters, fortress, vehicles, upgrades, checkpoints and both story outcomes. |
 | Launcher/package/controller settings | Unimplemented | Default-disabled co-op package, X3 path/import validation, both roster assignments and two input seats. Do not advertise unfinished co-op. |
@@ -44,8 +44,8 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Stock/runtime/platform regression | Windows build and stock state checks pass; broader gates unverified | Full Windows title and runtime checks build. Existing immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Co-op pass snapshots are not integrated. Components compile/run on Linux; full Linux title, stock gameplay comparison and frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
 
-No complete co-op gameplay area has been accepted yet. Asset import is a
-completed prerequisite, not a playable co-op result.
+No complete co-op gameplay area has been accepted yet. These are bounded
+implementation checkpoints, not a public playable co-op package.
 
 The independent input check executes the original ROM routine using the
 existing `interp816` core and a bounded WRAM/LoROM bus; it does not replace
@@ -69,7 +69,7 @@ Configure `tests` with CMake and `SNESRECOMP_ROOT` pointing to the pinned engine
 then build `x2_zero_import`. Run:
 
 ```text
-python tests/test_zero_import.py --exe build-coop-checks/x2_zero_import.exe --rom <private-X3-USA-ROM> --reference <frozen-X1-tools/extract_zero.py> --scratch build-coop-checks
+python tests/test_zero_import.py --exe build-coop-checks/x2_zero_import.exe --rom <private-X3-USA-ROM> --x2 <private-X2-USA-ROM> --reference <frozen-X1-tools/extract_zero.py> --scratch build-coop-checks
 ctest --test-dir build-coop-checks --output-on-failure
 build-coop-checks/x2_native_input_test <private-X2-USA-ROM>
 ```
@@ -78,9 +78,10 @@ For the native controller fixture, build `mmx_state_tests` with
 `MMX_STATE_TESTS=ON`, set `MMX2_COOP_CONTROLLER_CHECK=1`, then use the engine's
 `runner/tests/run_mmx_state_tests.py`. Set `SDL_VIDEODRIVER=dummy` and
 `SDL_AUDIODRIVER=dummy`; use a task-local TEMP/TMP directory and disable replay
-recording for this controller-only check. Raw run output and capacity/build
+recording for this native checkpoint. Set `MMX2_COOP_ZERO_ROM` to the owner's
+X3 ROM. Raw run output and capacity/build
 records are retained in `build-coop-checks`. Never enable this fixture in a
-release or treat the native-X clone as implemented Zero.
+release or treat its bypassed enrollment as a lifecycle pass.
 
 `x2_zero_import build <X3-ROM> <private-cache>` and `check <private-cache>`
 exercise the same importer/reader compiled into the title. No derived assets
@@ -108,5 +109,7 @@ and Clang 18; no data was installed on the Deck (its base environment lacks a
 C/C++ build toolchain).
 
 The importer preserves X1's pack coordinate convention, including its eight-pixel
-saber-bound adjustment. X2's collision/muzzle/foot-origin adaptation still needs
-native comparison; pack equality alone does not establish Zero gameplay fidelity.
+saber-bound adjustment. Zero's body origin is translated eight pixels upward;
+muzzle/saber gameplay still requires native comparison. The private 3.5 MB
+reference pack/contact sheet and native frame captures in `build-coop-checks`
+are retained for fidelity work and must be cleaned with the other scratch.

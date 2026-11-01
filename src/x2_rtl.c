@@ -13,6 +13,7 @@
  */
 #include "x2_rtl.h"
 #include "mmx_replay.h"
+#include "x2_coop_runtime.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -747,6 +748,7 @@ static void x2_patch_ws_interp_obj_windows(void) {
 }
 
 void X2DrawPpuFrame(void) {
+  X2CoopRuntimePrepareFrame();
   /* Presentation only. IRQs are serviced inside RunOneFrameOfGame while the
    * bridge advances the beam — never mutate g_cpu here. */
   SimpleHdma hdma_chans[8];

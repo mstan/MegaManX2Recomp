@@ -24,7 +24,8 @@ if(NOT MSVC)
     target_compile_options(x2_native_input_test PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)
 endif()
 add_executable(x2_zero_import x2_zero_import.c ../src/x2_zero_assets.c
-    ../src/x2_zero_assets.cpp ${SNESRECOMP_ROOT}/runner/src/sha256.c)
+    ../src/x2_zero_assets.cpp ../src/x2_zero_animation.c ../src/x2_zero_geometry.c
+    ${SNESRECOMP_ROOT}/runner/src/sha256.c)
 target_compile_features(x2_zero_import PRIVATE cxx_std_17)
 target_include_directories(x2_zero_import PRIVATE ../src ${SNESRECOMP_ROOT}/runner/src)
 if(NOT MSVC)

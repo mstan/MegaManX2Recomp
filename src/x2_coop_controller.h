@@ -6,6 +6,8 @@ typedef struct X2CoopRegisters {
   uint16_t a,x,y,s,d;
   uint8_t db,p;
 } X2CoopRegisters;
+X2CoopRegisters X2CoopRegistersCapture(CpuState *cpu);
+void X2CoopRegistersRestore(CpuState *cpu, const X2CoopRegisters *registers);
 typedef struct X2CoopController {
   X2CoopRegisters entry, result;
   uint8_t pass, fire_command;

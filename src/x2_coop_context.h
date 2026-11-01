@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "x2_zero_animation.h"
 
 /* Verified X2 USA ownership windows. Never substitute X1's offsets here.
  * The scheduler at $00:CE73 updates the world once; callers project a seat
@@ -21,6 +22,7 @@ typedef struct X2CoopPlayer {
   uint8_t energy[X2_COOP_ENERGY_BYTES];
   uint16_t input;
   uint8_t character, status;
+  X2ZeroAnimation zero_animation;
 } X2CoopPlayer;
 typedef struct X2CoopContext {
   X2CoopPlayer players[2];

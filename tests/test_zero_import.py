@@ -78,12 +78,20 @@ class ImportTests(unittest.TestCase):
         self.command('build', ARGS.rom, directory, ok=False)
         self.assertEqual(list(self.root.iterdir()), [directory])
 
+    def test_native_animation_graphs(self):
+        if not ARGS.x2:
+            self.skipTest('--x2 supplies the native movement reference')
+        pack=self.root/'zero.bin'
+        self.command('build', ARGS.rom, pack)
+        self.command('map', ARGS.x2, pack)
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--exe',required=True,type=Path)
     parser.add_argument('--rom',required=True,type=Path)
     parser.add_argument('--reference',required=True,type=Path)
     parser.add_argument('--scratch',type=Path)
+    parser.add_argument('--x2',type=Path)
     ARGS=parser.parse_args()
     ARGS.exe=ARGS.exe.resolve();ARGS.rom=ARGS.rom.resolve()
     unittest.main(argv=['test_zero_import'],verbosity=2)

@@ -21,6 +21,9 @@ X2ZeroAssets *X2ZeroAssetsLoad(const char *path, char *error, size_t error_size)
 void X2ZeroAssetsFree(X2ZeroAssets *assets);
 const uint8_t *X2ZeroAssetsPose(const X2ZeroAssets *assets, unsigned pose);
 const uint8_t *X2ZeroAssetsChargePose(const X2ZeroAssets *assets, unsigned pose);
+/* RGB15 with bit 15 marking opacity, as consumed by PpuExtraObject. */
+int X2ZeroAssetsRenderPose(const X2ZeroAssets *assets, unsigned pose, int facing_left,
+                            uint16_t *pixels, size_t stride);
 uint16_t X2ZeroAssetsColor(const X2ZeroAssets *assets, unsigned index);
 /* BGR555, or -1 for a transparent original X3 badge pixel. */
 int X2ZeroAssetsHudColor(const X2ZeroAssets *assets, unsigned x, unsigned y);

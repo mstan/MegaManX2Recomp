@@ -8,6 +8,7 @@ bool X2CoopContextValid(const X2CoopContext *s) {
   for (unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&s->players[seat];
     if (p->status>X2_COOP_FALLEN || p->input>4095) return false;
+    if (!X2ZeroAnimationValid(&p->zero_animation)) return false;
     /* Unlock bits belong to the shared native inventory, never the seat. */
     for (unsigned i=1;i<X2_COOP_ENERGY_BYTES;i+=2) if (p->energy[i]&128) return false;
   }
@@ -62,12 +63,12 @@ void X2CoopApplyActions(uint8_t body[X2_COOP_BODY_BYTES],uint16_t actions,uint16
   putword(body+0x3a,actions&~previous);
 }
 enum { PLAYER_BYTES=X2_COOP_BODY_BYTES+X2_COOP_AUX_BYTES+X2_COOP_SHOT_BYTES+X2_COOP_ENERGY_BYTES+4,
-       STATE_BYTES=8+PLAYER_BYTES*2 };
+       STATE_BYTES=8+(PLAYER_BYTES+6)*2 };
 size_t X2CoopContextSize(void) { return STATE_BYTES; }
 size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
   if (!out || capacity<STATE_BYTES || !X2CoopContextValid(s)) return 0;
   uint8_t *b=out;
-  memcpy(b,"X2CC",4);b[4]=1;b[5]=s->initialized;b[6]=s->current;b[7]=0;b+=8;
+  memcpy(b,"X2CC",4);b[4]=2;b[5]=s->initialized;b[6]=s->current;b[7]=0;b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&s->players[seat];
     memcpy(b,p->body,sizeof(p->body));b+=sizeof(p->body);
@@ -75,13 +76,15 @@ size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
     memcpy(b,p->shots,sizeof(p->shots));b+=sizeof(p->shots);
     memcpy(b,p->energy,sizeof(p->energy));b+=sizeof(p->energy);
     putword(b,p->input);b[2]=p->character;b[3]=p->status;b+=4;
+    putword(b,p->zero_animation.offset);b[2]=p->zero_animation.timer;
+    b[3]=p->zero_animation.flags;b[4]=p->zero_animation.pose;b[5]=p->zero_animation.valid;b+=6;
   }
   return STATE_BYTES;
 }
 bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
   if (!s || !data || size!=STATE_BYTES) return false;
   const uint8_t *b=data;
-  if(memcmp(b,"X2CC",4) || b[4]!=1 || b[7]) return false;
+  if(memcmp(b,"X2CC",4) || b[4]!=2 || b[7]) return false;
   X2CoopContext next={0};next.initialized=b[5];next.current=b[6];b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     X2CoopPlayer *p=&next.players[seat];
@@ -90,6 +93,8 @@ bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
     memcpy(p->shots,b,sizeof(p->shots));b+=sizeof(p->shots);
     memcpy(p->energy,b,sizeof(p->energy));b+=sizeof(p->energy);
     p->input=(uint16_t)(b[0]|b[1]<<8);p->character=b[2];p->status=b[3];b+=4;
+    p->zero_animation.offset=(uint16_t)(b[0]|b[1]<<8);p->zero_animation.timer=b[2];
+    p->zero_animation.flags=b[3];p->zero_animation.pose=b[4];p->zero_animation.valid=b[5];b+=6;
   }
   if(!X2CoopContextValid(&next)) return false;
   *s=next;return true;
