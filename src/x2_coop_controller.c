@@ -15,7 +15,7 @@ int X2CoopControllerBoundary(X2CoopController *p,X2CoopContext *s,
   pc&=0x7fffff;
   if (pc!=0x089430 && pc!=0x0894c3) return 0;
   if (!p || !c || !ram || !X2CoopContextValid(s)) return -1;
-  if (c->emulation || c->D!=X2_COOP_BODY || p->pass>2) return -1;
+  if (c->emulation || (c->PB&0x7f)!=8 || c->D!=X2_COOP_BODY || p->pass>2) return -1;
   if (pc==0x089430) {
     if (p->pass==2) return s->current==1 ? 0 : -1;
     if (p->pass || s->current || s->players[0].status!=X2_COOP_ALIVE) return -1;
@@ -41,7 +41,9 @@ int X2CoopControllerBoundary(X2CoopController *p,X2CoopContext *s,
     unsigned previous=body[0x36]|(unsigned)body[0x37]<<8;
     X2CoopApplyActions(body,X2CoopActions(s->players[1].input,ram+0xffc0),(uint16_t)previous);
     restore(c,&p->entry);p->pass=2;
-    return 0x089430;
+    /* Keep the caller's slow/FastROM bank: changing $88 to $08 would alter
+     * bus timing for the second pass even though both map to the same ROM. */
+    return ((unsigned)c->PB<<16)|0x9430;
   }
   if (s->current!=1) return -1;
   ram[X2_COOP_BODY+0x2c]=0; /* Native $00:CEA8 is also seat-owned. */

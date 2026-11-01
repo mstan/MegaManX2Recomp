@@ -17,6 +17,7 @@ int main(void) {
     ram[0x1f2b]=(uint8_t)roster;
     X2CoopController p={0};
     CpuState c={0};c.D=X2_COOP_BODY;c.S=0x01f0;c.P=0x30;c.A=5;c.X=6;c.Y=7;
+    c.PB=roster?0x88:8;
     cpu_p_to_mirrors(&c);c.master_cycles=100;c.cycles=20;
     CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x889430));
     CHECK(p.pass==1 && c.S==0x1f0);
@@ -24,7 +25,7 @@ int main(void) {
     ram[X2_COOP_BODY+5]=40;ram[X2_COOP_BODY+0x27]=21;
     ram[X2_COOP_SHOTS]=1;ram[0x1f1e]=9;
     c.A=0x88;c.X=0x22;c.Y=0x33;c.master_cycles=200;c.cycles=30;
-    CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x8894c3)==0x089430);
+    CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x8894c3)==((int)c.PB<<16|0x9430));
     CHECK(p.pass==2 && s.current==1 && c.S==0x1f0);
     CHECK(c.A==5 && c.X==6 && c.Y==7 && c.master_cycles==200 && c.cycles==30);
     CHECK(ram[X2_COOP_BODY+5]==80 && ram[X2_COOP_BODY+0x22]==(roster?3:80));
