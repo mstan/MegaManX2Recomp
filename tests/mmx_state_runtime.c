@@ -1193,6 +1193,20 @@ static void coop_boss_check(bool rematch) {
     coop_combat_replay("native boss damage and shot ownership survive actual rollback");
     if(scenario==2) {
       check(!(g_ram[boss+0x27]&127),"real native projectile supplies the boss killing blow");
+      if(!rematch && stage==3)for(unsigned player=0;player<(stock?1u:2u);++player) {
+        /* Enemy-relative aiming can park a disposable shooter below the
+         * floor at this kill phase. Qualify result flow from actual clear
+         * ground; this is not a pit/death or normal-route acceptance. */
+        uint8_t *body=stock || player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+        uint16_t x,y;unsigned character=stock?X2_COOP_X:coop_context.players[player].character;
+        check(X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,character,&x,&y),
+            "native stage3 result prerequisite has verified clear ground");
+        printf("native victory landing: stock=%u roster=%u seat=%u from=%u,%u feet=%d to=%u,%u\n",
+            stock,coop_context.players[0].character,player,coop_word(body+5),coop_word(body+8),
+            X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+                              (int)coop_word(body+5),(int)coop_word(body+8)+16),x,y);
+        coop_place(body,x,y);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);
+      }
       for(unsigned i=0;i<1200;++i)frame(0);
       printf("native boss return: rematch=%u roster=%u flags=%02x checkpoint=%u lives=%u/%u seats=%u/%u scene=%u/%u\n",
           rematch,coop_context.players[0].character,g_ram[0x1fd9],g_ram[0x1fb4],g_ram[0x1fb3],lives,
@@ -1223,8 +1237,9 @@ static void coop_boss_check(bool rematch) {
         /* Enter another authored stage through the same loader without
          * supplying any weapon/progression result. This bypasses stage-select
          * UI only; it tests that the actual reward reaches both new actors. */
+        unsigned next_stage=stage==3?1:3;
         memset(g_ram+0x1f00,0,0x50);
-        g_ram[0x1fad]=3;g_ram[0x1fae]=0;g_ram[0x1faf]=0x40;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
+        g_ram[0x1fad]=(uint8_t)next_stage;g_ram[0x1fae]=0;g_ram[0x1faf]=0x40;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
         g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
         for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
         for(unsigned i=0;i<360;++i) {
@@ -1240,7 +1255,7 @@ static void coop_boss_check(bool rematch) {
             coop_context.players[0].status,coop_context.players[1].status,coop_context.anchor,
             coop_word(g_ram+0x9dd),coop_word(g_ram+0x9e0),coop_word(coop_context.players[1].body+5),coop_word(coop_context.players[1].body+8),
             coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
-        check(coop_checkpoint<0 && g_ram[0x1fad]==3 && coop_context.players[0].status==X2_COOP_ALIVE &&
+        check(coop_checkpoint<0 && g_ram[0x1fad]==next_stage && coop_context.players[0].status==X2_COOP_ALIVE &&
             coop_context.players[1].status==X2_COOP_ALIVE,"original next-stage initialization enrolls both living actors");
         unsigned weapon=2;while(!(awarded&1)) {awarded>>=1;weapon+=2;}
         frame(SNES_PAD_R|(SNES_PAD_R<<12));for(unsigned i=0;i<40;++i)frame(0);

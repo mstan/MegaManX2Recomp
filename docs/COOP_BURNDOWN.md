@@ -130,8 +130,28 @@ selection by both new actors after the next loader; actual rollback passes.
 The earlier one-HP setup merely triggered transformation, and the6000-tick
 Zero-first run stopped with6 HP remaining; both are rejected fixture results.
 The7200-tick bound completes the real fight. Both full native/fresh/reset/plugin
-suites pass. Normal first-victory/reward checkpoints are2/8 on both OSes;
+suites pass. Normal first-victory/reward checkpoints are3/8 on both OSes;
 this does not qualify either stage's complete route or every boss mechanic.
+
+Stage3/checkpoint5 is rejected as a final-boss fixture: no large boss appears.
+The original checkpoint table instead places checkpoint3 at3584/512's fixed
+room; its parent boss is1E/sub0, with a separate1E/sub2 child at zero HP.
+`stage3-transfer-windows.log` and `stage3-transfer-linux.log` both exit0:
+stock and both rosters reach actual zero parent HP, receive exact original
+reward mask02/native weapon4, retain team lives, finish the original result
+continuation and enter a different stage1 through its original loader.
+Both newly initialized players select weapon4, and actual rollback matches.
+The earlier transfer reloaded stage3 and is not counted as cross-stage evidence.
+
+The enemy-relative aiming prerequisite could leave P2 atY699/701, below the
+clear landingY688. In the original Zero-first wait it lost a team life and
+never reached the weapon result. That run is not a passing result/defeat gate.
+After the independently checked killing blow, this fixture now uses the
+existing native terrain landing query to position the disposable shooters on
+verified clear ground, with zero velocity and matched previous coordinates.
+No victory/progression flags are supplied. Both rosters then retain their
+lives and reach the exact stock award. This supplies a result-flow prerequisite;
+pit/survivor behavior during boss defeat and the complete route remain open.
 
 Stage-label correction: the original stage1 enrollment capture is the robot
 junkyard (`build-coop-checks/stage1-enrollment.png`), not the Wire Sponge stage
