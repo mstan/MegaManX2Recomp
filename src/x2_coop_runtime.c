@@ -175,8 +175,30 @@ static void pickup_boundary(CpuState *cpu,uint32_t pc) {
     if(!select_player(context->anchor))abort();
     item.active=0;return;
   }
-  if(!item.active || d!=item.slot || !pickup_kind(d))return;
+  if(!item.active || d!=item.slot)return;
   NativePass *p=&item.contact;unsigned slot=(d-0x1518)/48;
+  if(!pickup_kind(d)) {
+    /* The shared item pool also contains original solid world objects.
+     * Resolve their native body collision for each living seat, while the
+     * object update and motion still run only once. No collector is chosen. */
+    if(at==0xd822) {
+      if(p->pass) {
+        if(p->pc!=at || p->pass!=2 || cpu->S!=p->entry.s)abort();
+      } else if(context->players[context->anchor^1].status==X2_COOP_ALIVE) {
+        p->entry=X2CoopRegistersCapture(cpu);p->pc=(uint16_t)at;p->pass=1;
+      }
+      return;
+    }
+    if(!p->pass || p->pc!=0xd822 || cpu->S!=p->entry.s || (at!=0xd838 && at!=0xd8e9))return;
+    if(p->pass==1) {
+      p->result=X2CoopRegistersCapture(cpu);
+      if(!select_player(context->anchor^1))abort();
+      X2CoopRegistersRestore(cpu,&p->entry);p->pass=2;
+      interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd822);return;
+    }
+    if(!select_player(context->anchor))abort();
+    X2CoopRegistersRestore(cpu,&p->result);p->pass=0;p->pc=0;return;
+  }
   if(at==0xd865) {
     if(p->pass || cpu->X!=X2_COOP_BODY || item.owner[slot] ||
         context->players[context->anchor^1].status!=X2_COOP_ALIVE)return;
@@ -585,6 +607,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   for(unsigned i=0;i<8;++i)if(!interp_bridge_add_pre_opcode_hook(weapon_latches[i],weapon_latch))return false;
   const unsigned pickups[]={0xcfad,0xcfd1,0xcfb0,0xcfd4,0x08d865,0x08d86c,0x08d874,0x08d95d};
   for(unsigned i=0;i<8;++i)if(!interp_bridge_add_pre_opcode_hook(pickups[i],pickup_boundary))return false;
+  const unsigned item_solids[]={0x01d822,0x01d838,0x01d8e9};
+  for(unsigned i=0;i<3;++i)if(!interp_bridge_add_pre_opcode_hook(item_solids[i],pickup_boundary))return false;
   const unsigned menus[]={0x9f3e,0x9f9c,0xc3bf,0xe55f};
   for(unsigned i=0;i<4;++i)if(!interp_bridge_add_pre_opcode_hook(menus[i],menu_boundary))return false;
   const unsigned cameras[]={0xdea1,0xdeac,0xdec0,0xdecb};
@@ -751,7 +775,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=6;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=7;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -780,7 +804,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,NativePass *platform,Lifecycle *l,uint8_t ride[LARGE_ACTORS]) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=6 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=7 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
@@ -808,8 +832,9 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   NativePass pickup;pickup.entry=getregs(&p);pickup.result=getregs(&p);pickup.pc=(uint16_t)get16(&p);pickup.pass=*p++;
   unsigned slot=get16(&p),item_s=get16(&p),active=*p++;(void)item_s;
   const uint8_t *owners=p;p+=16;
-  if(active>1 || pickup.pass>2 || pickup.pc || (pickup.pass && !active) || (active && !pickup_slot(slot)))return false;
-  if(pickup.pass && (pickup.entry.d!=slot || pickup.entry.x!=X2_COOP_BODY))return false;
+  if(active>1 || pickup.pass>2 || (pickup.pc && pickup.pc!=0xd822) ||
+      (!pickup.pass && pickup.pc) || (pickup.pass && !active) || (active && !pickup_slot(slot)))return false;
+  if(pickup.pass && (pickup.entry.d!=slot || (!pickup.pc && pickup.entry.x!=X2_COOP_BODY)))return false;
   for(unsigned i=0;i<16;++i)if(owners[i]>2)return false;
   memcpy(ride,p,LARGE_ACTORS);p+=LARGE_ACTORS;
   for(unsigned i=0;i<LARGE_ACTORS;++i)if(ride[i] && (ride[i]&252)!=128)return false;

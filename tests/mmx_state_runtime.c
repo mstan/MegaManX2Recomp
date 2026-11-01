@@ -21,6 +21,7 @@ static unsigned coop_zero_geometry;
 static unsigned coop_partner_objects,coop_partner_shots;
 static unsigned coop_partner_contact,coop_enemy;
 static unsigned coop_native_terrain_queries;
+static unsigned coop_item_probe_slot,coop_item_side[2],coop_item_updates,coop_world_updates;
 static uint8_t coop_unmapped_sequences[32];
 static X2ZeroAssets *coop_zero_assets;
 static X2ZeroAnimationMap coop_zero_map;
@@ -50,6 +51,15 @@ static void coop_contact_observe(CpuState *cpu,uint32_t pc) {
 static void coop_place(uint8_t *body,unsigned x,unsigned y) {
   body[5]=(uint8_t)x;body[6]=(uint8_t)(x>>8);
   body[8]=(uint8_t)y;body[9]=(uint8_t)(y>>8);
+}
+static void coop_item_side_observe(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(cpu->D==coop_item_probe_slot && X2CoopRuntimeActive())++coop_item_side[coop_context.current];
+}
+static void coop_item_update_observe(CpuState *cpu,uint32_t pc) {
+  if(!coop_item_probe_slot)return;
+  if((pc&65535)==0xce73)++coop_world_updates;
+  else if(cpu->D==coop_item_probe_slot)++coop_item_updates;
 }
 static void coop_combat_replay(const char *name);
 static int coop_checkpoint=-1;
@@ -675,6 +685,74 @@ static void coop_zero_combat_check(unsigned zero) {
   coop_combat_replay("active saber phase and native hit ownership rollback match");
   check(RtlLoadSnapshotFromMemory(saved,n),"original combat fixture restores its starting world");free(saved);
 }
+static void coop_zero_air_combat_check(unsigned zero) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"original airborne combat fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"air combat fixture saves");
+  unsigned fire=SNES_PAD_Y<<(zero*12),jump=SNES_PAD_B<<(zero*12);
+  X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
+  for(unsigned i=0;i<201;++i)frame(fire);
+  check(z->charge==201,"air combat retains original full charge prerequisite");
+  for(unsigned burst=1;burst<=2;++burst) {
+    for(unsigned i=0;i<180;++i) {
+      const uint8_t *b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+      if((b[0x2b]&4) && !b[2])break;
+      frame(burst==1?fire:0);
+    }
+    for(unsigned i=0;i<4;++i)frame(jump|(burst==1?fire:0));
+    const uint8_t *b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+    check(!(b[0x2b]&4),"original native jump reaches an actual airborne release");
+    if(burst==2)frame(fire);
+    unsigned emitted=0,air_emitted=0,recovered=0;
+    for(unsigned i=1;i<=180;++i) {
+      frame(0);
+      if(!emitted && z->fired) {
+        emitted=i;air_emitted=z->air;
+        coop_combat_replay("original airborne beam survives actual rollback");
+      }
+      if(!z->burst && z->combo==burst) {recovered=i;break;}
+    }
+    printf("original Zero air burst: seat=%u burst=%u emitted=%u airborne=%u recovered=%u combo=%u ready=%u\n",
+        zero,burst,emitted,air_emitted,recovered,z->combo,z->ready);
+    check(emitted && air_emitted && recovered && z->ready,
+        "original charged beam fires in air and recovers its next combo");
+  }
+  for(unsigned i=0;i<240;++i) {
+    const uint8_t *b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+    if((b[0x2b]&4) && !b[2] && !z->shot_mask && !b[0x7d])break;
+    frame(0);
+  }
+  {
+    const uint8_t *b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+    printf("air saber prerequisite: seat=%u current=%u action=%u/%u ground=%02x hp=%u xy=%u,%u combo=%u ready=%u shots=%03x cooldown=%u locks=%u/%u\n",
+        zero,coop_context.current,b[2],b[3],b[0x2b],b[0x27]&127,coop_word(b+5),coop_word(b+8),
+        z->combo,z->ready,z->shot_mask,b[0x7d],g_ram[0x1f4f],g_ram[0x1f45]);
+    check((b[0x2b]&4) && !b[2] && !z->shot_mask && !b[0x7d],"air saber waits for native idle and projectile retirement");
+  }
+  for(unsigned i=0;i<4;++i)frame(jump);
+  {
+    const uint8_t *b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+    check(!(b[0x2b]&4),"air saber prerequisite actually jumps out of native idle");
+  }
+  frame(fire);
+  printf("air saber start: seat=%u slash=%u air=%u combo=%u ready=%u\n",zero,z->slash,z->air,z->combo,z->ready);
+  check(z->slash==1 && z->air,"original saber combo begins from native airborne input");
+  for(unsigned i=0;i<7;++i)frame(0);
+  unsigned pose=X2ZeroCombatPose(z,coop_zero_assets,0),blade=X2ZeroCombatBlade(z);
+  printf("original Zero air saber: seat=%u age=%u body=%u blade=%u\n",zero,z->slash,pose,blade);
+  check(pose>=124 && pose<131 && blade>=145 && blade<152,
+      "air saber uses original X3 air body and blade poses");
+  coop_combat_replay("original airborne saber survives actual rollback");
+  unsigned landed=0;
+  for(unsigned i=0;i<240;++i) {
+    frame(0);
+    const uint8_t *b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+    if(!z->slash && (b[0x2b]&4)) {landed=i+1;break;}
+  }
+  check(landed,"air combat releases native gravity and lands without a stuck action");
+  check(RtlLoadSnapshotFromMemory(saved,n),"air combat fixture restores original world");free(saved);
+}
+
 static void coop_platform_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native moving-platform fixture allocates");
@@ -782,6 +860,27 @@ static void coop_intro_arrival_check(void) {
         "post-arrival input belongs only to the selected player");
   coop_combat_replay("post-arrival co-op ownership survives actual rollback");
   if(getenv("MMX2_INTRO_ENCOUNTER_CHECK")) {
+  uint8_t *encounter_start=malloc(cap);check(encounter_start!=NULL,"pre-encounter cases allocate");
+  size_t cn=RtlSaveSnapshotToMemory(encounter_start,cap);check(cn>0,"pre-encounter prerequisite saves");
+  for(unsigned scenario=0;scenario<(getenv("MMX2_ITEM_SOLID_CHECK")?3u:1u);++scenario) {
+  check(RtlLoadSnapshotFromMemory(encounter_start,cn),"authored solid case restores before its encounter spawns");
+  unsigned mask=scenario==0?3:scenario==1?1:2;
+  if(scenario) {
+    unsigned withdrawn=scenario==1?1:0;
+    coop_item_probe_slot=~0u;coop_world_updates=0;
+    unsigned display=0;
+    for(;display<180 && coop_context.players[withdrawn].status==X2_COOP_ALIVE;++display)
+      frame(SNES_PAD_SELECT<<(withdrawn*12));
+    printf("pre-encounter withdrawal: roster=%u seat=%u display=%u native=%u\n",
+        coop_context.players[0].character,withdrawn,display,coop_world_updates);
+    /* World scheduling is not the eligible gameplay clock in this setup.
+     * Exact89/90 timing is checked independently; this case needs a real
+     * withdrawal, without advancing the later claw's encounter phase. */
+    check(coop_world_updates>=90,"sole-survivor setup uses at least90 original world ticks");
+    coop_item_probe_slot=0;frame(0);
+    check(coop_context.players[withdrawn].status==X2_COOP_ABSENT && coop_context.anchor==(withdrawn^1),
+        "authored solid case reaches a sole survivor by normal withdrawal");
+  }
   /* Cross the actual forward spawn column. The existing widescreen code
    * expands the native +100 operand; use that current original-code value.
    * Only positions/protection are assisted, never actors or result flags. */
@@ -819,6 +918,49 @@ static void coop_intro_arrival_check(void) {
   printf("intro encounter camera=%u,%u singleton=%u/%u action=%u/%u\n",coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),
       g_ram[0x1f5d],g_ram[0x1f5e],g_ram[0x9da],g_ram[0x9db]);
   check(platforms>0,"original intro encounter creates its own linked platforms");
+  if(getenv("MMX2_ITEM_SOLID_CHECK")) {
+    unsigned d=0;
+    for(unsigned slot=0x1518;slot<0x1818;slot+=48)
+      if(g_ram[slot] && g_ram[slot+1]==2 && g_ram[slot+10]==3 && g_ram[slot+11]==2) {d=slot;break;}
+    check(d!=0,"item solid check selects an actually spawned visible claw segment");
+    check(g_ram[d] && g_ram[d+10]==3,"authored claw remains live for this collision case");
+    unsigned start=coop_word(g_ram+d+5),body_start[2],height=coop_word(g_ram+d+8)-40;
+    for(unsigned seat=0;seat<2;++seat) {
+      uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      coop_place(b,start-40+(seat?2:-2),height);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);body_start[seat]=coop_word(b+5);
+    }
+    coop_item_probe_slot=d;coop_item_side[0]=coop_item_side[1]=coop_item_updates=coop_world_updates=0;
+    for(unsigned i=0;i<64;++i) {
+      /* Hold only height to isolate horizontal wall contact over the gap.
+       * Native right input and the original moving solid decide each X. */
+      for(unsigned seat=0;seat<2;++seat) {
+        uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+        b[8]=(uint8_t)height;b[9]=(uint8_t)(height>>8);memcpy(b+0x24,b+8,2);
+        b[0x27]=(uint8_t)((b[0x27]&128)|g_ram[0x1fd1]);
+      }
+      frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+    }
+    int delta=(int)coop_word(g_ram+d+5)-(int)start,gap[2];
+    for(unsigned seat=0;seat<2;++seat) {
+      const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      int moved=(int)coop_word(b+5)-(int)body_start[seat];gap[seat]=(int)coop_word(b+5)-(int)coop_word(g_ram+d+5);
+      printf("native item side: roster=%u case=%u seat=%u slot=%04x live=%u item=%u,%u body=%u,%u contacts=%u updates=%u world=%u delta=%d moved=%d gap=%d\n",
+          coop_context.players[0].character,scenario,seat,d,g_ram[d],coop_word(g_ram+d+5),coop_word(g_ram+d+8),
+          coop_word(b+5),coop_word(b+8),coop_item_side[seat],coop_item_updates,coop_world_updates,delta,moved,gap[seat]);
+      if(mask&(1u<<seat))check(coop_item_side[seat]>=20 && gap[seat]<=-11,
+          "original moving claw blocks each living seat through native side contact");
+      else check(!coop_item_side[seat],"withdrawn seat receives no solid-world collision pass");
+    }
+    check(g_ram[d] && coop_world_updates && coop_item_updates==coop_world_updates,
+        "shared authored solid updates exactly once per native gameplay frame");
+    if(!scenario)check(delta<0 && abs(gap[1]-gap[0])<=1,
+        "moving claw independently blocks both seats at the same side boundary");
+    coop_item_probe_slot=0;
+    coop_combat_replay("authored item-solid side collision survives actual rollback");
+  }
+  }
+  free(encounter_start);
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"introduction comparison restores its original scene");
   coop_enemy=saved_enemy;free(saved);
@@ -1034,6 +1176,10 @@ static void coop_native_check(unsigned roster) {
   check(interp_bridge_add_pre_opcode_hook(0x08d752,coop_contact_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08d79a,coop_contact_observe),"native contact observation registers");
   check(interp_bridge_add_pre_opcode_hook(0x08cb5f,coop_terrain_query),"native landing-query observation registers");
+  check(interp_bridge_add_pre_opcode_hook(0x01d8db,coop_item_side_observe),"native item side-contact observation registers");
+  check(interp_bridge_add_pre_opcode_hook(0x00cfad,coop_item_update_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00cfd1,coop_item_update_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"native shared world/item-update observation registers");
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"game runtime attaches verified original Zero resources");
   for(unsigned i=0;i<120 && coop_context.players[1].status==X2_COOP_ABSENT;++i)frame(0);
   printf("co-op enrollment: partner=%u anchor=%u max_hp=%u native_queries=%u action=%u script=%u/%u freezes=%u/%u\n",
@@ -1088,6 +1234,7 @@ static void coop_native_check(unsigned roster) {
     coop_shot_check();
     coop_weapon_picture_check();
     coop_zero_combat_check(zero);
+    if(getenv("MMX2_AIR_COMBAT_CHECK"))coop_zero_air_combat_check(zero);
     coop_zero_movement_check(zero);
     coop_platform_check();
     coop_intro_arrival_check();

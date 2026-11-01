@@ -34,10 +34,10 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | --- | --- | --- |
 | X3 Zero extraction and validated asset reader | Tested prerequisite | Six ROM-backed checks pass on Windows and Linux. Imports match the frozen X1 extractor; all 152 body/blade/teleport and 66 charge poses, animation/muzzle/bounds/palettes and original badge are present. Every mirrored RGB15 pose matches the source palette. Bad input/publication checks preserve the owner's ROM and prior cache. Launcher activation remains separate. |
 | Native player/controller adaptation | Both roster checkpoints tested; full gameplay unqualified | Native input mapper matches 12,288 cases on Windows/Linux. Both rosters safely enroll and complete 30 paired native controller/terrain passes (P1 X=128, P2 X=135). Native shot and charge/effect loops run once for each seat; P2 buster creates its own slot while P1 has none. Real class-17 enemy contact reduces only the overlapping seat HP. Generated routing defaults off until attachment. |
-| Zero gameplay fidelity | Ground combat and ordinary movement checkpoints tested; broader combat incomplete | Among133 X2 sequences,100 match Zero's graphs exactly and20 use independently verified X3 X/Zero sequence correspondences, retaining Zero's extra hair/follow-through frames. The original landing70 now uses the independently validated X3 Zero7E transition, including its final idle hold. Twelve X2-specific sequences79..84 remain explicit gaps. Real run/dash/jump/turn/airborne-fire sequences now keep valid source animation in both rosters (previously161 invalid frames in the tested path, now0). Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at201 held frames, emit/recover the first burst at8/18 and second at10/29, and damage a real class-17 enemy on saber frame7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. Air/ground combat transitions, low-ceiling dash exit, remaining animations, audio and broader combat responses remain unqualified. |
+| Zero gameplay fidelity | Ground combat and ordinary movement checkpoints tested; broader combat incomplete | Among133 X2 sequences,100 match Zero's graphs exactly and20 use independently verified X3 X/Zero sequence correspondences, retaining Zero's extra hair/follow-through frames. The original landing70 now uses the independently validated X3 Zero7E transition, including its final idle hold. Twelve X2-specific sequences79..84 remain explicit gaps. Real run/dash/jump/turn/airborne-fire sequences now keep valid source animation in both rosters (previously161 invalid frames in the tested path, now0). Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at201 held frames, emit/recover the first burst at8/18 and second at10/29, and damage a real class-17 enemy on saber frame7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. Broader air/ground transitions, low-ceiling dash exit, remaining animations, audio and combat responses remain unqualified. |
 | Second-player rendering/HUD/effects | Body, both-seat buster, HUD and normal-weapon isolation checkpoints tested | Original Zero plane uses the existing PPU compositor and skips native X CHR uploads. Native X descriptor is copied from the X seat into Cx4 RAM. Both seats now retain native shot DMA destinations privately and use the original visibility result, avoiding the aliased late pointer queue and shared weapon bulk uploads. All64 buster pixels, including36 opaque pixels, and presentation positions match an independent stock Cx4/OAM capture made with co-op detached, in both rosters. Thirty-six active projectile cases (buster plus eight weapons, both seats, both rosters) retain identical pixels/palettes/positions while the other seat changes weapons. Four fixed HP/weapon columns reserve blank buster columns, use the original Zero badge and actual rendered left margin. Twenty partial/full HP cases match native OAM pixels. Both personal meters/icons match all1536 native pixels for each of eight weapons in both rosters after real native shoulder-button cycling. X's private body palette matches240 native charge frames per roster. Other renderer implementation, OAM ordering, charged/special native fidelity, auxiliary weapon effects and broader viewport changes remain unqualified. |
 | Co-op lifecycle, resources, menus | Enrollment, withdrawal, energy, menus, basic pickups and fatal-contact retry checkpoints tested | Both rosters auto-enroll on verified clear ground with working native action fields. Both seats remain alive at89 Select frames and withdraw at90; rejoin retains HP/energy. P1 withdrawal transfers world/input ownership to P2. All eight native special weapons spend only the firing seat's energy; shared unlock/dirty bits survive projection (native words1FBA..1FC9, flagsC0). Either seat owns its native weapon/subtank menu; other-seat cursor input is ignored and the original world anchor returns. Shared subtank heals only its menu owner. Twenty-four native pickup cases cover both seats/rosters: large HP +8 to collector only, selected/automatic weapon energy4 to12 while other stays10, full-HP overflow tank80 to82 while injured partner is untouched, and exactly one shared life even with both seats overlapping. Active native refill rollback matches. Fatal enemy contact leaves a survivor running without life loss; fallen Select cannot revive. A team wipe consumes exactly one retail life and safely re-enrolls both. Broader transitions, pit/spike/script deaths, death/teleport art, upgrades and remaining menus remain unqualified. |
-| Campaign interactions/story | Native intro arrival and large-actor platform checkpoints tested; full campaign unverified | Original scripted arrival now completes naturally in691 frames in both rosters, matching stock player4016/655 and camera3936/512. The canonical noninteractive sequence runs under original ownership; the selected co-op roster safely enrolls when control returns. Post-arrival P2 input isolation and rollback pass. Original type2C horizontal platform also carries both riders, either rider with a nearby non-rider, and either sole survivor:32/32 top samples and8px per rider,0px per non-rider. Its seeded descriptor check does not qualify authored placement, other pools, vehicles or scripts. Full routes through intro, eight stages, X-Hunters, fortress, upgrades, checkpoints and both story outcomes remain. |
+| Campaign interactions/story | Native intro arrival, solids and large-actor platform checkpoints tested; full campaign unverified | Original scripted arrival now completes naturally in691 frames in both rosters, matching stock player4016/655 and camera3936/512. The canonical noninteractive sequence runs under original ownership; the selected co-op roster safely enrolls when control returns. Post-arrival P2 input isolation and rollback pass. Original type2C horizontal platform also carries both riders, either rider with a nearby non-rider, and either sole survivor:32/32 top samples and8px per rider,0px per non-rider. Its seeded descriptor check does not qualify authored placement, vehicles or scripts. The actual intro item3 claws now block both seats and either sole survivor through original body collision, with one object update per native world tick. Their top/rider carry remains unqualified. Full routes through intro, eight stages, X-Hunters, fortress, upgrades, checkpoints and both story outcomes remain. |
 | Launcher/package/controller settings | Development plugin startup tested; public/controller handoff incomplete | Development-only, default-disabled package requires the exact normalized X3 USA ROM. Real launcher provider rejects missing/wrong ROMs and unsupported character variants. Trusted plugin imports in memory before frame1; both roster choices boot and safely enroll through the original stage loader, with P2 movement isolated from P1. Disabling detaches. Physical controller ownership and final public catalog remain unqualified. |
 | Save/rewind/rollback | Both roster checkpoint replay and fresh-process active co-op pass | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. A new process imports the configured X3 profile before loading an active co-op save and reproduces its canonical replay. Mismatched roster and malformed co-op suffix reject before guest mutation. Repeated hardware resets execute the real boot, arm NMI and produce identical canonical state. Suspended-pass captures, active co-op rewind UI, broader scenes and menus remain unqualified. Old builds are intentionally rejected. |
 | Netplay/cameras | Unified camera and active Windows/Linux pair checkpoints tested; full network gameplay incomplete | Both rosters reach224-pixel separation through native movement; midpoint camera settles121 with P1=137/P2=361 and0 offscreen settled samples. Development builds use the pinned shared lobby/rollback stack and require two players with original X3 Zero. Temporary settings preserve offline choices; fixed native/16:9/21:9/32:9 widths survive resizing/minimization. Standalone Windows and Linux pairs pass forced prediction corrections and synchronized state repair. Windows-to-Deck LAN also agrees before frame0 on the portable C capability transcript and boot digest, completes38 rollback episodes per peer, repairs deliberate guest divergence, and holds identical synchronized slot bytes while preserving offline saves. Active Zero-first21:9 Windows/Linux pairs also pass520 actual ticks under forced corrections, including original charge/beams/saber and P2 native pause, with matching final player state. Full online campaign, both-roster network mechanics, vertical/pit/scenes, special weapons, WAN and experimental independent cameras remain open. |
@@ -73,7 +73,62 @@ slots, and its active pair also passes520ticks. Linux active peers complete
 27/28 episodes, Windows25/27, with matching167/192 positions, HP16/16 and
 original charge/beams/saber/P2 pause. Evidence: `viewport-linux-native.log`,
 `netplay-viewport-state.log`, `netplay-viewport-{linux,windows}-active.log`.
-The expanded Linux rematch check is pending at this checkpoint.
+The expanded Linux rematch check also passes (`boss-linux.log`, exit0),
+including both-roster damage/kill/native hub return, exact cross-stage future,
+malformed viewport rejection and the full native/fresh/reset/plugin suite.
+
+The intro item3 segments are tall linked claw solids. A direct top/carry
+attempt is rejected as a fixture: even P1 gets only one native top contact
+and falls away (`item-top-baseline.log`); the lower segment is beneath another
+segment. This does not qualify or disqualify a moving-platform implementation.
+The actual visible side collision is decision-ready. With only player height
+held over the gap, native right input leaves P1 at gap-16 with44 original side
+contacts, while P2 gets0 contacts and passes to gap+15
+(`item-solid-baseline.log`). The candidate repeats only original01:D822 body
+collision, using the existing item's serialized pass and preserving the ROM
+bank; the shared object/motion update is never replayed. Both rosters then
+give gap-16 for both seats and pass actual collision rollback plus the full
+Windows native suite (`item-solid-candidate.log`, exit0). X2RSv7 identifies the
+new pass semantics. The earlier broader item rider/carry prototype remains
+unadopted; this change resolves the measured original solid-body contact.
+
+Original airborne combat check: both rosters emit the first air beam at8
+ticks/recover21 and the second at8 measured ticks after its input/recover23.
+Those are observed integration timings, not an independent X3 timing proof.
+P2 Zero also completes the original air body/blade poses, actual rollback and
+native landing. P1 Zero's initial saber attempt starts on the ground because
+the fixture requests a new jump during native landing action0A. The corrected
+prerequisite waits for original idle and verifies the native jump actually
+leaves the floor before requesting the saber. No combat implementation change
+is made from that invalid attempt.
+
+Combined qualification now passes in `solid-combined-windows.log` and
+`solid-combined-linux.log` (both exit0). Six original claw cases cover both
+rosters, both living seats and either sole survivor reached through actual
+withdrawal before the encounter spawns. Living seats remain at native side
+gap-16/-17, withdrawn seats receive0 contact passes. The object's dispatch
+count equals the original world scheduler count:56/56 for two players and
+59/59 or60/60 for sole survivors over64 host frames. Host frames are not the
+native gameplay clock. A separate lagged encounter withdrawal gave90 native
+ticks over100 host frames; the pre-encounter setup takes102 world ticks and
+only establishes real withdrawal, not an exact gameplay timing claim. The
+existing89/90 eligible-frame checks remain. Reusing an already running claw
+after90 ticks changed its pose and was rejected as a sole-contact fixture.
+
+Both rosters now complete native-jump air beam/combo/saber transitions,
+original body126/blade145 samples, actual rollback and natural landing. The
+same combined runs retain rematch damage/kill/native hub return, exact
+cross-stage future, malformed-state rejection, stock/active/fresh/reset and
+real plugin/launcher checks. These are bounded mechanics, not campaign passes.
+
+Updated-format netplay gates also pass. `netplay-item-v7-windows.log` completes
+520ticks per peer,26/26 episodes,55/26 replay ticks and matching167/192 positions,
+HP16/16, original charge/beams/saber/P2 pause. Linux's corresponding pair
+completes24/24 episodes and43/32 replay ticks with the same final observations,
+loading the same Windows-generated current-format grounded prerequisite.
+This is not a mixed-platform active-match claim. `netplay-item-v7-state.log`
+passes cold session repair plus synchronized save/load/cancel, with identical
+621093-byte slot12 contents and preserved private offline saves/settings.
 
 The independent input check executes the original ROM routine using the
 existing `interp816` core and a bounded WRAM/LoROM bus; it does not replace
