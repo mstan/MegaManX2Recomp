@@ -19,7 +19,7 @@ add_executable(MegaManX2SNESRecomp
     src/main.c src/gen_stubs.c src/x2_display.c src/x2_cpu_infra.c
     src/x2_rtl.c src/x2_spc_player.c src/mmx_replay.c src/mmx_startup.c src/mods/x2_widescreen_plugin.c
     src/x2_zero_assets.c src/x2_zero_assets.cpp src/x2_zero_animation.c src/x2_zero_geometry.c
-    src/x2_coop_context.c src/x2_coop_controller.c src/x2_coop_runtime.c)
+    src/x2_coop_context.c src/x2_coop_controller.c src/x2_coop_terrain.c src/x2_coop_runtime.c)
 target_compile_features(MegaManX2SNESRecomp PRIVATE cxx_std_17)
 target_include_directories(MegaManX2SNESRecomp PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src

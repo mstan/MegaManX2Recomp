@@ -6,6 +6,7 @@
 #include MMX_SHARED_STATE_RUNTIME
 #undef main
 #include "x2_coop_runtime.h"
+#include "x2_coop_terrain.h"
 #include "snes/interp_bridge.h"
 #include "x2_zero_animation.h"
 #include "snes/cart.h"
@@ -17,6 +18,7 @@ static unsigned coop_partner_terrain;
 static unsigned coop_zero_geometry;
 static unsigned coop_partner_objects,coop_partner_shots;
 static unsigned coop_partner_contact,coop_enemy;
+static unsigned coop_native_terrain_queries;
 static X2ZeroAssets *coop_zero_assets;
 static X2ZeroAnimationMap coop_zero_map;
 static void coop_zero_chr(CpuState *cpu,uint32_t pc) {
@@ -27,6 +29,14 @@ static void coop_zero_chr(CpuState *cpu,uint32_t pc) {
   }
 }
 static unsigned coop_word(const uint8_t *p) { return p[0]|(unsigned)p[1]<<8; }
+static void coop_terrain_query(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(!X2CoopControllerRoutingEnabled())return;
+  int type=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+                             (int)coop_word(g_ram),(int)coop_word(g_ram+2));
+  if(type!=(cpu->A&63))check(0,"landing query matches the original X2 collision lookup");
+  ++coop_native_terrain_queries;
+}
 static void coop_contact_observe(CpuState *cpu,uint32_t pc) {
   if(coop_context.current==1)++coop_partner_contact;
   unsigned d=cpu->D;
@@ -94,6 +104,32 @@ static void coop_snapshot_check(void) {
        "co-op rollback replay preserves canonical netplay state");
   free(start);free(expected);free(actual);
 }
+static void coop_withdraw_check(void) {
+  uint8_t energy[X2_COOP_ENERGY_BYTES];
+  memcpy(energy,coop_context.players[1].energy,sizeof(energy));
+  unsigned hp=coop_context.players[1].body[0x27]&127;
+  for(unsigned i=0;i<89;++i)frame(SNES_PAD_SELECT<<12);
+  check(coop_context.players[1].status==X2_COOP_ALIVE,"partner remains enrolled before 90 Select frames");
+  frame(SNES_PAD_SELECT<<12);
+  check(coop_context.players[1].status==X2_COOP_ABSENT,"90 Select frames withdraw partner");
+  frame(0);frame(SNES_PAD_SELECT<<12);
+  check(coop_context.players[1].status==X2_COOP_ALIVE &&
+      (coop_context.players[1].body[0x27]&127)==hp &&
+      !memcmp(energy,coop_context.players[1].energy,sizeof(energy)),"safe partner rejoin retains personal HP and energy");
+  frame(0);
+  for(unsigned i=0;i<89;++i)frame(SNES_PAD_SELECT);
+  check(coop_context.players[0].status==X2_COOP_ALIVE,"P1 remains enrolled before 90 Select frames");
+  frame(SNES_PAD_SELECT);
+  check(coop_context.players[0].status==X2_COOP_ABSENT && coop_context.anchor==1 && coop_context.current==1,
+        "P1 withdrawal hands the native world actor to P2");
+  unsigned x=coop_word(g_ram+X2_COOP_BODY+5);
+  for(unsigned i=0;i<10;++i)frame(SNES_PAD_RIGHT<<12);
+  check(coop_word(g_ram+X2_COOP_BODY+5)>x,"sole P2 world actor retains seat 2 input");
+  frame(SNES_PAD_SELECT);
+  check(coop_context.players[0].status==X2_COOP_ALIVE && !coop_context.anchor && !coop_context.current,
+        "P1 rejoins safely and recovers the native world anchor");
+  frame(0);
+}
 static void coop_terrain_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(coop_context.current==1)++coop_partner_terrain;
@@ -115,7 +151,7 @@ static void coop_boundary(CpuState *cpu,uint32_t pc) {
       check(0,"Zero native terrain shape is taller with the same foot origin");
     ++coop_zero_geometry;
   }
-  if((pc&65535)==0x94c3 && pass->pass==2 && coop_context.current==1)++coop_returns;
+  if((pc&65535)==0x94c3 && pass->pass==2 && coop_context.current==(coop_context.anchor^1))++coop_returns;
 }
 static void coop_native_check(unsigned roster) {
   /* The state suite can finish in the attract sequence. Reuse the existing
@@ -139,14 +175,13 @@ static void coop_native_check(unsigned roster) {
   printf("co-op fixture: roster=%u scene=%u/%u/%u player=%u/%u hp=%u\n",roster,g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x9d9],g_ram[0x9da],g_ram[0x9ff]&127);
   check(g_ram[0x9d9]==2,"co-op fixture has initialized native player");
   check(X2CoopContextInit(&coop_context,g_ram,roster),"co-op context initializes");
-  /* A controller-only fixture: clone native X's initialized context. This
-   * bypasses enrollment/landing; full collision/combat/lifecycle remain separate. */
-  coop_context.players[1]=coop_context.players[0];
-  coop_context.players[1].character=(uint8_t)(roster^1);
+  /* Partner begins absent. Production enrollment must select safe live ground
+   * and initialize its native action fields before any paired update. */
   unsigned zero=roster==X2_COOP_ZERO?0:1;
   coop_entries=coop_returns=coop_animation_starts=coop_zero_chr_skipped=0;
   coop_partner_terrain=coop_zero_geometry=coop_partner_objects=coop_partner_shots=0;
   coop_partner_contact=coop_enemy=0;
+  coop_native_terrain_queries=0;
   const char *zero_rom=getenv("MMX2_COOP_ZERO_ROM");
   check(zero_rom!=NULL,"native Zero fixture requires owner X3 ROM");
   {
@@ -168,7 +203,13 @@ static void coop_native_check(unsigned roster) {
         interp_bridge_add_pre_opcode_hook(0x00d107,coop_object_observe),"native owned-object observation registers");
   check(interp_bridge_add_pre_opcode_hook(0x08d752,coop_contact_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08d79a,coop_contact_observe),"native contact observation registers");
+  check(interp_bridge_add_pre_opcode_hook(0x08cb5f,coop_terrain_query),"native landing-query observation registers");
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"game runtime attaches verified original Zero resources");
+  for(unsigned i=0;i<120 && coop_context.players[1].status==X2_COOP_ABSENT;++i)frame(0);
+  printf("co-op enrollment: partner=%u anchor=%u max_hp=%u native_queries=%u action=%u script=%u/%u freezes=%u/%u\n",
+      coop_context.players[1].status,coop_context.anchor,g_ram[0x1fd1],coop_native_terrain_queries,
+      g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+0x6e],g_ram[X2_COOP_BODY+0xa3],g_ram[0x1f24],g_ram[0x1f2b]);
+  check(coop_context.players[1].status==X2_COOP_ALIVE,"partner enrolls through verified live safe landing");
   unsigned initial=coop_word(coop_context.players[1].body+5);
   for(unsigned i=0;i<30;++i) frame(SNES_PAD_RIGHT<<12);
   unsigned p1=coop_word(g_ram+0x9dd),p2=coop_word(coop_context.players[1].body+5);
@@ -180,6 +221,7 @@ static void coop_native_check(unsigned roster) {
   check(coop_partner_terrain>=20,"partner runs native post-enemy terrain pass");
   check(coop_zero_geometry>=20,"native Zero geometry follows each player projection");
   check(coop_partner_objects>=60 && coop_partner_shots>=20,"partner runs native owned shot and auxiliary loops");
+  check(coop_native_terrain_queries>20,"live landing queries match original ROM collision lookups");
   printf("co-op native floor: p1_y=%u p2_y=%u partner_passes=%u\n",coop_word(g_ram+0x9e0),
          coop_word(coop_context.players[1].body+8),coop_partner_terrain);
   if(coop_zero_assets) {
@@ -201,6 +243,7 @@ static void coop_native_check(unsigned roster) {
       }
       fclose(f);
     }
+    coop_withdraw_check();
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);
     unsigned own=0,partner=0;

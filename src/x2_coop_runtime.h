@@ -1,8 +1,9 @@
 #pragma once
 #include "x2_coop_controller.h"
 
-/* Controller/presentation integration checkpoint. The lifecycle owner supplies
- * initialized, safely placed contexts and verified owner-imported assets.
+/* Gameplay integration checkpoint. Caller supplies an initialized native
+ * anchor and verified owner-imported assets. An absent partner is enrolled
+ * only after the runtime finds a clear landing in the live collision map.
  * Supports either X/Zero roster. Combat, lifecycle, effects and campaign
  * interactions must be qualified before a public co-op package is enabled.
  * Caller retains ownership of context and assets. */

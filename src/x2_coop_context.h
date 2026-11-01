@@ -21,13 +21,14 @@ typedef struct X2CoopPlayer {
   uint8_t shots[X2_COOP_SHOT_BYTES];
   uint8_t energy[X2_COOP_ENERGY_BYTES];
   uint16_t input;
+  uint16_t previous_actions;         /* before NMI remaps the projected body */
   uint8_t character, status;
   X2ZeroAnimation zero_animation;
   uint8_t shot_command;             /* $1F1E, native per-seat fire latch */
 } X2CoopPlayer;
 typedef struct X2CoopContext {
   X2CoopPlayer players[2];
-  uint8_t initialized, current;
+  uint8_t initialized, current, anchor;
 } X2CoopContext;
 
 /* Does not spawn or enroll the partner. A later safe-landing/lifecycle owner
