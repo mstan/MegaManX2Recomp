@@ -40,8 +40,8 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Campaign interactions/story | Large-actor platform checkpoint tested; campaign unverified | Original type2C horizontal platform carries both riders, either rider with a nearby non-rider, and either sole survivor after normal withdrawal, in both rosters. Each rider has32/32 top samples and receives the platform's8-pixel delta; non-riders receive0. This seeded descriptor check does not qualify authored placement/spawning, other platform pools, vehicles or scripts. Content-table-derived routes through intro, eight stages, X-Hunters, fortress, upgrades, checkpoints and both story outcomes remain. |
 | Launcher/package/controller settings | Development plugin startup tested; public/controller handoff incomplete | Development-only, default-disabled package requires the exact normalized X3 USA ROM. Real launcher provider rejects missing/wrong ROMs and unsupported character variants. Trusted plugin imports in memory before frame1; both roster choices boot and safely enroll through the original stage loader, with P2 movement isolated from P1. Disabling detaches. Physical controller ownership and final public catalog remain unqualified. |
 | Save/rewind/rollback | Both roster checkpoint replay and fresh-process active co-op pass | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. A new process imports the configured X3 profile before loading an active co-op save and reproduces its canonical replay. Mismatched roster and malformed co-op suffix reject before guest mutation. Repeated hardware resets execute the real boot, arm NMI and produce identical canonical state. Suspended-pass captures, active co-op rewind UI, broader scenes and menus remain unqualified. Old builds are intentionally rejected. |
-| Netplay/cameras | Local unified camera and same-machine online boot/session checkpoints tested; online gameplay incomplete | Both rosters reach224-pixel separation through native movement; midpoint camera settles121 with P1=137/P2=361 and0 offscreen settled samples. The development build now links the pinned shared lobby/rollback stack and requires exactly two players with original X3 Zero. Temporary room settings preserve offline selections; native/16:9/21:9/32:9 views stay fixed at256/342/448/682 across peer window sizes and minimization. A real same-machine pair agrees before frame0 on the portable C capability transcript and boot digest; forced prediction corrections and synchronized save/load repair pass while preserving offline saves. These are boot/session checks through the compiled native QA desktop host, not campaign gameplay or two-machine LAN/WAN evidence. Broader vertical/pit/scenes, online active combat, independent cameras and cross-platform runtime qualification remain open. |
-| Stock/runtime/platform regression | Windows runtime and Linux components pass; broader gates unverified | Existing stock immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Co-op runtime also passes strict Linux C syntax checks; component tests run under WSL. Full Linux title, stock gameplay comparison and frame times remain unverified. |
+| Netplay/cameras | Local unified camera, Windows/Linux boot/session and two-machine LAN checkpoints tested; online gameplay incomplete | Both rosters reach224-pixel separation through native movement; midpoint camera settles121 with P1=137/P2=361 and0 offscreen settled samples. Development builds use the pinned shared lobby/rollback stack and require two players with original X3 Zero. Temporary settings preserve offline choices; fixed native/16:9/21:9/32:9 widths survive resizing/minimization. Standalone Windows and Linux pairs pass forced prediction corrections and synchronized state repair. Windows-to-Deck LAN also agrees before frame0 on the portable C capability transcript and boot digest, completes38 rollback episodes per peer, repairs deliberate guest divergence, and holds identical synchronized slot bytes while preserving offline saves. These are boot/session checks, not active campaign/gameplay or WAN qualification. Broader vertical/pit/scenes, online active combat and experimental independent cameras remain open. |
+| Stock/runtime/platform regression | Windows native suite and Windows/Linux title session gates pass; broader gameplay gates open | Existing stock immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Full Windows and Linux SDL3 titles build and pass real boot/network state checks; the Linux binary also runs on Deck with a private SDL3 library and no installation. Strict Linux runtime/components/import checks pass. Broader stock/co-op gameplay, Linux native mechanic checks and matched runtime frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
 
 No complete co-op gameplay area has been accepted yet. These are bounded
@@ -319,3 +319,45 @@ copies, logs, session saves and captures remain task-owned scratch under
 because the inherited test filtered the recording override; subsequent runs
 explicitly disable recording. Full Linux output is`build-coop-linux`. WSL
 configuration uses Windows Git to read the Windows worktree metadata correctly.
+
+Standalone/platform follow-up at source`8703c04`:
+
+- Windows executable SHA-256:
+  `3bad22f289c81905aa79f7ae24a45481ffcbce20ff5e4199359670980c1a296e`.
+- Linux executable SHA-256:
+  `f1ded5a3968ddd4f4aaa835e63b8fe8616e13309599368b7ca5c7012aca1d057`.
+- `netplay-standalone.log` and`netplay-linux-pair.log` pass actual standalone
+  desktop boot, forced corrections and deliberate state repair with SPC audio
+  emulation on and dummy output. The independent Windows/Linux synchronized
+  slot files are byte-identical (621093 bytes, SHA-256
+  `230812519cfbea38ad8a3de0d92e70a5ab9baa4bb3cef631da2a0f29f100b34d`).
+- `netplay-mod-refusal.log` verifies different direct-IP roster/view choices
+  refuse both peers at sim0. This shared-stack path requires a cold restart;
+  it is not seamless in-session adoption. The first test expected adoption
+  and failed; the final negative check asserts the actual refusal contract.
+  Offline roster/view values remain local and unchanged.
+- `lan-qualified.json`, `netplay-lan-pc/desktop.log` and
+  `netplay-lan-deck-evidence` retain the real two-machine Windows/Deck LAN
+  result. Both complete38 rollback episodes, agree on boot/resume digests
+  `3002f984/317a708e/317a708e` and capability transcript`844aadcf`, and repair
+  the deliberately different guest state. Three state-menu operations finish;
+  host and guest slot bytes and host-supplied thumbnails match exactly.
+  Personal slot0/11 bytes remain unchanged on both machines. The PC's first
+  catalog load normalizes its TOML layout/package defaults; its feature choices
+  and donor path remain unchanged. The Deck's already normalized settings file
+  remains byte-identical too.
+
+The Deck runtime was verified before the LAN run: x86_64/glibc2.41, existing
+system dependencies and one task-local SDL3.4.14 library. No packages were
+installed. After collecting logs, synchronized state, thumbnails and menu
+captures, both the34.6MB private Deck bundle and its local transfer copy were
+audited and removed. No copied ROMs or executable remain on the Deck. Keep
+the small retained evidence and source/build trees for continued qualification.
+
+The item-platform prerequisite investigation now uses the real intro record:
+stage0's class4/subtype0 is at x1980/y02B0 in the original`29:D3D1` stream;
+its linked type6 creates item type3. Earlier position assists also left P1
+in native action5A (the scripted arrival), so normal directional input was
+correctly ignored. No item-platform behavior has been accepted from those
+attempts. The runtime candidate is restored out of the working source; a
+bounded natural-arrival check is being evaluated before another position assist.

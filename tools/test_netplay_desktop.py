@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tomllib
 
 
 def main():
@@ -19,6 +20,11 @@ def main():
     parser.add_argument("--port", type=int, default=18010)
     parser.add_argument("--player1", choices=("x", "zero"), default="x")
     parser.add_argument("--view", choices=("native", "16:9", "21:9", "32:9"), default="16:9")
+    parser.add_argument("--guest-player1", choices=("x", "zero"),
+                        help="Give the guest a different offline preference to test host agreement")
+    parser.add_argument("--guest-view", choices=("native", "16:9", "21:9", "32:9"))
+    parser.add_argument("--expect-mod-refusal", action="store_true",
+                        help="Require mismatched direct-IP choices to stop both peers before frame0")
     parser.add_argument("--savestate-menu", action="store_true",
                         help="Exercise host save/load/cancel and guest authority checks")
     parser.add_argument("--force-mismatch", action="store_true",
@@ -61,13 +67,15 @@ def main():
                 shutil.copy2(dll, peer / dll.name)
             mods = peer / "mods/preloaded"
             shutil.copytree(catalog, mods / "packages")
+            role = args.guest_player1 if seat and args.guest_player1 else args.player1
+            view = args.guest_view if seat and args.guest_view else args.view
             (mods / "state.toml").write_text(
                 'format_version = 1\n[[shared_resource]]\n'
                 'id = "megaman-x.source.x3"\npath = ' +
                 json.dumps(str(args.x3), ensure_ascii=False) + '\n'
                 '[[feature]]\npackage_id = "megaman-x2.coop"\nid = "coop"\nenabled = false\n'
-                '[feature.values]\nplayer1 = ' + json.dumps(args.player1) + '\nonline-view = ' +
-                json.dumps(args.view) + '\n', encoding="utf-8")
+                '[feature.values]\nplayer1 = ' + json.dumps(role) + '\nonline-view = ' +
+                json.dumps(view) + '\n', encoding="utf-8")
             (peer / "config.ini").write_text(
                 '[General]\nAutosave=1\nDisableFrameDelay=0\n'
                 '[Graphics]\nOutputMethod=SDL-Software\nWindowScale=1\nFullscreen=0\n'
@@ -112,6 +120,19 @@ def main():
             log.close()
             text = (peer / "desktop.log").read_text(errors="replace")
             assert result == 0, text[-4000:]
+            assert not (peer / "saves/save0.sav").exists(), "Online match wrote an offline autosave"
+            assert (peer / "saves/save11.sav").read_bytes() == sentinel, "Online match changed the offline state"
+            selected = tomllib.loads((peer / "mods/preloaded/state.toml").read_text(encoding="utf-8"))
+            offline = next(f for f in selected['feature'] if f['package_id'] == 'megaman-x2.coop')
+            expected_role = args.guest_player1 if peer.name == 'peer1' and args.guest_player1 else args.player1
+            expected_view = args.guest_view if peer.name == 'peer1' and args.guest_view else args.view
+            assert not offline['enabled'] and offline['values']['player1'] == expected_role and \
+                offline['values']['online-view'] == expected_view, "Room settings overwrote offline preferences"
+            if args.expect_mod_refusal:
+                assert "mod_set_not_agreed" in text and "simulations=0 " in text and \
+                    "RB boot digest agreed" not in text, text[-6000:]
+                print(f"{peer.name}: mismatched room refused before frame0; offline preferences preserved")
+                continue
             digest = re.search(r"RB boot digest agreed \(([0-9a-f]+)\)", text)
             if not args.delay_sync:
                 assert digest, text[-4000:]
@@ -130,8 +151,6 @@ def main():
             # A replay that disagrees with the timeline it replaced is a desync.
             assert not re.search(r"RB (POST|BASELINE) FORK", text), text[-4000:]
             assert elapsed >= simulated / 60 - 0.1, f"Guest outran the SNES frame rate: {elapsed}s"
-            assert not (peer / "saves/save0.sav").exists(), "Online match wrote an offline autosave"
-            assert (peer / "saves/save11.sav").read_bytes() == sentinel, "Online match changed the offline state"
             profile = re.findall(r"execution profile=portable-c-v1 transcript=([0-9a-f]+)", text)
             assert len(profile) == 1, text[-4000:]
             profiles.append(profile[0])
@@ -175,6 +194,8 @@ def main():
                     assert list((peer / "saves").glob("*.sav")) == [peer / "saves/save11.sav"], "Guest wrote a personal save"
                     saves.append(peer / "saves/netplay-x2-guest/save11.sav")
             print(f"{peer.name}: {simulated} frames in {elapsed:.3f}s, no autosave")
+        if args.expect_mod_refusal:
+            return
         assert profiles[0] == profiles[1], f"Capability transcripts differ: {profiles}"
         if not args.delay_sync:
             assert digests[0] == digests[1], f"Boot/resume states differ: {digests}"
