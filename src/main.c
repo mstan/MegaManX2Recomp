@@ -40,5 +40,14 @@
 #define kMmxGameInfo kX2GameInfo
 
 #include "mmx_diagnostics_host.h"
-#define snesrecomp_desktop_main MmxDiagnosticDesktopMain
+static int X2DesktopMain(const SnesDesktopHostGame *base,int argc,char **argv);
+#define snesrecomp_desktop_main X2DesktopMain
 #include "desktop/mmx23_host_main.inc"
+#undef snesrecomp_desktop_main
+static int X2DesktopMain(const SnesDesktopHostGame *base,int argc,char **argv) {
+  SnesDesktopHostGame game=*base;
+  /* The shared single-player adapter leaves this at one. Expose both input
+   * seats in the actual host/launcher, as well as in direct runtime checks. */
+  game.num_players=2;
+  return MmxDiagnosticDesktopMain(&game,argc,argv);
+}

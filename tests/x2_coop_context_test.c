@@ -27,7 +27,7 @@ int main(void) {
     X2CoopPlayer *p=&state.players[1];
     memset(p->body,0x22,sizeof(p->body));memset(p->auxiliaries,0x33,sizeof(p->auxiliaries));
     memset(p->shots,0x44,sizeof(p->shots));memset(p->energy,0x15,sizeof(p->energy));
-    p->status=X2_COOP_ALIVE;p->shot_command=0xa5;
+    p->status=X2_COOP_ALIVE;p->shot_command=0xa5;p->weapon_lock=3;
     CHECK(X2CoopContextSelect(&state,ram,1));
     CHECK(state.current==1 && ram[X2_COOP_BODY]==0x22 && ram[X2_COOP_SHOTS]==0x44);
     CHECK(ram[0x1f1e]==0xa5);

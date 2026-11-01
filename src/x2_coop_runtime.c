@@ -55,6 +55,24 @@ static void reset_shot_art(unsigned seat,unsigned weapon) {
   for(unsigned i=1;i<9;++i)shot_art[seat][i]=shot_art[seat][0];
   cached_weapon[seat]=(uint8_t)weapon;
 }
+static void weapon_latch(CpuState *cpu,uint32_t pc) {
+  if(!running())return;
+  unsigned at=pc&0x7fffff;X2CoopPlayer *p=&context->players[context->current];
+  if(at==0x08bee8) {
+    /* Keep the original global scene/capture gate. Only weapon counters are
+     * personal; a different seat's projectile cannot lock this controller. */
+    unsigned value=(cpu->A&255)|p->weapon_lock;
+    cpu_write_a_m(cpu,(uint16_t)value);cpu->_flag_Z=value==0;cpu->_flag_N=(value&128)!=0;
+    cpu_mirrors_to_p(cpu);return;
+  }
+  if(at==0x00a1b8) {p->weapon_lock=0;return;}
+  if(!shot_address(cpu->D))return;
+  if(!cpu->m_flag)abort(); /* All six verified native counter sites are M=1. */
+  bool add=at==0x018e38 || at==0x019d09 || at==0x02ac29;
+  p->weapon_lock=(uint8_t)(p->weapon_lock+(add?1:-1));
+  cpu->_flag_Z=p->weapon_lock==0;cpu->_flag_N=(p->weapon_lock&128)!=0;cpu_mirrors_to_p(cpu);
+  interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|((pc+3)&65535));
+}
 static bool shared_screen(void) {
   if(!running() || life.menu_owner || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b])return false;
   for(unsigned seat=0;seat<2;++seat) {
@@ -190,7 +208,7 @@ static void settle_deaths(void) {
     X2CoopPlayer *p=&context->players[seat];p->body[0xe]=0;
     memset(&p->zero_combat,0,sizeof(p->zero_combat));
     memset(p->auxiliaries,0,sizeof(p->auxiliaries));memset(p->shots,0,sizeof(p->shots));
-    p->shot_command=0;life.hold[seat]=life.armed[seat]=0;
+    p->shot_command=p->weapon_lock=0;life.hold[seat]=life.armed[seat]=0;
   }
 }
 static void restart_roster(void) {
@@ -234,7 +252,7 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
   memset(&p->zero_animation,0,sizeof(p->zero_animation));
   memset(&p->zero_combat,0,sizeof(p->zero_combat));
   if(p->character==X2_COOP_ZERO)X2ZeroAnimationStart(&animations,assets,0x49,&p->zero_animation);
-  p->previous_actions=0;p->shot_command=0;p->status=X2_COOP_ALIVE;
+  p->previous_actions=0;p->shot_command=p->weapon_lock=0;p->status=X2_COOP_ALIVE;
   reset_shot_art(seat,weapon);
   life.enrolled[seat]=1;life.hold[seat]=life.armed[seat]=0;
 }
@@ -274,7 +292,7 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
         if(!select_player(other))abort();
         context->anchor=(uint8_t)other;p=&context->players[seat];
         memset(p->auxiliaries,0,sizeof(p->auxiliaries));memset(p->shots,0,sizeof(p->shots));
-        p->shot_command=0;p->status=X2_COOP_ABSENT;
+        p->shot_command=p->weapon_lock=0;p->status=X2_COOP_ABSENT;
         life.hold[seat]=life.armed[seat]=0;
       }
       continue;
@@ -332,9 +350,9 @@ static void chr(CpuState *cpu,uint32_t pc) {
       fprintf(stderr,"[x2-coop] unresolved native shot upload d=%04x group=%02x pose=%02x table=%04x\n",
           cpu->D,b[0x16],b[0x17],word(b+0x31));abort();
     }
-    if(context->current!=context->anchor) {
-      b[0x17]&=127;interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc9b6);
-    }
+    /* Both seats own private destinations. The other player's native weapon
+     * bulk load must never change the anchor's already-active projectile. */
+    b[0x17]&=127;interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc9b6);
     return;
   }
   if(!running() || cpu->D!=X2_COOP_BODY || context->players[context->current].character!=X2_COOP_ZERO)return;
@@ -347,7 +365,7 @@ static void shot_queue(CpuState *cpu,uint32_t pc) {
   (void)pc;
   /* The original visibility test and $0E remain authoritative. Its late
    * pointer queue cannot distinguish projected seats; private planes can. */
-  if(running() && context->current!=context->anchor && shot_address(cpu->D))
+  if(running() && shot_address(cpu->D))
     interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd8af);
 }
 static void terrain_boundary(CpuState *cpu,uint32_t pc) {
@@ -502,6 +520,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
      !interp_bridge_add_pre_opcode_hook(0x08c31d,terrain_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c325,terrain_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xce73,lifecycle))return false;
+  const unsigned weapon_latches[]={0x018e38,0x018e00,0x019d09,0x019ef3,0x02ac29,0x02ad36,0x08bee8,0x00a1b8};
+  for(unsigned i=0;i<8;++i)if(!interp_bridge_add_pre_opcode_hook(weapon_latches[i],weapon_latch))return false;
   const unsigned pickups[]={0xcfad,0xcfd1,0xcfb0,0xcfd4,0x08d865,0x08d86c,0x08d874,0x08d95d};
   for(unsigned i=0;i<8;++i)if(!interp_bridge_add_pre_opcode_hook(pickups[i],pickup_boundary))return false;
   const unsigned menus[]={0x9f3e,0x9f9c,0xc3bf,0xe55f};
@@ -615,7 +635,7 @@ void X2CoopRuntimePrepareFrame(void) {
   if(!running() || life.menu_owner) {PpuSetExtraObjects(g_ppu,NULL,0);return;}
   size_t count=0;
   if(prepare_zero())frame_objects[count++]=zero_object;
-  for(unsigned seat=0;seat<2;++seat)if(seat!=visible.anchor && visible.players[seat].status==X2_COOP_ALIVE) {
+  for(unsigned seat=0;seat<2;++seat)if(visible.players[seat].status==X2_COOP_ALIVE) {
     uint16_t colors[256];memcpy(colors,g_ppu->cgram,sizeof(colors));
     unsigned weapon=visible.players[seat].body[0x33];if(weapon>16 || (weapon&1))weapon=0;
     if(!X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x40+weapon,48,colors))abort();

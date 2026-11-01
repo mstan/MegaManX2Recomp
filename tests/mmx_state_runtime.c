@@ -227,47 +227,75 @@ static void coop_camera_check(void) {
   coop_combat_replay("shared midpoint camera rollback matches");
   check(RtlLoadSnapshotFromMemory(saved,n),"shared camera fixture restores original world");free(saved);
 }
+static uint16_t native_buster_pixels[64];
+static int native_buster_origin[2];
+static void native_buster_reference(void) {
+  /* Capture the original game's output with co-op detached, before either
+   * roster is attached. Expected pixels come from real Cx4/OAM and live VRAM,
+   * independently of the private arrangement/DMA decoder under test. */
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved && !X2CoopRuntimeAttached(),"stock buster reference starts with co-op detached");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"stock buster reference saves");
+  frame(SNES_PAD_Y);for(unsigned i=0;i<4;++i)frame(0);
+  int x=(int)coop_word(g_ram+X2_COOP_SHOTS+5)-(int)coop_word(g_ram+0x1e5d);
+  int y=(int)coop_word(g_ram+X2_COOP_SHOTS+8)-(int)coop_word(g_ram+0x1e60);
+  frame(0);
+  unsigned native=128;
+  for(unsigned i=0;i<128;++i)if((g_ppu->oam[i*2+1]&0xffff)==0x64fd && (g_ppu->oam[i*2]>>8)<224) {native=i;break;}
+  check(native<128,"stock Cx4 emits the original buster reference");
+  unsigned xy=g_ppu->oam[native*2],attr=g_ppu->oam[native*2+1]>>8;
+  native_buster_origin[0]=(int)(xy&255)-x;native_buster_origin[1]=(int)(xy>>8)-y;
+  unsigned opaque=0;
+  for(unsigned row=0;row<8;++row)for(unsigned col=0;col<8;++col) {
+    unsigned tx=attr&64?7-col:col,ty=attr&128?7-row:row;
+    unsigned tile=g_ppu->oam[native*2+1]&255;
+    unsigned base=(attr&1?PPU_objTileAdr2(g_ppu):PPU_objTileAdr1(g_ppu))+tile*16+ty;
+    unsigned lo=g_ppu->vram[base&32767],hi=g_ppu->vram[(base+8)&32767];
+    unsigned color=((lo>>(7-tx))&1)|(((lo>>(15-tx))&1)<<1)|(((hi>>(7-tx))&1)<<2)|(((hi>>(15-tx))&1)<<3);
+    native_buster_pixels[row*8+col]=color?(uint16_t)(32768|g_ppu->cgram[128+((attr>>1)&7)*16+color]):0;
+    opaque+=color!=0;
+  }
+  check(opaque==36,"stock buster reference contains the original 36 opaque pixels");
+  check(RtlLoadSnapshotFromMemory(saved,n),"stock buster reference restores the untouched stage");free(saved);
+}
 static void coop_shot_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"shot presentation fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"shot presentation fixture saves");
-  frame(SNES_PAD_Y|(SNES_PAD_Y<<12));for(unsigned i=0;i<5;++i)frame(0);
-  unsigned opaque=0,planes=0;const PpuExtraObject *partner_plane=NULL;
+  frame(SNES_PAD_Y|(SNES_PAD_Y<<12));for(unsigned i=0;i<4;++i)frame(0);
+  int position[2][2];
+  for(unsigned seat=0;seat<2;++seat) {
+    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS:coop_context.players[seat].shots;
+    position[seat][0]=(int)coop_word(b+5)-(int)coop_word(g_ram+0x1e5d);
+    position[seat][1]=(int)coop_word(b+8)-(int)coop_word(g_ram+0x1e60);
+  }
+  frame(0);
+  unsigned planes=0,counts[2]={0};const PpuExtraObject *shots[2]={0};
   for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
     const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot==127 || !o->oamSlot)continue;
-    ++planes;partner_plane=o;
+    unsigned seat=(o->oamSlot-108)/9;check(seat<2,"private shot belongs to a valid seat");
+    ++planes;++counts[seat];shots[seat]=o;unsigned opaque=0;
     for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x)opaque+=(o->pixels[y*o->stride+x]&32768)!=0;
     printf("shot plane: xy=%d,%d size=%u,%u opaque=%u\n",o->x,o->y,o->width,o->height,opaque);
   }
-  check(planes>0 && opaque>0,"partner native buster submits visible private pixels");
+  check(planes==2 && counts[0]==1 && counts[1]==1,"both native busters submit independent private pixels");
   for(unsigned seat=0;seat<2;++seat)for(unsigned i=0;i<9;++i) {
     const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+i*64:coop_context.players[seat].shots+i*64;
     if(b[0])printf("shot art fixture: seat=%u slot=%u class=%u xy=%u,%u group=%02x pose=%02x flags=%02x tile=%02x table=%04x\n",
         seat,i,b[10],coop_word(b+5),coop_word(b+8),b[0x16],b[0x17],b[0x11],b[0x18],coop_word(b+0x31));
   }
-  /* Compare the partner plane against the independent, real Cx4 output for
-   * the anchor's identical basic buster. Neither its OAM nor VRAM is written
-   * by this check. This catches pose bytes, flip, palette and frame timing. */
-  unsigned native=128;
-  for(unsigned i=0;i<128;++i)if((g_ppu->oam[i*2+1]&0xffff)==0x64fd && (g_ppu->oam[i*2]>>8)<224) {native=i;break;}
-  check(native<128 && partner_plane && partner_plane->width==8 && partner_plane->height==8,
-        "real Cx4 supplies the matching anchor buster reference");
-  unsigned different=0,xy=g_ppu->oam[native*2],attr=g_ppu->oam[native*2+1]>>8;
-  for(unsigned y=0;y<8;++y)for(unsigned x=0;x<8;++x) {
-    unsigned tx=attr&64?7-x:x,ty=attr&128?7-y:y;
-    unsigned tile=g_ppu->oam[native*2+1]&255;
-    unsigned base=(attr&1?PPU_objTileAdr2(g_ppu):PPU_objTileAdr1(g_ppu))+tile*16+ty,color=0;
-    unsigned lo=g_ppu->vram[base&32767],hi=g_ppu->vram[(base+8)&32767];
-    color=((lo>>(7-tx))&1)|(((lo>>(15-tx))&1)<<1)|(((hi>>(7-tx))&1)<<2)|(((hi>>(15-tx))&1)<<3);
-    uint16_t expected=color?(uint16_t)(32768|g_ppu->cgram[128+((attr>>1)&7)*16+color]):0;
-    different+=expected!=partner_plane->pixels[y*partner_plane->stride+x];
+  for(unsigned seat=0;seat<2;++seat) {
+    const PpuExtraObject *o=shots[seat];
+    check(o->width==8 && o->height==8,"private buster retains the original native dimensions");
+    unsigned different=0;
+    for(unsigned y=0;y<8;++y)for(unsigned x=0;x<8;++x)
+      different+=native_buster_pixels[y*8+x]!=o->pixels[y*o->stride+x];
+    printf("shot presentation: seat=%u xy=%d,%d native_origin=%d,%d pixel_differences=%u\n",
+        seat,o->x,o->y,native_buster_origin[0],native_buster_origin[1],different);
+    check(!different,"all private buster pixels match the independent stock Cx4/OAM reference");
+    check(o->x==position[seat][0]+native_buster_origin[0] && o->y==position[seat][1]+native_buster_origin[1],
+          "private buster position matches the original native presentation frame");
   }
-  check(!different,"all partner buster pixels match real native Cx4/OAM art and palette");
-  int distance=(int)coop_word(g_ram+X2_COOP_SHOTS+5)-(int)coop_word(coop_context.players[1].shots+5);
-  printf("shot presentation alignment: native=%u,%u partner=%d,%d world_delta=%d pixel_differences=%u\n",
-      xy&255,xy>>8,partner_plane->x,partner_plane->y,distance,different);
-  check((int)(xy&255)-partner_plane->x==distance && (int)(xy>>8)==partner_plane->y,
-        "partner shot position uses the native presentation frame");
   const char *capture=getenv("MMX2_COOP_SCREENSHOT");
   if(capture) {
     char path[1024];check(snprintf(path,sizeof(path),"%s.shots-%u.ppm",capture,coop_context.players[0].character)<(int)sizeof(path),"shot capture path fits");
@@ -280,6 +308,96 @@ static void coop_shot_check(void) {
   }
   coop_combat_replay("visible native shot caches rollback match");
   check(RtlLoadSnapshotFromMemory(saved,n),"shot fixture restores original world");free(saved);
+}
+static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
+  uint64_t hash=UINT64_C(1469598103934665603);*opaque=0;
+  for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
+    const PpuExtraObject *o=&g_ppu->extraObjects[i];
+    if(o->oamSlot<108+seat*9 || o->oamSlot>=117+seat*9)continue;
+    const unsigned fields[]={(unsigned)o->x,(unsigned)o->y,o->width,o->height,o->priority,o->oamSlot};
+    for(unsigned j=0;j<6;++j)hash=(hash^fields[j])*UINT64_C(1099511628211);
+    for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x) {
+      unsigned color=o->pixels[y*o->stride+x];*opaque+=(color&32768)!=0;
+      hash=(hash^color)*UINT64_C(1099511628211);
+    }
+  }
+  return hash;
+}
+static void coop_weapon_picture_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap);
+  check(saved && ready,"different-weapon picture comparison allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"different-weapon picture comparison saves");
+  for(unsigned seat=0;seat<2;++seat)for(unsigned weapon=0;weapon<=16;weapon+=2) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"weapon picture comparison restores the initial stage");
+    /* Keep both actors eligible for input during the long native shoulder
+     * cycling setup. Enemy contact is qualified separately. */
+    g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;
+    for(unsigned i=0;i<16;i+=2) {
+      g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;
+      coop_context.players[1].energy[i]=0;coop_context.players[1].energy[i+1]=28;
+    }
+    for(unsigned choice=0;choice<weapon/2;++choice) {
+      g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;
+      frame(SNES_PAD_R<<(seat*12));for(unsigned i=0;i<40;++i)frame(0);
+    }
+    unsigned other=seat^1;
+    if(weapon==2) {frame(SNES_PAD_R<<(other*12));for(unsigned i=0;i<40;++i)frame(0);}
+    unsigned selected=seat?coop_context.players[1].body[0x33]:g_ram[X2_COOP_BODY+0x33];
+    check(selected==weapon,"picture fixture selects its weapon through original shoulder cycling");
+    /* Strike Chain's original $01:9964 checks held Fire at $0A0F. Releasing
+     * the button retracts it before this sample; exercise an active chain. */
+    unsigned held=weapon==12?SNES_PAD_Y<<(seat*12):0;
+    frame(SNES_PAD_Y<<(seat*12));for(unsigned i=0;i<3;++i)frame(held);
+    size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"active weapon picture checkpoint saves");
+    for(unsigned i=0;i<4;++i)frame(held);
+    unsigned expected_opaque,actual_opaque;uint64_t expected=shot_picture(seat,&expected_opaque);
+    check(RtlLoadSnapshotFromMemory(ready,rn),"active weapon picture checkpoint restores");
+    frame(held|(SNES_PAD_R<<(other*12)));for(unsigned i=0;i<3;++i)frame(held);
+    uint64_t actual=shot_picture(seat,&actual_opaque);
+    unsigned changed=other?coop_context.players[1].body[0x33]:g_ram[X2_COOP_BODY+0x33];
+    printf("independent weapon picture: seat=%u weapon=%u other=%u opaque=%u/%u hash=%016llx/%016llx\n",
+        seat,weapon,changed,expected_opaque,actual_opaque,(unsigned long long)expected,(unsigned long long)actual);
+    if(!changed || changed==weapon) {
+      const uint8_t *b=other?coop_context.players[1].body:g_ram+X2_COOP_BODY;
+      printf("weapon change guards: action=%u/%u hp=%u invulnerable=%u lock=%u script=%u flags=%u delay=%u global=%u/%u freeze=%u/%u input=%04x/%04x\n",
+          b[2],b[3],b[0x27]&127,b[0x28],b[0x35],b[0x6e],b[0x7e],b[0xab],g_ram[0x1f36],g_ram[0x1f45],
+          g_ram[0x1f24],g_ram[0x1f2b],coop_word(b+0x36),coop_word(b+0x3a));
+    }
+    if(!expected_opaque || !actual_opaque)for(unsigned slot=0;slot<9;++slot) {
+      const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:coop_context.players[seat].shots+slot*64;
+      if(b[0])printf("weapon picture slot: slot=%u state=%u/%u/%u/%u class=%u visible=%u group=%02x pose=%02x xy=%u,%u table=%04x\n",
+          slot,b[0],b[1],b[2],b[3],b[10],b[14],b[22],b[23],coop_word(b+5),coop_word(b+8),coop_word(b+0x31));
+    }
+    check(changed!=weapon && changed!=0,"other seat changes to a distinct native weapon");
+    check(expected_opaque && expected_opaque==actual_opaque && expected==actual,
+          "active projectile pixels, palette and position survive the other seat's native weapon load");
+    if(weapon==14) {
+      check(coop_context.players[seat].weapon_lock && !coop_context.players[other].weapon_lock && !g_ram[0x1f45],
+            "active native projectile locks only its owner while the global scene gate stays clear");
+      coop_combat_replay("active personal weapon lock survives actual rollback");
+      frame(SNES_PAD_R<<(seat*12));frame(0);
+      selected=seat?coop_context.players[seat].body[0x33]:g_ram[X2_COOP_BODY+0x33];
+      check(selected==weapon,"original weapon-switch guard still blocks the projectile owner");
+      /* Position the projectile outside visibility, then let original update,
+       * visibility and cleanup code retire it. Never clear its live/counter
+       * flags to manufacture the cleanup result. */
+      for(unsigned slot=0;slot<9;++slot) {
+        uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:coop_context.players[seat].shots+slot*64;
+        if(b[0])coop_place(b,coop_word(g_ram+0x1e5d)+600,coop_word(b+8));
+      }
+      for(unsigned i=0;i<30 && coop_context.players[seat].weapon_lock;++i)frame(0);
+      check(!coop_context.players[seat].weapon_lock && !coop_context.players[other].weapon_lock && !g_ram[0x1f45],
+            "native offscreen retirement releases the personal counter without changing the scene gate");
+      frame(SNES_PAD_R<<(seat*12));frame(0);
+      selected=seat?coop_context.players[seat].body[0x33]:g_ram[X2_COOP_BODY+0x33];
+      check(selected==16,"projectile owner can switch weapons again after original native cleanup");
+    }
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"global scene-gate check restores the initial stage");
+  g_ram[0x1f45]=1;frame(SNES_PAD_R|(SNES_PAD_R<<12));frame(0);
+  check(!g_ram[X2_COOP_BODY+0x33] && !coop_context.players[1].body[0x33] && g_ram[0x1f45]==1,
+        "the original global scene lock remains authoritative for both native controllers");
+  check(RtlLoadSnapshotFromMemory(saved,n),"different-weapon picture comparison restores original inventory");free(saved);free(ready);
 }
 static void coop_menu_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
@@ -569,6 +687,7 @@ static void coop_native_check(unsigned roster) {
   for(unsigned i=0;i<120;++i) frame(0);
   printf("co-op fixture: roster=%u scene=%u/%u/%u player=%u/%u hp=%u\n",roster,g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x9d9],g_ram[0x9da],g_ram[0x9ff]&127);
   check(g_ram[0x9d9]==2,"co-op fixture has initialized native player");
+  native_buster_reference();
   check(X2CoopContextInit(&coop_context,g_ram,roster),"co-op context initializes");
   /* Partner begins absent. Production enrollment must select safe live ground
    * and initialize its native action fields before any paired update. */
@@ -649,6 +768,7 @@ static void coop_native_check(unsigned roster) {
     coop_pickup_check();
     coop_menu_check();
     coop_shot_check();
+    coop_weapon_picture_check();
     coop_zero_combat_check(zero);
     frame(SNES_PAD_Y<<12);
     for(unsigned i=0;i<5;++i)frame(0);

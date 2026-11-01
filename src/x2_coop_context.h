@@ -27,6 +27,7 @@ typedef struct X2CoopPlayer {
   X2ZeroAnimation zero_animation;
   X2ZeroCombat zero_combat;
   uint8_t shot_command;             /* $1F1E, native per-seat fire latch */
+  uint8_t weapon_lock;              /* weapon-only INC/DEC of $1F45 */
 } X2CoopPlayer;
 typedef struct X2CoopContext {
   X2CoopPlayer players[2];

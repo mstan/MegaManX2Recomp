@@ -19,6 +19,8 @@ static void activate(void) {
   snes_mod_runtime_feature_option_value_c("megaman-x2.coop","coop","player1",role,sizeof(role));
   if(strcmp(role,"x") && strcmp(role,"zero"))failed("Choose X or Zero for Player 1.");
   if(!X2CoopSessionEnable(path,!strcmp(role,"zero"),error,sizeof(error)))failed(error);
+  fprintf(stderr,"[x2-coop] original X3 Zero ready; Player 1=%s, Player 2=%s\n",
+      !strcmp(role,"zero")?"Zero":"X",!strcmp(role,"zero")?"X":"Zero");
 }
 SNES_MOD_CONSTRUCTOR(x2_register_coop_plugin) {
   (void)snes_mod_register_reset_callback(reset);
