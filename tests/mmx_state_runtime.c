@@ -421,6 +421,51 @@ static void coop_weapon_hud_check(void) {
   coop_combat_replay("personal weapon art caches and fixed HUD rollback match");
   check(RtlLoadSnapshotFromMemory(saved,n),"weapon HUD comparison restores original inventory");free(saved);
 }
+static void coop_pickup_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"native pickup fixture allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+  check(n>0,"native pickup fixture saves");
+  /* Initialize only a normal item descriptor in an empty shared slot. Its
+   * initialization, movement, overlap, refill and removal all run natively. */
+  for(unsigned seat=0;seat<2;++seat)for(unsigned kind=0;kind<6;++kind) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"native pickup fixture restores");
+    g_ram[X2_COOP_BODY+0x27]=136;coop_context.players[1].body[0x27]=132;
+    g_ram[0x1fb6]=128;
+    g_ram[X2_COOP_ENERGY]=0;g_ram[X2_COOP_ENERGY+1]=(uint8_t)(192|(seat?10:4));
+    coop_context.players[1].energy[0]=0;coop_context.players[1].energy[1]=(uint8_t)(seat?4:10);
+    g_ram[X2_COOP_BODY+0x33]=coop_context.players[1].body[0x33]=kind==1?2:0;
+    uint8_t *collector=seat?coop_context.players[1].body:g_ram+X2_COOP_BODY;
+    if(kind==2)collector[0x27]=(uint8_t)(128|g_ram[0x1fd1]);
+    if(kind==5)coop_place(coop_context.players[1].body,coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8));
+    unsigned hp_other=(seat?g_ram[X2_COOP_BODY+0x27]:coop_context.players[1].body[0x27])&127;
+    unsigned hp_before=collector[0x27]&127,lives=g_ram[0x1fb3],d=0x1518;
+    while(d<0x1818 && g_ram[d])d+=48;
+    check(d<0x1818,"native pickup fixture finds an empty shared item slot");
+    memset(g_ram+d,0,48);g_ram[d]=1;g_ram[d+10]=(uint8_t)(kind==1 || kind==3?1:kind>=4?4:2);g_ram[d+11]=128;
+    coop_place(g_ram+d,coop_word(collector+5),coop_word(collector+8)-12);
+    unsigned frames=0,replayed=0;
+    for(;frames<240 && g_ram[d];++frames) {
+      frame(0);
+      if(!replayed && kind<2 && g_ram[d+2]==6 && g_ram[d+3]==2) {
+        coop_combat_replay("active collector refill rollback matches");replayed=1;
+      }
+    }
+    unsigned hp=(seat?coop_context.players[1].body[0x27]:g_ram[X2_COOP_BODY+0x27])&127;
+    unsigned other=(seat?g_ram[X2_COOP_BODY+0x27]:coop_context.players[1].body[0x27])&127;
+    unsigned energy=seat?coop_word(coop_context.players[1].energy):coop_word(g_ram+X2_COOP_ENERGY)&0x3fff;
+    unsigned other_energy=seat?coop_word(g_ram+X2_COOP_ENERGY)&0x3fff:coop_word(coop_context.players[1].energy);
+    printf("native pickup: seat=%u kind=%u frames=%u hp=%u/%u energy=%u/%u tank=%02x lives=%u/%u\n",
+        seat,kind,frames,hp,other,energy,other_energy,g_ram[0x1fb6],g_ram[0x1fb3],lives);
+    check(!g_ram[d] && !g_ram[0x1f2b],"native item retires and releases its original world freeze");
+    check(other==hp_other,"pickup never heals the other player");
+    if(kind==0)check(hp==hp_before+8 && replayed,"native large health pickup heals only its collector");
+    if(kind==1 || kind==3)check(energy==12*256 && other_energy==10*256,
+        "selected or automatic native weapon refill belongs only to its collector");
+    if(kind==2)check(hp==g_ram[0x1fd1] && g_ram[0x1fb6]>128,"full collector HP overflows into the shared subtank");
+    if(kind>=4)check(g_ram[0x1fb3]==lives+1,"one native item grants exactly one shared life, including overlapping seats");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"native pickup fixture restores original inventory");free(saved);
+}
 static void coop_zero_combat_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero combat fixture allocates");
@@ -600,6 +645,7 @@ static void coop_native_check(unsigned roster) {
     coop_hud_check();
     coop_x_palette_check();
     coop_weapon_hud_check();
+    coop_pickup_check();
     coop_menu_check();
     coop_shot_check();
     coop_zero_combat_check(zero);

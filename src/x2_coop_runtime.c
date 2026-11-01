@@ -20,8 +20,9 @@ static const X2ZeroAssets *assets;
 static X2CoopController controller;
 typedef struct NativePass {X2CoopRegisters entry,result;uint16_t pc;uint8_t pass;} NativePass;
 static NativePass terrain,objects,contact,draw;
+static struct {NativePass contact;uint16_t slot,s;uint8_t active,owner[16];} item;
 typedef struct Lifecycle {uint8_t enrolled[2],hold[2],armed[2],wipe,suspended,stage,menu_owner,menu_anchor;} Lifecycle;
-enum { CORE_STATE_BYTES=153 };
+enum { CORE_STATE_BYTES=201 };
 static Lifecycle life;
 static X2ZeroAnimationMap animations;
 static X2ZeroGeometry geometry;
@@ -116,6 +117,55 @@ static void menu_boundary(CpuState *cpu,uint32_t pc) {
     life.menu_owner=life.menu_anchor=0;
   }
 }
+static bool pickup_slot(unsigned d) {return d>=0x1518 && d<0x1818 && !((d-0x1518)%48);}
+static bool pickup_kind(unsigned d) {
+  unsigned kind=g_ram[d+10];return kind==1 || kind==2 || kind==4 || kind==5;
+}
+static void pickup_boundary(CpuState *cpu,uint32_t pc) {
+  if(!running() || life.menu_owner)return;
+  unsigned at=pc&65535,d=cpu->D;
+  if(at==0xcfad || at==0xcfd1) {
+    if(!pickup_slot(d))abort();
+    if(item.active || context->current!=context->anchor)abort();
+    unsigned slot=(d-0x1518)/48;
+    if(!g_ram[d] || !g_ram[d+1] || !pickup_kind(d))item.owner[slot]=0;
+    item.active=1;item.slot=(uint16_t)d;item.s=cpu->S;
+    if(item.owner[slot]) {
+      unsigned owner=item.owner[slot]-1;
+      if(context->players[owner].status==X2_COOP_ALIVE) {if(!select_player(owner))abort();}
+      else {
+        /* A cancelled collector cannot donate a pending refill to the world
+         * actor. Finish the native refill cleanup without another HP write. */
+        if((g_ram[d+10]==1 || g_ram[d+10]==2) && g_ram[d+2]==6)g_ram[d+3]=4;
+        item.owner[slot]=0;
+      }
+    }
+    return;
+  }
+  if(at==0xcfb0 || at==0xcfd4) {
+    if(!item.active)return;
+    if(item.contact.pass || item.slot!=d || item.s!=cpu->S)abort();
+    if(!select_player(context->anchor))abort();
+    item.active=0;return;
+  }
+  if(!item.active || d!=item.slot || !pickup_kind(d))return;
+  NativePass *p=&item.contact;unsigned slot=(d-0x1518)/48;
+  if(at==0xd865) {
+    if(p->pass || cpu->X!=X2_COOP_BODY || item.owner[slot] ||
+        context->players[context->anchor^1].status!=X2_COOP_ALIVE)return;
+    p->entry=X2CoopRegistersCapture(cpu);p->pass=1;return;
+  }
+  if(!p->pass || cpu->S!=p->entry.s || cpu->X!=X2_COOP_BODY)return;
+  if(cpu->_flag_C) {item.owner[slot]=(uint8_t)(context->current+1);p->pass=0;return;}
+  if(p->pass==1) {
+    p->result=X2CoopRegistersCapture(cpu);
+    if(!select_player(context->anchor^1))abort();
+    X2CoopRegistersRestore(cpu,&p->entry);p->pass=2;
+    interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd865);return;
+  }
+  if(!select_player(context->anchor))abort();
+  X2CoopRegistersRestore(cpu,&p->result);p->pass=0;
+}
 static void settle_deaths(void) {
   if(!running() || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f36])return;
   X2CoopContextCapture(context,g_ram);
@@ -146,6 +196,7 @@ static void restart_roster(void) {
   unsigned role=context->players[0].character;
   if(!X2CoopContextInit(context,g_ram,role))abort();
   memset(&life,0,sizeof(life));life.enrolled[0]=1;life.stage=g_ram[0x1fad];
+  memset(&item,0,sizeof(item));
   if(role==X2_COOP_ZERO) {
     g_ram[X2_COOP_BODY+0x16]=0;memset(g_ram+X2_COOP_AUX,0,96);
     X2ZeroAnimationStart(&animations,assets,0x49,&context->players[0].zero_animation);
@@ -189,7 +240,7 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
 static void lifecycle(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(!context)return;
-  if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || context->current!=context->anchor)abort();
+  if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || item.active || context->current!=context->anchor)abort();
   if(life.menu_owner)return;
   bool native_stage=g_ram[0xd1]==4 && g_ram[0xd2]==4 && g_ram[X2_COOP_BODY+1]==2;
   if(!native_stage || g_ram[0x1fad]!=life.stage) {
@@ -450,6 +501,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
      !interp_bridge_add_pre_opcode_hook(0x08c31d,terrain_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c325,terrain_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xce73,lifecycle))return false;
+  const unsigned pickups[]={0xcfad,0xcfd1,0xcfb0,0xcfd4,0x08d865,0x08d86c,0x08d874,0x08d95d};
+  for(unsigned i=0;i<8;++i)if(!interp_bridge_add_pre_opcode_hook(pickups[i],pickup_boundary))return false;
   const unsigned menus[]={0x9f3e,0x9f9c,0xc3bf,0xe55f};
   for(unsigned i=0;i<4;++i)if(!interp_bridge_add_pre_opcode_hook(menus[i],menu_boundary))return false;
   const unsigned cameras[]={0xdea1,0xdeac,0xdec0,0xdecb};
@@ -474,6 +527,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   memset(&objects,0,sizeof(objects));
   memset(&contact,0,sizeof(contact));
   memset(&draw,0,sizeof(draw));
+  memset(&item,0,sizeof(item));
   memset(&life,0,sizeof(life));
   for(unsigned seat=0;seat<2;++seat)life.enrolled[seat]=s->players[seat].status!=X2_COOP_ABSENT;
   life.stage=g_ram[0x1fad];
@@ -485,7 +539,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   return true;
 }
 bool X2CoopRuntimeDetach(void) {
-  if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass ||
+  if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || item.active ||
       (context && context->current!=context->anchor))return false;
   X2CoopControllerSetRoutingEnabled(false);
   if(context && !X2ZeroGeometrySelect(&geometry,false))return false;
@@ -590,7 +644,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=4;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=5;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -605,6 +659,8 @@ size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   for(unsigned i=0;i<2;++i) {*p++=life.enrolled[i];*p++=life.hold[i];*p++=life.armed[i];}
   *p++=life.wipe;*p++=life.suspended;*p++=life.stage;
   *p++=life.menu_owner;*p++=life.menu_anchor;
+  putregs(&p,&item.contact.entry);putregs(&p,&item.contact.result);put16(&p,item.contact.pc);*p++=item.contact.pass;
+  put16(&p,item.slot);put16(&p,item.s);*p++=item.active;memcpy(p,item.owner,16);p+=16;
   memcpy(p,shot_art,sizeof(shot_art));p+=sizeof(shot_art);
   if(!X2CoopContextSave(&visible,p,X2CoopContextSize()))return 0;
   p+=X2CoopContextSize();memcpy(p,visible_art,sizeof(visible_art));p+=sizeof(visible_art);
@@ -616,7 +672,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,Lifecycle *l) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=4 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=5 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
@@ -640,15 +696,22 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   l->menu_owner=*p++;l->menu_anchor=*p++;
   if(l->menu_owner>2 || l->menu_anchor>1 || (!l->menu_owner && l->menu_anchor) ||
       (l->menu_owner && (s->anchor!=l->menu_owner-1 || l->wipe || l->suspended)))return false;
+  NativePass pickup;pickup.entry=getregs(&p);pickup.result=getregs(&p);pickup.pc=(uint16_t)get16(&p);pickup.pass=*p++;
+  unsigned slot=get16(&p),item_s=get16(&p),active=*p++;(void)item_s;
+  const uint8_t *owners=p;p+=16;
+  if(active>1 || pickup.pass>2 || pickup.pc || (pickup.pass && !active) || (active && !pickup_slot(slot)))return false;
+  if(pickup.pass && (pickup.entry.d!=slot || pickup.entry.x!=X2_COOP_BODY))return false;
+  for(unsigned i=0;i<16;++i)if(owners[i]>2)return false;
   X2CoopContext picture;
   if(!X2CoopContextLoad(&picture,p+sizeof(shot_art),X2CoopContextSize()))return false;
   if(l->wipe>1 || l->suspended>1 || l->stage>12)return false;
   if(c->pass>2 || t->pass>2 || o->pass>2 || hit->pass>2 || sprite->pass>2 || t->pc ||
-      (c->pass!=0)+(t->pass!=0)+(o->pass!=0)+(hit->pass!=0)+(sprite->pass!=0)>1)return false;
+      (c->pass!=0)+(t->pass!=0)+(o->pass!=0)+(hit->pass!=0)+(sprite->pass!=0)+active>1)return false;
   unsigned pass=c->pass?c->pass:t->pass?t->pass:o->pass?o->pass:hit->pass?hit->pass:sprite->pass;
   unsigned current=sprite->pass?sprite->pass-1:(pass==2?s->anchor^1:s->anchor);
+  if(active)current=owners[(slot-0x1518)/48]?owners[(slot-0x1518)/48]-1:pickup.pass==2?s->anchor^1:s->anchor;
   if(s->current!=current || (!l->wipe && !l->suspended && s->players[current].status!=X2_COOP_ALIVE))return false;
-  if((l->wipe || l->suspended) && pass)return false;
+  if((l->wipe || l->suspended || l->menu_owner) && (pass || active))return false;
   if(l->wipe && (s->players[0].status==X2_COOP_ALIVE || s->players[1].status==X2_COOP_ALIVE))return false;
   if(c->pass && c->entry.d!=X2_COOP_BODY)return false;
   if(t->pass && t->entry.d!=X2_COOP_BODY)return false;
@@ -667,6 +730,9 @@ bool X2CoopRuntimeStateLoad(const void *data,size_t size) {
   if(!decode(data,size,&s,&c,&t,&o,&h,&d,&l))return false;
   if(context) {*context=s;controller=c;terrain=t;objects=o;contact=h;draw=d;life=l;}
   if(context) {
+    const uint8_t *i=(const uint8_t*)data+X2CoopContextSize()+153;
+    item.contact.entry=getregs(&i);item.contact.result=getregs(&i);item.contact.pc=(uint16_t)get16(&i);item.contact.pass=*i++;
+    item.slot=(uint16_t)get16(&i);item.s=(uint16_t)get16(&i);item.active=*i++;memcpy(item.owner,i,16);
     const uint8_t *p=(const uint8_t*)data+X2CoopContextSize()+CORE_STATE_BYTES;
     memcpy(shot_art,p,sizeof(shot_art));p+=sizeof(shot_art);
     if(!X2CoopContextLoad(&visible,p,X2CoopContextSize()))abort();
