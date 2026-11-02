@@ -1,6 +1,14 @@
 # X2 X/Zero co-op burndown
 
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
+
+Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
+110 bounded passes, 238 open** (27 known implementation gaps and 211 partial/
+unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
+failure classes, including later fixes through 7592a20. This is a retrospective
+classification of existing evidence, not 348 equal-sized work units or new
+passes produced by documentation. Keep the itemized ledger authoritative for
+counts and this file for detailed findings/provenance.
 X2 base: `68caca6` (published v0.2.1). X1 reference:
 `8a1806c1fa2ce53a9a82f22e3ff0ef1c9825579c`.
 Engine/UI pins are recorded in `framework_pins.txt`.
