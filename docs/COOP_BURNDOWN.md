@@ -37,11 +37,11 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Zero gameplay fidelity | Ground combat and ordinary movement checkpoints tested; broader combat incomplete | Among133 X2 sequences,100 match Zero's graphs exactly and20 use independently verified X3 X/Zero sequence correspondences, retaining Zero's extra hair/follow-through frames. The original landing70 now uses the independently validated X3 Zero7E transition, including its final idle hold. Twelve X2-specific sequences79..84 remain explicit gaps. Real run/dash/jump/turn/airborne-fire sequences now keep valid source animation in both rosters (previously161 invalid frames in the tested path, now0). Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at201 held frames, emit/recover the first burst at8/18 and second at10/29, and damage a real class-17 enemy on saber frame7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. Broader air/ground transitions, low-ceiling dash exit, remaining animations, audio and combat responses remain unqualified. |
 | Second-player rendering/HUD/effects | Body, both-seat buster, HUD and normal-weapon isolation checkpoints tested | Original Zero plane uses the existing PPU compositor and skips native X CHR uploads. Native X descriptor is copied from the X seat into Cx4 RAM. Both seats now retain native shot DMA destinations privately and use the original visibility result, avoiding the aliased late pointer queue and shared weapon bulk uploads. All64 buster pixels, including36 opaque pixels, and presentation positions match an independent stock Cx4/OAM capture made with co-op detached, in both rosters. Thirty-six active projectile cases (buster plus eight weapons, both seats, both rosters) retain identical pixels/palettes/positions while the other seat changes weapons. Four fixed HP/weapon columns reserve blank buster columns, use the original Zero badge and actual rendered left margin. Twenty partial/full HP cases match native OAM pixels. Both personal meters/icons match all1536 native pixels for each of eight weapons in both rosters after real native shoulder-button cycling. X's private body palette matches240 native charge frames per roster. Other renderer implementation, OAM ordering, charged/special native fidelity, auxiliary weapon effects and broader viewport changes remain unqualified. |
 | Co-op lifecycle, resources, menus | Enrollment, withdrawal, energy, menus, basic pickups and fatal-contact retry checkpoints tested | Both rosters auto-enroll on verified clear ground with working native action fields. Both seats remain alive at89 Select frames and withdraw at90; rejoin retains HP/energy. P1 withdrawal transfers world/input ownership to P2. All eight native special weapons spend only the firing seat's energy; shared unlock/dirty bits survive projection (native words1FBA..1FC9, flagsC0). Either seat owns its native weapon/subtank menu; other-seat cursor input is ignored and the original world anchor returns. Shared subtank heals only its menu owner. Twenty-four native pickup cases cover both seats/rosters: large HP +8 to collector only, selected/automatic weapon energy4 to12 while other stays10, full-HP overflow tank80 to82 while injured partner is untouched, and exactly one shared life even with both seats overlapping. Active native refill rollback matches. Fatal enemy contact leaves a survivor running without life loss; fallen Select cannot revive. A team wipe consumes exactly one retail life and safely re-enrolls both. Broader transitions, pit/spike/script deaths, death/teleport art, upgrades and remaining menus remain unqualified. |
-| Campaign interactions/story | Native intro arrival, solids and large-actor platform checkpoints tested; full campaign unverified | Original scripted arrival now completes naturally in691 frames in both rosters, matching stock player4016/655 and camera3936/512. The canonical noninteractive sequence runs under original ownership; the selected co-op roster safely enrolls when control returns. Post-arrival P2 input isolation and rollback pass. Original type2C horizontal platform also carries both riders, either rider with a nearby non-rider, and either sole survivor:32/32 top samples and8px per rider,0px per non-rider. Its seeded descriptor check does not qualify authored placement, vehicles or scripts. The actual intro item3 claws now block both seats and either sole survivor through original body collision, with one object update per native world tick. Their top/rider carry remains unqualified. Full routes through intro, eight stages, X-Hunters, fortress, upgrades, checkpoints and both story outcomes remain. |
+| Campaign interactions/story | Native intro arrival, solids and large-actor platform checkpoints tested; full campaign unverified | Original scripted arrival now completes naturally in691 frames in both rosters, matching stock player4016/655 and camera3936/512. The canonical noninteractive sequence runs under original ownership; the selected co-op roster safely enrolls when control returns. Post-arrival P2 input isolation and rollback pass. Original type2C horizontal platform also carries both riders, either rider with a nearby non-rider, and either sole survivor:32/32 top samples and8px per rider,0px per non-rider. Its seeded descriptor check does not qualify authored placement, vehicles or scripts. The actual intro item3 claws now block both seats and either sole survivor through original body collision, with one object update per native world tick. Their top/rider carry remains unqualified. The final Zero fight/rescue-to-Sigma checkpoints now pass as detailed below. Complete intro/eight-stage routes, actual X-Hunter parts, other fortress interactions, upgrades, Sigma fights and both endings remain. |
 | Launcher/package/controller settings | Development plugin startup tested; public/controller handoff incomplete | Development-only, default-disabled package requires the exact normalized X3 USA ROM. Real launcher provider rejects missing/wrong ROMs and unsupported character variants. Trusted plugin imports in memory before frame1; both roster choices boot and safely enroll through the original stage loader, with P2 movement isolated from P1. Disabling detaches. Physical controller ownership and final public catalog remain unqualified. |
 | Save/rewind/rollback | Both roster checkpoint replay and fresh-process active co-op pass | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. A new process imports the configured X3 profile before loading an active co-op save and reproduces its canonical replay. Mismatched roster and malformed co-op suffix reject before guest mutation. Repeated hardware resets execute the real boot, arm NMI and produce identical canonical state. Suspended-pass captures, active co-op rewind UI, broader scenes and menus remain unqualified. Old builds are intentionally rejected. |
 | Netplay/cameras | Unified, both-roster active gameplay and both-owner native-menu checkpoints tested | Real Windows and Linux pairs now complete720 ticks for X-first and Zero-first at21:9 under forced corrections. Original charge201, beams, saber, both fully active native menu owners, closed UI and restored world anchor all qualify, with matching positions/HP and no digest forks. Current menu evidence checks1ED9 plus runtime owner, beyond the earlier native entry flag. Prior cold boot/state-repair and Windows-to-Deck evidence is retained below. Full online campaign, special weapons, vertical/pit/scenes, WAN, current mixed-platform active matches and experimental independent cameras remain open. |
-| Stock/runtime/platform regression | Current Windows/Linux native QA hosts pass; fresh standalone delivery remains pending | Real X2/Cx4 stock state/rewind, both-roster mechanics, fresh-process/reset/plugin gates pass. Current native suites also test native menus during an active saber and resume the real hit afterward. Earlier standalone boot/network checks are retained below; fresh standalone builds, broader campaign gameplay, physical controls and matched runtime frame times remain unverified. |
+| Stock/runtime/platform regression | Native QA and standalone story checkpoints pass; delivery remains pending | Real X2/Cx4 stock state/rewind, both-roster mechanics, fresh-process/reset/plugin gates pass. Current native suites also test native menus during an active saber and resume the real hit afterward. Earlier standalone boot/network checks are retained below; standalone functional story checks now pass on Windows and Linux; broader campaign gameplay, physical controls and matched runtime frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
 
 No complete co-op gameplay area has been accepted yet. These are bounded
@@ -297,7 +297,7 @@ workspace build outputs for the remaining campaign. Portable Windows staging
 requires SDL3.dll and its libiconv-2.dll dependency; the first private bundle
 omitted the latter, which was a staging failure rather than a game regression.
 
-Final Zero story checkpoint (Windows; Linux qualification pending): the
+Final Zero story checkpoint (bounded Windows/Linux checks): the
 native stage5/variant4 loader supplies checkpoint0. A verified clear pre-door
 landing and real Select withdrawal/rejoin prepare the disposable players.
 No encounter actors, camera limits or story-result flags are supplied. The
@@ -345,8 +345,33 @@ the production code in this commit is the qualified source.
 The existing Linux native/fresh-reset/plugin regression exits0 in
 `zero-owner-regression-linux.log`, including all12 existing stage2 door cases.
 Its binary predates only the final unrelated-scene/stage-validation guards;
-Linux standalone story qualification is still pending. Normal boss reward and
-transfer checkpoints remain8/8 on both OSes. Complete routes, actual parts,
+Linux standalone story qualification now passes in
+`zero-story-x-p2-linux-matched` and `zero-rescue-zero-p1-linux-matched`, both
+job exit0 with no cleanup error. They use the exact Windows parked-scene
+inputs: fight SHA256 `cc0f247c56a69dc7258f940f73fbbd465ee0a881a0f34ef13bb1826a7446e9a1`;
+rescue SHA256 `a697eac7c37f1499d83a1347897e4dc6bb8e1b3b23061644b029ec1ccced7f50`.
+After31 future frames, each Linux result also matches Windows in all128KiB
+WRAM, private context/native ownership and complete BMP bytes. Both finish
+their branch and actual Sigma handoff with identical positions/HP: fight
+3721/3633 atY3503, HP4/16; rescue3632/3762 atY3503, HP16/16.
+The Linux title SHA256 is
+`71a60cb8a3dde1fbdafdd6616d1aef3c8eee2022955931970b6a41b98f8756f0`.
+This qualifies those concrete cross-platform scene inputs and futures, not an
+active mixed-platform network match or general old-save compatibility.
+
+The initial independent Linux fight reached native recovery but its unprotected
+partner died from real enemy damage, so that both-alive fixture failed. Keep its
+`zero-story.json` observations. The initial rescued run completed gameplay.
+Both wrappers then failed cleanup: SIGTERM queued an SDL quit while the debug
+host was still stopped, and the15s wait prevented the final result file from
+being written. Both private processes subsequently exited; their exact owned
+PIDs were checked. The runner now resumes the debugger before terminating its
+own child, retains a bounded fallback for an unresponsive private child, and
+supports matched current-scene inputs. Automatic replay recording is disabled
+for these muted tests; input journals, states, images and result records remain.
+Do not report the failed wrapper jobs as passing full qualifications.
+
+Normal boss reward and transfer checkpoints remain8/8 on both OSes. Complete routes, actual parts,
 Sigma fights/endings, sole/fallen story variants and actual story-scene rollback
 remain open. No complete campaign area is accepted by this checkpoint.
 
@@ -906,3 +931,9 @@ a rejected fixture, not a gameplay failure or a passing low-ceiling check.
 The bounded query is retained only as prepared scratch in
 `build-coop-checks/low-ceiling-query-prepared.c`; no speculative slide hold or
 new permanent query tool is adopted. Low-ceiling behavior remains unqualified.
+
+The broader low-ceiling prerequisite query also finds0 authored32px corridors
+in the frozen stage1 input (verified native128/943, original collision tables),
+even when all safe flat solid classes replace the earlier3B-only filter. This
+is a second rejected fixture search, not a low-ceiling gameplay result. Stop
+expanding that query; the physical dash/stand transition remains unverified.

@@ -37,6 +37,7 @@ def main():
     ap.add_argument('--x3', type=Path, help='Owner X3 USA ROM required by co-op')
     ap.add_argument('--entrant', choices=(1, 2), type=int, default=1)
     ap.add_argument('--finish', action='store_true', help='Continue Zero fight/rescue through the native Sigma handoff')
+    ap.add_argument('--story-state', type=Path, help='Matched current-build parked-scene input; entry is qualified separately')
     ap.add_argument('--window', default='1280x720')
     ap.add_argument('--pure', action='store_true',
                     help='Use the interpreter without native dispatch bounces')
@@ -47,6 +48,8 @@ def main():
         ap.error('Player2 entry requires co-op')
     if (args.finish or args.rescued) and args.encounter != 'zero':
         ap.error('--finish and --rescued require the Zero case')
+    if args.story_state and (not args.finish or args.encounter != 'zero' or not args.story_state.is_file()):
+        ap.error('--story-state requires --encounter zero --finish and an existing current-build state')
     sys.path.insert(0, str(args.framework.resolve() / 'tools'))
     from sneslib.client import DebugClient
     from sneslib.route import FrameDriver
@@ -84,7 +87,8 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith('SNESRECOMP_')}
     env.update(SDL_AUDIODRIVER='dummy', SDL_AUDIO_DRIVER='dummy',
                SDL_VIDEODRIVER='dummy', SDL_VIDEO_DRIVER='dummy',
-               SNESRECOMP_DEBUG_PORT=str(port), SNESRECOMP_NO_LAUNCHER='1')
+               SNESRECOMP_DEBUG_PORT=str(port), SNESRECOMP_NO_LAUNCHER='1',
+               MMX_REPLAY_RECORD='0')
     if args.pure:
         env.update(SNESRECOMP_EXECUTION_MODE='off', SNESRECOMP_LLE_BOUNCE='0')
     result = {'source_executable': str(exe), 'stock': args.stock,
@@ -120,14 +124,18 @@ def main():
             driver.step(240)
             if args.encounter == 'zero':
                 from test_zero_approach import prepare_case, run_case, finish_case
-                state, prerequisite = prepare_case(driver, out, rom, bool(args.coop))
-                result['prerequisite'] = prerequisite
-                result.update(run_case(driver, out, state, args.rescued, 'zero-entry',
-                                       bool(args.coop), args.entrant - 1))
+                if args.story_state:
+                    result['prerequisite'] = {'current_scene_input': str(args.story_state.resolve()),
+                                              'scope': 'Parked-scene continuation; original entry is a separate check'}
+                else:
+                    state, prerequisite = prepare_case(driver, out, rom, bool(args.coop))
+                    result['prerequisite'] = prerequisite
+                    result.update(run_case(driver, out, state, args.rescued, 'zero-entry',
+                                           bool(args.coop), args.entrant - 1))
                 if args.finish:
                     result['passed'] = False
                     result['story'] = finish_case(driver, out, args.rescued,
-                                                  bool(args.coop), args.entrant - 1)
+                                                  bool(args.coop), args.entrant - 1, args.story_state)
             else:
                 driver.write(0x1f00, bytes(0x50))
                 driver.byte(0x1faf, 0x40)
@@ -220,14 +228,25 @@ def main():
     finally:
         try:
             if driver:
-                driver.close()
+                try:
+                    driver.command('continue')
+                finally:
+                    driver.close()
             else:
                 client.close()
         except Exception as error:
             result['cleanup_error'] = repr(error)
         if process and process.poll() is None:
-            process.terminate()
-            process.wait(timeout=15)
+            try:
+                process.terminate()
+                process.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                # Only this test's private child. SDL handles SIGTERM by
+                # queueing quit; a failed debugger resume can leave it stopped.
+                result['cleanup_error'] = 'Private host did not exit after debugger resume/SIGTERM'
+                result['passed'] = False
+                process.kill()
+                process.wait(timeout=15)
         (out / 'result.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(result))
     return 0 if result['passed'] else 1

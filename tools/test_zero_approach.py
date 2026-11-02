@@ -194,7 +194,7 @@ def run_case(driver, profile, state, rescued=False, label='zero-approach', coop=
     return result
 
 
-def finish_case(driver, profile, rescued=False, coop=False, entrant=0):
+def finish_case(driver, profile, rescued=False, coop=False, entrant=0, state=None):
     """Reuse the qualified original Zero/rescue -> Sigma route, with explicit assists."""
     def actors():
         pool = driver.read(0xd18, 0x3c0)
@@ -221,7 +221,14 @@ def finish_case(driver, profile, rescued=False, coop=False, entrant=0):
     try:
         # A new-process/older-state promise is not implied. Exercise the actual
         # current snapshot decoder while the new story scene owns its partner.
-        save_current(driver, profile, 10)
+        if state is None:
+            save_current(driver, profile, 10)
+        else:
+            destination = Path(profile) / 'saves/save10.sav'
+            destination.parent.mkdir(exist_ok=True)
+            if Path(state).resolve() != destination.resolve():
+                shutil.copy2(state, destination)
+            result['current_scene_input'] = str(Path(state).resolve())
         def replay(label):
             driver.command('loadstate 10')
             for _ in range(3):
@@ -236,6 +243,8 @@ def finish_case(driver, profile, rescued=False, coop=False, entrant=0):
                     (Path(profile) / (label + '.bmp')).read_bytes())
         assert replay('zero-scene-first') == replay('zero-scene-replayed'), 'Parked-scene current-build replay diverged'
         result['scene_replay'] = 'Matched all128KiB WRAM, private context/native ownership and rendered pixels after31 future frames'
+        assert driver.byte(0x1fad) == 5 and driver.byte(0x1fae) == 4
+        assert driver.read(0x1fd6, 3) == (b'\x80\x80\x80' if rescued else bytes(3))
         if coop:
             result['loaded_roster'] = current_roster(driver, profile)
             assert result['loaded_roster'][entrant ^ 1]['parked'], result['loaded_roster']
