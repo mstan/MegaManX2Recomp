@@ -1,11 +1,11 @@
 # X2 co-op itemized acceptance burndown
 
-Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-01.
+Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-02.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 111 passed, 237 open**
-(27 known implementation gaps; 210 partial/unverified).
+**348 acceptance items: 113 passed, 235 open**
+(27 known implementation gaps; 208 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -31,7 +31,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | ZER: Original X3 Zero combat and animations | 28 | 9 | 19 | 12 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 9 | 24 | 0 | 24 |
 | DMG: Contact, capture, damage and death | 17 | 3 | 14 | 0 | 14 |
-| OBJ: Platforms, solid mechanisms and vehicles | 20 | 2 | 18 | 0 | 18 |
+| OBJ: Platforms, solid mechanisms and vehicles | 20 | 4 | 16 | 0 | 16 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 4 | 12 | 1 | 11 |
 | BOS: Normal boss rewards, mechanics and native rematches | 24 | 9 | 15 | 0 | 15 |
@@ -39,14 +39,14 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **111** | **237** | **27** | **210** |
+| **Total** | **348** | **113** | **235** | **27** | **208** |
 
 ## Next implementation/evaluation queue
 
 VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011.
 
-1. OBJ-003: use the authored intro-claw setup to prove real top support/carry, caller registers, in-range contact, native delta and a non-rider. Stop expanding the rejected corridor query.
-2. OBJ-013..020: Ride Armor/Chaser boarding, pilot input, rejoin/withdrawal and art.
+1. OBJ-013/015/017..020: finish authored Ride Armor admission, observed camera follow after rejoin, exits/death, original pilot art and Ride Chaser. E12 qualifies pilot action edges and withdrawal rejection.
+2. OBJ-003: authored intro-claw top support/carry remains open. The rejected top-contact prerequisites and detached-stock phase comparison do not establish a co-op carry defect; stop passive waiting/query expansion.
 3. SCN-005/010..016: X-specific capsule/story ownership, real grants/demos and unavailable-X behavior. Mechanical final-Zero continuation is not character-correct storytelling.
 4. DMG-008/012..016 and CAM-004..007: survivor boss immunity, capture/forces/stun, vertical catch-up and real pits.
 5. MAP/BOS/STY: authored routes, remaining bosses/refights, actual X-Hunter parts and endings. Independent online world/camera items require implementation and real peers.
@@ -248,10 +248,10 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **OBJ-010** (U) Native sensors/turrets retain the actual tripper for their delayed target response. Evidence/gap: Resolve/test actual X2 sensor callers. X1: G022.
 - [ ] **OBJ-011** (U) Applicable bounce/jump mechanisms retain their triggering seat and ignore nearby non-riders. Evidence/gap: Resolve/test authored mechanisms. X1: G011,G014.
 - [ ] **OBJ-012** (U) Returns onto conveyors/moving floors use native support and resume normal motion. Evidence/gap: Static joins/generic air return are insufficient. X1: G012,G045.
-- [ ] **OBJ-013** (U) Either seat/character boards empty Ride Armor with correct native priority and pilot ownership. Evidence/gap: Native X2 boarding ownership needs runtime qualification. X1: G024.
-- [ ] **OBJ-014** (U) P2 pilot receives independent newly pressed jump/dash/punch, beyond held horizontal movement. Evidence/gap: Native pilot edges need runtime qualification. X1: G003,G025.
-- [ ] **OBJ-015** (U) P1 rejoin cannot take an occupied P2 armor's controls/projection/camera. Evidence/gap: Mounted ownership needs runtime qualification. X1: G026.
-- [ ] **OBJ-016** (U) Select cannot withdraw a pilot; rejected requests leave native pilot input running. Evidence/gap: Native vehicle withdrawal behavior needs qualification. X1: G027.
+- [ ] **OBJ-013** (U) Either seat/character boards empty Ride Armor with correct native priority and pilot ownership. Evidence/gap: E12 seeded native Rabbit boards either seat in26 frames, preserves simultaneous P1 priority and P2-only ownership; authored placement/admission remains. X1: G024.
+- [x] **OBJ-014** (PASS) P2 pilot receives independent newly pressed jump/dash/punch, beyond held horizontal movement. Evidence/gap: E12 actual native jump, dash movement, pilot-owned punch attack box and active rollback; both seats/rosters on Windows/Linux. X1: G003,G025.
+- [ ] **OBJ-015** (U) P1 rejoin cannot take an occupied P2 armor's controls/projection/camera. Evidence/gap: E12 safe ground return retains P1 HP5/energy7, P2 projection/controls and anchor1 in both rosters/OSes; observed camera-follow behavior remains. X1: G026.
+- [x] **OBJ-016** (PASS) Select cannot withdraw a pilot; rejected requests leave native pilot input running. Evidence/gap: E12 all eight cases per OS remain mounted after100 actual native controller updates of Select, then drive272 to230; both seats/rosters. X1: G027.
 - [ ] **OBJ-017** (U) Vehicle exit/destruction/pilot death preserve inventory and correct survivor/team lives. Evidence/gap: Authored mounted exits/death remain. X1: G024,G027.
 - [ ] **OBJ-018** (U) Pilot art/facing/cockpit/helmet alignment follows the native vehicle in either roster. Evidence/gap: Source-backed X3 pilot presentation remains. X1: G028.
 - [ ] **OBJ-019** (U) Ride Chaser admission and rider-only steering/dash/fire work for either seat. Evidence/gap: Native X2 Chaser ownership/input needs qualification. X1: G024,G025.
@@ -468,6 +468,7 @@ Raw evidence: `G:/Temp/Codex/mmx2-coop/build-coop-checks`. The area ledger recor
 - **E10:** native stage12/checkpoint3 Wire Sponge rematch (`boss-kill.log` and Windows/Linux full native boss gates): real damage, supplied positive HP before actual kill, native1FD9 bit02 and hub return. Original pad admission/seven other rematches remain unqualified.
 
 - **E11:** `reused-shot-{windows,linux}.log`, both outer jobs exit0 with native/fresh/reset/plugin completion. `coop_reused_shot_check` retires actual charged shots offscreen through native cleanup, retains old directory words, then compares native reallocation against an otherwise identical lane clearing only inactive directory words. Per OS: 36 cases (nine selections x two seats x two rosters), 12 future picture samples each, 72 actual pending/stale samples in buster and Speed Burner. All private shot pixel/palette/position hashes agree. Existing native-upload cache needs no production patch. Full charged-pose fidelity/pool pressure remain VIS-011/WPN-004.
+- **E12:** `armor-final-{windows,linux}.log` and matching result JSONs, both exit0 with native/fresh/reset/plugin completion. Per OS, four seeded native Rabbit cases x two rosters cover P1/P2 entry, simultaneous priority and P1 withdrawal/rejoin while P2 pilots. The actual initializer/terrain/boarding run; no occupied/action/result flag is supplied. Non-pilot Right leaves249 unchanged; pilot Right moves249 to272. All eight cases retain the pilot through100 native Select updates and then move272 to230. Native edges produce jump900 to869, dash230 to206 in mode14/16, and mode6 punch with11 pilot-owned class19 attack-box samples and zero foreign samples. Actual movement and active-punch rollback match. Rejoin returns P1 to201/927 with HP5/energy7 and P2 anchor1. Authored placements, camera follow, mounted art, damage/exits/death and Chaser remain separate open contracts. Exact QA binaries and current-format fixtures are recorded in COOP_BURNDOWN.md.
 
 ## Reference and retained work
 

@@ -31,9 +31,9 @@ def save_current(driver, profile, slot=0):
 def current_roster(driver, profile):
     """Read current-build state; never modify private players or their status."""
     data = save_current(driver, profile, 11).read_bytes()
-    magic = b'X2RS\x08\x01\0\0X2CC\x07\x01'
+    magic = b'X2RS\x09\x01\0\0X2CC\x07\x01'
     offset = data.find(magic)
-    assert offset >= 0 and data.find(magic, offset + 1) < 0, 'Expected one active v8 co-op payload'
+    assert offset >= 0 and data.find(magic, offset + 1) < 0, 'Expected one active v9 co-op payload'
     scene = data[offset + 2774 + 180]
     players = []
     for seat in range(2):
@@ -235,7 +235,7 @@ def finish_case(driver, profile, rescued=False, coop=False, entrant=0, state=Non
                 driver.command('step 1')
             driver.step(30)
             data = save_current(driver, profile, 9).read_bytes()
-            marker = b'X2RS\x08' + bytes([bool(coop)]) + b'\0\0'
+            marker = b'X2RS\x09' + bytes([bool(coop)]) + b'\0\0'
             offset = data.find(marker)
             assert offset >= 0
             driver.command('screenshot ' + label + '.bmp')

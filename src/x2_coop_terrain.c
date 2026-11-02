@@ -42,10 +42,9 @@ static bool clear_placement(const uint8_t *r,const uint8_t *rom,size_t size,
   }
   return true;
 }
-bool X2CoopFindLanding(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
-                        unsigned character,uint16_t *out_x,uint16_t *out_y) {
-  if(!r || !rom || !out_x || !out_y || character>1)return false;
-  int px=(int)word(r+0x9dd),py=(int)word(r+0x9e0);
+bool X2CoopFindLandingNear(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
+                            unsigned character,int px,int py,uint16_t *out_x,uint16_t *out_y) {
+  if(!r || !rom || !out_x || !out_y || character>1 || px<0 || px>=8192 || py<0 || py>=8192)return false;
   int camera_x=(int)word(r+0x1e5d),camera_y=(int)word(r+0x1e60);
   int height=character?44:36;
   const int gaps[]={32,-32,48,-48,64,-64};
@@ -61,6 +60,10 @@ bool X2CoopFindLanding(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
     }
   }
   return false;
+}
+bool X2CoopFindLanding(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
+                        unsigned character,uint16_t *out_x,uint16_t *out_y) {
+  return r && X2CoopFindLandingNear(r,rom,size,character,word(r+0x9dd),word(r+0x9e0),out_x,out_y);
 }
 
 bool X2CoopFindSceneReturn(const uint8_t r[0x20000],const uint8_t *rom,size_t size,

@@ -859,6 +859,142 @@ static void coop_zero_air_combat_check(unsigned zero) {
   check(RtlLoadSnapshotFromMemory(saved,n),"air combat fixture restores original world");free(saved);
 }
 
+static void coop_vehicle_check(void) {
+  if(!getenv("MMX2_VEHICLE_CHECK"))return;
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap);
+  check(saved && ready && mounted,"native Ride Armor comparison allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native Ride Armor comparison saves");
+  /* Native Rabbit component prerequisite in the existing real stage. Its
+   * original initializer, gravity, collision, boarding and input must run.
+   * This does not qualify authored placement or the route to the vehicle. */
+  check(!g_ram[0xcc8],"Ride Armor prerequisite starts with an empty reserved slot");
+  memset(g_ram+0xcc8,0,0x50);g_ram[0xcc8]=1;
+  coop_place(g_ram+0xcc8,coop_word(g_ram+X2_COOP_BODY+5)+112,coop_word(g_ram+X2_COOP_BODY+8)-64);
+  for(unsigned i=0;i<60;++i)frame(0);
+  printf("native armor prerequisite: roster=%u armor=%u/%u/%u kind=%u xy=%u,%u camera=%u,%u\n",
+      coop_context.players[0].character,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],g_ram[0xcd2],
+      coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+  check(g_ram[0xcc8] && g_ram[0xcc9]==2 && !(g_ram[0xcd8]&64),
+      "native Rabbit initializes and settles with an empty cockpit");
+  size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"native empty Ride Armor saves");
+  for(unsigned vehicle_case=0;vehicle_case<4;++vehicle_case) {
+    unsigned seat=vehicle_case==2?0:vehicle_case==3?1:vehicle_case;
+    check(RtlLoadSnapshotFromMemory(ready,rn),"native Ride Armor seat case restores");
+    if(vehicle_case==3) {
+      g_ram[X2_COOP_BODY+0x27]=133;g_ram[X2_COOP_ENERGY+1]=0xc7;
+      for(unsigned i=0;i<90;++i)frame(SNES_PAD_SELECT);frame(0);
+      check(coop_context.players[0].status==X2_COOP_ABSENT && coop_context.anchor==1,
+          "P1 withdraws normally before P2 boards the native vehicle");
+    }
+    unsigned ax=coop_word(g_ram+0xccd),ay=coop_word(g_ram+0xcd0);
+    for(unsigned player=0;player<2;++player) {
+      uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      bool boarding=player==seat || vehicle_case==2;
+      coop_place(b,ax+(boarding?0:-80),ay-(boarding?90:13));
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
+    }
+    unsigned elapsed=0;
+    for(;elapsed<120;++elapsed) {
+      frame(0);
+      const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      if(b[2]==0x2c && (g_ram[0xcd8]&64))break;
+    }
+    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    printf("native armor boarding: seat=%u elapsed=%u pilot_action=%02x/%02x body=%u,%u hp=%u armor=%u/%u/%u flags=%02x/%02x xy=%u,%u anchor=%u\n",
+        seat,elapsed,b[2],b[3],coop_word(b+5),coop_word(b+8),b[0x27]&127,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],
+        g_ram[0xcd2],g_ram[0xcd3],coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),coop_context.anchor);
+    check(b[2]==0x2c && (g_ram[0xcd8]&64),
+        "either seat boards the native empty Ride Armor through native landing");
+    for(unsigned i=0;i<30;++i)frame(0);
+    if(vehicle_case==2)check(coop_context.anchor==0 && coop_context.players[1].body[2]!=0x2c,
+        "simultaneous native boarding retains the original first-seat priority");
+    if(vehicle_case==3) {
+      frame(SNES_PAD_SELECT);frame(0);
+      for(unsigned i=0;i<60 && coop_context.players[0].status==X2_COOP_ABSENT;++i)frame(0);
+      printf("native armor rejoin: roster=%u P1_status=%u anchor=%u pilot=%u,%u returned=%u,%u resources=%u/%u\n",
+          coop_context.players[0].character,coop_context.players[0].status,coop_context.anchor,
+          coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),
+          coop_word(coop_context.players[0].body+5),coop_word(coop_context.players[0].body+8),
+          coop_context.players[0].body[0x27]&127,coop_context.players[0].energy[1]&63);
+      check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.anchor==1 &&
+          (coop_context.players[0].body[0x27]&127)==5 && (coop_context.players[0].energy[1]&63)==7,
+          "P1 safely rejoins without taking P2's vehicle ownership or losing private resources");
+    }
+    unsigned initial=coop_word(g_ram+0xccd);
+    for(unsigned i=0;i<20;++i)frame(SNES_PAD_RIGHT<<((seat^1)*12));
+    printf("native armor input isolation: case=%u pilot=%u start=%u end=%u anchor=%u\n",
+        vehicle_case,seat,initial,coop_word(g_ram+0xccd),coop_context.anchor);
+    check(coop_word(g_ram+0xccd)==initial,"non-pilot input cannot move an occupied native Ride Armor");
+    for(unsigned i=0;i<30;++i)frame(SNES_PAD_RIGHT<<(seat*12));
+    printf("native armor movement: seat=%u start=%u end=%u anchor=%u\n",seat,initial,coop_word(g_ram+0xccd),coop_context.anchor);
+    check(coop_word(g_ram+0xccd)>initial+8,"actual pilot input drives the native Ride Armor");
+    coop_combat_replay("native Ride Armor pilot and actual movement survive rollback");
+    unsigned held_start=coop_entries,display=0;
+    for(;display<180 && coop_entries-held_start<100;++display)frame(SNES_PAD_SELECT<<(seat*12));
+    printf("native armor withdrawal guard: case=%u pilot=%u native_ticks=%u display_frames=%u\n",
+        vehicle_case,seat,coop_entries-held_start,display);
+    check(coop_entries-held_start>=100,"pilot withdrawal check holds Select beyond90 native controller updates");
+    b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    check(coop_context.players[seat].status==X2_COOP_ALIVE && b[2]==0x2c && (g_ram[0xcd8]&64),
+        "Select cannot withdraw a mounted pilot");
+    initial=coop_word(g_ram+0xccd);
+    /* Return over the corridor already traversed, rather than demand motion
+     * into the next authored obstacle after a long stationary Select hold. */
+    for(unsigned i=0;i<30;++i)frame(SNES_PAD_LEFT<<(seat*12));
+    printf("native armor after rejected withdrawal: case=%u pilot=%u start=%u end=%u\n",
+        vehicle_case,seat,initial,coop_word(g_ram+0xccd));
+    check(coop_word(g_ram+0xccd)+8<initial,"rejected pilot withdrawal leaves actual driving input active");
+    if(getenv("MMX2_VEHICLE_EDGES_CHECK")) {
+    for(unsigned i=0;i<60;++i)frame(0);
+    check(g_ram[0xcca]==2 && (g_ram[0xcf3]&4),"pilot edge checks start in the original grounded idle state");
+    size_t mn=RtlSaveSnapshotToMemory(mounted,cap);check(mn>0,"native mounted idle saves");
+    unsigned ground=coop_word(g_ram+0xcd0),highest=ground;
+    for(unsigned i=0;i<8;++i) {
+      frame(SNES_PAD_B<<(seat*12));unsigned y=coop_word(g_ram+0xcd0);if(y<highest)highest=y;
+    }
+    for(unsigned i=0;i<60;++i) {frame(0);unsigned y=coop_word(g_ram+0xcd0);if(y<highest)highest=y;}
+    printf("native armor jump edge: case=%u pilot=%u ground=%u highest=%u\n",vehicle_case,seat,ground,highest);
+    check(highest+8<ground,"pilot's newly pressed Jump produces actual native armor flight");
+    check(RtlLoadSnapshotFromMemory(mounted,mn),"native dash edge restores grounded idle");
+    initial=coop_word(g_ram+0xccd);unsigned dash=0;
+    for(unsigned i=0;i<20;++i) {
+      frame(i<8?SNES_PAD_A<<(seat*12):0);dash|=g_ram[0xcca]==14 || g_ram[0xcca]==16;
+    }
+    printf("native armor dash edge: case=%u pilot=%u start=%u end=%u mode_seen=%u\n",
+        vehicle_case,seat,initial,coop_word(g_ram+0xccd),dash);
+    check(dash && abs((int)coop_word(g_ram+0xccd)-(int)initial)>8,
+        "pilot's newly pressed Dash enters the original mode and moves the armor");
+    check(RtlLoadSnapshotFromMemory(mounted,mn),"native punch edge restores grounded idle");
+    unsigned punch=0,replayed=0,attack=0,foreign=0;int fist_x=0,fist_y=0;
+    for(unsigned i=0;i<20;++i) {
+      frame(i<3?SNES_PAD_Y<<(seat*12):0);punch|=g_ram[0xcca]==6;
+      /* Original $03:825F/$03:8A9C allocates native class19 in the pilot's
+       * shot pool. Require the actual attack, beyond an animation state. */
+      for(unsigned player=0;player<2;++player)for(unsigned slot=0;slot<9;++slot) {
+        const uint8_t *shot=player==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:
+            coop_context.players[player].shots+slot*64;
+        if(shot[0] && shot[10]==0x19 && coop_word(shot+0x20)) {
+          if(player!=seat)++foreign;
+          else {
+            if(!attack) {fist_x=(int)coop_word(shot+5)-(int)coop_word(g_ram+0xccd);
+              fist_y=(int)coop_word(shot+8)-(int)coop_word(g_ram+0xcd0);}
+            ++attack;
+          }
+        }
+      }
+      if(g_ram[0xcca]==6 && !replayed) {
+        coop_combat_replay("active native armor punch and pilot action edges survive actual rollback");replayed=1;
+      }
+    }
+    printf("native armor punch edge: case=%u pilot=%u mode_seen=%u attack_samples=%u foreign=%u fist_offset=%d,%d\n",
+        vehicle_case,seat,punch,attack,foreign,fist_x,fist_y);
+    check(punch && replayed && attack && !foreign,
+        "pilot's newly pressed Fire creates its own original punch animation and native attack box");
+    }
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"native Ride Armor comparison restores its original scene");
+  free(saved);free(ready);free(mounted);
+}
 static void coop_platform_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native moving-platform fixture allocates");
@@ -1222,7 +1358,7 @@ static void coop_boss_check(bool rematch) {
     frame(i>=120 && i<360?SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12):0);
     if(!rematch && stage==8) {
       if(!X2CoopRuntimeStateSave(ready,cap))check(false,"native scene return observation serializes");
-      unsigned scene=ready[X2CoopContextSize()+180]; /* X2RSv8 lifecycle.scene */
+      unsigned scene=ready[X2CoopContextSize()+180]; /* X2RSv9 lifecycle.scene */
       if(scene && !door_seeded) {
         door_seat=((scene&127)-1)^1;X2CoopPlayer *p=&coop_context.players[door_seat];
         check(p->status==X2_COOP_ALIVE && !p->body[0xe],"authored stage8 door parks its living partner");
@@ -1622,6 +1758,7 @@ static void coop_native_check(unsigned roster) {
       if(getenv("MMX2_AIR_COMBAT_CHECK"))coop_zero_air_combat_check(zero);
       coop_zero_movement_check(zero);
       coop_platform_check();
+      coop_vehicle_check();
       coop_intro_arrival_check();
       coop_boss_check(true);
     }

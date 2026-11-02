@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-111 bounded passes, 237 open** (27 known implementation gaps and 210 partial/
+113 bounded passes, 235 open** (27 known implementation gaps and 208 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -979,3 +979,72 @@ The itemized ledger is now 348 items: 111 bounded passes, 237 open (27 known
 implementation gaps and 210 partial/unverified). Next is OBJ-003 authored
 intro-claw top support/carry, then vehicle ownership. No campaign area or
 release is accepted by this checkpoint.
+
+## Native Ride Armor ownership and input (2026-11-02, E12)
+
+The measured baseline permits P1 entry in26 frames but P2 cannot board in120
+(`armor-boarding-baseline.log`). The retained baseline executable SHA256 is
+`14d7042bd81c05f321e05bab695248182ec8ac3217e22a27b7d5a6a8e8ccc6e8`;
+it contains the native comparison fixture against f87ff97 production code.
+Retry only the original read-only $03:8156 admission test for the partner,
+then let original boarding select its actual pilot. The shared Rabbit remains
+one world object. The first Linux candidate then proves a second real defect:
+P1 NMI actions move a P2-piloted vehicle (`armor-candidate-linux.log`). Supply
+the pilot's native mapped held/new actions at $03:8000, before the world
+vehicle update; the ordinary controller later consumes previous_actions once.
+No extra action cache or guest stack/cycle repair is added.
+
+Native action2C plus occupied bit40 identifies the steady pilot; AC is only
+the entry lock, and body+31 is a graphics directory, not an input pointer.
+Lifecycle preserves that pilot's projection through P1 rejoin and rejects its
+voluntary withdrawal. A read-only failed-rejoin measurement
+(`armor-ground-query.log`) finds no standing landing from the elevated pilot
+origin, but the same exact ground/actor/viewport checks at vehicle Y+32 find
+201/928. The landing helper now accepts that explicit reference; actual native
+return settles201/927 with P1 HP5/energy7 and P2 anchor1. There is no air-join
+or supplied success flag.
+
+`armor-final-windows-result.json` and `armor-final-linux-result.json` both
+report exit0; their matching logs complete native/fresh-process/reset/plugin
+checks. Each OS runs eight cases (four admission/lifecycle variants x both
+rosters). Non-pilot Right leaves249 unchanged; pilot Right moves249 to272.
+Every case holds Select for100 actual native controller updates, remains
+mounted and then drives272 to230. Newly pressed edges cause jump900 to869,
+dash230 to206 in original mode14/16, and mode6 punch with11 pilot-owned native
+class19 attack-box samples, zero foreign samples. Actual movement and active
+punch rollback match. This closes OBJ-014 and OBJ-016. OBJ-013 remains partial
+because the Rabbit descriptor is seeded; OBJ-015 remains partial because
+camera follow has not been measured. Pilot art, authored routes, punch damage,
+exit/destruction/death and Ride Chaser are not accepted by this component run.
+
+Current X2RS ABI is9 with unchanged layout/size; the existing suspended-pass
+record also represents the read-only armor admission retry. No old-state
+migration is required. The supported postprocessor routes50 compiled entries,
+including $03:8000/$03:8128; generated sources are not committed.
+Final native QA binary SHA256:
+Windows `f21a427ec7542476b08fc0144408fae5e562cbe97ca119a5527fd74eab20ab17`;
+Linux `266a05d0190721ed130b91b545d9e9d53d6964a272b039974d12aada187d1494`.
+Both use Release, TRACE/REVERSE OFF, dummy AV and unchanged framework pins.
+The earlier x2-coop-a8d797f stamp is not their source identity. Standalone TCP
+executables have not been rebuilt and still use ABI8. New621094-byte native
+peer prerequisites are `grounded-v9-x-windows.sav`
+(`37c8ae14e5bf6646e6cf6dfad9a1a49e97daf62a7c6f5abaabcaa1d5fb7d0d95`)
+and `grounded-v9-zero-linux.sav`
+(`bc0a5d4b2e224a5986c384c008c430810318001c1bbc605a82b3495a22bf1c48`),
+under build-coop-checks. These are prepared inputs, not current peer results.
+
+The claw top prerequisites were rejected: passive waiting did not advance the
+native intro prerequisite, and the detached-stock upper-claw comparison did
+not establish unconditional carry in that phase (`claw-top-stock.log`). The
+stage7 authored vehicle positioning also failed to instantiate its native
+actor, so neither setup is a co-op gameplay failure or a pass. A bounded focus
+review stopped further setup expansion and required actual pilot effects;
+the native edges above supply that evidence. Retain the raw failures without
+adopting speculative claw changes or a new query/harness project.
+
+Current ledger:348 items,113 passed/235 open (27 implementation gaps,
+208 partial/unverified). Next is observed mounted rejoin camera follow and
+original pilot presentation, followed by authored admission/exits and Chaser.
+No complete campaign area or release is accepted. Native harness temporary
+profiles are cleaned by the existing runner; baseline, logs and current peer
+prerequisites remain for the active goal.
