@@ -1695,7 +1695,7 @@ countdown survives a later fatality, including through the native4/6 mode.
 The camera, world actors, native effect pool and team life still update once.
 No replacement sound, orb art, timing schedule or new effect allocator is used.
 
-ABI13 appends nine bytes for the active/dealt death masks and native freeze
+ABI13 appends nine bytes for the active and per-update death masks and native freeze
 shadow. The existing continuation stores guest registers and exact entry;
 decode validates fallen ownership and rejects impossible anchor/phase masks.
 Old snapshots remain intentionally rejected; native SRAM is unaffected.
@@ -1721,17 +1721,35 @@ These are functional original-controller observations, not a runtime frame-time
 qualification or a proven attributed performance change. REL-012 stays open.
 The test excludes discarded rollback timelines from observation counters.
 
-Final core/active-capsule and restricted-context regression is running against
-the frozen source with stricter malformed-phase validation; final source/binary
-identities and standalone refresh remain pending. The earlier full overlap
-QA binaries were Windows27844462d50292288081bc22e9be6c943f68e8a96d46ead9442b6fac272c4f44
-and Linuxbf16ffb86d1cf5eda1901ef006746a8398515ce20d9cb33ad4f5fb6f9364ca38,
-TRACE ON/REVERSE OFF, labelx2-coop-d7e7f10.
+Production commit b21b662990871b37451f48b421390f822c91e538 is frozen.
+Both death-core-capsule-{windows,linux} result JSONs exit0, combining existing
+core controller/menu/combat/native-fatal-retry checks with the actual X-only
+capsule and active movie rollback. Fresh-process/reset/plugin gates complete.
+Restricted-context/controller component tests also pass2/2. Both final
+pit-effects-validated-{windows,linux} results exit0 against the stricter
+malformed-phase guards, including every overlap rollback and exact burst count.
+No unchanged vehicle or campaign suite was repeated.
+
+Final qualified QA binaries, TRACE ON/REVERSE OFF, older labelx2-coop-d7e7f10:
+Windows SHA256 4c81b1175dd4347bf428bfb33d724d63601a89d266937238029e4dba5f435097;
+Linux 7f095cf0f4abfc074f8857bc37945252dffe853230ff6d596333f51b437393ac.
+Both standalone titles are rebuilt fromb21b662, labelx2-coop-b21b662 with
+unchanged TRACE ON/REVERSE OFF. Both pit-title configure/build result pairs
+exit0. Windows SHA256 f1cba4e610ee19a5b9934ad0e32f2b2ab56e7b7d6b5987b7f4475edb17b05f3c;
+Linux 2716fd6c4fa093ac3aaf28ba935eb65f8c2816e2f6ca7dd28e12e87a441d7ca3.
+These are current workspace builds, with no visible owner launch, release,
+actual new peer match or replacement in a delivery folder. The original ROMs,
+owner saves/settings and dependencies remain unchanged. Raw logs and selected
+ongoing states/images stay in the existing ignored build-coop-checks area;
+automated wrapper profiles are cleaned automatically.
 
 Ledger348 total:122 passed/226 open (27I,199U). LIF-013 remains open for
 complete per-character death-body presentation and other fatal causes;
 VIS-013 still needs original rendered orb pixels/emitter colors. This does
 not claim those art checks, active current-build peers, suspended-pass coverage,
-full campaign/performance, owner QA or release acceptance. The next rendering
-decision should use this exact native death window to inspect the missing
-fallen-body plane and emitted orb colors, without adding fixture locations.
+full campaign/performance, owner QA or release acceptance. The focus review directs the next rendering decision to the existing visible
+enemy-hit floor fixture: compare composed character death-body/orb pixels and
+emitter colors while the survivor moves, including actual rollback. The pit
+body is below the viewport; more offscreen pictures or count-only pit cases
+cannot qualify that visual contract. Reuse the existing setup, with no new
+fixture-location search.

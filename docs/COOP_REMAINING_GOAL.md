@@ -84,6 +84,12 @@ audio and native weapon fidelity. Twelve unmapped animations and other charged,
 auxiliary, hurt/landing/ceiling and transport cases remain real acceptance gaps.
 Import original assets rather than generating replacement sprites.
 
+Future releases must enable widescreen by default, preferring adaptive Fit to
+screen where supported (owner requirement2026-11-02). Validate fresh packaged
+launcher settings and actual gameplay. Preserve explicit saved aspect/mod
+choices when updating; do not overwrite them with the new default. This is
+part of the existing open release/defaults acceptance, not a new counted item.
+
 Offline uses unified shared-screen play. Online uses the existing shared
 network stack with unified cameras by default and explicitly experimental,
 host-agreed independent cameras. The independent online simulation, spawning,
