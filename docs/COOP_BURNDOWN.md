@@ -1325,8 +1325,35 @@ inside ignored build-coop-checks for the active goal, with ordinary wrapper
 profiles automatically cleaned; no owner saves/settings or delivery folder
 was changed.
 
-The previous standalone ABI10 titles were successfully refreshed fromdb1eafa,
-TRACE ON/REVERSE OFF, before this capsule candidate: Windows SHA256
-`ab032c6e1de339acf874c5528f6fc284e36d1ac573735d5e7426d386283ab1ca`;
-Linux `fc191329b3e5114093333b828fd4a6fc8e4c40b069775535ebed63020e9b7370`.
-They must be rebuilt for ABI11 before using the new capsule states.
+Standalone titles have now been refreshed from936b45c, ABI11,
+TRACE ON/REVERSE OFF, labelx2-coop-936b45c: Windows SHA256
+`ab8796d1f3fa90ebbfefe39fab130cb08224ff4730b7e9c1782dc07758895652`;
+Linux `e458e1af4d6564e1e7608b0c829da9b1ea45ab667ae2782aca9dc8db9461d9b4`.
+The capsule-v11-title-{windows,linux} result JSONs both exit0.
+
+
+### Withdrawn X and safe capsule reuse (E16 follow-up)
+
+`capsule-absent-release-result.json` (Windows) and
+`capsule-absent-release-linux-result.json` both exit0 with fresh/reset/plugin
+completion. With either roster, actual Select withdraws X after90 eligible
+updates;120 actual Zero-only capsule updates leave X absent, the capsule
+waiting, armor unchanged and1F63 clear. Actual Select rejoins X in one update.
+The same native capsule then grants bit08 and completes652 recorded updates
+to7014/4831. Holding Select on both seats during that movie cannot withdraw
+either actor; living Zero returns7046/4831 HP5/energy7 and X owns the world.
+Actual movie rollback passes. This is a bounded SCN-016 subcase, not its full
+acceptance: fallen X, native fatal interruption and other scripts remain open.
+Counts remain117 passed/231 open.
+
+The initial P2-only withdrawal refusal was a prerequisite error: the loop
+started holding Select immediately after natural enrollment, before its first
+released-input update. Enrollment intentionally clears edge arming. One real
+neutral update corrects the setup; no gameplay code or eligibility was changed.
+Earlier failed capsule-absent/guard logs remain setup evidence, not regressions.
+Production remains936b45c/ABI11. Native QA binaries (TRACE ON/REVERSE OFF):
+Windows SHA256`167548b04a70ca7e153de1b1a335719eea5e90d6d8f4da1a095dc83731d31658`;
+Linux `a0443b115d91dd68af61a04e80f1fa1361d9d242cd15467ee8512f8399353824`.
+The brief independent focus check recommends reusing this fixture for the
+native arm capsule next; interruption cases require a separately valid native
+fatal prerequisite. No new harness or inventory is needed.

@@ -293,7 +293,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **SCN-013** (U) Acquire native head capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: Actual capsule acquisition remains. X1: G035,G045,G058.
 - [ ] **SCN-014** (U) Acquire/use native Shoryuken without assigning an X-only grant/script to the wrong character. Evidence/gap: Secret-upgrade actor semantics remain. X1: G035,G058,G059.
 - [ ] **SCN-015** (U) Capsule and weapon-get recorded demos own native pools/mapping until their real terminator, then return beside the final endpoint. Evidence/gap: E16 leg demo retains native1F63 input/pools through the actual29:9679 terminator and returns the partner at the final endpoint; other capsules/weapon-get streams remain. X1: G044,G045,G080.
-- [ ] **SCN-016** (U) Death/withdrawal during scripts and unavailable-X cases cannot softlock, grant wrong roles or revive fallen actors. Evidence/gap: E16 partner Select during652 recorded updates cannot withdraw it; unavailable-X, owner withdrawal and native death/interruption variants remain. X1: G047,G056,G058,G059.
+- [ ] **SCN-016** (U) Death/withdrawal during scripts and unavailable-X cases cannot softlock, grant wrong roles or revive fallen actors. Evidence/gap: E16 both seats resist Select during the652-update movie. Real90-update X withdrawal,120 Zero-only contact updates without dialogue/grant/forced return, safe Select rejoin and actual capsule reuse pass both rosters on Windows/Linux; native fallen-X/death/interruption variants remain. X1: G047,G056,G058,G059.
 
 ### BOS — Normal boss rewards, mechanics and native rematches
 

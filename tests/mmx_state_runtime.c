@@ -996,6 +996,7 @@ static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
   if(!cooperative && coop_context.players[0].character!=X2_COOP_X)return;
   unsigned x=cooperative?(coop_context.players[0].character==X2_COOP_X?0:1):0,zero=x^1;
+  bool absent_x=cooperative && getenv("MMX2_CAPSULE_ABSENT_X")!=NULL,contact_started=false;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n && (cooperative || X2CoopRuntimeDetach()),"capsule comparison keeps the requested native/co-op lane");
@@ -1035,18 +1036,51 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
+    if(absent_x) {
+      /* Enrollment clears Select edge state. Observe its real release before
+       * holding a new withdrawal request, including a just-enrolled P2. */
+      frame(0);
+      unsigned held=0;
+      for(;held<180 && coop_context.players[x].status==X2_COOP_ALIVE;++held) {
+        uint8_t *xb=x==coop_context.current?body:coop_context.players[x].body;
+        xb[0x27]=(uint8_t)(128|g_ram[0x1fd1]);xb[0x28]=128;
+        frame(SNES_PAD_SELECT<<(x*12));
+      }
+      printf("capsule real X withdrawal: X=%u updates=%u status=%u anchor=%u\n",x,held,coop_context.players[x].status,coop_context.anchor);
+      if(coop_context.players[x].status!=X2_COOP_ABSENT) {
+        printf("capsule withdrawal guard: current=%u mode=%u/%u body=%02x/%02x/%02x HP=%u locks=%02x/%02x global=%02x/%02x/%02x victory=%02x input=%03x/%03x active=%u menu=%u other_status=%u\n",
+            coop_context.current,g_ram[0xd1],g_ram[0xd2],body[0],body[1],body[2],body[0x27]&127,body[0x6e],body[0xa3],
+            g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],g_ram[0x1f36],coop_context.players[0].input,coop_context.players[1].input,
+            X2CoopRuntimeActive(),X2CoopRuntimeMenuOwner(),coop_context.players[zero].status);
+      }
+      check(coop_context.players[x].status==X2_COOP_ABSENT,"X withdraws through actual Select before capsule contact");
+      frame(0);
+    }
     uint8_t *z=zero==coop_context.current?body:coop_context.players[zero].body;
     z[0x27]=133;z[0x28]=128;
     if(zero==coop_context.current)g_ram[X2_COOP_ENERGY+1]=(uint8_t)((g_ram[X2_COOP_ENERGY+1]&192)|7);
     else coop_context.players[zero].energy[1]=7;
     coop_place(z,7112,4802);memcpy(z+0x22,z+5,2);memcpy(z+0x24,z+8,2);memset(z+0x1a,0,4);z[4]=z[7]=0;
     unsigned initial=g_ram[0x1fd0];
-    for(unsigned wait=0;wait<120;++wait)frame(0);
+    bool forced=false;
+    for(unsigned wait=0;wait<120;++wait) {
+      frame(0);if(absent_x && coop_context.players[x].status!=X2_COOP_ABSENT)forced=true;
+    }
+    if(absent_x)check(!forced && coop_context.players[x].status==X2_COOP_ABSENT,
+        "Zero's capsule contact cannot force withdrawn X back into play");
     unsigned waiting=0;
     for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]==2)++waiting;
     printf("capsule Zero-only contact: roster=%u waiting=%u upgrades=%02x->%02x anchor=%u\n",
         coop_context.players[0].character,waiting,initial,g_ram[0x1fd0],coop_context.anchor);
     check(waiting==1 && g_ram[0x1fd0]==initial && !g_ram[0x1f63],"Zero cannot start X's capsule dialogue or grant while X stays away");
+    if(absent_x) {
+      frame(0);unsigned rejoin=0;
+      for(;rejoin<16 && coop_context.players[x].status==X2_COOP_ABSENT;++rejoin)frame(SNES_PAD_SELECT<<(x*12));
+      printf("capsule safe X rejoin: X=%u updates=%u status=%u anchor=%u\n",x,rejoin,coop_context.players[x].status,coop_context.anchor);
+      check(coop_context.players[x].status==X2_COOP_ALIVE,"actual Select safely rejoins X beside the still-usable capsule");
+      frame(0);
+      for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]>2)contact_started=true;
+    }
   }
   /* The native arrival lands on the upper platform. Position through that
    * skipped obstacle into the actual pod after the complete area is loaded. */
@@ -1055,8 +1089,10 @@ static void coop_capsule_probe(void) {
       X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,7112,4770),
       X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,7112,4818));
   uint8_t *entrant=cooperative && x!=coop_context.current?coop_context.players[x].body:body;
-  coop_place(entrant,7112,4802);memcpy(entrant+0x22,entrant+5,2);memcpy(entrant+0x24,entrant+8,2);
-  memset(entrant+0x1a,0,4);entrant[4]=entrant[7]=0;
+  if(!contact_started) {
+    coop_place(entrant,7112,4802);memcpy(entrant+0x22,entrant+5,2);memcpy(entrant+0x24,entrant+8,2);
+    memset(entrant+0x1a,0,4);entrant[4]=entrant[7]=0;
+  }
   unsigned before=g_ram[0x1fd0];capsule_npc_calls=capsule_effect_calls=capsule_grant_calls=0;
   bool movie=false,jumped=false;unsigned jump_left=0,movie_updates=0;
   const char *prefix=getenv("MMX2_COOP_SCREENSHOT");char path[1024];
@@ -1074,7 +1110,7 @@ static void coop_capsule_probe(void) {
     unsigned pad=(!movie && (!jumped || coop_word(entrant+5)<7112))?SNES_PAD_RIGHT:0;
     if(jump_left) {pad|=SNES_PAD_B;--jump_left;}
     if((tick%30)<2)pad|=SNES_PAD_Y;
-    if(g_ram[0x1f63]) {pad=SNES_PAD_LEFT|SNES_PAD_A|SNES_PAD_Y;++movie_updates;}
+    if(g_ram[0x1f63]) {pad=SNES_PAD_LEFT|SNES_PAD_A|SNES_PAD_Y|(absent_x?SNES_PAD_SELECT:0);++movie_updates;}
     unsigned pads=pad<<(x*12);
     if(cooperative && g_ram[0x1f63])pads|=SNES_PAD_SELECT<<(zero*12);
     frame(pads);
