@@ -1544,3 +1544,71 @@ SCN-004 already track unfinished departure/arrival visuals; do not count passwor
 success as their acceptance or expand the inventory. Secret Shoryuken,
 fallen-X/native fatal scripts, full campaign/online/owner QA and packaging
 remain open.
+
+
+## Preserve Zero through native stage-clear beam-out (2026-11-02, E21)
+
+Fixed a demonstrated wrong-character rendering path in
+`d7e7f1029f1c2b10aca9ea594fb78ffd3607ce35` on feat/x2-coop. Native stage-clear
+D2=8 suspends co-op controller/pool projection, but its action1A still visibly
+moves the player through departure. The old code removed the imported Zero
+plane for60 visible updates and fell back to the native X drawing path.
+
+A small presentation-only condition retains the current living Zero owner's
+plane in this exact suspended native beam state and reuses the existing
+D49C->D4A6 skip for the unwanted native X sprite. Original X3 Zero assets render
+the actual NMI-latched native poses/coordinates. X2's direct formation keys
+3E,3F,40,41,42,3D and flight3C match the original Zero source keys also used by
+X1's MmxZeroSwapPose at7592a20. Idle0 remains Zero during the native preparation.
+Native action, motion, world cadence, result/controller ownership and pools
+continue normally. No new transport phase/cache/state machinery, imported
+asset, mapping alias or schema growth was introduced; ABI stays11.
+
+`stage-departure-windows-result.json`, `stage-departure-linux-result.json`,
+`stage-departure-p1-windows-result.json` and
+`stage-departure-p1-linux-result.json` all exit0 with fresh/reset/plugin
+completion. Default approach naturally gives the final doorway to P2; delaying
+P2's right input for32 updates lets P1 enter it first. Both use the actual native
+door and boss, with no ownership-result assignment. Thus Zero is tested as
+both P1 and P2, with X as the corresponding two native control cases, on both
+OSes. Each Zero case has60 visible suspended updates,60 exact original source
+pixel/latched-placement matches, pose mask7F (all seven original beam poses),
+and actual rollback during formation. Across both seats/OSes that is240 matched
+Zero samples, with no coordinate tolerance. These are rightward boss-approach
+cases; no broader facing/transport contract is inferred.
+
+Native password pixels still match each detached reference, actual password
+rollback/Start continuation passes, and genuine weapon/lives/next-stage checks
+remain correct. P2-entry password hashes retain E20's5647552b5d6e7809 and
+9b629b7232ce451e; P1-entry preparations givea0e165928d3ae852 and659bf25d394987c2,
+again identical on both OSes against their own references. Controller/pool
+projection stays suspended during the beam; other native X result paths retain
+normal rendering. Unchanged capsule, vehicle and core contracts reuse accepted
+evidence rather than repeating their checks.
+
+Initial art/beam filters covered actions1E/18 and missed the actual action1A.
+The complete67-update clear window (stage-exit-window-windows) established the
+60 visible dropped-plane updates. The bounded focus audit directed resolving
+that specific candidate and stopping narrower filters and broad transport-state
+design; applied. Useful before/after states/images and raw logs remain in the
+existing ignored scratch; no separate evidence pipeline was added.
+
+QA binaries, TRACE ON/REVERSE OFF, older test labelx2-coop-936b45c with this
+exact new source: Windows SHA256
+`7c89b9c4a5a3d5dcf54e1ef638c63bb908290dfaa097108693d197737e44c429`;
+Linux `ecdea50de1d47e7807ae2f4346d2c8f6f51798377530645c429005951c5c6201`.
+Standalone titles are now rebuilt fromd7e7f10, labelx2-coop-d7e7f10,
+TRACE ON/REVERSE OFF; both stage-departure-title result JSONs exit0:
+Windows `b060909e99970a9770747c24951361d7f5ec97dbdbf0f47be3e946f23dac659e`;
+Linux `b34ded9ffc6d95671943edb17cf4a50feaa9fa2a3321d9dbdad3045ffd919796`.
+These are current workspace builds, not a release, actual peer match or owner
+QA handoff. Source ROMs, native saves/settings, dependencies and delivery
+folders remain untouched.
+
+Ledger stays348 total,120 passed/228 open (27I,201U). This fixes native owner
+beam rendering; LIF-016's voluntary departure/rejoin and SCN-004's counterpart
+transport remain unfinished. It does not complete their broader art/timing,
+fall/death, audio, campaign, online or release acceptance. Next concrete damage
+decision: use the known authored arm-room pit to measure the native fatal
+transition and survivor/life ownership, rather than assume all native deaths
+clear HP in the same way as the already accepted enemy-hit case.
