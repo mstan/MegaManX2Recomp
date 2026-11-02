@@ -41,6 +41,15 @@ static bool has_hud;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static bool running(void) {return context && !life.wipe && !life.suspended;}
+/* Stage-clear action1A still draws its native body after gameplay ends.
+ * Keep that single actor's original Zero presentation through its actual
+ * beam poses; its controller, timing and native result flow remain suspended. */
+static bool zero_stage_departure(void) {
+  return context && life.suspended && !life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==8 &&
+      context->current==context->anchor && context->players[context->current].character==X2_COOP_ZERO &&
+      context->players[context->current].status==X2_COOP_ALIVE &&
+      g_ram[X2_COOP_BODY+1]==2 && g_ram[X2_COOP_BODY+2]==0x1a;
+}
 static bool partner_enabled(void) {return !life.scene && context->players[context->anchor^1].status==X2_COOP_ALIVE;}
 static bool select_player(unsigned seat);
 static void place_player(unsigned seat,unsigned x,unsigned y);
@@ -740,7 +749,11 @@ static void contact_boundary(CpuState *cpu,uint32_t pc) {
   contact.pass=0;settle_deaths();
 }
 static void draw_boundary(CpuState *cpu,uint32_t pc) {
-  if(!running())return;
+  if(!running()) {
+    if(zero_stage_departure() && (pc&65535)==0xd49c)
+      interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd4a6);
+    return;
+  }
   if((pc&65535)==0xd49c) {
     if(draw.pass || context->current!=context->anchor || controller.pass || terrain.pass || objects.pass || contact.pass || solid.pass)abort();
     draw.entry=X2CoopRegistersCapture(cpu);draw.pc=0xd49c;
@@ -945,6 +958,22 @@ static bool prepare_zero_pilot(const uint8_t *body) {
   }
   return false;
 }
+static bool prepare_zero_departure(void) {
+  unsigned zero=visible.players[0].character==X2_COOP_ZERO?0:1;
+  const X2CoopPlayer *p=&visible.players[zero];const uint8_t *body=p->body;
+  unsigned pose=body[0x17]&127;
+  /* X2's direct beam poses3E..42,3D,3C match original X3 Zero's
+   * formation/flight keys (also used by X1's original swap rendering). */
+  if(p->status!=X2_COOP_ALIVE || !body[0xe] || body[0x16] ||
+      (pose && (pose<0x3c || pose>0x42)) ||
+      !X2ZeroAssetsRenderPose(assets,pose,(body[0x11]&64)!=0,zero_pixels,128))return false;
+  zero_object=(PpuExtraObject){
+    .x=(int)word(body+5)-(int)visible_camera[0]-64,
+    .y=(int)word(body+8)-(int)visible_camera[1]-72,
+    .width=128,.height=128,.stride=128,.priority=(body[0x11]>>4)&3,
+    .oamSlot=127,.order=1,.pixels=zero_pixels};
+  return true;
+}
 static bool prepare_zero(void) {
   unsigned zero=visible.players[0].character==X2_COOP_ZERO?0:1;
   const X2CoopPlayer *p=&visible.players[zero];
@@ -987,7 +1016,10 @@ void X2CoopRuntimeLatchFrame(void) {
 void X2CoopRuntimePrepareFrame(void) {
   if(!context || !g_ppu)return;
   has_hud=false;
-  if(!running() || life.menu_owner) {PpuSetExtraObjects(g_ppu,NULL,0);return;}
+  if(!running() || life.menu_owner) {
+    bool departure=!life.menu_owner && zero_stage_departure() && prepare_zero_departure();
+    PpuSetExtraObjects(g_ppu,departure?&zero_object:NULL,departure?1:0);return;
+  }
   size_t count=0;
   if(prepare_zero())frame_objects[count++]=zero_object;
   for(unsigned seat=0;seat<2;++seat)if(visible.players[seat].status==X2_COOP_ALIVE) {

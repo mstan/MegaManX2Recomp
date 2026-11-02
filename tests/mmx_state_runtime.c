@@ -988,6 +988,25 @@ static void coop_vehicle_picture(const char *path) {
   }
   fclose(f);
 }
+static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
+  size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
+  X2CoopContext shown;
+  check(state && X2CoopRuntimeStateSave(state,size)==size &&
+      X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc),"native departure presentation state decodes");
+  unsigned zero=shown.players[0].character==X2_COOP_ZERO?0:1;
+  const uint8_t *body=shown.players[zero].body;unsigned pose=body[0x17]&127;
+  const PpuExtraObject *plane=NULL;
+  for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==127)plane=&g_ppu->extraObjects[i];
+  uint16_t expected[128*128];
+  check(plane && plane->width==128 && plane->height==128 &&
+      plane->x==(int)coop_word(body+5)-(int)coop_word(state+size-6)-64 &&
+      plane->y==(int)coop_word(body+8)-(int)coop_word(state+size-4)-72 &&
+      X2ZeroAssetsRenderPose(coop_zero_assets,pose,(body[0x11]&64)!=0,expected,128),
+      "suspended native beam keeps original Zero's plane and latched placement");
+  bool exact=true;for(unsigned y=0;y<128;++y)if(memcmp(plane->pixels+y*plane->stride,expected+y*128,128*sizeof(uint16_t)))exact=false;
+  check(exact,"native Zero departure uses exact original X3 pose pixels");
+  ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
+}
 static unsigned capsule_npc_calls,capsule_effect_calls,capsule_grant_calls,capsule_demo_calls;
 static uint64_t capsule_demo_hash;
 static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
@@ -1940,7 +1959,12 @@ static void coop_boss_check(bool rematch) {
       if(!(door_seeded && !door_returned && player==door_seat))
         body[0x27]=(uint8_t)((body[0x27]&128)|g_ram[0x1fd1]);
     }
-    frame(i>=120 && i<360?SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12):0);
+    unsigned approach=0;
+    if(i>=120 && i<360) {
+      approach=SNES_PAD_RIGHT;
+      if(!getenv("MMX2_P1_BOSS_ENTRY") || i>=152)approach|=SNES_PAD_RIGHT<<12;
+    }
+    frame(approach);
     if(!rematch && stage==8) {
       if(!X2CoopRuntimeStateSave(ready,cap))check(false,"native scene return observation serializes");
       unsigned scene=ready[X2CoopContextSize()+180]; /* X2RSv10 lifecycle.scene */
@@ -2073,10 +2097,39 @@ static void coop_boss_check(bool rematch) {
                               (int)coop_word(body+5),(int)coop_word(body+8)+16),x,y);
         coop_place(body,x,y);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);
       }
-      unsigned result_mode=~0u;
+      unsigned result_mode=~0u,exit_mode=~0u,visible_suspended_zero=0,departure_samples=0,departure_poses=0;
+      bool departure_replay=false;
+      bool exit_capture[2]={false,false};
       for(unsigned i=0;i<1200;++i) {
         frame(0);
         if(getenv("MMX2_WEAPON_DEMO_PROBE")) {
+          if(!stock && coop_context.players[coop_context.current].character==X2_COOP_ZERO && (g_ram[0x9da]==0x1e || g_ram[0x9da]==0x18 || g_ram[0xd2]==8)) {
+            unsigned active=X2CoopRuntimeActive(),planes=0;
+            for(size_t obj=0;obj<g_ppu->extraObjectCount;++obj)planes+=g_ppu->extraObjects[obj].oamSlot==127;
+            unsigned state=g_ram[0x9db]|(unsigned)g_ram[0xa47]<<8|active<<16|(unsigned)g_ram[0x9e6]<<24;
+            bool visible=g_ram[0x9e6] && coop_word(g_ram+0x9e0)>=coop_word(g_ram+0x1e60) &&
+                coop_word(g_ram+0x9e0)<coop_word(g_ram+0x1e60)+224;
+            visible_suspended_zero+=visible && !active;
+            if(visible && !active && g_ram[0xd2]==8 && g_ram[0x9da]==0x1a) {
+              coop_zero_stage_departure_art(&departure_samples,&departure_poses);
+              if(!departure_replay && (g_ram[0x9ef]&127)==0x3e) {
+                departure_replay=true;coop_combat_replay("native Zero departure pixels and ownership survive actual rollback");
+              }
+            }
+            if(state!=exit_mode || g_ram[0xd2]==8) {
+              exit_mode=state;const X2ZeroAnimation *za=&coop_context.players[coop_context.current].zero_animation;
+              printf("native Zero exit art: roster=%u tick=%u mode=%u/%u action=%02x/%02x xy=%u,%u camera=%u,%u group=%02x pose=%02x sequence=%02x visible=%u active=%u planes=%u zero=%u/%u\n",
+                  coop_context.players[0].character,i,g_ram[0xd1],g_ram[0xd2],g_ram[0x9da],g_ram[0x9db],
+                  coop_word(g_ram+0x9dd),coop_word(g_ram+0x9e0),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),
+                  g_ram[0x9ee],g_ram[0x9ef],g_ram[0xa47],visible,active,planes,za->valid,za->pose);
+            }
+            if(visible && !exit_capture[active] && getenv("MMX2_COOP_SCREENSHOT")) {
+              char path[1024];exit_capture[active]=true;
+              snprintf(path,sizeof(path),"%s.exit-active%u-roster%u.sav",getenv("MMX2_COOP_SCREENSHOT"),active,coop_context.players[0].character);
+              check(RtlSaveSnapshot(path),"native Zero exit visual prerequisite exports");
+              snprintf(path,sizeof(path),"%s.exit-active%u-roster%u.ppm",getenv("MMX2_COOP_SCREENSHOT"),active,coop_context.players[0].character);coop_vehicle_picture(path);
+            }
+          }
           unsigned mode=g_ram[0xd1]|(unsigned)g_ram[0xd2]<<8|(unsigned)g_ram[0xd3]<<16;
           if(mode!=result_mode || i==1199) {
             result_mode=mode;
@@ -2086,6 +2139,11 @@ static void coop_boss_check(bool rematch) {
                 coop_word(g_ram+0xa0e),coop_word(g_ram+0xa10),coop_word(g_ram+0xa12));
           }
           if(i==1199) {
+            printf("native Zero exit visibility: roster=%u suspended_visible_updates=%u original_samples=%u pose_mask=%02x rollback=%u\n",
+                coop_context.players[0].character,visible_suspended_zero,departure_samples,departure_poses,departure_replay);
+            if(!stock && coop_context.players[coop_context.anchor].character==X2_COOP_ZERO)
+              check(departure_samples>=7 && departure_poses==127 && departure_replay,
+                  "native Zero stage departure retains all seven original beam poses and actual rollback");
             check(!rematch && g_ram[0xd1]==4 && g_ram[0xd2]==10 && g_ram[0xd3]==4 &&
                 !g_ram[0x9d9] && !g_ram[0x1f63] && !X2CoopRuntimeActive(),
                 "ordinary native stage clear reaches password without a recorded player demonstration");
