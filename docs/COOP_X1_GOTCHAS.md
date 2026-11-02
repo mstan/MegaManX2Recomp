@@ -16,7 +16,7 @@ not 82 additional tasks or X2 passes. Each maps to stable acceptance IDs below.
 ## Important gaps exposed by this audit
 
 1. **VIS-012 resolved:** actual charged-shot retirement/reuse now passes on Windows/Linux for both rosters/seats (E11). X2 already updates private tiles only through the native upload routine; no production patch was needed. Charged partial-DMA fidelity remains VIS-011.
-2. **SCN-010 resolved:** E16 actual leg capsule follows X-only contact/grant and native recorded input through its real terminator, both rosters/OSes, preserving the counterpart. Broader SCN-005 story roles, other capsules/weapon-get streams and unavailable-X/death variants remain open.
+2. **SCN-010..013 resolved:** E16?E19 all four normal capsules follow X-only contact/grant and native recorded commands through their real terminators on both rosters/OSes, preserving the counterpart. Leg withdrawal/safe rejoin also passes. Broader SCN-005 story roles, secret capsule/weapon-get streams and fallen-X/native fatal interruption variants remain open.
 3. **RES-015/016:** collector-only healing and memory rollback do not establish airborne refill/collision freeze or Heart/Sub Tank special-lock behavior.
 4. **OBJ-014/015/016/018 resolved:** native Rabbit pilot edges, withdrawal rejection, mounted rejoin camera and original Zero helmet placement pass both rosters/OSes (E12/E13). E15 also resolves OBJ-019 authored Chaser admission and rider-only brake/dash/fire on both rosters/OSes. Rabbit authored admission, destruction/pilot death, Chaser route/terrain/exit and claw top/carry remain open.
 5. **CAM-014..016 / NET-025..030:** later X1 native camera handoff, pans, visit history and raster-resource bindings must be designed into independent X2 views.

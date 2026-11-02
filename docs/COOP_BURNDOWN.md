@@ -1432,3 +1432,56 @@ that extra observation is not claimed as a detached-body trace comparison.
 Unchanged core/production gates reuse E16. No peer match, release or owner
 playtest is implied. Head capsule SCN-013 remains open while original/co-op
 native command sequences are compared; display totals alone vary by setup.
+
+
+## Native head capsule and exact command comparison (2026-11-02, E19)
+
+SCN-013 passes. Ledger: 348 total, 120 passed / 228 open (27 I, 201 U).
+`capsule-head-final-reference-result.json`,
+`capsule-head-final-windows-result.json` and
+`capsule-head-final-linux-result.json` all exit 0 with fresh/reset/plugin
+completion. Both compiled co-op rosters/OSes keep Zero-only contact waiting,
+grant bit 01 to X, reach the actual recorded-input terminator and finish at
+3744/1441/action00. Actual movie rollback passes. Living Zero returns visible
+at 3776/1455 with HP 5 and energy 7; X owns the world. No runtime change was
+needed; production remains 936b45c / ABI11.
+
+The stage6 authored class4D capsule is at 3744/1426. Reuse original checkpoint2
+record 06:A4C5+$497, with private player/camera positions only. Arrival and
+co-op enrollment use 3842/1455; the original camera bounds remain intact.
+Restore all 31 record bytes after native arrival. Then use actual Zero-only
+contact, position X into the real pod and perform the native raised-base jump.
+These position/route bypasses do not set contact, dialogue, grant, demonstration
+state or terminator. This is capsule interaction acceptance, not MAP coverage.
+
+Early original setups observed 713 then 604 displayed updates; adding the
+same 120-update idle interval as the Zero-only prerequisite observed 602.
+Co-op observed 611 (X first) and 612 (Zero first). Those varying totals do not
+by themselves identify a changed script. The small observer at the existing
+29:9660 entry checks the native command index, countdown and action bytes
+(actor offsets 3B..3E), rather than adding another harness. It records exactly
+54 entries and FNV-1a64 `75c4d49b3befd619` in the detached original and both
+co-op rosters on both OSes. Observer counters are restored around the actual
+rollback exercise so replayed observations cannot inflate or change the trace.
+The final test asserts that exact original trace, grant and endpoint, together
+with the real native terminator and counterpart checks. Leg/arm/body retain
+their exact 652/814/765 display-count assertions.
+
+The failed timing-only head runs are preserved as prerequisite/measurement
+history, not claimed gameplay regressions. The bounded independent focus
+check directed one frozen prerequisite and command comparison, then completion
+of body/head consolidation without further wait/position tuning; applied.
+Display totals remain explicitly recorded for REL-012. Different prepared
+world histories and instrumented checks do not establish matched production
+throughput or an attributed performance regression. Performance acceptance
+stays open; command fidelity is not presented as performance proof.
+
+Final head QA binaries, TRACE ON/REVERSE OFF, label x2-coop-936b45c:
+Windows SHA256 `8f4d8780b5e4139522ed2381603dd5da4a57aaff617fd59815b5b6b4d7d8b82a`;
+Linux `9ce5ae976c170be2c58de9426fb1177f0494193d4458d7d41481d3db74d5e31d`.
+All four normal capsule rows SCN-010..013 now pass. Secret Shoryuken acquisition
+and use, other recorded streams, unavailable/fallen/death cases outside the
+bounded leg variant and broader story remain open. No current peer match,
+release, owner QA or delivery mutation is implied. Existing standalone titles
+remain the current accepted 936b45c production build; test-only changes do not
+require another title build.

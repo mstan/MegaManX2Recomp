@@ -988,8 +988,16 @@ static void coop_vehicle_picture(const char *path) {
   }
   fclose(f);
 }
-static unsigned capsule_npc_calls,capsule_effect_calls,capsule_grant_calls;
+static unsigned capsule_npc_calls,capsule_effect_calls,capsule_grant_calls,capsule_demo_calls;
+static uint64_t capsule_demo_hash;
 static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
+  if(pc==0x299660) {
+    if(g_ram[0x1f63]) {
+      ++capsule_demo_calls;
+      for(unsigned i=0x3b;i<=0x3e;++i) {capsule_demo_hash^=g_ram[cpu->D+i];capsule_demo_hash*=UINT64_C(1099511628211);}
+    }
+    return;
+  }
   (void)cpu;if(pc==0x01cddc)++capsule_grant_calls;else if(pc==0x299300)++capsule_npc_calls;else ++capsule_effect_calls;
 }
 static void coop_capsule_probe(void) {
@@ -1004,7 +1012,7 @@ static void coop_capsule_probe(void) {
   unsigned grant=arms?2:body_capsule?4:stage==6?1:8;
   unsigned floor_x=arms?1439:body_capsule?1551:stage==6?3842:7014,floor_y=pod_y+29;
   unsigned endpoint_x=stage==6?3744:floor_x,endpoint_y=stage==6?1441:floor_y;
-  unsigned native_updates=arms?814:body_capsule?765:stage==6?713:652;
+  unsigned native_updates=arms?814:body_capsule?765:stage==6?0:652;
   unsigned checkpoint_record=arms?0x58f:body_capsule?0x1af:stage==6?0x497:0x532;
   if(!cooperative && coop_context.players[0].character!=X2_COOP_X)return;
   unsigned x=cooperative?(coop_context.players[0].character==X2_COOP_X?0:1):0,zero=x^1;
@@ -1016,6 +1024,7 @@ static void coop_capsule_probe(void) {
   g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint_index;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original capsule probe selects the native checkpoint");
   interp_bridge_add_pre_opcode_hook(0x299300,coop_capsule_observe);
+  interp_bridge_add_pre_opcode_hook(0x299660,coop_capsule_observe);
   interp_bridge_add_pre_opcode_hook(0x01cd45,coop_capsule_observe);
   interp_bridge_add_pre_opcode_hook(0x01cddc,coop_capsule_observe);
   /* Reuse the original checkpoint loader's complete viewport acquisition.
@@ -1106,6 +1115,9 @@ static void coop_capsule_probe(void) {
       for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]>2)contact_started=true;
     }
   }
+  /* Give the head reference the same120-update idle interval as the
+   * cooperative Zero-only eligibility prerequisite. */
+  if(!cooperative && stage==6)for(unsigned wait=0;wait<120;++wait)frame(0);
   /* The native arrival lands on the upper platform. Position through that
    * skipped obstacle into the actual pod after the complete area is loaded. */
   printf("native pod terrain: center=%d head=%d feet=%d\n",
@@ -1118,6 +1130,7 @@ static void coop_capsule_probe(void) {
     memset(entrant+0x1a,0,4);entrant[4]=entrant[7]=0;
   }
   unsigned before=g_ram[0x1fd0];capsule_npc_calls=capsule_effect_calls=capsule_grant_calls=0;
+  capsule_demo_calls=0;capsule_demo_hash=UINT64_C(14695981039346656037);
   bool movie=false,jumped=false;unsigned jump_left=0,movie_updates=0;
   const char *prefix=getenv("MMX2_COOP_SCREENSHOT");char path[1024];
   if(prefix) {
@@ -1139,7 +1152,11 @@ static void coop_capsule_probe(void) {
     if(cooperative && g_ram[0x1f63])pads|=SNES_PAD_SELECT<<(zero*12);
     frame(pads);
     if(!movie && g_ram[0x1f63]) {
-      movie=true;if(cooperative)coop_combat_replay("actual capsule recorded demonstration survives rollback");
+      movie=true;if(cooperative) {
+        unsigned calls=capsule_demo_calls;uint64_t hash=capsule_demo_hash;
+        coop_combat_replay("actual capsule recorded demonstration survives rollback");
+        capsule_demo_calls=calls;capsule_demo_hash=hash;
+      }
       if(prefix) {snprintf(path,sizeof(path),"%s.movie.sav",prefix);check(RtlSaveSnapshot(path),"actual original recorded demonstration exports");}
     }
     if(tick==40 || tick==499 || tick==1499 || tick==2999) {
@@ -1159,10 +1176,16 @@ static void coop_capsule_probe(void) {
       cooperative,x,before,g_ram[0x1fd0],movie,g_ram[0x1f63],capsule_effect_calls,capsule_grant_calls);
   check((g_ram[0x1fd0]&grant) && !(before&grant) && movie && !g_ram[0x1f63],
       "the real native capsule grants its upgrade and reaches its recorded demonstration terminator");
+  printf("capsule native command trace: entries=%u hash=%016llx\n",capsule_demo_calls,(unsigned long long)capsule_demo_hash);
   printf("native capsule movie endpoint: updates=%u position=%u,%u action=%02x/%02x\n",
       movie_updates,coop_word(body+5),coop_word(body+8),body[2],body[3]);
-  check(movie_updates==native_updates && coop_word(body+5)==endpoint_x && coop_word(body+8)==endpoint_y && body[2]==0,
-      "opposing local input preserves the original native demonstration endpoint");
+  /* Head display-frame totals vary between reference setups. Compare
+   * every native command index/countdown/action entry and the endpoint;
+   * keep displayed-frame timing as a separate observation. */
+  bool original_demo=stage==6?(capsule_demo_calls==54 && capsule_demo_hash==UINT64_C(0x75c4d49b3befd619)):
+      movie_updates==native_updates;
+  check(original_demo && coop_word(body+5)==endpoint_x && coop_word(body+8)==endpoint_y && body[2]==0,
+      "native command progression and final endpoint preserve the original demonstration");
   if(cooperative) {
     const uint8_t *z=zero==coop_context.current?body:coop_context.players[zero].body;
     unsigned energy=zero==coop_context.current?g_ram[X2_COOP_ENERGY+1]&63:coop_context.players[zero].energy[1];
