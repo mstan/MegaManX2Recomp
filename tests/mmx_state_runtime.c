@@ -379,6 +379,95 @@ static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
   }
   return hash;
 }
+static void coop_reused_shot_check(void) {
+  const size_t cap=2u*1024u*1024u;
+  uint8_t *saved=malloc(cap),*retired=malloc(cap),*ready=malloc(cap);
+  check(saved && retired && ready,"reused-shot comparison allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"reused-shot comparison saves");
+  /* Obtain real old descriptors through native charged shots, then retire
+   * them normally. Do not manufacture a live pose, upload or result flag. */
+  for(unsigned i=0;i<201;++i)frame(SNES_PAD_Y|(SNES_PAD_Y<<12));
+  unsigned old[2][9]={{0}};
+  for(unsigned i=0;i<24;++i) {
+    frame(0);
+    for(unsigned seat=0;seat<2;++seat)for(unsigned slot=0;slot<9;++slot) {
+      const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:
+          coop_context.players[seat].shots+slot*64;
+      if(b[0] && coop_word(b+0x31))old[seat][slot]=coop_word(b+0x31);
+    }
+  }
+  unsigned live=1;
+  for(unsigned i=0;i<180 && live;++i) {
+    live=0;
+    for(unsigned seat=0;seat<2;++seat)for(unsigned slot=0;slot<9;++slot) {
+      uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:
+          coop_context.players[seat].shots+slot*64;
+      if(b[0]) {++live;coop_place(b,coop_word(g_ram+0x1e5d)+600,coop_word(b+8));}
+    }
+    frame(0);
+  }
+  check(!live,"native charged shots retire before slot reuse");
+  for(unsigned seat=0;seat<2;++seat) {
+    unsigned retained=0;
+    for(unsigned slot=0;slot<9;++slot) {
+      const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:
+          coop_context.players[seat].shots+slot*64;
+      retained+=old[seat][slot] && old[seat][slot]==coop_word(b+0x31);
+    }
+    printf("reused-shot prerequisite: seat=%u retained_native_directories=%u\n",seat,retained);
+    check(retained>0,"retired slots retain actual previous charged-shot directories");
+  }
+  size_t rn=RtlSaveSnapshotToMemory(retired,cap);check(rn>0,"retired-shot prerequisite saves");
+  unsigned exposed[2]={0};
+  for(unsigned seat=0;seat<2;++seat)for(unsigned weapon=0;weapon<=16;weapon+=2) {
+    check(RtlLoadSnapshotFromMemory(retired,rn),"reused-shot comparison restores retired slots");
+    g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;
+    for(unsigned i=0;i<16;i+=2) {
+      g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;
+      coop_context.players[1].energy[i]=0;coop_context.players[1].energy[i+1]=28;
+    }
+    for(unsigned choice=0;choice<weapon/2;++choice) {
+      g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;
+      frame(SNES_PAD_R<<(seat*12));for(unsigned i=0;i<40;++i)frame(0);
+    }
+    const uint8_t *body=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    check(body[0x33]==weapon,"reused-shot prerequisite selects the actual native weapon");
+    size_t qn=RtlSaveSnapshotToMemory(ready,cap);check(qn>0,"pre-allocation reused-shot state saves");
+    uint64_t expected[12];unsigned pixels[12],pending=0,visible=0;
+    for(unsigned lane=0;lane<2;++lane) {
+      check(RtlLoadSnapshotFromMemory(ready,qn),"reused-shot lane restores identical native state");
+      /* Only the comparison lane clears unused old directory words. The
+       * other lane retains actual charged-shot debris through allocation. */
+      if(!lane)for(unsigned slot=0;slot<9;++slot) {
+        uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:
+            coop_context.players[seat].shots+slot*64;
+        check(!b[0],"directory comparison only touches inactive slots");b[0x31]=b[0x32]=0;
+      }
+      for(unsigned tick=0;tick<12;++tick) {
+        frame((!tick || weapon==12)?SNES_PAD_Y<<(seat*12):0);
+        unsigned opaque;uint64_t picture=shot_picture(seat,&opaque);
+        if(!lane) {expected[tick]=picture;pixels[tick]=opaque;}
+        else {
+          check(picture==expected[tick] && opaque==pixels[tick],
+                "reused native shot pixels/palette/position ignore unconsumed stale directories");
+          visible+=opaque!=0;
+          for(unsigned slot=0;slot<9;++slot) {
+            const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:
+                coop_context.players[seat].shots+slot*64;
+            pending+=b[0] && (b[0x17]&128) && old[seat][slot] &&
+                coop_word(b+0x31)==old[seat][slot];
+          }
+        }
+      }
+    }
+    printf("reused-shot comparison: seat=%u weapon=%u visible_frames=%u pending_stale_samples=%u\n",
+        seat,weapon,visible,pending);
+    check(visible>0,"reused-shot comparison observes actual rendered attacks");exposed[seat]+=pending;
+  }
+  check(exposed[0] && exposed[1],"both seats expose native pending poses with previous occupant directories");
+  check(RtlLoadSnapshotFromMemory(saved,n),"reused-shot comparison restores original gameplay");
+  free(saved);free(retired);free(ready);
+}
 static void coop_weapon_picture_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap);
   check(saved && ready,"different-weapon picture comparison allocates");
@@ -1527,6 +1616,7 @@ static void coop_native_check(unsigned roster) {
       coop_pickup_check();
       coop_menu_check();
       coop_shot_check();
+      coop_reused_shot_check();
       coop_weapon_picture_check();
       coop_zero_combat_check(zero);
       if(getenv("MMX2_AIR_COMBAT_CHECK"))coop_zero_air_combat_check(zero);

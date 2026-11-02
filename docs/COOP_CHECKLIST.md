@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-01.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 110 passed, 238 open**
-(27 known implementation gaps; 211 partial/unverified).
+**348 acceptance items: 111 passed, 237 open**
+(27 known implementation gaps; 210 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -27,7 +27,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 10 | 7 | 1 | 6 |
 | RES: Pickups, progression and personal menus | 16 | 11 | 5 | 0 | 5 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 8 | 10 | 0 | 10 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 9 | 9 | 0 | 9 |
 | ZER: Original X3 Zero combat and animations | 28 | 9 | 19 | 12 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 9 | 24 | 0 | 24 |
 | DMG: Contact, capture, damage and death | 17 | 3 | 14 | 0 | 14 |
@@ -39,16 +39,17 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **110** | **238** | **27** | **211** |
+| **Total** | **348** | **111** | **237** | **27** | **210** |
 
 ## Next implementation/evaluation queue
 
-1. VIS-012: reproduce pending-pose/stale-DMA slot reuse from X1 fix 5bedf28; retain partial-DMA inheritance as well as normal shot pixels.
-2. OBJ-003: use the authored intro-claw setup to prove real top support/carry, caller registers, in-range contact, native delta and a non-rider. Stop expanding the rejected corridor query.
-3. OBJ-013..020: Ride Armor/Chaser boarding, pilot input, rejoin/withdrawal and art.
-4. SCN-005/010..016: X-specific capsule/story ownership, real grants/demos and unavailable-X behavior. Mechanical final-Zero continuation is not character-correct storytelling.
-5. DMG-008/012..016 and CAM-004..007: survivor boss immunity, capture/forces/stun, vertical catch-up and real pits.
-6. MAP/BOS/STY: authored routes, remaining bosses/refights, actual X-Hunter parts and endings. Independent online world/camera items require implementation and real peers.
+VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011.
+
+1. OBJ-003: use the authored intro-claw setup to prove real top support/carry, caller registers, in-range contact, native delta and a non-rider. Stop expanding the rejected corridor query.
+2. OBJ-013..020: Ride Armor/Chaser boarding, pilot input, rejoin/withdrawal and art.
+3. SCN-005/010..016: X-specific capsule/story ownership, real grants/demos and unavailable-X behavior. Mechanical final-Zero continuation is not character-correct storytelling.
+4. DMG-008/012..016 and CAM-004..007: survivor boss immunity, capture/forces/stun, vertical catch-up and real pits.
+5. MAP/BOS/STY: authored routes, remaining bosses/refights, actual X-Hunter parts and endings. Independent online world/camera items require implementation and real peers.
 
 ## Acceptance items
 
@@ -137,7 +138,7 @@ No complete campaign acceptance or release-ready package is claimed.
 - [ ] **VIS-009** (U) Native X armor parts retain art, visibility, priority/alignment through arrivals and pause fades. Evidence/gap: Natural armor acquisition/fades remain. X1: G028,G076.
 - [ ] **VIS-010** (U) Dash sparks/flames use original art, follow their creator and survive other-body uploads. Evidence/gap: Target X1's dash CHR/owner failure. X1: G031,G034.
 - [ ] **VIS-011** (U) All charged-beam kinds and growth/flight/retirement poses preserve partial DMA/inherited bottom-row tiles. Evidence/gap: Normal shots do not cover this. X1: G032.
-- [ ] **VIS-012** (U) Reused shot slots ignore stale DMA pointers until native animation consumes the new pose request. Evidence/gap: Target later X1 fix 5bedf28; empty-slot tests are insufficient. X1: G033.
+- [x] **VIS-012** (PASS) Reused shot slots ignore stale DMA pointers until native animation consumes the new pose request. Evidence/gap: E11; real charged-shot retirement/allocation, both seats/rosters, nine native weapon selections, 12-frame comparison on Windows/Linux. X1: G033.
 - [ ] **VIS-013** (U) Death circles retain original art and emitter colors while the survivor moves. Evidence/gap: X2 death presentation remains. X1: G031,G052.
 - [ ] **VIS-014** (U) Auxiliary/impact/dash/retirement effects stay with their creator through lifecycle exits. Evidence/gap: Selected primary shots only are qualified. X1: G034.
 - [ ] **VIS-015** (U) X/Zero overlap follows intended character priority in either roster, preserving transparency/world occlusion. Evidence/gap: Target later X1 overlap fix. X1: G038.
@@ -465,6 +466,8 @@ Raw evidence: `G:/Temp/Codex/mmx2-coop/build-coop-checks`. The area ledger recor
 - **E08:** production01264b6, qualification879ca00; Windows `zero-story-{x,zero}-p2`, `zero-rescue-{x,zero}-p1`, final guarded `zero-story-x-p2-replay`/`zero-rescue-zero-p1-replay`; Linux `zero-story-x-p2-linux-matched`/`zero-rescue-zero-p1-linux-matched`, both exit0. Matched31-frame WRAM/private ownership/BMP futures and branch/Sigma intro agree across OSes. Actual parts, unassisted combat, X-specific dialogue, Sigma/endings and new-scene peer rollback remain separate.
 - **E09:** viewport6f1677f: exact native future through stage change, margin chunk integrity and transactional malformed rejection; see area ledger.
 - **E10:** native stage12/checkpoint3 Wire Sponge rematch (`boss-kill.log` and Windows/Linux full native boss gates): real damage, supplied positive HP before actual kill, native1FD9 bit02 and hub return. Original pad admission/seven other rematches remain unqualified.
+
+- **E11:** `reused-shot-{windows,linux}.log`, both outer jobs exit0 with native/fresh/reset/plugin completion. `coop_reused_shot_check` retires actual charged shots offscreen through native cleanup, retains old directory words, then compares native reallocation against an otherwise identical lane clearing only inactive directory words. Per OS: 36 cases (nine selections x two seats x two rosters), 12 future picture samples each, 72 actual pending/stale samples in buster and Speed Burner. All private shot pixel/palette/position hashes agree. Existing native-upload cache needs no production patch. Full charged-pose fidelity/pool pressure remain VIS-011/WPN-004.
 
 ## Reference and retained work
 

@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-110 bounded passes, 238 open** (27 known implementation gaps and 211 partial/
+111 bounded passes, 237 open** (27 known implementation gaps and 210 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -945,3 +945,37 @@ in the frozen stage1 input (verified native128/943, original collision tables),
 even when all safe flat solid classes replace the earlier3B-only filter. This
 is a second rejected fixture search, not a low-ceiling gameplay result. Stop
 expanding that query; the physical dash/stand transition remains unverified.
+
+## X1 pending-pose / reused-shot decision (VIS-012)
+
+The X1 audit identified later fix 5bedf28: an unconsumed pose can retain a DMA
+directory from the previous slot occupant. X2 does not reconstruct shot CHR
+from that field during rendering; its private cache changes only at the native
+$08:C9B8 upload routine. The new regression uses actual charged shots on both
+seats, retires them through native offscreen cleanup, verifies real directory
+words survive, then lets normal native allocation create the next attacks.
+Only the comparison lane clears inactive directory words; no live pose,
+upload/result flags, visibility or pixels are supplied by the fixture.
+
+`reused-shot-windows.log` and `reused-shot-linux.log` both finish the full
+native/fresh-process/reset/plugin checks, with benchmark result `exit_code=0`.
+Each OS compares 36 cases: nine native weapon selections x two seats x two
+rosters, 12 rendered future samples per case (376 visible attack frames).
+Both buster and Speed Burner expose actual pending poses with retained old
+directories (72 samples); all rendered shot pixel/palette/position hashes
+match the cleared-unused-directory lane. This closes VIS-012 with no
+production patch. It does not close all charged poses, partial-DMA
+inheritance, pool pressure or full weapon mechanics.
+
+Exact QA binaries (production 01264b6 plus the committed regression):
+Windows `e12eb6a91615416fa9e48d17d1f06058f3446910dafa7e90909b39ea0242e69d`;
+Linux `4c90d654aa36535403aea4a7138684f36bfb28a59bb4119a8845a7bf02606bde`.
+Builds retain the earlier x2-coop-a8d797f stamp; these are isolated QA binaries,
+not release identities. Both builds used TRACE OFF / REVERSE OFF, dummy AV,
+original X2/X3 sources and the recorded dependency pins. Current standalone
+TCP QA executables remain unchanged; native test targets were rebuilt only.
+
+The itemized ledger is now 348 items: 111 bounded passes, 237 open (27 known
+implementation gaps and 210 partial/unverified). Next is OBJ-003 authored
+intro-claw top support/carry, then vehicle ownership. No campaign area or
+release is accepted by this checkpoint.
