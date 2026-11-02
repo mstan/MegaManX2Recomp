@@ -862,6 +862,46 @@ static void coop_zero_air_combat_check(unsigned zero) {
 typedef struct ArmorHeadReference {int x,y;unsigned flip,valid;} ArmorHeadReference;
 static ArmorHeadReference armor_head_reference[8][80];
 static unsigned armor_art_samples[2],armor_art_dx,armor_art_dy;
+static void coop_vehicle_exit_check(unsigned seat) {
+  if(!getenv("MMX2_VEHICLE_EXIT_CHECK"))return;
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"native pilot exit comparison allocates");
+  for(unsigned i=0;i<60;++i)frame(0);
+  uint8_t *other=coop_context.players[seat^1].body;
+  coop_place(other,coop_word(g_ram+0xccd)-80,coop_word(g_ram+0xcd0)+27);
+  memcpy(other+0x22,other+5,2);memcpy(other+0x24,other+8,2);memset(other+0x1a,0,4);other[0x28]=128;
+  g_ram[X2_COOP_BODY+0x27]=133;g_ram[X2_COOP_ENERGY+1]=199;
+  X2CoopContextCapture(&coop_context,g_ram);
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native pilot exit prerequisite saves");
+  unsigned first[2]={0},lives=g_ram[0x1fb3];
+  for(unsigned lane=0;lane<2;++lane) {
+    if(!lane) {
+      check(X2CoopRuntimeDetach(),"pilot exit reference detaches co-op");
+    } else {
+      check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"pilot exit comparison reattaches its original roster");
+      check(RtlLoadSnapshotFromMemory(saved,n),"pilot exit comparison restores identical native input state");
+    }
+    for(unsigned tick=0;tick<120;++tick) {
+      unsigned pad=tick<8?SNES_PAD_UP|SNES_PAD_B:SNES_PAD_RIGHT;
+      frame(pad<<(lane?seat*12:0));
+      const uint8_t *b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      if(!first[lane] && b[2]!=0x2c && !(g_ram[0xcd8]&64)) {
+        first[lane]=tick+1;
+        printf("native armor first exit: lane=%u seat=%u tick=%u action=%02x/%02x pilot=%u,%u armor=%u,%u resources=%u/%u lives=%u\n",
+            lane,seat,tick+1,b[2],b[3],coop_word(b+5),coop_word(b+8),
+            coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),b[0x27]&127,g_ram[X2_COOP_ENERGY+1]&63,g_ram[0x1fb3]);
+        check((b[0x27]&127)==5 && (g_ram[X2_COOP_ENERGY+1]&63)==7 && g_ram[0x1fb3]==lives,
+            "actual native pilot departure retains HP/energy/team lives");
+        if(lane)coop_combat_replay("actual native pilot exit survives rollback");
+      }
+    }
+    printf("native armor exit outcome: lane=%u seat=%u first=%u action=%02x/%02x occupied=%u\n",
+        lane,seat,first[lane],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],(g_ram[0xcd8]&64)!=0);
+  }
+  check(first[0] && first[1] && first[0]==first[1],
+      "both seats leave native Rabbit on the same first transition as original single-player");
+  check(RtlLoadSnapshotFromMemory(saved,n),"pilot exit comparison restores its mounted prerequisite");free(saved);
+}
 static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) {
   if(!getenv("MMX2_VEHICLE_ART_CHECK"))return;
   if(phase>=8 || tick>=80)check(false,"native pilot reference index fits");
@@ -1097,6 +1137,7 @@ static void coop_vehicle_check(void) {
         "pilot's newly pressed Fire creates its own original punch animation and native attack box");
     }
     }
+  coop_vehicle_exit_check(seat);
   }
   if(getenv("MMX2_VEHICLE_ART_CHECK")) {
     printf("native armor pilot art: roster=%u native_samples=%u Zero_samples=%u max_error=%u,%u\n",

@@ -1103,3 +1103,49 @@ admission, actual exit/destruction/pilot death and Ride Chaser (OBJ-013/017/
 019/020), retaining the full remaining goal scope. No campaign area, natural
 armor acquisition/fades, route, release or current network match is accepted
 by this component qualification.
+
+## Native pilot departure and rejected authored prerequisite (2026-11-02, E14)
+
+`armor-exit-transition-windows-result.json` and `armor-exit-linux-result.json`
+both exit0 with fresh/reset/plugin completion. Each of eight cases per OS
+compares the same mounted state with co-op detached, then restored/attached.
+Every original and co-op first Up+B departure occurs on update2: native
+action06/02, pilot230/895, armor230/900 and cockpit clear, retaining HP5,
+energy7 and team lives2. Each co-op departure passes actual rollback. This
+qualifies that bounded exit subcase; the120-frame replay returns aboard in
+both lanes, so it does not establish permanent escape, destruction or pilot
+death. The earlier38-frame TCP sample was inconclusive because it missed the
+transient departure. A proposed handler-visit positive-count requirement was
+also rejected; direct per-update action/cockpit observations answer the actual
+exit decision without extra routing/instrumentation. OBJ-017 remains open and
+counts stay115 passed/233 open (27I,206U).
+
+Final exit QA binary SHA256: Windows
+`ad74d076886b473810c4cf9173965a912da9a79d71d61ef92345516de7dd0fc9`;
+Linux `2177d7fa8a0fa8061afe12b5288e1d00cf8a519dd01324a53438215e95c5e681`.
+Both use the unchanged60979f0 production implementation plus this regression,
+Release/TRACE OFF/REVERSE OFF/dummy AV and the recorded dependency pins.
+
+The actual standalone titles were also refreshed from60979f0, TRACE ON and
+REVERSE OFF: Windows SHA256
+`4939ce247021808402edfb44f48b217a1832984cba226aa54562a80124a419e5`;
+Linux `24eeb087358a5db0902fad23a7bd9eaf43d8593bd3bf854665ac3eb1a1ba979e`.
+The Windows TCP host successfully loads the mounted ABI9 component state;
+the isolated `vehicle-native-profile` retains its mounted/after-exit captures,
+input journal and save for ongoing work. Its original-loader breakpoint
+attempt requires reverse-debug support and timed out; do not repeat that
+setup in this build. Native QA targets were subsequently rebuilt with TRACE
+OFF; the standalone binaries remain the TRACE ON builds above.
+
+The existing native loader hook then reaches original stage1/checkpoint2,
+whose five-entry directory begins that record at3200/256. Its protected
+720-frame approach stops at3064/239, camera2816/256 with X bounds2816..2816
+and no vehicle. `armor-authored-windows` is a rejected locked-room prerequisite,
+not an authored boarding pass or a co-op failure. Its test prototype was
+removed; raw logs and `armor-authored-rejected-fixture.patch` retain the exact
+rejected setup. A bounded focus check stopped further checkpoint/debugger
+expansion and redirected work to the successful first-departure comparison.
+The invalid scratch TCP runner/job were removed; its small isolated profile
+and raw failure logs remain useful evidence for the active goal. No owner
+saves/settings or delivery folders were changed. Destruction/pilot death,
+authored admission, Chaser and the rest of the full remaining goal stay open.
