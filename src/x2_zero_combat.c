@@ -124,7 +124,9 @@ void X2ZeroCombatBegin(X2ZeroCombat *s,const X2ZeroAssets *a,uint8_t *r) {
   /* Replace native buster charging; X2 special weapons bypass this module. */
   if(s->charge>1 || s->combo || s->burst) {b[0x37]&=191;b[0x3b]&=191;}
   if(s->slash) {
-    b[0x36]=b[0x3a]=b[0x3b]=0;b[0x37]&=128;putword(b+0x1a,0);
+    /* Start remains a native menu action while the saber filters movement
+     * and firing. Its held/edge bits must reach the original menu hook. */
+    b[0x36]=b[0x3a]=0;b[0x3b]&=16;b[0x37]&=144;putword(b+0x1a,0);
     b[0x69]=(uint8_t)((b[0x69]&191)|s->facing);clear_charge(r);
     if(!s->air && action) {b[2]=b[3]=0;}
     unsigned d=s->projectile;

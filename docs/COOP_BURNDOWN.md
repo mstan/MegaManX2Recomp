@@ -40,8 +40,8 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Campaign interactions/story | Native intro arrival, solids and large-actor platform checkpoints tested; full campaign unverified | Original scripted arrival now completes naturally in691 frames in both rosters, matching stock player4016/655 and camera3936/512. The canonical noninteractive sequence runs under original ownership; the selected co-op roster safely enrolls when control returns. Post-arrival P2 input isolation and rollback pass. Original type2C horizontal platform also carries both riders, either rider with a nearby non-rider, and either sole survivor:32/32 top samples and8px per rider,0px per non-rider. Its seeded descriptor check does not qualify authored placement, vehicles or scripts. The actual intro item3 claws now block both seats and either sole survivor through original body collision, with one object update per native world tick. Their top/rider carry remains unqualified. Full routes through intro, eight stages, X-Hunters, fortress, upgrades, checkpoints and both story outcomes remain. |
 | Launcher/package/controller settings | Development plugin startup tested; public/controller handoff incomplete | Development-only, default-disabled package requires the exact normalized X3 USA ROM. Real launcher provider rejects missing/wrong ROMs and unsupported character variants. Trusted plugin imports in memory before frame1; both roster choices boot and safely enroll through the original stage loader, with P2 movement isolated from P1. Disabling detaches. Physical controller ownership and final public catalog remain unqualified. |
 | Save/rewind/rollback | Both roster checkpoint replay and fresh-process active co-op pass | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. A new process imports the configured X3 profile before loading an active co-op save and reproduces its canonical replay. Mismatched roster and malformed co-op suffix reject before guest mutation. Repeated hardware resets execute the real boot, arm NMI and produce identical canonical state. Suspended-pass captures, active co-op rewind UI, broader scenes and menus remain unqualified. Old builds are intentionally rejected. |
-| Netplay/cameras | Unified camera and active Windows/Linux pair checkpoints tested; full network gameplay incomplete | Both rosters reach224-pixel separation through native movement; midpoint camera settles121 with P1=137/P2=361 and0 offscreen settled samples. Development builds use the pinned shared lobby/rollback stack and require two players with original X3 Zero. Temporary settings preserve offline choices; fixed native/16:9/21:9/32:9 widths survive resizing/minimization. Standalone Windows and Linux pairs pass forced prediction corrections and synchronized state repair. Windows-to-Deck LAN also agrees before frame0 on the portable C capability transcript and boot digest, completes38 rollback episodes per peer, repairs deliberate guest divergence, and holds identical synchronized slot bytes while preserving offline saves. Active Zero-first21:9 Windows/Linux pairs also pass520 actual ticks under forced corrections, including original charge/beams/saber and P2 native pause, with matching final player state. Full online campaign, both-roster network mechanics, vertical/pit/scenes, special weapons, WAN and experimental independent cameras remain open. |
-| Stock/runtime/platform regression | Windows native suite and Windows/Linux title session gates pass; broader gameplay gates open | Existing stock immediate restore, deterministic replay, rewind and fresh-process replay pass with real X2/Cx4. Full Windows and Linux SDL3 titles build and pass real boot/network state checks; the Linux binary also runs on Deck with a private SDL3 library and no installation. Strict Linux runtime/components/import checks pass. The full Linux native mechanic/fresh/reset/plugin suite now passes. Broader stock/co-op campaign gameplay and matched runtime frame times remain unverified. |
+| Netplay/cameras | Unified, both-roster active gameplay and both-owner native-menu checkpoints tested | Real Windows and Linux pairs now complete720 ticks for X-first and Zero-first at21:9 under forced corrections. Original charge201, beams, saber, both fully active native menu owners, closed UI and restored world anchor all qualify, with matching positions/HP and no digest forks. Current menu evidence checks1ED9 plus runtime owner, beyond the earlier native entry flag. Prior cold boot/state-repair and Windows-to-Deck evidence is retained below. Full online campaign, special weapons, vertical/pit/scenes, WAN, current mixed-platform active matches and experimental independent cameras remain open. |
+| Stock/runtime/platform regression | Current Windows/Linux native QA hosts pass; fresh standalone delivery remains pending | Real X2/Cx4 stock state/rewind, both-roster mechanics, fresh-process/reset/plugin gates pass. Current native suites also test native menus during an active saber and resume the real hit afterward. Earlier standalone boot/network checks are retained below; fresh standalone builds, broader campaign gameplay, physical controls and matched runtime frame times remain unverified. |
 | Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
 
 No complete co-op gameplay area has been accepted yet. These are bounded
@@ -243,24 +243,66 @@ It does not qualify either stage8 entrant. The authored boss setup above
 qualifies its actual P2-owned return in both rosters. Other entry routes,
 sole survivors and the stage's full route remain open.
 
-Current ready-to-test queue: affected full stage2 doorway/native regression
-is running on SERVER with a private600-second-per-process wall-clock budget
-(the initial complete run reached the180-second harness deadline). Functional
-assertions are unchanged. It exports an X-first grounded prerequisite for the
-existing real two-peer host, whose `--roster x|zero` extension is built on both
-OSes. Qualify that X-first online path next; no new harness is introduced.
-Prepared `air-return-full-{windows,linux}-job.json` exports remain available
-if another required native run is needed, but do not repeat the completed
-stage8 or closed combat/HUD checks merely to produce an export.
+Saber/pause correction: the custom slash filter cleared both held and edge
+Start bits along with attacks/movement. Keep Start in body37/body3B so the
+existing native menu hook can cancel combat and open its owner's menu.
+The generic menu boundary and X2RSv8 layout remain intact. An unconditional
+previous-action workaround was removed in favor of this direct filter fix.
+Its failed two-owner result also used an invalid20-tick menu window; that
+result is not evidence of an X-specific production regression.
 
-Private capacity bundles retained only for ongoing tests: SERVER
-`G:/Temp/Codex/mmx2-coop-air-return-20261101` and Deck
-`/home/deck/.local/state/codex/mmx2-coop-air-return-20261101`, plus local
-`server-air-return-20261101.zip` and `deck-air-resources-20261101.zip`.
-They contain temporary owner ROM copies and must be cleaned after retaining
-needed evidence. SERVER's SDL3 requires the bundled libiconv-2.dll; the first
-private bundle launch omitted it and is not a game failure. No remote runtime
-installation or machine-wide environment change was made.
+`saber-start-full-server.log` and `saber-start-full-deck.log` both exit0.
+The existing owner/cursor/subtank/rollback menu checks run again during a
+real active saber in both rosters, restore the exact attack, and still reach
+its actual native enemy hit. Full native/fresh/reset/plugin tails pass.
+These slower-host functional runs use the private600-second wall-clock budget;
+no performance result is claimed from them.
+
+The real pair host now accepts `--roster x|zero`, observes the corresponding
+Zero seat, and reports diagnostics even on a later assertion failure. Native
+1F37 is a valid menu-entry flag (00:9F6C); it does not establish a fully active
+UI, its owner or its closure. The stronger gate uses1ED9==2 plus both owner
+bits. The old close request arrived during native startup (owner2 at451,
+UI0/2 at471, UI2/0 at491). The720-tick schedule lets P2 open430/close500,
+then P1 open570/close640; both menus must close and restore the original
+world anchor. The Python driver additionally requires confirmed>=frames-70.
+
+All four current pair jobs exit0; each peer reaches720 ticks, charge201,
+beams/saber, menu mask3, closed UI, original anchor, positions167/192 and
+HP16/16 under corrupt-row intervals20/19 and the existing110ms guest delay:
+
+| Host / roster | Episodes host/guest | Replayed ticks host/guest | Confirmed through host/guest |
+| --- | --- | --- | --- |
+| SERVER Windows / X-first | 33/32 | 46/67 | 718/717 |
+| SERVER Windows / Zero-first | 36/37 | 60/90 | 718/717 |
+| Deck Linux / X-first | 36/36 | 48/100 | 713/719 |
+| Deck Linux / Zero-first | 33/32 | 56/117 | 719/716 |
+
+Job records are `netplay-{x,zero}-{server,deck}-qualified*`; raw peer logs
+are retained in `build-coop-checks/netplay-qualified`. Qualified Windows QA
+binary0557cc64336c3dfacccb83c55f128b8acfec03a8726776d55777626af2377a10;
+Linux binarye78565eaab4dbf009a1740996dcc1e04036d22a0993437ca42b1578dcdef4928;
+driver9023bcbd22f5b84bca47f4bd99d4fd9cc74a21727a665e743fdd7fb8829fb18a.
+X-first prerequisite621094 bytes/SHA563cd12677514c55f006563573eaafb006324b76b31917d76c480b9bab9977e1
+was exported during the current SERVER native gate; compatible Zero-first
+v8 prerequisite/SHA bac7fe57a385a4dd2ce308683ccf978cf4d21c5dfaf849604edcd5246dfa1da7
+is the existing grounded fixture. This establishes these particular inputs
+and current runtime behavior, not a save-state compatibility promise.
+
+All new remote QA bundles and temporary ROM copies have been verified removed
+from SERVER `G:/Temp/Codex/mmx2-coop-air-return-20261101` and Deck
+`/home/deck/.local/state/codex/mmx2-coop-air-return-20261101`. Local ROM-containing
+ZIPs were removed too. Keep the needed logs, images, input fixtures and current
+workspace build outputs for the remaining campaign. Portable Windows staging
+requires SDL3.dll and its libiconv-2.dll dependency; the first private bundle
+omitted the latter, which was a staging failure rather than a game regression.
+
+Next candidate, not yet evaluated: the existing final-stage Zero approach
+check (`tools/test_zero_approach.py`) at stage5/variant4, comparing original
+story behavior with missing/collected-parts eligibility in both co-op rosters.
+Actual X-Hunter part collection, complete routes and story fight/aftermath
+remain separate acceptance work. Continue from existing native loaders and
+checks; do not build another general audit or inventory framework.
 
 Stage-label correction: the original stage1 enrollment capture is the robot
 junkyard (`build-coop-checks/stage1-enrollment.png`), not the Wire Sponge stage

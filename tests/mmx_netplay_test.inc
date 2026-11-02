@@ -14,13 +14,17 @@ static uint16_t pair_pad(unsigned tick,int seat,unsigned door) {
   if(tick<100)return tick%12==0?SNES_PAD_Y:0;
   if(tick<301)return SNES_PAD_Y;
   if(tick==320 || tick==350 || tick==410)return SNES_PAD_Y;
-  if(tick==430 || tick==450)return seat?SNES_PAD_START:0;
+  if(tick==430 || tick==500)return seat?SNES_PAD_START:0;
+  if(tick==570 || tick==640)return seat?0:SNES_PAD_START;
   return 0;
 }
 static void coop_netplay_pair(const char *rom) {
   const char *root=getenv("MMX2_NETPLAY_PAIR_ROOT"),*x3=getenv("MMX2_COOP_ZERO_ROM");
   const char *fixture=getenv("MMX2_NETPLAY_FIXTURE"),*coop="megaman-x2.coop";
   int guest=getenv("MMX2_NETPLAY_PAIR_GUEST")!=NULL;
+  const char *expected=getenv("MMX2_NETPLAY_PAIR_ROSTER");if(!expected)expected="zero";
+  check(!strcmp(expected,"x") || !strcmp(expected,"zero"),"peer roster is one supported character assignment");
+  unsigned roster=!strcmp(expected,"zero")?X2_COOP_ZERO:X2_COOP_X,zero=roster==X2_COOP_ZERO?0:1;
   unsigned door=getenv("MMX2_NETPLAY_PAIR_DOOR")?(unsigned)atoi(getenv("MMX2_NETPLAY_PAIR_DOOR")):0;
   check(door<=2,"peer doorway entrant is a real seat");
   check(root && x3 && fixture && snes_mod_runtime_initialize_c(root,"megaman-x2-us",
@@ -38,8 +42,8 @@ static void coop_netplay_pair(const char *rom) {
   X2NetplayConfigureLauncher(&gi);gi.netplay_mode_changed(1);
   const RecompLauncherCNetplayCallbacks *np=gi.netplay;
   const RecompLauncherCModProvider *mods=gi.mods;
-  if(!guest)check(mods->feature_set_option(mods->ctx,coop,"coop","player1","zero") &&
-      mods->feature_set_option(mods->ctx,coop,"coop","online-view","21:9"),"host selects original Zero-first fixed view");
+  if(!guest)check(mods->feature_set_option(mods->ctx,coop,"coop","player1",expected) &&
+      mods->feature_set_option(mods->ctx,coop,"coop","online-view","21:9"),"host selects the requested original roster and fixed view");
   np->set_player_name(np->ctx,guest?"GuestTest":"HostTest");
   int port=atoi(getenv("MMX2_NETPLAY_PAIR_PORT"));check(port>1024 && port<65534,"private pair port valid");
   char endpoint[64],bind[64];snprintf(endpoint,sizeof(endpoint),"127.0.0.1:%d",port);
@@ -67,13 +71,13 @@ static void coop_netplay_pair(const char *rom) {
   check(launch.enabled && launch.local_slot==guest && launch.max_slots==2,"lobby maps each peer to its own seat");
   check(mods->commit_netplay(mods->ctx,rom),"room plan validates before activation");
   snes_mod_runtime_activate_plugins_c();char role[16],view[32],reason[256];
-  check(snes_mod_runtime_feature_option_value_c(coop,"coop","player1",role,sizeof(role)) && !strcmp(role,"zero") &&
+  check(snes_mod_runtime_feature_option_value_c(coop,"coop","player1",role,sizeof(role)) && !strcmp(role,expected) &&
         snes_mod_runtime_feature_option_value_c(coop,"coop","online-view",view,sizeof(view)) && !strcmp(view,"21:9"),
         "guest adopts host roster and fixed view through real lobby");
   check(RtlLoadSnapshot(fixture),"same current-build gameplay fixture loads before connecting");
   check(X2NetplayReady(reason,sizeof(reason)),"actual capabilities prepare before frame0");
   X2CoopContext initial=pair_context();
-  check(initial.players[0].character==X2_COOP_ZERO && initial.players[0].status==X2_COOP_ALIVE &&
+  check(initial.players[0].character==roster && initial.players[0].status==X2_COOP_ALIVE &&
       initial.players[1].status==X2_COOP_ALIVE,"agreed fixture contains both living players");
   SnesHostLaunchResult result;snes_host_app_apply_launch(&launch,&result);
   char plan[2048];snes_mod_runtime_effective_set_c(plan,sizeof(plan));
@@ -82,7 +86,7 @@ static void coop_netplay_pair(const char *rom) {
   check(!snes_netplay_start(&result.net_cfg),"real gameplay rollback session starts");
   size_t state_size=X2CoopRuntimeStateSize();uint8_t *data=malloc(state_size);
   check(data!=NULL,"live pair inspection allocates");
-  unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=door?720:520;int delayed=0;started=SDL_GetTicks();
+  unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=720;int delayed=0;started=SDL_GetTicks();
   while(snes_netplay_sim_tick()<limit && SDL_GetTicks()-started<45000) {
     if(guest && frames==40 && !delayed) {SDL_Delay(110);delayed=1;}
     if(snes_netplay_needs_local_sample())snes_netplay_stage_local(pair_pad(snes_netplay_sim_tick(),guest,door));
@@ -93,9 +97,17 @@ static void coop_netplay_pair(const char *rom) {
       X2CoopContext state;
       if(X2CoopRuntimeStateSave(data,state_size)!=state_size ||
           !X2CoopContextLoad(&state,data+8,X2CoopContextSize()))check(0,"live pair ownership decodes");
-      X2ZeroCombat *z=&state.players[0].zero_combat;
+      X2ZeroCombat *z=&state.players[zero].zero_combat;
       if(z->charge>charge)charge=z->charge;
-      beams|=z->shot_mask!=0;saber|=z->slash!=0;menu|=g_ram[0x1f37]!=0;
+      beams|=z->shot_mask!=0;saber|=z->slash!=0;
+      unsigned owner=X2CoopRuntimeMenuOwner();
+      if(owner && owner<=2 && g_ram[0x1ed9]==2)menu|=1u<<(owner-1);
+      unsigned tick=snes_netplay_sim_tick();
+      if(tick==431 || tick==451 || tick==471 || tick==491)
+        printf("PAIR_MENU tick=%u owner=%u native=%u/%u anchor=%u zero_xy=%u,%u action=%u/%u inputs=%04x/%04x locks=%u/%u reject=%u/%02x/%02x hp=%u\n",
+            tick,owner,g_ram[0x1ed9],g_ram[0x1eda],state.anchor,coop_word(state.players[zero].body+5),
+            coop_word(state.players[zero].body+8),state.players[zero].body[2],state.players[zero].body[3],
+            state.players[0].previous_actions,state.players[1].previous_actions,g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f4f],state.players[zero].body[0x7e],state.players[zero].body[0x3b],state.players[zero].body[0x27]&127);
     } else SDL_Delay(1);
     if(snes_netplay_refusal()) {fprintf(stderr,"pair refused: %s\n",snes_netplay_refusal());check(0,"gameplay remains admitted");}
     if(snes_netplay_rb_desync_count())break;
@@ -103,6 +115,10 @@ static void coop_netplay_pair(const char *rom) {
   free(data);
   check(snes_netplay_sim_tick()==limit && !snes_netplay_rb_desync_count(),"two peers advance gameplay without digest fork");
   X2CoopContext state=pair_context();
+  printf("PAIR_RESULT roster=%s seat=%d frames=%u confirmed=%u episodes=%u replay=%llu x=%u,%u hp=%u,%u charge=%u beams=%u saber=%u menu=%u\n",
+      expected,guest,snes_netplay_sim_tick(),snes_netplay_rb_confirmed_through(),snes_netplay_rb_episode_count(),
+      (unsigned long long)snes_netplay_rb_resim_ticks(),coop_word(state.players[0].body+5),coop_word(state.players[1].body+5),
+      state.players[0].body[0x27]&127,state.players[1].body[0x27]&127,charge,beams,saber,menu);fflush(stdout);
   check(state.players[0].status==X2_COOP_ALIVE && state.players[1].status==X2_COOP_ALIVE,"both independent contexts remain alive");
   unsigned boss=0;
   if(door) {
@@ -119,12 +135,10 @@ static void coop_netplay_pair(const char *rom) {
     }
   } else {
     check(coop_word(state.players[1].body+5)>coop_word(initial.players[1].body+5),"remote seat moves its own native player");
-    check(charge>=201 && beams && saber && menu,"online gameplay exercises original charge, beams, saber and native pause");
+    check(charge>=201 && beams && saber && menu==3,"online gameplay exercises original charge, beams, saber and both native menu owners");
+    check(!X2CoopRuntimeMenuOwner() && !g_ram[0x1ed9] && state.anchor==initial.anchor,
+        "both online native menus close and restore the original world owner");
   }
-  printf("PAIR_RESULT seat=%d frames=%u confirmed=%u episodes=%u replay=%llu x=%u,%u hp=%u,%u charge=%u beams=%u saber=%u menu=%u\n",
-      guest,snes_netplay_sim_tick(),snes_netplay_rb_confirmed_through(),snes_netplay_rb_episode_count(),
-      (unsigned long long)snes_netplay_rb_resim_ticks(),coop_word(state.players[0].body+5),coop_word(state.players[1].body+5),
-      state.players[0].body[0x27]&127,state.players[1].body[0x27]&127,charge,beams,saber,menu);fflush(stdout);
   snes_netplay_shutdown();snes_host_lobby_shutdown();X2NetplayShutdown();gi.netplay_mode_changed(0);
   snes_mod_runtime_effective_set_c(plan,sizeof(plan));check(!strcmp(plan,offline),"peer restores its own offline plan");
   puts("X2 NETPLAY PAIR CHECKS PASSED");

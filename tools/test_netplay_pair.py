@@ -19,6 +19,7 @@ def main():
     p.add_argument("--force-mispredict", type=int, default=0, help="Inject corrupt late rows with the shared validation knob")
     p.add_argument("--guest-force-mispredict", type=int, help="Use a different guest injection interval to exercise overlapping corrections")
     p.add_argument("--door-entry", type=int, choices=(1, 2), help="Cross the authored final doorway with this entrant")
+    p.add_argument("--roster", choices=("x", "zero"), default="zero", help="Host-agreed P1 character")
     args = p.parse_args()
     for key in ("exe", "rom", "catalog", "x3", "fixture"):
         setattr(args, key, getattr(args, key).resolve(strict=True))
@@ -45,6 +46,7 @@ def main():
                        MMX2_NETPLAY_PAIR_PORT=str(port),
                        MMX2_COOP_ZERO_ROM=str(args.x3),
                        MMX2_NETPLAY_FIXTURE=str(args.fixture),
+                       MMX2_NETPLAY_PAIR_ROSTER=args.roster,
                        SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                        SNESRECOMP_REWIND_INTERVAL="1", MMX_REPLAY_RECORD="0",
                        SNESRECOMP_RUNAHEAD="0",
@@ -85,8 +87,9 @@ def main():
         if lines:
             results.append(dict(item.split("=", 1) for item in lines[0].split()[1:]))
     if len(results) == 2:
-        ok &= all(results[0][key] == results[1][key] for key in ("frames", "x", "hp"))
-        ok &= all(int(r["confirmed"]) >= 450 for r in results)
+        ok &= all(results[0][key] == results[1][key] for key in ("roster", "frames", "x", "hp"))
+        ok &= all(r["roster"] == args.roster for r in results)
+        ok &= all(int(r["confirmed"]) >= int(r["frames"]) - 70 for r in results)
         ok &= any(int(r["replay"]) > 0 for r in results)
     else:
         ok = False

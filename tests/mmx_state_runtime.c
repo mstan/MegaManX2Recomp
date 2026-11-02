@@ -680,6 +680,10 @@ static void coop_zero_combat_check(unsigned zero) {
   const uint8_t *saber=zero==coop_context.current?g_ram+z->projectile:
       coop_context.players[zero].shots+z->projectile-X2_COOP_SHOTS;
   check(saber[0] && coop_word(saber+0x3e)==0x5a53,"saber owns its tagged native projectile slot");
+  /* The same native owner/input/subtank/rollback checks must also work while
+   * Zero's saber filters the player's native action-edge word. The helper
+   * returns to this exact active attack before the real hit check continues. */
+  coop_menu_check();
   for(unsigned i=0;i<24 && !z->hits;++i) {
     frame(0);
     if(z->slash>=7 && z->slash<=13) {
