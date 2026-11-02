@@ -859,10 +859,74 @@ static void coop_zero_air_combat_check(unsigned zero) {
   check(RtlLoadSnapshotFromMemory(saved,n),"air combat fixture restores original world");free(saved);
 }
 
+typedef struct ArmorHeadReference {int x,y;unsigned flip,valid;} ArmorHeadReference;
+static ArmorHeadReference armor_head_reference[8][80];
+static unsigned armor_art_samples[2],armor_art_dx,armor_art_dy;
+static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) {
+  if(!getenv("MMX2_VEHICLE_ART_CHECK"))return;
+  if(phase>=8 || tick>=80)check(false,"native pilot reference index fits");
+  const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+  int bx=(int)coop_word(b+5),by=(int)coop_word(b+8);
+  int cx=(int)coop_word(g_ram+0x1e5d),cy=(int)coop_word(g_ram+0x1e60);
+  ArmorHeadReference *r=&armor_head_reference[phase][tick];
+  if(coop_context.players[seat].character==X2_COOP_X) {
+    unsigned matches=0;ArmorHeadReference observed={0};
+    /* NMI presents the previous update, while b can already hold the next
+     * punch pose. Select the submitted head, never a tile inferred from that
+     * live pose. The unarmored split head is the adjacent8px tile0/1 pair. */
+    for(unsigned split=0;split<2 && !matches;++split)for(unsigned slot=0;slot<128;++slot) {
+      unsigned xy=g_ppu->oam[slot*2],a=g_ppu->oam[slot*2+1];
+      unsigned high=(g_ppu->highOam[slot/4]>>((slot&3)*2))&3;
+      int x=(int)((xy&255)|((high&1)<<8));if(x>=256)x-=512;
+      int y=(int)(xy>>8);
+      if(((high&2)!=0)==(split!=0) || (split && (a&255)!=b[0x18]) ||
+          ((a>>8)&63)!=(b[0x11]&63) || abs(x+cx-bx)>24 || abs(y+cy-by+36)>16)continue;
+      if(split) {
+        unsigned pair=0;
+        for(unsigned j=0;j<128;++j) {
+          unsigned xy2=g_ppu->oam[j*2],a2=g_ppu->oam[j*2+1];
+          unsigned h2=(g_ppu->highOam[j/4]>>((j&3)*2))&3;
+          int x2=(int)((xy2&255)|((h2&1)<<8));if(x2>=256)x2-=512;
+          pair+=!(h2&2) && (a2&255)==b[0x18]+1 && (a2&0xff00)==(a&0xff00) &&
+              (xy2>>8)==(unsigned)y && x2==x+((a&0x4000)?-8:8);
+        }
+        if(pair!=1)continue;
+        if(a&0x4000)x-=8;
+      }
+      observed=(ArmorHeadReference){x+cx-bx,y+cy-by,(a>>14)&1,1};++matches;
+    }
+    if(matches!=1)printf("native armor head reference missing: phase=%u tick=%u matches=%u group=%02x pose=%02x tile=%02x flags=%02x\n",
+        phase,tick,matches,b[0x16],b[0x17],b[0x18],b[0x11]);
+    if(matches!=1)check(false,"actual native X OAM supplies one unambiguous pilot head");
+    if(!r->valid)*r=observed;
+  } else {
+    const PpuExtraObject *helmet=NULL;
+    for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==127)helmet=&g_ppu->extraObjects[i];
+    if(!r->valid || !helmet)check(false,"Zero pilot has an independent native X head reference and a submitted helmet");
+    if(helmet->height!=20 || helmet->width!=128)check(false,"pilot submits original helmet/shoulders without the standing body");
+    unsigned different=0,opaque=0;const uint8_t *pose=X2ZeroAssetsPose(coop_zero_assets,0);
+    for(unsigned y=0;y<20;++y)for(unsigned x=0;x<128;++x) {
+      unsigned color=pose[(y+44)*128+(r->flip?127-x:x)];
+      unsigned expected=color?32768|X2ZeroAssetsColor(coop_zero_assets,color):0;
+      different+=helmet->pixels[y*helmet->stride+x]!=expected;opaque+=color!=0;
+    }
+    int dx=helmet->x+64-(r->flip?11:5)+cx-bx,dy=helmet->y+cy-by;
+    unsigned error_x=(unsigned)abs(dx-r->x),error_y=(unsigned)abs(dy-r->y);
+    if(error_x>armor_art_dx)armor_art_dx=error_x;
+    if(error_y>armor_art_dy)armor_art_dy=error_y;
+    if(abs(dx-r->x)>2 || abs(dy-r->y)>2 || different)
+      printf("native armor Zero head mismatch: phase=%u tick=%u expected=%d,%d flip=%u actual=%d,%d pixels=%u\n",
+          phase,tick,r->x,r->y,r->flip,dx,dy,different);
+    if(!opaque || different || error_x>2 || error_y>2)check(false,
+        "original Zero helmet pixels/facing and submitted position match the native pilot head within2px");
+  }
+  ++armor_art_samples[coop_context.players[seat].character];
+}
 static void coop_vehicle_check(void) {
   if(!getenv("MMX2_VEHICLE_CHECK"))return;
-  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap);
-  check(saved && ready && mounted,"native Ride Armor comparison allocates");
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap),*opposite=malloc(cap);
+  check(saved && ready && mounted && opposite,"native Ride Armor comparison allocates");
+  memset(armor_art_samples,0,sizeof(armor_art_samples));armor_art_dx=armor_art_dy=0;
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native Ride Armor comparison saves");
   /* Native Rabbit component prerequisite in the existing real stage. Its
    * original initializer, gravity, collision, boarding and input must run.
@@ -906,6 +970,26 @@ static void coop_vehicle_check(void) {
     check(b[2]==0x2c && (g_ram[0xcd8]&64),
         "either seat boards the native empty Ride Armor through native landing");
     for(unsigned i=0;i<30;++i)frame(0);
+    coop_vehicle_art_sample(seat,0,0);
+    if(coop_context.players[seat].character==X2_COOP_ZERO) {
+      const uint8_t *zb=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      unsigned planes=0;for(size_t i=0;i<g_ppu->extraObjectCount;++i)planes+=g_ppu->extraObjects[i].oamSlot==127;
+      printf("native armor Zero presentation: case=%u seat=%u sequence=%02x pose=%02x flags=%02x animation=%u planes=%u\n",
+          vehicle_case,seat,zb[0x3c],zb[0x17],zb[0x11],coop_context.players[seat].zero_animation.valid,planes);
+    }
+    if(vehicle_case==3 && getenv("MMX2_COOP_SCREENSHOT")) {
+      char path[1024];const char *capture=getenv("MMX2_COOP_SCREENSHOT");
+      check(snprintf(path,sizeof(path),"%s.mounted-%u.sav",capture,coop_context.players[0].character)<(int)sizeof(path),"mounted state path fits");
+      check(RtlSaveSnapshot(path),"current mounted prerequisite exports without changing native state");
+      check(snprintf(path,sizeof(path),"%s.mounted-%u.ppm",capture,coop_context.players[0].character)<(int)sizeof(path),"mounted capture path fits");
+      FILE *f=fopen(path,"wb");check(f!=NULL,"mounted capture opens");
+      unsigned width=256+g_ppu->extraLeftRight*2;fprintf(f,"P6\n%u 224\n255\n",width);
+      for(unsigned y=0;y<224;++y)for(unsigned x=0;x<width;++x) {
+        const uint8_t *pixel=g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4;
+        uint8_t rgb[3]={pixel[2],pixel[1],pixel[0]};fwrite(rgb,1,3,f);
+      }
+      fclose(f);
+    }
     if(vehicle_case==2)check(coop_context.anchor==0 && coop_context.players[1].body[2]!=0x2c,
         "simultaneous native boarding retains the original first-seat priority");
     if(vehicle_case==3) {
@@ -925,9 +1009,20 @@ static void coop_vehicle_check(void) {
     printf("native armor input isolation: case=%u pilot=%u start=%u end=%u anchor=%u\n",
         vehicle_case,seat,initial,coop_word(g_ram+0xccd),coop_context.anchor);
     check(coop_word(g_ram+0xccd)==initial,"non-pilot input cannot move an occupied native Ride Armor");
+    unsigned camera_start=coop_word(g_ram+0x1e5d);
+    unsigned other_start=coop_word(coop_context.players[seat^1].body+5);
     for(unsigned i=0;i<30;++i)frame(SNES_PAD_RIGHT<<(seat*12));
     printf("native armor movement: seat=%u start=%u end=%u anchor=%u\n",seat,initial,coop_word(g_ram+0xccd),coop_context.anchor);
     check(coop_word(g_ram+0xccd)>initial+8,"actual pilot input drives the native Ride Armor");
+    if(vehicle_case==3) {
+      unsigned camera_end=coop_word(g_ram+0x1e5d),other_end=coop_word(coop_context.players[0].body+5);
+      printf("native armor rejoin camera: roster=%u pilot=%u..%u P1=%u..%u camera=%u..%u limits=%u..%u\n",
+          coop_context.players[0].character,initial,coop_word(g_ram+0xccd),other_start,other_end,
+          camera_start,camera_end,coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68));
+      check(camera_end>camera_start && other_end==other_start && coop_context.anchor==1 &&
+          camera_end>=coop_word(g_ram+0x1e66) && camera_end<=coop_word(g_ram+0x1e68),
+          "native camera follows the moving P2 pilot after P1 rejoins and stands still");
+    }
     coop_combat_replay("native Ride Armor pilot and actual movement survive rollback");
     unsigned held_start=coop_entries,display=0;
     for(;display<180 && coop_entries-held_start<100;++display)frame(SNES_PAD_SELECT<<(seat*12));
@@ -948,26 +1043,36 @@ static void coop_vehicle_check(void) {
     for(unsigned i=0;i<60;++i)frame(0);
     check(g_ram[0xcca]==2 && (g_ram[0xcf3]&4),"pilot edge checks start in the original grounded idle state");
     size_t mn=RtlSaveSnapshotToMemory(mounted,cap);check(mn>0,"native mounted idle saves");
+    size_t on=0;unsigned facings=getenv("MMX2_VEHICLE_ART_CHECK")?2:1;
+    if(facings==2) {
+      for(unsigned i=0;i<8;++i)frame(SNES_PAD_RIGHT<<(seat*12));
+      for(unsigned i=0;i<60;++i)frame(0);
+      check(g_ram[0xcca]==2 && (g_ram[0xcf3]&4),"opposite pilot facing settles through real directional input");
+      on=RtlSaveSnapshotToMemory(opposite,cap);check(on>0,"opposite native pilot facing saves");
+    }
+    for(unsigned facing=0;facing<facings;++facing) {
+    const uint8_t *phase_state=facing?opposite:mounted;size_t phase_n=facing?on:mn;
+    check(RtlLoadSnapshotFromMemory(phase_state,phase_n),"native jump edge restores its grounded facing");
     unsigned ground=coop_word(g_ram+0xcd0),highest=ground;
     for(unsigned i=0;i<8;++i) {
-      frame(SNES_PAD_B<<(seat*12));unsigned y=coop_word(g_ram+0xcd0);if(y<highest)highest=y;
+      frame(SNES_PAD_B<<(seat*12));coop_vehicle_art_sample(seat,1+facing*4,i);unsigned y=coop_word(g_ram+0xcd0);if(y<highest)highest=y;
     }
-    for(unsigned i=0;i<60;++i) {frame(0);unsigned y=coop_word(g_ram+0xcd0);if(y<highest)highest=y;}
-    printf("native armor jump edge: case=%u pilot=%u ground=%u highest=%u\n",vehicle_case,seat,ground,highest);
+    for(unsigned i=0;i<60;++i) {frame(0);coop_vehicle_art_sample(seat,1+facing*4,8+i);unsigned y=coop_word(g_ram+0xcd0);if(y<highest)highest=y;}
+    printf("native armor jump edge: case=%u pilot=%u facing=%u ground=%u highest=%u\n",vehicle_case,seat,facing,ground,highest);
     check(highest+8<ground,"pilot's newly pressed Jump produces actual native armor flight");
-    check(RtlLoadSnapshotFromMemory(mounted,mn),"native dash edge restores grounded idle");
+    check(RtlLoadSnapshotFromMemory(phase_state,phase_n),"native dash edge restores grounded idle");
     initial=coop_word(g_ram+0xccd);unsigned dash=0;
     for(unsigned i=0;i<20;++i) {
-      frame(i<8?SNES_PAD_A<<(seat*12):0);dash|=g_ram[0xcca]==14 || g_ram[0xcca]==16;
+      frame(i<8?SNES_PAD_A<<(seat*12):0);coop_vehicle_art_sample(seat,2+facing*4,i);dash|=g_ram[0xcca]==14 || g_ram[0xcca]==16;
     }
-    printf("native armor dash edge: case=%u pilot=%u start=%u end=%u mode_seen=%u\n",
-        vehicle_case,seat,initial,coop_word(g_ram+0xccd),dash);
+    printf("native armor dash edge: case=%u pilot=%u facing=%u start=%u end=%u mode_seen=%u\n",
+        vehicle_case,seat,facing,initial,coop_word(g_ram+0xccd),dash);
     check(dash && abs((int)coop_word(g_ram+0xccd)-(int)initial)>8,
         "pilot's newly pressed Dash enters the original mode and moves the armor");
-    check(RtlLoadSnapshotFromMemory(mounted,mn),"native punch edge restores grounded idle");
+    check(RtlLoadSnapshotFromMemory(phase_state,phase_n),"native punch edge restores grounded idle");
     unsigned punch=0,replayed=0,attack=0,foreign=0;int fist_x=0,fist_y=0;
     for(unsigned i=0;i<20;++i) {
-      frame(i<3?SNES_PAD_Y<<(seat*12):0);punch|=g_ram[0xcca]==6;
+      frame(i<3?SNES_PAD_Y<<(seat*12):0);coop_vehicle_art_sample(seat,3+facing*4,i);punch|=g_ram[0xcca]==6;
       /* Original $03:825F/$03:8A9C allocates native class19 in the pilot's
        * shot pool. Require the actual attack, beyond an animation state. */
       for(unsigned player=0;player<2;++player)for(unsigned slot=0;slot<9;++slot) {
@@ -986,14 +1091,21 @@ static void coop_vehicle_check(void) {
         coop_combat_replay("active native armor punch and pilot action edges survive actual rollback");replayed=1;
       }
     }
-    printf("native armor punch edge: case=%u pilot=%u mode_seen=%u attack_samples=%u foreign=%u fist_offset=%d,%d\n",
-        vehicle_case,seat,punch,attack,foreign,fist_x,fist_y);
+    printf("native armor punch edge: case=%u pilot=%u facing=%u mode_seen=%u attack_samples=%u foreign=%u fist_offset=%d,%d\n",
+        vehicle_case,seat,facing,punch,attack,foreign,fist_x,fist_y);
     check(punch && replayed && attack && !foreign,
         "pilot's newly pressed Fire creates its own original punch animation and native attack box");
     }
+    }
+  }
+  if(getenv("MMX2_VEHICLE_ART_CHECK")) {
+    printf("native armor pilot art: roster=%u native_samples=%u Zero_samples=%u max_error=%u,%u\n",
+        coop_context.players[0].character,armor_art_samples[0],armor_art_samples[1],armor_art_dx,armor_art_dy);
+    check(armor_art_samples[0]>=400 && armor_art_samples[1]>=400 && armor_art_dx<=2 && armor_art_dy<=2,
+        "both pilot facings retain original cropped Zero pixels and native OAM head alignment across jump/dash/punch");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native Ride Armor comparison restores its original scene");
-  free(saved);free(ready);free(mounted);
+  free(saved);free(ready);free(mounted);free(opposite);
 }
 static void coop_platform_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
@@ -1736,9 +1848,11 @@ static void coop_native_check(unsigned roster) {
       if(roster==selected)check(RtlSaveSnapshot(getenv("MMX2_NETPLAY_EXPORT")),
           "current grounded co-op prerequisite exports for the requested roster");
     }
-    bool focused=getenv("MMX2_BOSS_FOCUS")!=NULL;
-    if(focused)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
+    bool boss_focus=getenv("MMX2_BOSS_FOCUS")!=NULL,vehicle_focus=getenv("MMX2_VEHICLE_FOCUS")!=NULL;
+    bool focused=boss_focus || vehicle_focus;
+    if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
+    if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
     /* Reuse this native host for individual campaign decisions. The common
      * fresh-process/reset/plugin tail remains; settled mechanic checks need
      * not run again when only an encounter prerequisite changes. */
@@ -1762,6 +1876,7 @@ static void coop_native_check(unsigned roster) {
       coop_intro_arrival_check();
       coop_boss_check(true);
     }
+    if(vehicle_focus)coop_vehicle_check();
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     if(!focused) {
       frame(SNES_PAD_Y<<12);

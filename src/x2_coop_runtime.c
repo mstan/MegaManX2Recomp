@@ -843,10 +843,58 @@ bool X2CoopRuntimeDetach(void) {
   context=NULL;assets=NULL;memset(&controller,0,sizeof(controller));
   return true;
 }
+static const uint8_t *sprite_rom(unsigned address,size_t bytes) {
+  size_t offset=((address>>16)&127)*32768+(address&32767);
+  if((address&65535)<32768 || offset>g_snes->cart->romImageSize ||
+      bytes>g_snes->cart->romImageSize-offset)return NULL;
+  return g_snes->cart->rom+offset;
+}
+static bool prepare_zero_pilot(const uint8_t *body) {
+  /* X2's separate pilot groups contain one 16px head piece; punch poses
+   * can put an arm first. Original X3 Zero has no vehicle pilot frames.
+   * Use the same original idle helmet/shoulders crop as X1, anchored on
+   * that head rather than the ordinary player/foot origin. */
+  unsigned group=body[0x16];if(group!=0x6a && group!=0x6b)return false;
+  const uint8_t *p=sprite_rom(0x0d8000+group*3,3);if(!p)return false;
+  p=sprite_rom(word(p)|((unsigned)p[2]<<16),((body[0x17]&127)+1)*3);if(!p)return false;
+  p+=(body[0x17]&127)*3;
+  unsigned arrangement=word(p)|((unsigned)p[2]<<16);
+  p=sprite_rom(arrangement,1);if(!p || !p[0] || p[0]>64)return false;
+  unsigned count=p[0];p=sprite_rom(arrangement+1,count*4);if(!p)return false;
+  const uint8_t *head=NULL;
+  for(unsigned i=0;i<count;++i)if(p[i*4]&32) {head=p+i*4;break;}
+  /* Unarmored punch pose0A splits its head into adjacent 8px tiles0/1.
+   * Treat that original pair as one head box, including mirrored placement. */
+  if(!head && group==0x6a && (body[0x17]&127)==10) {
+    const uint8_t *other=NULL;
+    for(unsigned i=0;i<count;++i) {
+      const uint8_t *q=p+i*4;
+      if(!q[0] && !q[3])head=q;
+      if(!q[0] && q[3]==1)other=q;
+    }
+    if(!head || !other || (int8_t)other[1]!=(int8_t)head[1]+8 || other[2]!=head[2])return false;
+  }
+  if(head) {
+    p=head;
+    bool flip=((body[0x11]^p[0])&64)!=0;
+    int dx=(int8_t)p[1],dy=(int8_t)p[2];
+    if(body[0x11]&64)dx=-dx-16;
+    if(body[0x11]&128)dy=-dy-16;
+    if(!X2ZeroAssetsRenderPose(assets,0,flip,zero_pixels,128))return false;
+    zero_object=(PpuExtraObject){
+      .x=(int)word(body+5)-(int)visible_camera[0]+dx+(flip?11:5)-64,
+      .y=(int)word(body+8)-(int)visible_camera[1]+dy,
+      .width=128,.height=20,.stride=128,
+      .priority=(body[0x11]>>4)&3,.oamSlot=127,.order=1,.pixels=zero_pixels+44*128};
+    return true;
+  }
+  return false;
+}
 static bool prepare_zero(void) {
   unsigned zero=visible.players[0].character==X2_COOP_ZERO?0:1;
   const X2CoopPlayer *p=&visible.players[zero];
   const uint8_t *body=p->body;
+  if(p->status==X2_COOP_ALIVE && body[2]==0x2c && body[0x0e])return prepare_zero_pilot(body);
   if(p->status!=X2_COOP_ALIVE || !p->zero_animation.valid || !body[0x0e] ||
       !X2ZeroAssetsRenderPose(assets,X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose),
                              (body[0x11]&64)!=0,zero_pixels,128)) {

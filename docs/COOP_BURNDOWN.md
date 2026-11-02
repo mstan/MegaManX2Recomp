@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-113 bounded passes, 235 open** (27 known implementation gaps and 208 partial/
+115 bounded passes, 233 open** (27 known implementation gaps and 206 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -1048,3 +1048,58 @@ original pilot presentation, followed by authored admission/exits and Chaser.
 No complete campaign area or release is accepted. Native harness temporary
 profiles are cleaned by the existing runner; baseline, logs and current peer
 prerequisites remain for the active goal.
+
+## Mounted rejoin camera and original Zero helmet (2026-11-02, E13)
+
+`armor-camera-{windows,linux}` full native runs both exit0. In both rosters,
+P1 stands at217 after rejoining, P2 drives the armor249 to272 and the actual
+native camera follows121 to144 inside limits0..2048. This supplies the camera
+evidence missing from E12; anchor1 alone was not credited as camera proof.
+
+The mounted capture then demonstrates a real art defect:
+`armor-native.ppm.mounted-0.png` shows Zero's full idle body above the cockpit.
+Adapt X1's original helmet/shoulders presentation from source7f49250: X3 Zero
+has no authored vehicle-pilot poses, so retain original pose0 rows44..63 and
+anchor them to X2's native pilot head in groups6A/6B. Do not use the first
+piece, which can be an arm. X2 unarmored punch pose0A uniquely splits its head
+into adjacent8px tiles0/1; validate their original adjacency and treat the pair
+as one mirrored head box. No replacement sprite, action cache or new state is
+introduced. The existing NMI-latched body supplies the displayed update.
+
+`armor-facing-{windows,linux}-result.json` both exit0 with the existing
+fresh-process/reset/plugin tail. Both facings, seats and rosters run actual
+native jump/dash/punch and active-punch rollback. Each roster compares434
+original Zero helmet samples against434 independently observed native X OAM
+head samples:868 Zero comparisons per OS, identical source pixels/facing,
+maximum head-position error0/0px. Right/left dashes actually move in opposite
+directions. The final focused run also measures stationary P1=217, P2 armor
+240 to272 and camera112 to144 in both rosters/OSes. Its smaller prerequisite
+starts before unrelated settled mechanics; these values are separate from the
+earlier full-suite camera run, not changed acceptance thresholds.
+`armor-pilot-fixed.ppm.mounted-0.png` shows the seated original helmet.
+
+The first two OAM reference attempts fail before comparing Zero: live body
+pose09 had already advanced while NMI still presented the preceding pose.
+Their logs (`armor-pilot-windows`, `armor-head-windows`) are rejected reference
+selectors, not gameplay regressions. A bounded focus review required using
+actual submitted OAM; that correction passes Windows before opposite-facing
+and Linux qualification. Routine successes are aggregated rather than logged
+per sample. A split stdout/stderr punch line in the final Linux log does not
+remove its successful native assertion, samples or exit0 result.
+
+Final QA binaries, SHA256: Windows
+`f4dfb6b212136e51f10453b5a8222485c2d03e229da2c15099f2bc422a90e3ea`;
+Linux `2d68707a95a985e9dda247f1e8a1cefc984a57b6f9007ef8f5bd9d0bc3f705a8`.
+Release, TRACE/REVERSE OFF, dummy AV and the same framework pins; ABI9 layout
+is unchanged. Current grounded X-first Windows fixture remains37c8ae14 above;
+focused Linux Zero-first fixture is now
+`923984dc3856ed05452d43f4a54ae8824e917dc2e9ae190f16c729b94a8fe63a`.
+Mounted snapshots beside the captures are prepared ABI9 component inputs,
+not authored-route or peer-match results. Standalone TCP builds are still old.
+
+OBJ-015 and OBJ-018 now pass. Current ledger:348 items,115 passed/233 open
+(27 implementation gaps,206 partial/unverified). Next: authored Rabbit
+admission, actual exit/destruction/pilot death and Ride Chaser (OBJ-013/017/
+019/020), retaining the full remaining goal scope. No campaign area, natural
+armor acquisition/fades, route, release or current network match is accepted
+by this component qualification.
