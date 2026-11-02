@@ -1357,3 +1357,48 @@ Linux `a0443b115d91dd68af61a04e80f1fa1361d9d242cd15467ee8512f8399353824`.
 The brief independent focus check recommends reusing this fixture for the
 native arm capsule next; interruption cases require a separately valid native
 fatal prerequisite. No new harness or inventory is needed.
+
+
+## Native arm capsule (2026-11-02, E17)
+
+SCN-011 passes. Ledger:348 total,118 passed/230 open (27I,203U).
+`capsule-arms-floor-result.json` (detached original),
+`capsule-arms-windows-result.json` and `capsule-arms-linux-result.json` all
+exit0 with fresh/reset/plugin completion. Both compiled co-op rosters reject
+Zero-only contact, grant armor bit02 to X, preserve the original814 recorded
+updates despite opposing Left+Dash+Fire, and finish1439/687/action00. Actual
+movie rollback passes. Zero resists Select and returns1375/687, visible with
+HP5/energy7; the world belongs to X0/1. Production remains936b45c/ABI11; no new
+runtime fix was required. Unchanged core gates reuse E16.
+
+This fixture uses the actual stage8 class4D/native actor and original checkpoint0
+record06:A4C5+$58F. Its private runtime copy changes player/camera positions
+and extends camera X maximum from1024 to1792 to acquire the arm room. Retain
+that temporary record through the120-update native arrival before restoring
+all31 bytes: the original camera initialization reads it after the stage mode
+first becomes4/4. Source ROM, actor records, upgrade state and movie stream are
+untouched. Co-op enters at the observed original endpoint1439/687, then places
+only the relevant player into the actual1480/658 capsule. Original dialogue,
+raised-pod jump, native01:CDDC grant and recorded terminator are real. These are
+interaction passes with explicit room/traversal bypasses, not MAP route passes.
+
+Rejected prerequisites: capsule-arms-reference restored the temporary record
+before camera initialization, leaving the capsule unacquired; capsule-arms-arrival
+fixed camera loading but placed arrival at1382, which fell to800/native death.
+The successful detached floor setup observed an814-update movie ending1439/687;
+that actual endpoint supplies the cooperative standing prerequisite. No failure
+of either rejected setup is claimed as a co-op regression.
+
+Accepted arm QA binaries, TRACE ON/REVERSE OFF, labelx2-coop-936b45c:
+Windows SHA256`9f2c20bb0c3c70275d25a092b0ad36eadfa3d54d705dfe88a82b1ed2fad913ec`;
+Linux `94ac97fb9073d8124c94d9506d333f70d214f6d1ae49ef6d0e3023791d043918`.
+No production changes, dependency changes, title rebuild, release, actual peer
+match or owner handoff is implied by these native component checks.
+
+The same fixture has measured detached-original head and body grants:
+`capsule-head-reference-result.json` and `capsule-body-reference-result.json`
+exit0. Head grants01,713 recorded updates, endpoint3744/1441; body grants04,
+765 updates, endpoint1551/1183. Their exact endpoints/durations are now asserted
+in the existing native test. Cooperative rosters/OSes are ready to test; SCN-012
+and SCN-013 remain open until those actual checks pass. Death/fallen/interrupted
+scripts, secret Shoryuken, weapon-get streams and broader story remain open.

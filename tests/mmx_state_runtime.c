@@ -994,6 +994,18 @@ static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
 }
 static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
+  const char *selected_stage=getenv("MMX2_CAPSULE_STAGE");
+  unsigned stage=selected_stage?(unsigned)atoi(selected_stage):(getenv("MMX2_CAPSULE_ARMS")?8:7);
+  check(stage==1 || stage==6 || stage==7 || stage==8,"capsule fixture selects an original normal capsule");
+  bool arms=stage==8,body_capsule=stage==1;
+  unsigned checkpoint_index=(arms || body_capsule)?0:2;
+  unsigned pod_x=arms?1480:body_capsule?1600:stage==6?3744:7112;
+  unsigned pod_y=arms?658:body_capsule?1154:stage==6?1426:4802;
+  unsigned grant=arms?2:body_capsule?4:stage==6?1:8;
+  unsigned floor_x=arms?1439:body_capsule?1551:stage==6?3842:7014,floor_y=pod_y+29;
+  unsigned endpoint_x=stage==6?3744:floor_x,endpoint_y=stage==6?1441:floor_y;
+  unsigned native_updates=arms?814:body_capsule?765:stage==6?713:652;
+  unsigned checkpoint_record=arms?0x58f:body_capsule?0x1af:stage==6?0x497:0x532;
   if(!cooperative && coop_context.players[0].character!=X2_COOP_X)return;
   unsigned x=cooperative?(coop_context.players[0].character==X2_COOP_X?0:1):0,zero=x^1;
   bool absent_x=cooperative && getenv("MMX2_CAPSULE_ABSENT_X")!=NULL,contact_started=false;
@@ -1001,34 +1013,46 @@ static void coop_capsule_probe(void) {
   check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n && (cooperative || X2CoopRuntimeDetach()),"capsule comparison keeps the requested native/co-op lane");
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
-  g_ram[0x1fad]=7;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=2;
+  g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint_index;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original capsule probe selects the native checkpoint");
   interp_bridge_add_pre_opcode_hook(0x299300,coop_capsule_observe);
   interp_bridge_add_pre_opcode_hook(0x01cd45,coop_capsule_observe);
   interp_bridge_add_pre_opcode_hook(0x01cddc,coop_capsule_observe);
   /* Reuse the original checkpoint loader's complete viewport acquisition.
    * Alter only this private runtime copy's player/camera position fields;
-   * source ROM, actor records, bounds, inventory and grants remain intact. */
-  const size_t checkpoint_offset=6u*32768u+((0xa4c5u+0x532u)&32767u);
+   * source ROM, actor records, inventory and grants remain intact. Bounds
+   * are bypassed only for the explicitly assisted arm/body room fixture. */
+  const size_t checkpoint_offset=6u*32768u+((0xa4c5u+checkpoint_record)&32767u);
   uint8_t *checkpoint=g_snes->cart->rom+checkpoint_offset,original_checkpoint[31];
   memcpy(original_checkpoint,checkpoint,sizeof(original_checkpoint));
-  checkpoint[4]=7112&255;checkpoint[5]=7112>>8;
-  checkpoint[6]=4760&255;checkpoint[7]=4760>>8;
-  checkpoint[8]=6960&255;checkpoint[9]=6960>>8;
+  unsigned arrival_x=stage==7?pod_x:floor_x,arrival_y=pod_y-42,camera_x=pod_x-152;
+  checkpoint[4]=arrival_x&255;checkpoint[5]=arrival_x>>8;
+  checkpoint[6]=arrival_y&255;checkpoint[7]=arrival_y>>8;
+  checkpoint[8]=camera_x&255;checkpoint[9]=camera_x>>8;
+  /* Stage8 checkpoint0 normally stops before the arm room. This private
+   * position fixture also opens its camera bound to that room; no actor,
+   * capsule state, grant or native demonstration field is changed. */
+  if(arms) {checkpoint[18]=0;checkpoint[19]=7;}
+  if(body_capsule) {checkpoint[10]=0xf0;checkpoint[11]=3;checkpoint[22]=0;checkpoint[23]=4;}
+  if(stage==6) {checkpoint[10]=0;checkpoint[11]=5;}
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   unsigned elapsed=0;
   for(;elapsed<3000;++elapsed) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
-  memcpy(checkpoint,original_checkpoint,sizeof(original_checkpoint));
-  check(elapsed<3000 && g_ram[0x1fb4]==2,"original capsule probe reaches the positioned native checkpoint");
+  if(stage==7)memcpy(checkpoint,original_checkpoint,sizeof(original_checkpoint));
+  check(elapsed<3000 && g_ram[0x1fb4]==checkpoint_index,"original capsule probe reaches the positioned native checkpoint");
   uint8_t *body=g_ram+X2_COOP_BODY;
-  /* Native class4D initializes7112/4802 from06:D6F1, upgrade index3
-   * from06:D721. Preserve the real arrival, fall and capsule contact. */
+  /* Native class4D chooses the original position/index from06:D6F1/D721.
+   * Preserve actual arrival, physics and capsule contact. */
   for(unsigned wait=0;wait<120;++wait) {body[0x27]=(uint8_t)(128|g_ram[0x1fd1]);frame(0);}
+  if(stage!=7)memcpy(checkpoint,original_checkpoint,sizeof(original_checkpoint));
+  printf("capsule arrival: stage=%u body=%u,%u camera=%u,%u bounds=%u..%u/%u..%u\n",
+      stage,coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),
+      coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c));
   check(g_ram[0xd1]==4 && g_ram[0xd2]==4 && body[2]!=0x0c && (body[0x27]&127),"capsule positioned loader retains a living player");
   if(cooperative) {
-    /* The arrival's upper platform has insufficient Zero clearance. This
-     * lower floor is the observed original demonstration's safe endpoint. */
-    coop_place(body,7014,4831);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
+    /* Bypass traversal to a clear enrollment area, then use the actual
+     * authored capsule. Stage7 uses the original movie's lower endpoint. */
+    coop_place(body,floor_x,floor_y);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
     memset(body+0x1a,0,4);body[4]=body[7]=0;
     for(unsigned wait=0;wait<180 && coop_context.players[1].status!=X2_COOP_ALIVE;++wait)frame(0);
     printf("capsule enrollment prerequisite: roster=%u seats=%u/%u owner=%u,%u camera=%u,%u\n",
@@ -1060,7 +1084,7 @@ static void coop_capsule_probe(void) {
     z[0x27]=133;z[0x28]=128;
     if(zero==coop_context.current)g_ram[X2_COOP_ENERGY+1]=(uint8_t)((g_ram[X2_COOP_ENERGY+1]&192)|7);
     else coop_context.players[zero].energy[1]=7;
-    coop_place(z,7112,4802);memcpy(z+0x22,z+5,2);memcpy(z+0x24,z+8,2);memset(z+0x1a,0,4);z[4]=z[7]=0;
+    coop_place(z,pod_x,pod_y);memcpy(z+0x22,z+5,2);memcpy(z+0x24,z+8,2);memset(z+0x1a,0,4);z[4]=z[7]=0;
     unsigned initial=g_ram[0x1fd0];
     bool forced=false;
     for(unsigned wait=0;wait<120;++wait) {
@@ -1085,12 +1109,12 @@ static void coop_capsule_probe(void) {
   /* The native arrival lands on the upper platform. Position through that
    * skipped obstacle into the actual pod after the complete area is loaded. */
   printf("native pod terrain: center=%d head=%d feet=%d\n",
-      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,7112,4802),
-      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,7112,4770),
-      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,7112,4818));
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,pod_x,pod_y),
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,pod_x,pod_y-32),
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,pod_x,pod_y+16));
   uint8_t *entrant=cooperative && x!=coop_context.current?coop_context.players[x].body:body;
   if(!contact_started) {
-    coop_place(entrant,7112,4802);memcpy(entrant+0x22,entrant+5,2);memcpy(entrant+0x24,entrant+8,2);
+    coop_place(entrant,pod_x,pod_y);memcpy(entrant+0x22,entrant+5,2);memcpy(entrant+0x24,entrant+8,2);
     memset(entrant+0x1a,0,4);entrant[4]=entrant[7]=0;
   }
   unsigned before=g_ram[0x1fd0];capsule_npc_calls=capsule_effect_calls=capsule_grant_calls=0;
@@ -1107,7 +1131,7 @@ static void coop_capsule_probe(void) {
     bool pod_open=false;
     for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]==6)pod_open=true;
     if(!jumped && pod_open && entrant[2]<0x1c && entrant[2]!=0x0c && !entrant[0x30]) {jumped=true;jump_left=12;}
-    unsigned pad=(!movie && (!jumped || coop_word(entrant+5)<7112))?SNES_PAD_RIGHT:0;
+    unsigned pad=(!movie && (!jumped || coop_word(entrant+5)<pod_x))?SNES_PAD_RIGHT:0;
     if(jump_left) {pad|=SNES_PAD_B;--jump_left;}
     if((tick%30)<2)pad|=SNES_PAD_Y;
     if(g_ram[0x1f63]) {pad=SNES_PAD_LEFT|SNES_PAD_A|SNES_PAD_Y|(absent_x?SNES_PAD_SELECT:0);++movie_updates;}
@@ -1133,11 +1157,11 @@ static void coop_capsule_probe(void) {
   }
   printf("capsule disposition: coop=%u X=%u upgrades=%02x->%02x movie=%u remaining=%02x effects=%u grants=%u\n",
       cooperative,x,before,g_ram[0x1fd0],movie,g_ram[0x1f63],capsule_effect_calls,capsule_grant_calls);
-  check((g_ram[0x1fd0]&8) && !(before&8) && movie && !g_ram[0x1f63],
-      "the real native capsule grants boots and reaches its recorded demonstration terminator");
+  check((g_ram[0x1fd0]&grant) && !(before&grant) && movie && !g_ram[0x1f63],
+      "the real native capsule grants its upgrade and reaches its recorded demonstration terminator");
   printf("native capsule movie endpoint: updates=%u position=%u,%u action=%02x/%02x\n",
       movie_updates,coop_word(body+5),coop_word(body+8),body[2],body[3]);
-  check(movie_updates>=90 && coop_word(body+5)==7014 && coop_word(body+8)==4831 && body[2]==0,
+  check(movie_updates==native_updates && coop_word(body+5)==endpoint_x && coop_word(body+8)==endpoint_y && body[2]==0,
       "opposing local input preserves the original native demonstration endpoint");
   if(cooperative) {
     const uint8_t *z=zero==coop_context.current?body:coop_context.players[zero].body;
