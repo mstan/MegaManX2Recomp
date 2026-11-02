@@ -297,12 +297,63 @@ workspace build outputs for the remaining campaign. Portable Windows staging
 requires SDL3.dll and its libiconv-2.dll dependency; the first private bundle
 omitted the latter, which was a staging failure rather than a game regression.
 
-Next candidate, not yet evaluated: the existing final-stage Zero approach
-check (`tools/test_zero_approach.py`) at stage5/variant4, comparing original
-story behavior with missing/collected-parts eligibility in both co-op rosters.
-Actual X-Hunter part collection, complete routes and story fight/aftermath
-remain separate acceptance work. Continue from existing native loaders and
-checks; do not build another general audit or inventory framework.
+Final Zero story checkpoint (Windows; Linux qualification pending): the
+native stage5/variant4 loader supplies checkpoint0. A verified clear pre-door
+landing and real Select withdrawal/rejoin prepare the disposable players.
+No encounter actors, camera limits or story-result flags are supplied. The
+original co-op-detached fight and rescued branches both reach Sigma67 at
+camera0E00/0D00 in `zero-story-original` and `zero-rescue-original`.
+
+The matched P2 baseline is a real ownership defect: after ordinary input brings
+the follower alongside, P2 reaches3662 (past0E40), while P1 stays3438; camera3422
+and native Zero68 remain dormant through360 frames (`zero-coop-x-p2-aligned`).
+The first unaligned P2 setup instead hit the legitimate224px tether and is
+rejected as evidence of the script defect. A snapshot saved after rejoining
+already contained the naturally allocated dormant actor; that setup is also
+rejected as a pre-allocation fixture. Rejoining now happens during the replay.
+
+Original29:BA71 reads canonical player X and compares against0E40. Project a
+living entrant before that read; retain the native comparison, arena limits,
+actor update and script once. At the original successful29:BA79, reuse the
+existing living-partner transport. Serialized scene bit6 identifies the story
+sequence; it releases after the original intro/control gates, using the existing
+clear-ground/air return. Decode requires its stage5 ownership. Native item07
+transport and absent/fallen exclusion remain intact. Only compiled entry29:BA6F
+is newly routed (48 entries total). X2RSv8 payload size is unchanged; no old-state
+compatibility promise is made.
+
+Four Windows co-op branch cases pass: `zero-story-{x,zero}-p2` cover the live
+fight with either P2 character; `zero-rescue-{x,zero}-p1` cover the rescued branch
+with either P1 character. Each preserves the native story actor, parks the living
+partner, returns both alive and reaches the actual Sigma intro via the original
+floor opening. The fight first observes original32HP, then explicitly supplies
+HP1 and shooter positioning before real charged projectile damage causes native
+mode8 recovery. This is not unassisted combat coverage. Rescued checks supply
+three earlier collection prerequisites; actual X-Hunter collection remains open.
+Both players use normal Right to follow the opened floor; vertical separation
+with an idle partner remains unqualified.
+
+After final ownership/decode guards, `zero-story-x-p2-replay` and
+`zero-rescue-zero-p1-replay` also pass: loading a parked current-build snapshot
+and replaying31 future frames matches all128KiB WRAM, private context/native
+ownership and rendered pixels. Both then finish their full branch and Sigma
+handoff with both players alive. This is current-build save/load replay, not a
+new actual online-rollback qualification. The current Windows QA artifact is
+SHA256 `c9d486c2a663261322ac791aee5790c7db8fbbbe041fdc68527b25ec4ba869e9`, built with the parent a8d797f development stamp;
+the production code in this commit is the qualified source.
+
+The existing Linux native/fresh-reset/plugin regression exits0 in
+`zero-owner-regression-linux.log`, including all12 existing stage2 door cases.
+Its binary predates only the final unrelated-scene/stage-validation guards;
+Linux standalone story qualification is still pending. Normal boss reward and
+transfer checkpoints remain8/8 on both OSes. Complete routes, actual parts,
+Sigma fights/endings, sole/fallen story variants and actual story-scene rollback
+remain open. No complete campaign area is accepted by this checkpoint.
+
+The first fresh standalone probe used TRACE OFF, which deliberately compiles
+out the TCP server. Its timeout is a rejected QA configuration, not a game
+failure. The isolated Windows QA title now has tracing enabled; no public
+package, release or owner-facing playtest was produced.
 
 Stage-label correction: the original stage1 enrollment capture is the robot
 junkyard (`build-coop-checks/stage1-enrollment.png`), not the Wire Sponge stage

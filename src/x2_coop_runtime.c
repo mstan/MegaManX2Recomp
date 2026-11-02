@@ -123,6 +123,32 @@ static void camera_target(CpuState *cpu,uint32_t pc) {
   unsigned value=(unsigned)(a+(b-a)/2)&65535;
   cpu->A=(uint16_t)value;cpu->_flag_Z=value==0;cpu->_flag_N=(value&32768)!=0;cpu_mirrors_to_p(cpu);
 }
+static void story_zero_boundary(CpuState *cpu,uint32_t pc) {
+  unsigned d=cpu->D;
+  if(!running() || life.menu_owner || g_ram[0x1fad]!=5 || g_ram[0x1fae]!=4 ||
+      d<0xd18 || d>=0x10d8 || (d-0xd18)%64 || !g_ram[d] ||
+      g_ram[d+10]!=0x68 || g_ram[d+11] || g_ram[d+1] || g_ram[d+2])return;
+  if((pc&65535)==0xba71) {
+    /* Original $29:BA71 tests player X >= $0E40. Project the living entrant
+     * before that read, then let the native comparison and arena script run
+     * once under that seat's ownership. Do not bypass the party tether. */
+    if(life.scene || context->current!=context->anchor || controller.pass ||
+        terrain.pass || objects.pass || contact.pass || solid.pass || item.active)return;
+    unsigned other=context->anchor^1;
+    if(word(g_ram+X2_COOP_BODY+5)<0xe40 &&
+        context->players[other].status==X2_COOP_ALIVE &&
+        word(context->players[other].body+5)>=0xe40) {
+      if(!select_player(other))abort();
+      context->anchor=(uint8_t)other;
+    }
+  } else if(!life.scene) {
+    /* The original comparison succeeded at $29:BA79. Keep the living partner
+     * parked through Zero's own camera/dialogue sequence, which does not use
+     * item07's ordinary door-release instruction. Bit6 is serialized. */
+    begin_door_scene();
+    if(life.scene)life.scene|=64;
+  }
+}
 static void menu_boundary(CpuState *cpu,uint32_t pc) {
   if(!running() || life.scene)return;
   unsigned at=pc&65535;
@@ -273,7 +299,7 @@ static void settle_deaths(void) {
     unsigned x=word(g_ram+X2_COOP_BODY+5),y=word(g_ram+X2_COOP_BODY+8);
     if(!select_player(survivor))abort();
     context->anchor=(uint8_t)survivor;
-    if(life.scene && (life.scene&127)-1!=survivor) {
+    if(life.scene && (life.scene&63)-1!=survivor) {
       /* The transported partner was alive throughout. A fatal interruption
        * hands it the last scripted position and ordinary native physics. */
       putword(g_ram+X2_COOP_BODY+5,x);putword(g_ram+X2_COOP_BODY+8,y);
@@ -409,7 +435,14 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
   for(unsigned seat=0;seat<2;++seat)context->players[seat].input=RtlGetPadState((int)seat);
   X2CoopContextCapture(context,g_ram);
   if(life.scene) {
-    unsigned owner=(life.scene&127)-1,other=owner^1;
+    unsigned owner=(life.scene&63)-1,other=owner^1;
+    if((life.scene&64) && !(life.scene&128) && !g_ram[0x40] &&
+        !g_ram[0x1f4f] && g_ram[X2_COOP_BODY+2]<0x1c) {
+      bool intro=false;
+      for(unsigned d=0xd18;d<0x10d8;d+=64)
+        if(g_ram[d] && g_ram[d+10]==0x68 && !g_ram[d+1])intro=true;
+      if(!intro)life.scene|=128;
+    }
     if((life.scene&128) && !g_ram[0x1f24] && !g_ram[0x1f2b] &&
         !g_ram[X2_COOP_BODY+0x6e] && !g_ram[X2_COOP_BODY+0xa3]) {
       uint16_t x,y;
@@ -676,6 +709,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   for(unsigned i=0;i<3;++i)if(!interp_bridge_add_pre_opcode_hook(item_solids[i],pickup_boundary))return false;
   const unsigned doors[]={0x01dfc8,0x01dfed,0x01dfee,0x01e176};
   for(unsigned i=0;i<4;++i)if(!interp_bridge_add_pre_opcode_hook(doors[i],pickup_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x29ba71,story_zero_boundary) ||
+     !interp_bridge_add_pre_opcode_hook(0x29ba79,story_zero_boundary))return false;
   const unsigned menus[]={0x9f3e,0x9f9c,0xc3bf,0xe55f};
   for(unsigned i=0;i<4;++i)if(!interp_bridge_add_pre_opcode_hook(menus[i],menu_boundary))return false;
   const unsigned cameras[]={0xdea1,0xdeac,0xdec0,0xdecb};
@@ -896,9 +931,11 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   l->wipe=*p++;l->suspended=*p++;l->stage=*p++;
   l->menu_owner=*p++;l->menu_anchor=*p++;
   l->scene=*p++;
-  if(l->scene && l->scene!=1 && l->scene!=2 && l->scene!=129 && l->scene!=130)return false;
+  if(l->scene && l->scene!=1 && l->scene!=2 && l->scene!=65 && l->scene!=66 &&
+      l->scene!=129 && l->scene!=130 && l->scene!=193 && l->scene!=194)return false;
+  if((l->scene&64) && l->stage!=5)return false;
   if(l->scene && (l->menu_owner || l->wipe || l->suspended ||
-      s->anchor!=(l->scene&127)-1 || s->players[s->anchor^1].status!=X2_COOP_ALIVE))return false;
+      s->anchor!=(l->scene&63)-1 || s->players[s->anchor^1].status!=X2_COOP_ALIVE))return false;
   if(l->menu_owner>2 || l->menu_anchor>1 || (!l->menu_owner && l->menu_anchor) ||
       (l->menu_owner && (s->anchor!=l->menu_owner-1 || l->wipe || l->suspended)))return false;
   NativePass pickup;pickup.entry=getregs(&p);pickup.result=getregs(&p);pickup.pc=(uint16_t)get16(&p);pickup.pass=*p++;
