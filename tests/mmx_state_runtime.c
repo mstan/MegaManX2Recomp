@@ -1007,6 +1007,62 @@ static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
   check(exact,"native Zero departure uses exact original X3 pose pixels");
   ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
 }
+static unsigned native_pit_tick,native_pit_y;
+static void coop_authored_pit_probe(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
+  check(ready!=NULL,"authored pit prerequisite allocates");size_t n=RtlSaveSnapshotToMemory(ready,cap);
+  check(n!=0,"authored arm-room pit prerequisite saves");bool accepted=true;
+  printf("authored pit terrain: left=%d center=%d right=%d floor=%d bottom=%d\n",
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1382,704),
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1392,704),
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1402,704),
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1439,704),
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1392,784));
+  for(int lane=-1;lane<2;++lane) {
+    bool stock=lane<0;if(stock && coop_context.players[0].character!=X2_COOP_X)continue;
+    if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native pit reference restores attachment");
+    check(RtlLoadSnapshotFromMemory(ready,n),"pit case restores its authored living room");
+    unsigned seat=stock?0:(unsigned)lane,other=seat^1,lives=g_ram[0x1fb3];
+    for(unsigned player=0;player<2;++player) {
+      uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      coop_place(b,player==seat?1392:1439,player==seat?616:687);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
+      b[0x27]=133;b[0x28]=0;
+    }
+    if(stock)check(X2CoopRuntimeDetach(),"authored pit compares the original single-player fatal transition");
+    unsigned tick=0;
+    for(;tick<180;++tick) {
+      if(!stock && tick==40)coop_combat_replay("authored pit fatality and survivor handoff survive actual rollback");
+      frame(0);const uint8_t *b=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      if(b[2]==0x0c || !(b[0x27]&127) || (!stock && coop_context.players[seat].status!=X2_COOP_ALIVE))break;
+    }
+    const uint8_t *victim=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    printf("authored pit fatal: stock=%u roster=%u seat=%u tick=%u xy=%u,%u HP=%u action=%02x/%02x status=%u anchor=%u lives=%u/%u locks=%02x/%02x/%02x\n",
+        stock,coop_context.players[0].character,seat,tick,coop_word(victim+5),coop_word(victim+8),victim[0x27]&127,
+        victim[2],victim[3],coop_context.players[seat].status,coop_context.anchor,g_ram[0x1fb3],lives,g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45]);
+    bool fatal=tick<180 && (victim[2]==0x0c || !(victim[0x27]&127));accepted&=fatal;
+    if(stock) {native_pit_tick=tick;native_pit_y=coop_word(victim+8);}
+    if(!stock) {
+      check(tick==native_pit_tick && coop_word(victim+8)==native_pit_y &&
+          native_pit_y==coop_word(g_ram+0x1e6c)+256,"both seats match the original pit fatal update and level-bottom boundary");
+      const uint8_t *b=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;unsigned before=coop_word(b+5);
+      for(unsigned update=0;update<120;++update)frame(update<8?SNES_PAD_LEFT<<(other*12):0);
+      b=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+      printf("authored pit survivor: roster=%u victim=%u status=%u/%u anchor=%u lives=%u/%u x=%u->%u mode=%u/%u\n",
+          coop_context.players[0].character,seat,coop_context.players[seat].status,coop_context.players[other].status,
+          coop_context.anchor,g_ram[0x1fb3],lives,before,coop_word(b+5),g_ram[0xd1],g_ram[0xd2]);
+      accepted&=coop_context.players[seat].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE &&
+          coop_context.anchor==other && g_ram[0x1fb3]==lives && coop_word(b+5)<before && g_ram[0xd1]==4 && g_ram[0xd2]==4;
+      for(unsigned update=0;update<90;++update)frame(SNES_PAD_SELECT<<(seat*12));frame(0);
+      check(coop_context.players[seat].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE &&
+          g_ram[0x1fb3]==lives,"actual pit victim cannot Select-revive or charge its living teammate a life");
+      coop_combat_replay("fallen pit victim and living survivor survive actual rollback");
+    }
+  }
+  if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"pit probe restores co-op attachment");
+  check(RtlLoadSnapshotFromMemory(ready,n),"authored pit probe restores its living source");free(ready);
+  check(accepted,"each actual pit fatality leaves a fallen actor and a controllable survivor without a life charge");
+}
 static unsigned capsule_npc_calls,capsule_effect_calls,capsule_grant_calls,capsule_demo_calls;
 static uint64_t capsule_demo_hash;
 static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
@@ -1088,6 +1144,10 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
+    if(getenv("MMX2_CAPSULE_PIT_PROBE")) {
+      check(arms,"pit probe uses the authored arm-room gap");coop_authored_pit_probe();
+      check(RtlLoadSnapshotFromMemory(saved,n),"pit qualification restores the original co-op scene");free(saved);return;
+    }
     if(absent_x) {
       /* Enrollment clears Select edge state. Observe its real release before
        * holding a new withdrawal request, including a just-enrolled P2. */

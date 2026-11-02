@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-117 bounded passes, 231 open** (27 known implementation gaps and 204 partial/
+121 bounded passes, 227 open** (27 known implementation gaps and 200 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -1612,3 +1612,55 @@ fall/death, audio, campaign, online or release acceptance. Next concrete damage
 decision: use the known authored arm-room pit to measure the native fatal
 transition and survivor/life ownership, rather than assume all native deaths
 clear HP in the same way as the already accepted enemy-hit case.
+
+
+## Real pit fatality with a living survivor (2026-11-02, E22)
+
+DMG-009 now passes on Windows/Linux for either victim in both rosters.
+The existing stage8 arm-room fixture positions ordinary living actors above
+an actual empty gap at1392/616, with the survivor on the floor at1439/687.
+No death, status, award or retry result is written. Native camera Ymax is544;
+the actual stock player reaches HP0 at1392/800 on update44, action08/02.
+The earlier hypothesis that this pit sets action0C while retaining HP is
+rejected by that original-game comparison.
+
+Two actual co-op defects were reproduced before the fix. A partner fell to
+Y959 after180 updates with HP5 and ALIVE status because its private body never
+ran the camera's native fatal tail. The world owner instead reached native
+HP0 but remained ALIVE while the global main loop entered4/6, stopping its
+living teammate. The existing paired terrain/controller settlement happens
+before this later native camera hit.
+
+The fix preserves the source signed predicate y >= Ymax+256 and reuses the
+actual00:E0EA..E0FA damage tail, including08:DBDF, for an eligible private
+body. It restores the balanced caller atE0FB and settles fatal HP before the
+original00:990E main health gate can stop the party. It does not replay the
+shared camera/world update. Existing native contact continuation storage
+retains this borrowed call; ABI12 permits its exact ownership/entry, with
+unchanged state size. Old snapshots are intentionally rejected. Script/menu/
+victory/demo guards retain native ownership.
+
+Both authored-pit-qualified-windows-result.json and
+ authored-pit-qualified-linux-result.json exit0, including fresh-process,
+reset and plugin gates. Each co-op victim matches the original fatal update44
+and Y800 exactly. The other seat becomes world owner and moves1439->1432;
+the game remains4/4 with lives2, even after120 further updates. Holding Select
+for90 updates cannot revive the fallen seat or spend a survivor life. Actual
+rollback across the fall/handoff and with the settled fallen victim produces
+identical canonical state. The floor/gap collision observations are retained
+in the same raw logs. Native saves/settings and the original ROM are untouched.
+
+QA binaries, TRACE ON/REVERSE OFF, labelx2-coop-d7e7f10:
+Windows SHA256 d54c9d26c664cb27513e0809ad131c41f7f316203e04de82c24f26b7b2dead6e;
+Linux 1809e2cbd8678baccc07bc728e2b14aa4b158e29ff74551e36d8c6e7bd1b3898.
+Affected core and active-capsule regression gates are pending completion;
+standalone titles still contain the previously qualified E21 source.
+
+The brief independent focus check confirmed this concrete candidate is aligned
+and directed extending this same authored gap to sequential/overlapping
+fatalities, observing actual per-victim sound/orbs, one native retry life and
+rollback. Do not add fixture locations or redesign transport before measuring
+that behavior. DMG-010/LIF-013/VIS-013 remain open; immediate FALLEN settlement
+is not proof of native death presentation. NAT-013 suspended-call captures,
+other hazards, safe lower-route recovery, full campaign and actual online peers
+also remain open. Ledger348 total:121 passed/227 open (27I,200U).

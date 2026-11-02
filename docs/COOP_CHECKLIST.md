@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-02.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 117 passed, 231 open**
-(27 known implementation gaps; 204 partial/unverified).
+**348 acceptance items: 121 passed, 227 open**
+(27 known implementation gaps; 200 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -30,7 +30,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 9 | 9 | 0 | 9 |
 | ZER: Original X3 Zero combat and animations | 28 | 9 | 19 | 12 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 9 | 24 | 0 | 24 |
-| DMG: Contact, capture, damage and death | 17 | 3 | 14 | 0 | 14 |
+| DMG: Contact, capture, damage and death | 17 | 4 | 13 | 0 | 13 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 8 | 8 | 1 | 7 |
@@ -39,7 +39,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **120** | **228** | **27** | **201** |
+| **Total** | **348** | **121** | **227** | **27** | **200** |
 
 ## Next implementation/evaluation queue
 
@@ -223,7 +223,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **DMG-005** (U) Each hurt actor retains native immunity/knockback/flicker, including after the other seat dies. Evidence/gap: Target X1 hurt-protection regression. X1: G049,G079.
 - [x] **DMG-006** (PASS) A real fatal enemy contact hands ordinary control to the survivor without a life charge. Evidence/gap: E02 X1: G048.
 - [ ] **DMG-008** (U) A survivor keeps damaging bosses across teammate death without permanent player-dead immunity. Evidence/gap: Generic enemy survival does not prove this boss-tail hazard. X1: G048,G079.
-- [ ] **DMG-009** (U) Either actual pit fatality follows the native level-bottom zone while its survivor continues. Evidence/gap: Actual pit cases remain. X1: G051,G052.
+- [x] **DMG-009** (PASS) Either actual pit fatality follows the native level-bottom zone while its survivor continues. Evidence/gap: E22 original and either co-op victim reach fatal HP0 at update44/Y800; both rosters/OSes preserve survivor movement/lives, reject Select revival and match actual rollback. Death sounds/orbs remain DMG-010. X1: G051,G052.
 - [ ] **DMG-010** (U) Sequential/overlapping pit deaths retain both sounds/orbs and spend one retry life. Evidence/gap: Overlapping countdown cases remain. X1: G052.
 - [ ] **DMG-011** (U) Spikes/crush/head-only contact use actual character collision geometry in either seat. Evidence/gap: Native Zero head-height/probe case remains. X1: G035,G051.
 - [ ] **DMG-012** (U) Ground shock/stun affects each eligible grounded body and releases both on the native countdown. Evidence/gap: Authored X2 stun remains. X1: G013.
