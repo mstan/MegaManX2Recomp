@@ -1899,6 +1899,7 @@ static unsigned coop_unlocked_weapons(void) {
 }
 static unsigned coop_original_stage_award;
 static int coop_original_stage_lives;
+static uint64_t coop_original_password_pixels;
 static void coop_boss_check(bool rematch) {
   if(!getenv("MMX2_BOSS_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
@@ -2000,13 +2001,14 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
-  bool reference=!rematch && !coop_original_stage_award;
+  bool reference=!rematch && (!coop_original_stage_award || getenv("MMX2_WEAPON_DEMO_PROBE"));
   unsigned first_boss=boss;
   unsigned references=reference?2:0;
   for(unsigned step=0;step<3+references;++step) {
     boss=first_boss;
     bool stock=step<references;
     unsigned scenario=stock?(step?2:0):step-references,seat=stock || scenario==0?0:1;
+    if(getenv("MMX2_WEAPON_DEMO_PROBE") && scenario!=2)continue;
     if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original reward reference restores co-op attachment");
     check(RtlLoadSnapshotFromMemory(ready,rn),"boss damage case restores the same native encounter");
     if(stock)check(X2CoopRuntimeDetach(),"specific reward reference uses the original single-player game");
@@ -2071,7 +2073,43 @@ static void coop_boss_check(bool rematch) {
                               (int)coop_word(body+5),(int)coop_word(body+8)+16),x,y);
         coop_place(body,x,y);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);
       }
-      for(unsigned i=0;i<1200;++i)frame(0);
+      unsigned result_mode=~0u;
+      for(unsigned i=0;i<1200;++i) {
+        frame(0);
+        if(getenv("MMX2_WEAPON_DEMO_PROBE")) {
+          unsigned mode=g_ram[0xd1]|(unsigned)g_ram[0xd2]<<8|(unsigned)g_ram[0xd3]<<16;
+          if(mode!=result_mode || i==1199) {
+            result_mode=mode;
+            printf("native weapon result probe: stock=%u roster=%u tick=%u mode=%u/%u/%u native=%02x/%02x/%02x weapon=%02x demo=%02x/%02x active=%u anchor=%u actions=%04x/%04x/%04x\n",
+                stock,coop_context.players[0].character,i,g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],
+                g_ram[0x9d9],g_ram[0x9da],g_ram[0x9db],g_ram[0xa0b],g_ram[0x1f45],g_ram[0x1f63],X2CoopRuntimeActive(),coop_context.anchor,
+                coop_word(g_ram+0xa0e),coop_word(g_ram+0xa10),coop_word(g_ram+0xa12));
+          }
+          if(i==1199) {
+            check(!rematch && g_ram[0xd1]==4 && g_ram[0xd2]==10 && g_ram[0xd3]==4 &&
+                !g_ram[0x9d9] && !g_ram[0x1f63] && !X2CoopRuntimeActive(),
+                "ordinary native stage clear reaches password without a recorded player demonstration");
+            uint64_t pixels=UINT64_C(14695981039346656037);
+            for(unsigned y=0;y<224;++y)for(unsigned x=0;x<(unsigned)(256+g_ppu->extraLeftRight*2);++x) {
+              const uint8_t *pixel=g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4;
+              for(unsigned c=0;c<3;++c) {pixels^=pixel[c];pixels*=UINT64_C(1099511628211);}
+            }
+            if(stock)coop_original_password_pixels=pixels;
+            printf("native password pixels: stock=%u roster=%u size=%ux224 hash=%016llx original=%016llx\n",
+                stock,coop_context.players[0].character,(unsigned)(256+g_ppu->extraLeftRight*2),
+                (unsigned long long)pixels,(unsigned long long)coop_original_password_pixels);
+            printf("native password progress: upgrades=%02x hearts=%02x weapons=%02x special=%02x\n",
+                g_ram[0x1fd0],g_ram[0x1fd3],coop_unlocked_weapons(),g_ram[0x1fb1]);
+            check(pixels==coop_original_password_pixels,"ordinary co-op password display exactly matches the earned original result");
+            coop_combat_replay("native password continuation survives actual rollback without resuming co-op projection");
+          }
+          if(i==1199 && !stock && getenv("MMX2_COOP_SCREENSHOT")) {
+            char path[1024];snprintf(path,sizeof(path),"%s.result-roster%u.sav",getenv("MMX2_COOP_SCREENSHOT"),coop_context.players[0].character);
+            check(RtlSaveSnapshot(path),"native weapon-result prerequisite exports");
+            snprintf(path,sizeof(path),"%s.result-roster%u.ppm",getenv("MMX2_COOP_SCREENSHOT"),coop_context.players[0].character);coop_vehicle_picture(path);
+          }
+        }
+      }
       printf("native boss return: rematch=%u roster=%u flags=%02x checkpoint=%u lives=%u/%u seats=%u/%u scene=%u/%u\n",
           rematch,coop_context.players[0].character,g_ram[0x1fd9],g_ram[0x1fb4],g_ram[0x1fb3],lives,
           coop_context.players[0].status,coop_context.players[1].status,g_ram[0xd1],g_ram[0xd2]);

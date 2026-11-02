@@ -1485,3 +1485,62 @@ bounded leg variant and broader story remain open. No current peer match,
 release, owner QA or delivery mutation is implied. Existing standalone titles
 remain the current accepted 936b45c production build; test-only changes do not
 require another title build.
+
+
+## Ordinary weapon-get demo applicability and password handoff (2026-11-02, E20)
+
+Candidate decision: X1-style ordinary weapon-use recorded demonstrations are
+source-backed non-applicable to X2's native stage-clear result flow. Do not
+invent an X1 demonstration or transplant its addresses/pool rules. SCN-015
+remains open for secret-capsule handling; no acceptance row is removed or
+count inflated. Ledger remains 348 total, 120 passed / 228 open (27 I, 201 U).
+
+The original ROM's D2 dispatch at 00:9785 uses table00:978A: normal gameplay4
+is00:98D6, clear countdown8 is00:99E8, and password10 is00:9A0D. The complete
+00:99E8 handler decrements native D6, continues world/map through00:CE73/D25A,
+and on the normal NTSC countdown completion writes D2=10/D3=0. The other
+hardware branch is the original PAL/reset handling, not a weapon demonstration.
+00:9A0D dispatches the native password substates (9A36/9A47/9B56/9B9A/9BB4).
+No weapon-specific result/demo branch is hidden in this common handoff.
+Existing E08 first-victory checks cover all eight genuine weapon awards and
+next-stage availability; this result-path qualification reuses the actual
+stage2/class23 encounter to resolve the native demonstration question.
+
+`weapon-password-matched-windows-result.json` and
+`weapon-password-matched-linux-result.json` both exit0 with fresh/reset/plugin
+completion. Reuse the live native boss, set only its one-HP kill prerequisite,
+and let an actual native projectile earn the award and result. The focused
+case skips already settled nonfatal boss-damage scenarios. Both rosters use
+world anchor1 (Zero in X-first, X in Zero-first), and each has a detached native
+reference restored from that same encounter. Every lane transitions at clear
+update775 to4/8,842 to4/10/0,843 to4/10/2 and903 to4/10/4. At1199 it shows the
+actual password, native player pools cleared,1F63 zero and co-op projection
+suspended. Native1F45=7F during beam-out is not a recorded capsule/movie flag.
+
+The entire342x224 password RGB frame matches its own original reference:
+X-first FNV-1a64 `5647552b5d6e7809`; Zero-first `9b629b7232ce451e`, identical
+on both OSes. Both native preparations have upgrades00/hearts00/weapon20/
+special00, yet different valid native password pictures. The initial reused
+X-first reference wrongly rejected Zero-first on both OSes. Restoring an
+independent original reference for each encounter fixes that comparison;
+no native/co-op gameplay change was made. Original PW variance is not a
+co-op regression. Actual password-state rollback passes in detached and
+co-op lanes. Actual Start finishes the native result continuation; the
+existing next-stage loader checks genuinely earned weapon selection by both
+players and original lives/roster behavior.
+
+QA binaries, TRACE ON/REVERSE OFF, label x2-coop-936b45c:
+Windows SHA256 `204538f049fce669c67498b10b51e6e71ff346813591b569816d10ec096a3b83`;
+Linux `32b61025a3341bd820e2a3de71883731ebaaf5f584c4417334603d87d9d116ac`.
+Production remains936b45c/ABI11; only existing native test observations/checks
+were added. Password states/images remain in ignored build-coop-checks with
+other ongoing evidence; wrapper profiles are automatically cleaned. No owner
+saves, settings, source ROM, dependencies or delivery folders were changed.
+
+Next concrete transport decision: inspect actual Zero-owned native stage-clear
+beam-out after D2=8 suspends gameplay projection, compare the original imported
+Zero animation/art and correct any demonstrated substitution. LIF-016 and
+SCN-004 already track unfinished departure/arrival visuals; do not count password
+success as their acceptance or expand the inventory. Secret Shoryuken,
+fallen-X/native fatal scripts, full campaign/online/owner QA and packaging
+remain open.
