@@ -1631,7 +1631,7 @@ HP0 but remained ALIVE while the global main loop entered4/6, stopping its
 living teammate. The existing paired terrain/controller settlement happens
 before this later native camera hit.
 
-The fix preserves the source signed predicate y >= Ymax+256 and reuses the
+Production fix919bf8f preserves the source signed predicate y >= Ymax+256 and reuses the
 actual00:E0EA..E0FA damage tail, including08:DBDF, for an eligible private
 body. It restores the balanced caller atE0FB and settles fatal HP before the
 original00:990E main health gate can stop the party. It does not replay the
@@ -1641,7 +1641,7 @@ unchanged state size. Old snapshots are intentionally rejected. Script/menu/
 victory/demo guards retain native ownership.
 
 Both authored-pit-qualified-windows-result.json and
- authored-pit-qualified-linux-result.json exit0, including fresh-process,
+authored-pit-qualified-linux-result.json exit0, including fresh-process,
 reset and plugin gates. Each co-op victim matches the original fatal update44
 and Y800 exactly. The other seat becomes world owner and moves1439->1432;
 the game remains4/4 with lives2, even after120 further updates. Holding Select
@@ -1653,8 +1653,11 @@ in the same raw logs. Native saves/settings and the original ROM are untouched.
 QA binaries, TRACE ON/REVERSE OFF, labelx2-coop-d7e7f10:
 Windows SHA256 d54c9d26c664cb27513e0809ad131c41f7f316203e04de82c24f26b7b2dead6e;
 Linux 1809e2cbd8678baccc07bc728e2b14aa4b158e29ff74551e36d8c6e7bd1b3898.
-Affected core and active-capsule regression gates are pending completion;
-standalone titles still contain the previously qualified E21 source.
+All four pit-regression-capsule-{core,absent}-{windows,linux} result JSONs
+exit0 with fresh/reset/plugin completion. This covers the affected shared
+continuation/ABI and active X-only capsule ownership/rollback paths. Unchanged
+vehicle contracts reuse accepted evidence. Standalone titles still contain
+the previously qualified E21 source pending this damage batch refresh.
 
 The brief independent focus check confirmed this concrete candidate is aligned
 and directed extending this same authored gap to sequential/overlapping
