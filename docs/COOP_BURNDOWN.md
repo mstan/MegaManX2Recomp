@@ -1402,3 +1402,33 @@ exit0. Head grants01,713 recorded updates, endpoint3744/1441; body grants04,
 in the existing native test. Cooperative rosters/OSes are ready to test; SCN-012
 and SCN-013 remain open until those actual checks pass. Death/fallen/interrupted
 scripts, secret Shoryuken, weapon-get streams and broader story remain open.
+
+
+## Native body capsule (2026-11-02, E18)
+
+SCN-012 passes. Ledger:348 total,119 passed/229 open (27I,202U).
+`capsule-body-reference-result.json`, `capsule-body-windows-result.json`,
+`capsule-body-commands-windows-result.json` and `capsule-body-linux-result.json`
+all exit0 with fresh/reset/plugin completion. Both compiled co-op rosters/OSes
+keep Zero-only contact idle, grant bit04 to X and match the original765-update
+recorded demo to1551/1183/action00 despite opposing input. Actual movie rollback
+passes. Living Zero returns1519/1183, visible with HP5/energy7, and X owns the
+world. Production remains936b45c/ABI11; no new gameplay fix was needed.
+
+The original stage1 class4D is at1600/1154. This fixture reuses checkpoint0
+record06:A4C5+$1AF with private player/camera positions and camera Y maximum1024
+instead of760. Hold that private record through actual arrival, then restore
+all31 bytes. Native arrival settles at1551/1247; co-op enrollment is positioned
+at1551/1183 before Zero-only eligibility and actual X entry at the pod. These
+position/camera-bound bypasses do not set the actor, dialogue, upgrade result,
+demo state or terminator, and do not establish MAP traversal acceptance.
+
+Final Windows body QA SHA256
+`36b9af7af53813b0d083fc6aea39645cf30d5e44bb2d0913ae5fb71d33b10523`;
+Linux `85ed84b0ffe417301e0ce214e210d7eb7241431f783e65d1bfd3f30d79135494`.
+Both use TRACE ON/REVERSE OFF, labelx2-coop-936b45c. The Windows command observer
+also records131 native command entries/hashfe6e323a5b120c3c for both rosters;
+that extra observation is not claimed as a detached-body trace comparison.
+Unchanged core/production gates reuse E16. No peer match, release or owner
+playtest is implied. Head capsule SCN-013 remains open while original/co-op
+native command sequences are compared; display totals alone vary by setup.

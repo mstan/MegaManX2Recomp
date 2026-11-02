@@ -33,13 +33,13 @@ No complete campaign acceptance or release-ready package is claimed.
 | DMG: Contact, capture, damage and death | 17 | 3 | 14 | 0 | 14 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
-| SCN: Doors, native scripts and X-specific upgrades | 16 | 6 | 10 | 1 | 9 |
+| SCN: Doors, native scripts and X-specific upgrades | 16 | 7 | 9 | 1 | 8 |
 | BOS: Normal boss rewards, mechanics and native rematches | 24 | 9 | 15 | 0 | 15 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 2 | 12 | 0 | 12 |
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **118** | **230** | **27** | **203** |
+| **Total** | **348** | **119** | **229** | **27** | **202** |
 
 ## Next implementation/evaluation queue
 
@@ -289,7 +289,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **SCN-009** (U) Complete intro boss/stage events and actual next-stage transition run once with both/sole rosters. Evidence/gap: Arrival is not intro completion. X1: G002,G059.
 - [x] **SCN-010** (PASS) Acquire native leg capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: E16 actual authored class4D in stage7, both rosters on Windows/Linux; Zero-only contact stays idle, X grants bit08 and completes the original652-update demonstration to7014/4831 despite opposing input, with actual rollback. Living Zero returns7046/4831 HP5/energy7, X retains ownership. Traversal/initial positioning are assisted, not route acceptance; unavailable-X/death cases remain SCN-016. X1: G045,G058.
 - [x] **SCN-011** (PASS) Acquire native arm capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: E17 actual stage8 class4D, both rosters on Windows/Linux; Zero-only contact stays waiting, X grants bit02 and matches the original814-update recorded demo to1439/687 despite opposing input. Actual rollback passes; living Zero returns1375/687 HP5/energy7 and X owns the world. Native checkpoint positions/camera bound and pod placement bypass traversal only; absence/death/other streams remain separate. X1: G045,G058.
-- [ ] **SCN-012** (U) Acquire native body capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: Actual capsule acquisition remains. X1: G045,G058.
+- [x] **SCN-012** (PASS) Acquire native body capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: E18 actual stage1 class4D, both rosters on Windows/Linux: Zero-only contact stays waiting, X grants bit04 and matches the original765-update recorded demo to1551/1183 despite opposing input. Actual rollback passes; living Zero returns1519/1183 HP5/energy7 and X owns the world. Native checkpoint positions/Y-bound and pod placement bypass traversal only; absence/death remain separate. X1: G045,G058.
 - [ ] **SCN-013** (U) Acquire native head capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: Actual capsule acquisition remains. X1: G035,G045,G058.
 - [ ] **SCN-014** (U) Acquire/use native Shoryuken without assigning an X-only grant/script to the wrong character. Evidence/gap: Secret-upgrade actor semantics remain. X1: G035,G058,G059.
 - [ ] **SCN-015** (U) Capsule and weapon-get recorded demos own native pools/mapping until their real terminator, then return beside the final endpoint. Evidence/gap: E16 leg demo retains native1F63 input/pools through the actual29:9679 terminator and returns the partner at the final endpoint; other capsules/weapon-get streams remain. X1: G044,G045,G080.
@@ -483,3 +483,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E16:** `capsule-final-reference-windows`, `capsule-final-{windows,linux}` and `capsule-core-{windows,linux}` logs/result JSONs all exit0, with fresh/reset/plugin completion. Original stage7/class4D grants bit08 through the actual01:CDDC effect; normal compiled co-op both rosters keeps Zero-only contact idle, gives the role to X, and matches the original652 recorded updates and7014/4831 endpoint despite Left+Dash+Fire. Actual demo rollback passes. Zero resists Select during the movie and returns7046/4831 HP5/energy7, X anchor0/1. Private checkpoint position fields and a post-load pod placement bypass traversal only; original actor, bounds, grant, dialogue, raised-base jump and demonstration are real. ABI11 reuses NativePass for X eligibility/contact, adds capsule scene ownership through the real29:9679 terminator and preserves native1F63 action words. SCN-010 passes; other capsule/story/absence/death contracts remain open.
 
 - **E17:** Native arm capsule original comparison and compiled co-op both rosters on Windows/Linux pass, including814 recorded updates, bit02,1439/687 endpoint, Zero-only rejection, actual rollback and personal inventory preservation. See COOP_BURNDOWN.md for native bounds/position bypasses, exact jobs/binaries and rejected prerequisites. Head/body original streams are measured and their co-op fixtures are prepared; those rows remain open.
+
+- **E18:** Detached original body capsule and compiled co-op both rosters on Windows/Linux grant bit04 and match765 recorded updates/1551,1183 endpoint, with Zero-only rejection, partner HP5/energy7, real terminator and actual rollback. Explicit position/Y-bound bypasses and exact binary/result identities are in COOP_BURNDOWN.md. SCN-012 passes; head timing/command comparison remains open.
