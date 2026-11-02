@@ -1059,7 +1059,8 @@ static bool prepare_zero(void) {
   if(p->status==X2_COOP_ALIVE && body[2]==0x2c && body[0x0e] &&
       (body[0x16]==0x6a || body[0x16]==0x6b ||
        (!body[0x16] && (body[0x17]&127)>=0x68 && (body[0x17]&127)<=0x6b)))return prepare_zero_pilot(body);
-  if(p->status!=X2_COOP_ALIVE || !p->zero_animation.valid || !body[0x0e] ||
+  bool dying=p->status==X2_COOP_FALLEN && body[2]==0x0c && body[3]<=2;
+  if((p->status!=X2_COOP_ALIVE && !dying) || !p->zero_animation.valid || !body[0x0e] ||
       !X2ZeroAssetsRenderPose(assets,X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose),
                              (body[0x11]&64)!=0,zero_pixels,128)) {
     return false;

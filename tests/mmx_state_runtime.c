@@ -76,6 +76,7 @@ static void coop_item_update_observe(CpuState *cpu,uint32_t pc) {
   else if(cpu->D==coop_item_probe_slot)++coop_item_updates;
 }
 static void coop_combat_replay(const char *name);
+static void coop_visible_death_art(unsigned victim);
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
@@ -111,6 +112,7 @@ static void coop_contact_check(void) {
   for(unsigned i=0;i<4 && coop_context.players[1].status==X2_COOP_ALIVE;++i)frame(0);
   check(coop_context.players[1].status==X2_COOP_FALLEN && g_ram[0x1fb3]==lives,
         "fatal partner contact waits without consuming a team life");
+  if(getenv("MMX2_DEATH_ART_PROBE"))coop_visible_death_art(1);
   frame(SNES_PAD_SELECT<<12);frame(0);
   check(coop_context.players[1].status==X2_COOP_FALLEN,"Select cannot revive a fallen partner");
   check(RtlLoadSnapshotFromMemory(ready,n),"fatal anchor setup restores");
@@ -119,6 +121,7 @@ static void coop_contact_check(void) {
   for(unsigned i=0;i<4 && coop_context.players[0].status==X2_COOP_ALIVE;++i)frame(0);
   check(coop_context.players[0].status==X2_COOP_FALLEN && coop_context.anchor==1 && coop_context.current==1 &&
       g_ram[0x1fb3]==lives,"fatal anchor contact transfers the living world actor without a lost life");
+  if(getenv("MMX2_DEATH_ART_PROBE"))coop_visible_death_art(0);
   frame(SNES_PAD_SELECT);frame(0);
   check(coop_context.players[0].status==X2_COOP_FALLEN,"Select cannot revive fallen P1");
   check(RtlLoadSnapshotFromMemory(ready,n),"team wipe setup restores");
@@ -1006,6 +1009,45 @@ static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
   bool exact=true;for(unsigned y=0;y<128;++y)if(memcmp(plane->pixels+y*plane->stride,expected+y*128,128*sizeof(uint16_t)))exact=false;
   check(exact,"native Zero departure uses exact original X3 pose pixels");
   ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
+}
+static void coop_visible_death_art(unsigned victim) {
+  if(coop_context.players[victim].character!=X2_COOP_ZERO)return;
+  size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
+  check(state!=NULL,"visible death presentation state allocates");
+  unsigned samples=0,missing=0,wrong=0,other=victim^1;
+  unsigned before=coop_word((other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body)+5);
+  for(unsigned update=0;update<64;++update) {
+    frame(update<8?SNES_PAD_RIGHT<<(other*12):0);
+    if(update==8)coop_combat_replay("visible native death countdown and survivor survive actual rollback");
+    X2CoopContext shown;
+    check(X2CoopRuntimeStateSave(state,size)==size &&
+        X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc),"visible native death context decodes");
+    const X2CoopPlayer *p=&shown.players[victim];const uint8_t *b=p->body;
+    int x=(int)coop_word(b+5)-(int)coop_word(state+size-6),y=(int)coop_word(b+8)-(int)coop_word(state+size-4);
+    if(p->status!=X2_COOP_FALLEN || b[2]!=0x0c || !b[0xe] || x<16 || x>240 || y<32 || y>216)continue;
+    const PpuExtraObject *plane=NULL;
+    for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==127)plane=&g_ppu->extraObjects[i];
+    uint16_t expected[128*128];
+    check(p->zero_animation.valid && X2ZeroAssetsRenderPose(coop_zero_assets,p->zero_animation.pose,
+        (b[0x11]&64)!=0,expected,128),"visible death uses the original X3 Zero animation pose");
+    ++samples;if(!plane)++missing;
+    else {
+      bool exact=plane->width==128 && plane->height==128 && plane->x==x-64 && plane->y==y-72;
+      for(unsigned row=0;row<128 && exact;++row)if(memcmp(plane->pixels+row*plane->stride,expected+row*128,128*sizeof(uint16_t)))exact=false;
+      if(!exact)++wrong;
+    }
+    if(samples==1) {
+      printf("visible Zero death first: victim=%u world=%u,%u camera=%u,%u screen=%d,%d native_pose=%u Zero_pose=%u plane=%u\n",
+          victim,coop_word(b+5),coop_word(b+8),coop_word(state+size-6),coop_word(state+size-4),x,y,b[0x17]&127,p->zero_animation.pose,plane!=NULL);
+      const char *prefix=getenv("MMX2_COOP_SCREENSHOT");
+      if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.death-zero-p%u.ppm",prefix,victim+1);coop_vehicle_picture(path);
+        snprintf(path,sizeof(path),"%s.death-zero-p%u.sav",prefix,victim+1);check(RtlSaveSnapshot(path),"visible native death snapshot saves");}
+    }
+  }
+  const uint8_t *survivor=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+  printf("visible Zero death: victim=%u samples=%u missing=%u wrong=%u survivor=%u->%u\n",victim,samples,missing,wrong,before,coop_word(survivor+5));free(state);
+  check(samples && coop_word(survivor+5)>before,"native enemy fatality presents a visible corpse while its survivor moves");
+  check(!missing && !wrong,"fallen Zero retains the original X3 body pixels through its visible native death countdown");
 }
 static unsigned native_pit_tick,native_pit_y,native_pit_sounds,native_pit_orbs;
 static unsigned pit_sounds[2],pit_orbs[2];
@@ -2543,7 +2585,8 @@ static void coop_native_check(unsigned roster) {
           "current grounded co-op prerequisite exports for the requested roster");
     }
     bool boss_focus=getenv("MMX2_BOSS_FOCUS")!=NULL,vehicle_focus=getenv("MMX2_VEHICLE_FOCUS")!=NULL;
-    bool focused=boss_focus || vehicle_focus;
+    bool death_focus=getenv("MMX2_DEATH_ART_PROBE")!=NULL;
+    bool focused=boss_focus || vehicle_focus || death_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -2571,6 +2614,7 @@ static void coop_native_check(unsigned roster) {
       coop_boss_check(true);
     }
     if(vehicle_focus)coop_vehicle_check();
+    if(death_focus)coop_contact_check();
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     if(!focused) {
       frame(SNES_PAD_Y<<12);

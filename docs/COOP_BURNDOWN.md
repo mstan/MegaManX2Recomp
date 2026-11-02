@@ -1753,3 +1753,54 @@ emitter colors while the survivor moves, including actual rollback. The pit
 body is below the viewport; more offscreen pictures or count-only pit cases
 cannot qualify that visual contract. Reuse the existing setup, with no new
 fixture-location search.
+
+
+## Retain visible fallen Zero's original death body (2026-11-02, E24)
+
+Fixed a separate demonstrated rendering gap after E23. Reuse the existing
+stage1/class17 actual enemy-hit setup, supplying only the two-HP prerequisite.
+Its genuine native hit leaves Zero fallen at373/872 while the surviving X
+continues. The visible-death-windows baseline exits1: all16 on-screen native
+death-body samples have no Zero plane. The first is screen233/112 under
+camera140/760, native/original Zero pose51. The survivor moves293->304;
+actual rollback already matches. This is visible gameplay evidence, not the
+offscreen pit's body or a mere registration/actor-count check.
+
+The renderer previously rejected every FALLEN actor. A narrow condition now
+allows original Zero's existing body compositor for native action0C, phase0/2,
+while its actual native body0E visibility flag remains set. Existing imported
+X3 graph, pose, palette, facing, placement and animation state do the rendering.
+No new animation/asset, death timer, controller behavior, state/cache or ABI
+change was introduced. ABI stays13 and its control eligibility stays fallen.
+
+visible-death-fixed-windows-result.json and
+visible-death-fixed-linux-result.json both exit0 with fresh/reset/plugin
+completion. Both Zero seats each produce16 exact original X3 pose-pixel and
+latched-placement matches per OS (64 across the four cases), with no missing
+plane or tolerance. Visible-state actual rollback matches. The live X moves
+293->304/305, fallen Select still cannot revive, native team retry spends one
+life and both safely return under their original controls. Original native X
+uses the corresponding living control seat in these cases.
+
+The composed342x224 before/after P2 frames differ in398 pixels, all inside
+x254..286/y86..130 around the previously missing Zero body; every other pixel
+is identical. The actual saved frames were visually inspected. This verifies
+the body reaches the composed frame, beyond comparing its extra-object plane.
+Windows/Linux fixed frames are also compared directly per seat. Useful first
+frame states/PPMs and PNG encodings remain in existing build-coop-checks;
+automated profiles are cleaned. No desktop game window or speaker audio was
+used, and owner saves/settings/source ROMs remain untouched.
+
+QA binaries, TRACE ON/REVERSE OFF, labelx2-coop-b21b662:
+Windows SHA256 b817a0e5a59ebad1b6278979b2bb6905bef41386bc4397162e3c3323c16d0a3e;
+Linux 337f68f0fca7543511741ee005b47966bf496197310aaec939ccc8fb31fb47dc.
+Standalone refresh from this presentation fix is pending. The unchanged E23
+pit/core/capsule/state gates are reused; this change affects only the stated
+fallen Zero presentation predicate, exercised by the new visible check.
+
+Ledger stays348 total:122 passed/226 open (27I,199U). This fixes a measured
+visible single-victim Zero body case. Full team-death owner/body presentation,
+native X's fallen body, rendered orb source pixels/emitter colors and other
+fatal causes remain LIF-013/VIS-013. Do not count this bounded visual fix as
+their full acceptance. Next use the same visible contact setup to evaluate
+those original body/orb contracts; no new fixture search or pit-count matrix.
