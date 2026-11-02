@@ -25,15 +25,22 @@ int X2CoopControllerBoundary(X2CoopController *p,X2CoopContext *s,
     if (p->pass || s->current!=primary || s->players[primary].status!=X2_COOP_ALIVE) return -1;
     p->entry=X2CoopRegistersCapture(c);p->pass=1;
     X2CoopPlayer *player=&s->players[primary];
-    uint16_t actions=X2CoopActions(player->input,ram+0xffc0);
-    X2CoopApplyActions(ram+X2_COOP_BODY,actions,player->previous_actions);
-    player->previous_actions=actions;
+    if(ram[0x1f63]) {
+      /* The original capsule/weapon demonstration owns all three native
+       * action words. Preserve its edges and resume personal history at
+       * its actual last held value; local pads cannot rewrite the movie. */
+      player->previous_actions=(uint16_t)(ram[X2_COOP_BODY+0x36]|(unsigned)ram[X2_COOP_BODY+0x37]<<8);
+    } else {
+      uint16_t actions=X2CoopActions(player->input,ram+0xffc0);
+      X2CoopApplyActions(ram+X2_COOP_BODY,actions,player->previous_actions);
+      player->previous_actions=actions;
+    }
     return 0;
   }
   if (!p->pass || c->S!=p->entry.s) return -1;
   if (p->pass==1) {
     if (s->current!=primary) return -1;
-    if (!partner_enabled || s->players[secondary].status!=X2_COOP_ALIVE) {
+    if (!partner_enabled || ram[0x1f63] || s->players[secondary].status!=X2_COOP_ALIVE) {
       X2CoopContextCapture(s,ram);p->pass=0;return 0;
     }
     p->result=X2CoopRegistersCapture(c);p->fire_command=ram[0x1f1e];

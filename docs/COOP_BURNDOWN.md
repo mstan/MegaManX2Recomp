@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-116 bounded passes, 232 open** (27 known implementation gaps and 205 partial/
+117 bounded passes, 231 open** (27 known implementation gaps and 204 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -1237,3 +1237,96 @@ is accepted. All scratch/captures/current ABI9/10 states remain inside the
 existing ignored build-coop-checks workspace for the ongoing goal; no delivery
 folder or owner saves/settings were touched. Standalone TCP titles still have
 the previous ABI9 implementation and must be rebuilt before using v10 inputs.
+
+## X-only leg capsule and native recorded demonstration (2026-11-02, E16)
+
+SCN-010 passes. Current ledger:348 items,117 passed/231 open (27I,204U).
+`capsule-final-reference-windows-result.json`, `capsule-final-windows-result.json`,
+`capsule-final-linux-result.json`, `capsule-core-windows-result.json` and
+`capsule-core-linux-result.json` all exit0 with fresh/reset/plugin completion.
+The original reference uses the existing pure native execution option; co-op
+uses the normal compiled routing on both OSes. The ordinary gameplay suite
+covers controller/input, menus, combat, state rejection/restore and plugin
+lifecycle after the change. Unchanged vehicle paths retain E12-E15 evidence.
+
+The actual authored Dr. Light actor is class4D, root29:9300, initializer
+29:930B. It chooses native capsule positions from06:D6F1 and upgrade indices
+from06:D721: normal capsules are in native stages1/6/7/8, with stage7 position
+7112/4802 and index3 (boots, bit08). Contact at29:942D calls08:D752 and tests
+A/Z before its original one-shot at29:9433. Its native recorded-input FF
+terminator reaches29:9679 (STZ1F63, then1F45/control cleanup). The stage11
+Shoryuken eligibility branch also reads the actual player's HP; it is not
+qualified by this normal-capsule result.
+
+The fixture reuses native stage7/checkpoint2 loading, temporarily changing
+only the private runtime ROM record06:A4C5+$532 player/camera position words
+to7112/4760 and6960. Original actor records, bounds, inventory, upgrade flags
+and demo results are never supplied. The31-byte checkpoint is restored
+immediately after native loading; the source ROM is untouched. The native
+arrival lands on an upper platform, so a position assist bypasses that obstacle
+into the real pod after area acquisition. The co-op enrollment prerequisite
+uses the original demo's observed clear lower floor7014/4831; the upper
+platform correctly lacks enough Zero clearance. Dialogue, the single native
+jump into the raised pod, grant and command stream all run normally. These
+are capsule-interaction passes with a traversal bypass, not MAP route passes.
+
+Both co-op roster assignments first place only Zero at the pod while X stays
+away: the real actor remains waiting, no dialogue/grant starts and bit08 stays
+clear. Either X seat then owns the original successful contact. Both OSes grant
+00->08, begin the actual recorded demonstration and match its652-update
+endpoint7014/4831, action00/02, despite local Left+Dash+Fire. Actual rollback
+within the running movie passes. The partner also holds Select during the
+movie; Zero remains alive and returns7046/4831 with HP5/energy7 and visibility1.
+X remains native owner/anchor0 or1 as appropriate. The pure original reference
+observes85 native armor-effect updates and2 visits to01:CDDC; normal compiled
+co-op does not expose those internal observer sites, so its zero observer
+counts are not used as a failed gameplay condition. Its real bit08 grant,
+652-update stream, endpoint, role, inventory and rollback are the evidence.
+
+Implementation reuses the existing NativePass to borrow living X for the
+original eligibility routine, including its already-owned cull, and runs one
+native capsule contact against X instead of retrying it on Zero. Only native
+successful contact adopts X and suspends the living counterpart. Capsule
+scenes remain owned until the real command terminator or native cull; current
+native input words remain authoritative while1F63 is active, partner input is
+not replayed and safe return waits for the actual end. Gameplay joins/withdrawal
+are gated during recorded input. No new sidecar fields or layout growth were
+needed: ABI X2RS11 adds explicit pending-X/capsule-scene semantics, same3018
+core prefix and621094-byte full snapshots. Current-state parsing is updated.
+53 compiled entries route through supported generated postprocessing.
+
+Native QA SHA256: Windows
+`6417a3f0e47bc1b87fb5896d98ad3c635a2422ee190bc7baec574722455f8849`;
+Linux `bcfebbb2274d66fb29ac270a8753002decc01aa38d1d11c37689fac3ed072dee`.
+Release, TRACE ON, REVERSE OFF, dummy AV, build labelx2-coop-db1eafa and the
+unchanged framework pins identify this qualification together with the source
+commit. Windows actual v11 original-movie fixture SHA256
+`6507e399432ff11b125ad3d567bb8aef7f9793142b0089769131c6559b194ed7`;
+Windows Zero-first co-op movie fixture
+`f909d78b17fa20444cee7fc849959a54a39fe89d32a25a2980c8d48442d31de8`.
+These are current-build component states, not actual peer-match evidence.
+
+Rejected location/teleport/sweep probes are consolidated in the small existing
+`capsule-{location,native,swept,protected,living,loader,pod,grant}-windows` raw
+logs. The type2/id1C location was not the capsule. Instant camera positioning
+missed normal area acquisition; sweeps inherited an invalid death-phase body
+or failed clear-air prerequisites. A source-backed positioned native loader
+replaced them. Dialogue then correctly waited for movement and a jump onto the
+raised pod. None of those earlier setup exits counts as capsule acceptance.
+An independent bounded focus check confirms SCN-010's scope and directs the
+next case to real X withdrawal, Zero contact without a forced X return, then
+safe X rejoin and actual capsule reuse. Fallen-X/death variants stay separate.
+
+SCN-005 (broader character-correct story), SCN-011..013 (other capsules),
+SCN-014 (Shoryuken), SCN-015 (other recorded streams) and SCN-016 (unavailable-X/
+death/interruption) remain open. No campaign area, current network match,
+release or owner playtest is accepted. Scratch and useful captures/states remain
+inside ignored build-coop-checks for the active goal, with ordinary wrapper
+profiles automatically cleaned; no owner saves/settings or delivery folder
+was changed.
+
+The previous standalone ABI10 titles were successfully refreshed fromdb1eafa,
+TRACE ON/REVERSE OFF, before this capsule candidate: Windows SHA256
+`ab032c6e1de339acf874c5528f6fc284e36d1ac573735d5e7426d386283ab1ca`;
+Linux `fc191329b3e5114093333b828fd4a6fc8e4c40b069775535ebed63020e9b7370`.
+They must be rebuilt for ABI11 before using the new capsule states.

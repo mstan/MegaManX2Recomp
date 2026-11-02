@@ -988,6 +988,132 @@ static void coop_vehicle_picture(const char *path) {
   }
   fclose(f);
 }
+static unsigned capsule_npc_calls,capsule_effect_calls,capsule_grant_calls;
+static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
+  (void)cpu;if(pc==0x01cddc)++capsule_grant_calls;else if(pc==0x299300)++capsule_npc_calls;else ++capsule_effect_calls;
+}
+static void coop_capsule_probe(void) {
+  bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
+  if(!cooperative && coop_context.players[0].character!=X2_COOP_X)return;
+  unsigned x=cooperative?(coop_context.players[0].character==X2_COOP_X?0:1):0,zero=x^1;
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+  check(n && (cooperative || X2CoopRuntimeDetach()),"capsule comparison keeps the requested native/co-op lane");
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
+  g_ram[0x1fad]=7;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=2;
+  check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original capsule probe selects the native checkpoint");
+  interp_bridge_add_pre_opcode_hook(0x299300,coop_capsule_observe);
+  interp_bridge_add_pre_opcode_hook(0x01cd45,coop_capsule_observe);
+  interp_bridge_add_pre_opcode_hook(0x01cddc,coop_capsule_observe);
+  /* Reuse the original checkpoint loader's complete viewport acquisition.
+   * Alter only this private runtime copy's player/camera position fields;
+   * source ROM, actor records, bounds, inventory and grants remain intact. */
+  const size_t checkpoint_offset=6u*32768u+((0xa4c5u+0x532u)&32767u);
+  uint8_t *checkpoint=g_snes->cart->rom+checkpoint_offset,original_checkpoint[31];
+  memcpy(original_checkpoint,checkpoint,sizeof(original_checkpoint));
+  checkpoint[4]=7112&255;checkpoint[5]=7112>>8;
+  checkpoint[6]=4760&255;checkpoint[7]=4760>>8;
+  checkpoint[8]=6960&255;checkpoint[9]=6960>>8;
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  unsigned elapsed=0;
+  for(;elapsed<3000;++elapsed) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
+  memcpy(checkpoint,original_checkpoint,sizeof(original_checkpoint));
+  check(elapsed<3000 && g_ram[0x1fb4]==2,"original capsule probe reaches the positioned native checkpoint");
+  uint8_t *body=g_ram+X2_COOP_BODY;
+  /* Native class4D initializes7112/4802 from06:D6F1, upgrade index3
+   * from06:D721. Preserve the real arrival, fall and capsule contact. */
+  for(unsigned wait=0;wait<120;++wait) {body[0x27]=(uint8_t)(128|g_ram[0x1fd1]);frame(0);}
+  check(g_ram[0xd1]==4 && g_ram[0xd2]==4 && body[2]!=0x0c && (body[0x27]&127),"capsule positioned loader retains a living player");
+  if(cooperative) {
+    /* The arrival's upper platform has insufficient Zero clearance. This
+     * lower floor is the observed original demonstration's safe endpoint. */
+    coop_place(body,7014,4831);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
+    memset(body+0x1a,0,4);body[4]=body[7]=0;
+    for(unsigned wait=0;wait<180 && coop_context.players[1].status!=X2_COOP_ALIVE;++wait)frame(0);
+    printf("capsule enrollment prerequisite: roster=%u seats=%u/%u owner=%u,%u camera=%u,%u\n",
+        coop_context.players[0].character,coop_context.players[0].status,coop_context.players[1].status,
+        coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+    check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "both seats naturally enroll before capsule ownership qualification");
+    uint8_t *z=zero==coop_context.current?body:coop_context.players[zero].body;
+    z[0x27]=133;z[0x28]=128;
+    if(zero==coop_context.current)g_ram[X2_COOP_ENERGY+1]=(uint8_t)((g_ram[X2_COOP_ENERGY+1]&192)|7);
+    else coop_context.players[zero].energy[1]=7;
+    coop_place(z,7112,4802);memcpy(z+0x22,z+5,2);memcpy(z+0x24,z+8,2);memset(z+0x1a,0,4);z[4]=z[7]=0;
+    unsigned initial=g_ram[0x1fd0];
+    for(unsigned wait=0;wait<120;++wait)frame(0);
+    unsigned waiting=0;
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]==2)++waiting;
+    printf("capsule Zero-only contact: roster=%u waiting=%u upgrades=%02x->%02x anchor=%u\n",
+        coop_context.players[0].character,waiting,initial,g_ram[0x1fd0],coop_context.anchor);
+    check(waiting==1 && g_ram[0x1fd0]==initial && !g_ram[0x1f63],"Zero cannot start X's capsule dialogue or grant while X stays away");
+  }
+  /* The native arrival lands on the upper platform. Position through that
+   * skipped obstacle into the actual pod after the complete area is loaded. */
+  printf("native pod terrain: center=%d head=%d feet=%d\n",
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,7112,4802),
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,7112,4770),
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,7112,4818));
+  uint8_t *entrant=cooperative && x!=coop_context.current?coop_context.players[x].body:body;
+  coop_place(entrant,7112,4802);memcpy(entrant+0x22,entrant+5,2);memcpy(entrant+0x24,entrant+8,2);
+  memset(entrant+0x1a,0,4);entrant[4]=entrant[7]=0;
+  unsigned before=g_ram[0x1fd0];capsule_npc_calls=capsule_effect_calls=capsule_grant_calls=0;
+  bool movie=false,jumped=false;unsigned jump_left=0,movie_updates=0;
+  const char *prefix=getenv("MMX2_COOP_SCREENSHOT");char path[1024];
+  if(prefix) {
+    snprintf(path,sizeof(path),"%s.before.sav",prefix);check(RtlSaveSnapshot(path),"original capsule pre-entry state exports");
+  }
+  for(unsigned tick=0;tick<3000;++tick) {
+    entrant=cooperative && x!=coop_context.current?coop_context.players[x].body:body;
+    entrant[0x27]=(uint8_t)(128|g_ram[0x1fd1]);entrant[0x28]=128;
+    /* Dialogue returns X beside a raised pod base. Use one native jump
+     * into its center once ordinary control resumes, then let it land. */
+    bool pod_open=false;
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]==6)pod_open=true;
+    if(!jumped && pod_open && entrant[2]<0x1c && entrant[2]!=0x0c && !entrant[0x30]) {jumped=true;jump_left=12;}
+    unsigned pad=(!movie && (!jumped || coop_word(entrant+5)<7112))?SNES_PAD_RIGHT:0;
+    if(jump_left) {pad|=SNES_PAD_B;--jump_left;}
+    if((tick%30)<2)pad|=SNES_PAD_Y;
+    if(g_ram[0x1f63]) {pad=SNES_PAD_LEFT|SNES_PAD_A|SNES_PAD_Y;++movie_updates;}
+    unsigned pads=pad<<(x*12);
+    if(cooperative && g_ram[0x1f63])pads|=SNES_PAD_SELECT<<(zero*12);
+    frame(pads);
+    if(!movie && g_ram[0x1f63]) {
+      movie=true;if(cooperative)coop_combat_replay("actual capsule recorded demonstration survives rollback");
+      if(prefix) {snprintf(path,sizeof(path),"%s.movie.sav",prefix);check(RtlSaveSnapshot(path),"actual original recorded demonstration exports");}
+    }
+    if(tick==40 || tick==499 || tick==1499 || tick==2999) {
+      printf("original capsule-location probe: tick=%u body=%u,%u action=%02x/%02x upgrades=%02x->%02x npc=%u effects=%u grants=%u camera=%u,%u locks=%02x/%02x demo=%02x coop=%u X=%u\n",
+          tick,coop_word(body+5),coop_word(body+8),body[2],body[3],before,g_ram[0x1fd0],capsule_npc_calls,capsule_effect_calls,capsule_grant_calls,
+          coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],cooperative,x);
+      if(prefix) {snprintf(path,sizeof(path),"%s.%u.ppm",prefix,tick);coop_vehicle_picture(path);
+        snprintf(path,sizeof(path),"%s.%u.sav",prefix,tick);check(RtlSaveSnapshot(path),"original capsule observation exports");}
+      for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d)
+        printf("original capsule actor: slot=%04x state=%02x/%02x/%02x xy=%u,%u\n",d,g_ram[d+1],g_ram[d+2],g_ram[d+3],coop_word(g_ram+d+5),coop_word(g_ram+d+8));
+      for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d])
+        printf("original nearby item: slot=%04x kind=%02x sub=%02x state=%02x/%02x xy=%u,%u\n",
+            d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8));
+    }
+  }
+  printf("capsule disposition: coop=%u X=%u upgrades=%02x->%02x movie=%u remaining=%02x effects=%u grants=%u\n",
+      cooperative,x,before,g_ram[0x1fd0],movie,g_ram[0x1f63],capsule_effect_calls,capsule_grant_calls);
+  check((g_ram[0x1fd0]&8) && !(before&8) && movie && !g_ram[0x1f63],
+      "the real native capsule grants boots and reaches its recorded demonstration terminator");
+  printf("native capsule movie endpoint: updates=%u position=%u,%u action=%02x/%02x\n",
+      movie_updates,coop_word(body+5),coop_word(body+8),body[2],body[3]);
+  check(movie_updates>=90 && coop_word(body+5)==7014 && coop_word(body+8)==4831 && body[2]==0,
+      "opposing local input preserves the original native demonstration endpoint");
+  if(cooperative) {
+    const uint8_t *z=zero==coop_context.current?body:coop_context.players[zero].body;
+    unsigned energy=zero==coop_context.current?g_ram[X2_COOP_ENERGY+1]&63:coop_context.players[zero].energy[1];
+    printf("capsule partner return: roster=%u anchor=%u Zero=%u,%u HP=%u energy=%u visible=%02x\n",
+        coop_context.players[0].character,coop_context.anchor,coop_word(z+5),coop_word(z+8),z[0x27]&127,energy,z[0x0e]);
+    check(coop_context.anchor==x && coop_context.players[zero].status==X2_COOP_ALIVE && z[0x0e] &&
+        (z[0x27]&127)==5 && energy==7,"capsule keeps X ownership and returns its living partner with personal inventory");
+  } else check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
+  check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
+      "original capsule-location probe restores the co-op scene");free(saved);
+}
 static void coop_chaser_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap);
   check(saved && ready && mounted,"native Ride Chaser comparison allocates");
@@ -1183,6 +1309,7 @@ static void coop_chaser_check(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"native Ride Chaser comparison restores its scene");free(saved);free(ready);free(mounted);
 }
 static void coop_vehicle_check(void) {
+  if(getenv("MMX2_CAPSULE_PROBE")) {coop_capsule_probe();return;}
   if(!getenv("MMX2_VEHICLE_CHECK"))return;
   if(getenv("MMX2_CHASER_CHECK")) {coop_chaser_check();return;}
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap),*opposite=malloc(cap);
