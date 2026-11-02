@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-115 bounded passes, 233 open** (27 known implementation gaps and 206 partial/
+116 bounded passes, 232 open** (27 known implementation gaps and 205 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -1149,3 +1149,91 @@ The invalid scratch TCP runner/job were removed; its small isolated profile
 and raw failure logs remain useful evidence for the active goal. No owner
 saves/settings or delivery folders were changed. Destruction/pilot death,
 authored admission, Chaser and the rest of the full remaining goal stay open.
+
+## Authored Ride Chaser admission and pilot controls (2026-11-02, E15)
+
+OBJ-019 passes. Current ledger:348 items,116 passed/232 open (27I,205U).
+The original stage7/checkpoint1 record is directory06:A4C5+$513: player
+576/5360, camera512/5360 and vertical maximum5404. Its original event
+29:ED49, type1/id35/sub40 at824/5520, creates the reserved kind1 Chaser
+through00:F7E0 ->03:F5E8; original gravity settles824/5523. The supported
+native loader is the only checkpoint prerequisite. Both seats enroll normally;
+the test positions each prospective rider above the empty saddle and protects
+HP. It never supplies a vehicle, graphics resource, occupied flag, mounted
+action or success result in this authored lane. Full routes remain unverified.
+
+`chaser-composed-windows-result.json` and `chaser-composed-linux-result.json`
+both exit0, retaining fresh-process/reset/plugin completion. Both seats and
+both roster assignments board in25 native updates, action2C and occupied40,
+with anchor equal to the actual rider. The original read-only admission at
+02:A108 now retries the living partner before restoring a miss;02:A12B adopts
+the original successful seat. The vehicle root02:A000 receives that pilot's
+mapped held/new actions before original controller consumption, sharing the
+existing Rabbit ownership and pending-pass machinery. No extra world update
+or new input-history cache is introduced. Native Chaser direction40 auto-drives
+right; Left brakes. It does not turn around on opposite input.
+
+Matched12-update lanes per case give neutral/other-seat/forward peak960;
+rider brake512; rider Dash1536. Seat0 ends882/866/902 (forward/brake/dash),
+seat1 ends828/812/848. The respective matched states differ in location; only
+within-case lanes are compared. Other-seat Left+Dash+Fire matches neutral
+vehicle motion/actions exactly. Each Fire lane produces12 own moving original
+class24 attack-box samples, foreign0, plus1170 submitted opaque sprite pixels.
+Actual firing/pilot rollback passes in all four cases per OS. Submitted Fire
+pixels are not a composed-visibility claim or projectile-damage qualification.
+
+The native bike is visibly drawn: masking only its resource/palette OAM pieces
+without advancing simulation changes399/568/529/466 final composed pixels in
+the four cases, identically on both OSes, with13 native pieces each. Foreground
+pillars made its chassis difficult to interpret in the initial captures; the
+composed comparison resolves visibility without a production graphics change.
+Original X3 Zero uses the idle head/upper-body crop (rows44..75) anchored on
+X2's native group0/poses68..6B head. The torso can be listed before the head;
+the highest16px head is selected. Each roster has72 actual native X OAM and72
+Zero comparisons per OS, exact original source pixels/facing, maximum error
+0/0px. The former3px test failure compared live next-update positions and
+unmatched slope poses. The corrected check reads the existing serialized
+NMI-latched presentation context and keys independent native head observations
+by the actual pose/facing; no error tolerance was widened.
+
+`armor-v10-windows-result.json` and `armor-v10-linux-result.json` both exit0:
+the affected Rabbit ownership/art path retains both facings across jump/dash/
+punch,434 native X and434 Zero samples per roster, zero source-pixel differences
+and0/0px position error. Mounted100-native-update Select rejection, actual P2
+controls, P1 rejoin inventory and P2-owned camera remain passing. E14 exit
+semantics are unchanged; destruction/pilot death and survivor variants remain.
+
+Runtime ABI is now X2RS10 (pending admission may refer to02:A108 as well as
+03:8156), preserving the same layout/core prefix and621094-byte snapshots.
+The story-state reader is updated; old snapshot compatibility is not required.
+Supported generated routing covers51 entries;02:A000 uses the existing native
+interpreter fallback, while compiled02:A0F8 routes its admission through it.
+Dependencies remain exactly the recorded framework pins. Release builds,
+TRACE/REVERSE OFF and dummy AV were used for native checks. Native QA SHA256:
+Windows260db7f7f8d1125516eae558ca945e9e9e6871d04b23d20a15de39fbdf99bb96;
+Linux62d58ef88068467f23b7b7f7948feaeb76602bc5268daa7a700c422e6d30d6f0.
+The build label is the older x2-coop-a8d797f; these exact source/binary records,
+not that label, identify this qualification. Grounded v10 component fixtures:
+Windows X-first7c7ec7285227000928e07a41ba2f006dd11913fae8d3e9fde4c713b19e3dc25b;
+Linux Zero-firstc56e40a87013b76bfa463356414be0bf15d6f63eaca4ee2a3ccff26a766e82c6.
+These are prepared current-build inputs, not actual peer-match evidence.
+
+Rejected prerequisites remain in the small raw logs underbuild-coop-checks:
+`chaser-boarding-baseline-windows` shows native kind1 P1 boarding26 versus
+P2's120-update miss. Seeded candidate controls first worked but did not establish
+authored graphics. Checkpoint0 approaches stopped at the rock barrier761/5071;
+the240-update detached probe reached only321/5039 and does not prove the same
+barrier. Teleports toward the lower/second event were rejected by checkpoint0's
+native camera limits4892/maxX1024. These are invalid prerequisites, not co-op
+passes or new runtime defects. Reading the original checkpoint1 record replaced
+them. Same-PPU detached rendering rejected a HUD mask hypothesis; an additional
+8-update detached native continuation retained sprite81/6F, group22/pose80,
+tile60 and resources60/2F. The final authored composed check is decisive.
+
+OBJ-020 route/terrain/crush/fall/exit, Rabbit authored admission, destruction/
+pilot death, X-specific scripts and the rest of the full remaining goal stay
+open. No vehicle network match, campaign area, release or owner visual handoff
+is accepted. All scratch/captures/current ABI9/10 states remain inside the
+existing ignored build-coop-checks workspace for the ongoing goal; no delivery
+folder or owner saves/settings were touched. Standalone TCP titles still have
+the previous ABI9 implementation and must be rebuilt before using v10 inputs.

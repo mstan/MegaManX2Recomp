@@ -10,6 +10,7 @@
 #include "x2_netplay.h"
 #include "x2_display.h"
 #include "x2_coop_terrain.h"
+#include "x2_coop_shot_art.h"
 #include "snes/interp_bridge.h"
 #include "x2_zero_animation.h"
 #include "snes/cart.h"
@@ -905,10 +906,23 @@ static void coop_vehicle_exit_check(unsigned seat) {
 static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) {
   if(!getenv("MMX2_VEHICLE_ART_CHECK"))return;
   if(phase>=8 || tick>=80)check(false,"native pilot reference index fits");
-  const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+  /* Read the existing current-build presentation payload. The live body is
+   * already a simulation update ahead; at Chaser speed that can exceed2px.
+   * Never compensate renderer position using that unrelated live frame. */
+  size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
+  X2CoopContext shown;
+  check(state && X2CoopRuntimeStateSave(state,size)==size &&
+      X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc),"native pilot presentation state decodes");
+  unsigned cx=coop_word(state+size-6),cy=coop_word(state+size-4);free(state);
+  const uint8_t *b=shown.players[seat].body;
+  bool chaser=!b[0x16] && b[2]==0x2c;
+  unsigned height=chaser?32:20;
+  if(chaser)check((b[0x17]&127)>=0x68 && (b[0x17]&127)<=0x6b,"native Chaser rider pose fits the original range");
   int bx=(int)coop_word(b+5),by=(int)coop_word(b+8);
-  int cx=(int)coop_word(g_ram+0x1e5d),cy=(int)coop_word(g_ram+0x1e60);
-  ArmorHeadReference *r=&armor_head_reference[phase][tick];
+  /* Different seats may reach a slope pose on different updates. Match the
+   * independently observed native OAM head by actual pose/facing instead. */
+  ArmorHeadReference *r=chaser?&armor_head_reference[(b[0x17]&127)-0x68+((b[0x11]&64)?4:0)][0]:
+      &armor_head_reference[phase][tick];
   if(coop_context.players[seat].character==X2_COOP_X) {
     unsigned matches=0;ArmorHeadReference observed={0};
     /* NMI presents the previous update, while b can already hold the next
@@ -919,7 +933,7 @@ static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) 
       unsigned high=(g_ppu->highOam[slot/4]>>((slot&3)*2))&3;
       int x=(int)((xy&255)|((high&1)<<8));if(x>=256)x-=512;
       int y=(int)(xy>>8);
-      if(((high&2)!=0)==(split!=0) || (split && (a&255)!=b[0x18]) ||
+      if(((high&2)!=0)==(split!=0) || ((split || chaser) && (a&255)!=b[0x18]) ||
           ((a>>8)&63)!=(b[0x11]&63) || abs(x+cx-bx)>24 || abs(y+cy-by+36)>16)continue;
       if(split) {
         unsigned pair=0;
@@ -939,13 +953,15 @@ static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) 
         phase,tick,matches,b[0x16],b[0x17],b[0x18],b[0x11]);
     if(matches!=1)check(false,"actual native X OAM supplies one unambiguous pilot head");
     if(!r->valid)*r=observed;
+    else if(chaser && (r->x!=observed.x || r->y!=observed.y || r->flip!=observed.flip))
+      check(false,"native Chaser pose keeps an independently consistent OAM head anchor");
   } else {
     const PpuExtraObject *helmet=NULL;
     for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==127)helmet=&g_ppu->extraObjects[i];
     if(!r->valid || !helmet)check(false,"Zero pilot has an independent native X head reference and a submitted helmet");
-    if(helmet->height!=20 || helmet->width!=128)check(false,"pilot submits original helmet/shoulders without the standing body");
+    if(helmet->height!=height || helmet->width!=128)check(false,"pilot submits original helmet/upper body without standing legs");
     unsigned different=0,opaque=0;const uint8_t *pose=X2ZeroAssetsPose(coop_zero_assets,0);
-    for(unsigned y=0;y<20;++y)for(unsigned x=0;x<128;++x) {
+    for(unsigned y=0;y<height;++y)for(unsigned x=0;x<128;++x) {
       unsigned color=pose[(y+44)*128+(r->flip?127-x:x)];
       unsigned expected=color?32768|X2ZeroAssetsColor(coop_zero_assets,color):0;
       different+=helmet->pixels[y*helmet->stride+x]!=expected;opaque+=color!=0;
@@ -962,8 +978,213 @@ static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) 
   }
   ++armor_art_samples[coop_context.players[seat].character];
 }
+extern void X2DrawPpuFrame(void);
+static void coop_vehicle_picture(const char *path) {
+  FILE *f=fopen(path,"wb");check(f!=NULL,"vehicle picture opens");
+  unsigned width=256+g_ppu->extraLeftRight*2;fprintf(f,"P6\n%u 224\n255\n",width);
+  for(unsigned y=0;y<224;++y)for(unsigned x=0;x<width;++x) {
+    const uint8_t *pixel=g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4;
+    uint8_t rgb[3]={pixel[2],pixel[1],pixel[0]};fwrite(rgb,1,3,f);
+  }
+  fclose(f);
+}
+static void coop_chaser_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap);
+  check(saved && ready && mounted,"native Ride Chaser comparison allocates");
+  memset(armor_art_samples,0,sizeof(armor_art_samples));armor_art_dx=armor_art_dy=0;
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native Ride Chaser comparison saves");
+  if(getenv("MMX2_CHASER_CONTROLS")) {
+    /* The Chaser reads the stage's original $7F:8223/$7F:8323 resource
+     * bindings. Its controls/art need the native bike stage initialization,
+     * rather than the junkyard's unrelated object-cache entries. */
+    memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
+    g_ram[0x1fad]=7;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=1;
+    check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"Chaser uses the original stage/checkpoint prerequisite");
+    g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+    unsigned elapsed=0;
+    for(;elapsed<3000;++elapsed) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
+    check(elapsed<3000 && g_ram[0x1fad]==7 && g_ram[0x1fb4]==1,"native Chaser stage initialization completes");
+    for(unsigned i=0;i<120;++i)frame(0);
+    for(unsigned i=0;i<120 && coop_context.players[1].status!=X2_COOP_ALIVE;++i) {
+      g_ram[X2_COOP_BODY+0x27]=(uint8_t)(128|g_ram[0x1fd1]);frame(SNES_PAD_RIGHT);
+    }
+    check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "both roster seats naturally enroll before Chaser qualification");
+  }
+  if(getenv("MMX2_CHASER_CONTROLS")) {
+    /* Reach an authored stage7 type1/$35 event. Do not seed
+     * the reserved vehicle: its native event/resource acquisition is part
+     * of the prerequisite. Protection and inputs do not set boarding. */
+    /* Original stage7 checkpoint1 is the lower first-bike area:
+     * $06:A4C5 + $513 starts576/5360, camera512/5360 with Y max5404.
+     * Checkpoint0's maximum4892 excludes this event, even after teleporting.
+     * Use its supported native loader, then approach by actual inputs. */
+    unsigned approach=0;
+    for(;approach<180 && !g_ram[0xcc8];++approach) {
+      for(unsigned player=0;player<2;++player) {
+        uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+        body[0x27]=(uint8_t)(128|g_ram[0x1fd1]);body[0x28]=128;
+      }
+      frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+    }
+    printf("authored chaser approach: roster=%u ticks=%u body=%u,%u vehicle=%u kind=%u xy=%u,%u camera=%u,%u\n",
+        coop_context.players[0].character,approach,coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),
+        g_ram[0xcc8],g_ram[0xcd2],coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+    if(approach==180 && getenv("MMX2_CHASER_STOCK_PICTURE"))coop_vehicle_picture(getenv("MMX2_CHASER_STOCK_PICTURE"));
+    check(approach<180 && g_ram[0xcd2]==1,"the authored native stage event creates the Ride Chaser");
+    for(unsigned i=0;i<60;++i)frame(0);
+  } else {
+    /* The original scheduler $00:CF4F dispatches kind1 to $02:A000.
+     * Seed only the reserved descriptor/type/position; original initialization,
+     * gravity, overlap admission and pilot writes must produce the result. */
+    check(!g_ram[0xcc8],"Ride Chaser starts with an empty reserved slot");
+    unsigned chaser_x=coop_word(g_ram+X2_COOP_BODY+5),chaser_y=coop_word(g_ram+X2_COOP_BODY+8)-32;
+    /* Keep both bodies outside native overlap while preparing the empty bike;
+     * Zero's taller original box can otherwise board it during initialization. */
+    for(unsigned player=0;player<2;++player) {
+      uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      coop_place(b,chaser_x-80-player*32,coop_word(b+8));
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
+    }
+    memset(g_ram+0xcc8,0,0x50);g_ram[0xcc8]=1;g_ram[0xcd2]=1;
+    /* Original spawner $03:F5E8 copies its direction subtype to $0CFB.
+     * A right-facing Chaser auto-drives right; Left brakes rather than turns. */
+    g_ram[0xcfb]=64;
+    coop_place(g_ram+0xcc8,chaser_x,chaser_y);
+    for(unsigned i=0;i<60;++i)frame(0);
+  }
+  printf("native chaser prerequisite: roster=%u state=%u/%u/%u kind=%u xy=%u,%u flags=%02x\n",
+      coop_context.players[0].character,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],g_ram[0xcd2],
+      coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),g_ram[0xcd8]);
+  check(g_ram[0xcc8] && g_ram[0xcc9]==2 && g_ram[0xcd2]==1 && !(g_ram[0xcd8]&64),
+      "original Ride Chaser initializes with an empty saddle");
+  size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"native empty Ride Chaser saves");
+  for(unsigned seat=0;seat<2;++seat) {
+    check(RtlLoadSnapshotFromMemory(ready,rn),"native Ride Chaser seat case restores");
+    unsigned x=coop_word(g_ram+0xccd),y=coop_word(g_ram+0xcd0);
+    for(unsigned player=0;player<2;++player) {
+      uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      coop_place(b,x+(player==seat?0:-80),y-(player==seat?90:13));
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
+    }
+    unsigned elapsed=0;
+    for(;elapsed<120;++elapsed) {
+      frame(0);
+      const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      if(b[2]==0x2c && (g_ram[0xcd8]&64))break;
+    }
+    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    printf("native chaser boarding: roster=%u seat=%u elapsed=%u action=%02x/%02x occupied=%u anchor=%u body=%u,%u vehicle=%u,%u\n",
+        coop_context.players[0].character,seat,elapsed,b[2],b[3],(g_ram[0xcd8]&64)!=0,coop_context.anchor,
+        coop_word(b+5),coop_word(b+8),coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0));
+    check(b[2]==0x2c && (g_ram[0xcd8]&64) && coop_context.anchor==seat,
+        "either seat boards the native Ride Chaser and owns its pilot projection");
+    if(getenv("MMX2_CHASER_CONTROLS")) {
+      unsigned warmup=0;
+      for(;warmup<80;++warmup) {
+        frame(SNES_PAD_RIGHT<<(seat*12));
+        if(g_ram[0xcca]==4 && (g_ram[0xce1]&4))break;
+      }
+      printf("native chaser drive prerequisite: roster=%u seat=%u warmup=%u mode=%u xy=%u,%u velocity=%04x ground=%02x\n",
+          coop_context.players[0].character,seat,warmup,g_ram[0xcca],coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),
+          coop_word(g_ram+0xce2),g_ram[0xce1]);
+      check(warmup<80 && (g_ram[0xcd8]&64),"original directional input reaches native grounded Chaser driving");
+      frame(0);
+      /* Measure the native bike's contribution to the composed image. Hide
+       * only its resource/palette OAM pieces, rerender without simulation,
+       * then restore. Submitted sprites alone do not prove visibility. */
+      size_t picture_bytes=g_ppu->renderPitch*224;uint8_t *picture=malloc(picture_bytes);
+      check(picture!=NULL,"native bike visibility comparison allocates");memcpy(picture,g_ppu->renderBuffer,picture_bytes);
+      uint16_t bike_oam[128];unsigned bike_pieces=0;
+      int bike_x=(int)coop_word(g_ram+0xccd)-(int)coop_word(g_ram+0x1e5d);
+      int bike_y=(int)coop_word(g_ram+0xcd0)-(int)coop_word(g_ram+0x1e60);
+      for(unsigned slot=0;slot<128;++slot) {
+        unsigned xy=g_ppu->oam[slot*2],attr=g_ppu->oam[slot*2+1];bike_oam[slot]=(uint16_t)xy;
+        int sx=(int)((xy&255)|(((g_ppu->highOam[slot/4]>>((slot&3)*2))&1)<<8));if(sx>=256)sx-=512;
+        if(((attr>>8)&63)==(g_ram[0xcd9]&63) && (attr&255)>=g_ram[0xce0] &&
+            (attr&255)<=g_ram[0xce0]+0x43 && abs(sx-bike_x)<64 && abs((int)(xy>>8)-bike_y)<40) {
+          ++bike_pieces;g_ppu->oam[slot*2]=(uint16_t)((xy&255)|0xe000);
+        }
+      }
+      X2DrawPpuFrame();unsigned bike_pixels=0;
+      for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256+g_ppu->extraLeftRight*2;++x)
+        bike_pixels+=memcmp(picture+y*g_ppu->renderPitch+x*4,g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4,3)!=0;
+      for(unsigned slot=0;slot<128;++slot)g_ppu->oam[slot*2]=bike_oam[slot];
+      X2DrawPpuFrame();free(picture);
+      printf("native Chaser composed visibility: roster=%u seat=%u pieces=%u changed_pixels=%u\n",
+          coop_context.players[0].character,seat,bike_pieces,bike_pixels);
+      check(bike_pieces>=8 && bike_pixels>=128,"authored native Ride Chaser is visible in the composed co-op image");
+      if(getenv("MMX2_COOP_SCREENSHOT")) {
+        char path[1024];const char *capture=getenv("MMX2_COOP_SCREENSHOT");
+        check(snprintf(path,sizeof(path),"%s.chaser-%u-%u.sav",capture,coop_context.players[0].character,seat)<(int)sizeof(path),"Chaser snapshot path fits");
+        check(RtlSaveSnapshot(path),"current grounded Chaser prerequisite exports");
+        check(snprintf(path,sizeof(path),"%s.chaser-%u-%u.ppm",capture,coop_context.players[0].character,seat)<(int)sizeof(path),"Chaser picture path fits");
+        coop_vehicle_picture(path);
+      }
+      size_t mn=RtlSaveSnapshotToMemory(mounted,cap);check(mn>0,"native Chaser driving state saves");
+      printf("native Chaser sprite: roster=%u seat=%u visible=%02x attr=%02x group=%02x pose=%02x tile=%02x resource=%02x/%02x\n",
+          coop_context.players[0].character,seat,g_ram[0xcd6],g_ram[0xcd9],g_ram[0xcde],g_ram[0xcdf],g_ram[0xce0],g_ram[0x18223],g_ram[0x18323]);
+      if(!coop_context.players[0].character && !seat && getenv("MMX2_CHASER_STOCK_PICTURE")) {
+        check(X2CoopRuntimeDetach(),"Chaser presentation reference detaches without advancing its native state");
+        for(unsigned reference=0;reference<8;++reference)frame(SNES_PAD_RIGHT);
+        X2DrawPpuFrame();coop_vehicle_picture(getenv("MMX2_CHASER_STOCK_PICTURE"));
+        printf("stock Chaser sprite: visible=%02x attr=%02x group=%02x pose=%02x tile=%02x resource=%02x/%02x\n",
+            g_ram[0xcd6],g_ram[0xcd9],g_ram[0xcde],g_ram[0xcdf],g_ram[0xce0],g_ram[0x18223],g_ram[0x18323]);
+        check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(mounted,mn),
+            "Chaser presentation comparison restores the exact co-op frame");
+        X2DrawPpuFrame();
+      }
+      uint8_t neutral[12][0x50];int finish[6]={0},speed[6]={0};unsigned attack=0,foreign=0,submitted_fire=0,moving=0,first_x=0,first_y=0;
+      for(unsigned lane=0;lane<6;++lane) {
+        check(RtlLoadSnapshotFromMemory(mounted,mn),"native Chaser control lane restores");
+        for(unsigned tick=0;tick<12;++tick) {
+          unsigned pad=lane==0?0:lane==1?SNES_PAD_LEFT|SNES_PAD_A|SNES_PAD_Y:
+              lane==3?SNES_PAD_LEFT:SNES_PAD_RIGHT;
+          if(lane==4 && tick<8)pad|=SNES_PAD_A;
+          if(lane==5 && tick<3)pad|=SNES_PAD_Y;
+          frame(pad<<((lane==1?(seat^1):seat)*12));
+          coop_vehicle_art_sample(seat,lane,tick);
+          if(!lane)memcpy(neutral[tick],g_ram+0xcc8,0x50);
+          if(lane==1 && (memcmp(neutral[tick]+2,g_ram+0xcca,8) ||
+              memcmp(neutral[tick]+0x1a,g_ram+0xce2,6) || memcmp(neutral[tick]+0x37,g_ram+0xcff,4)))
+            check(false,"other-seat steering/dash/fire cannot change the native Chaser's motion or actions");
+          int velocity=abs((int16_t)coop_word(g_ram+0xce2));if(velocity>speed[lane])speed[lane]=velocity;
+          for(unsigned player=0;player<2;++player)for(unsigned slot=0;slot<9;++slot) {
+            const uint8_t *shot=player==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:coop_context.players[player].shots+slot*64;
+            if(!shot[0] || shot[10]!=0x24 || !coop_word(shot+0x20))continue;
+            if(player!=seat)++foreign;
+            else if(lane==5) {
+              if(!attack) {first_x=coop_word(shot+5);first_y=coop_word(shot+8);}
+              moving|=coop_word(shot+5)!=first_x || coop_word(shot+8)!=first_y;++attack;
+            }
+          }
+          if(lane==5)for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
+            const PpuExtraObject *o=&g_ppu->extraObjects[i];
+            if(o->oamSlot<108+seat*9 || o->oamSlot>=117+seat*9)continue;
+            for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x)submitted_fire+=(o->pixels[y*o->stride+x]&32768)!=0;
+          }
+        }
+        finish[lane]=(int)coop_word(g_ram+0xccd);
+        printf("native chaser control: roster=%u seat=%u lane=%u end=%d max_speed=%d attack=%u foreign=%u submitted_fire=%u moving=%u\n",
+            coop_context.players[0].character,seat,lane,finish[lane],speed[lane],attack,foreign,submitted_fire,moving);
+        if(lane==5)coop_combat_replay("native Chaser firing and actual pilot controls survive rollback");
+      }
+      check(abs(finish[2]-finish[0])<=1 && finish[3]<finish[2]-2,"only the actual rider brakes the original auto-driving Chaser");
+      check(speed[4]>speed[2] && attack && moving && submitted_fire && !foreign,
+          "pilot Dash boosts native speed and Fire produces its own moving native attack with submitted sprite pixels");
+    }
+  }
+  if(getenv("MMX2_VEHICLE_ART_CHECK")) {
+    printf("native chaser pilot art: roster=%u native_samples=%u Zero_samples=%u max_error=%u,%u\n",
+        coop_context.players[0].character,armor_art_samples[0],armor_art_samples[1],armor_art_dx,armor_art_dy);
+    check(armor_art_samples[0]>=72 && armor_art_samples[1]>=72 && armor_art_dx<=2 && armor_art_dy<=2,
+        "original Zero Chaser rider pixels/facing align with the native pilot across steering/dash/fire");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"native Ride Chaser comparison restores its scene");free(saved);free(ready);free(mounted);
+}
 static void coop_vehicle_check(void) {
   if(!getenv("MMX2_VEHICLE_CHECK"))return;
+  if(getenv("MMX2_CHASER_CHECK")) {coop_chaser_check();return;}
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap),*opposite=malloc(cap);
   check(saved && ready && mounted && opposite,"native Ride Armor comparison allocates");
   memset(armor_art_samples,0,sizeof(armor_art_samples));armor_art_dx=armor_art_dy=0;
@@ -1511,7 +1732,7 @@ static void coop_boss_check(bool rematch) {
     frame(i>=120 && i<360?SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12):0);
     if(!rematch && stage==8) {
       if(!X2CoopRuntimeStateSave(ready,cap))check(false,"native scene return observation serializes");
-      unsigned scene=ready[X2CoopContextSize()+180]; /* X2RSv9 lifecycle.scene */
+      unsigned scene=ready[X2CoopContextSize()+180]; /* X2RSv10 lifecycle.scene */
       if(scene && !door_seeded) {
         door_seat=((scene&127)-1)^1;X2CoopPlayer *p=&coop_context.players[door_seat];
         check(p->status==X2_COOP_ALIVE && !p->body[0xe],"authored stage8 door parks its living partner");

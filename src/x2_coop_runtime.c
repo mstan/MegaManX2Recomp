@@ -71,12 +71,12 @@ static bool select_player(unsigned seat) {
       X2ZeroGeometrySelect(&geometry,context->players[seat].character==X2_COOP_ZERO);
 }
 static void putword(uint8_t *p,unsigned value) {p[0]=(uint8_t)value;p[1]=(uint8_t)(value>>8);}
-static bool armor_pilot(unsigned seat) {
-  if(!context || !g_ram[0xcc8] || g_ram[0xcd2] || !(g_ram[0xcd8]&64) ||
+static bool vehicle_pilot(unsigned seat) {
+  if(!context || !g_ram[0xcc8] || g_ram[0xcd2]>1 || !(g_ram[0xcd8]&64) ||
       context->players[seat].status!=X2_COOP_ALIVE)return false;
   const uint8_t *b=seat==context->current?g_ram+X2_COOP_BODY:context->players[seat].body;
-  /* Original boarding ends in native mounted action2C. $03:87AD marks
-   * the shared Rabbit occupied; the earlier AC lock is only its entry. */
+  /* Both original vehicle initializers end in mounted action2C and occupied
+   * bit40. The earlier AC lock is only the native boarding transition. */
   return b[2]==0x2c;
 }
 static void reset_shot_art(unsigned seat,unsigned weapon) {
@@ -378,11 +378,13 @@ static void solid_boundary(CpuState *cpu,uint32_t pc) {
   if(pass==2)X2CoopRegistersRestore(cpu,&solid.result);
   solid.pass=0;settle_deaths();
 }
-static void armor_board(CpuState *cpu,uint32_t pc) {
+static void vehicle_board(CpuState *cpu,uint32_t pc) {
   if(!running() || life.menu_owner || life.scene || cpu->D!=0xcc8)return;
   unsigned at=pc&65535;
-  if(at==0x8000) {
-    if(armor_pilot(context->anchor)) {
+  bool chaser=((pc>>16)&127)==2;
+  unsigned entry=chaser?0xa108:0x8156,success=chaser?0xa12b:0x8174,end=chaser?0xa13e:0x818e;
+  if(at==(chaser?0xa000:0x8000)) {
+    if(vehicle_pilot(context->anchor)) {
       X2CoopPlayer *p=&context->players[context->anchor];p->input=RtlGetPadState(context->anchor);
       /* The vehicle runs before the player controller, after native NMI
        * mapped P1. Supply the pilot's held/new edges now; the controller
@@ -392,7 +394,7 @@ static void armor_board(CpuState *cpu,uint32_t pc) {
     }
     return;
   }
-  if(at==0x8156) {
+  if(at==entry) {
     if(solid.pass) {
       if(solid.pc!=at || solid.pass!=2 || solid.entry.d!=cpu->D || solid.entry.s!=cpu->S)abort();
     } else if(partner_enabled()) {
@@ -402,18 +404,18 @@ static void armor_board(CpuState *cpu,uint32_t pc) {
     }
     return;
   }
-  if(!solid.pass || solid.pc!=0x8156 || solid.entry.s!=cpu->S)return;
-  if(at==0x8174) {
+  if(!solid.pass || solid.pc!=entry || solid.entry.s!=cpu->S)return;
+  if(at==success) {
     /* The original overlap, HP and control-lock tests selected this seat.
      * Only its body may receive the following native boarding writes. */
     context->anchor=context->current;solid.pass=0;solid.pc=0;return;
   }
-  if(at!=0x818e)return;
+  if(at!=end)return;
   if(solid.pass==1) {
     solid.result=X2CoopRegistersCapture(cpu);
     if(!select_player(context->anchor^1))abort();
     X2CoopRegistersRestore(cpu,&solid.entry);solid.pass=2;
-    interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0x8156);return;
+    interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|entry);return;
   }
   if(!select_player(context->anchor))abort();
   X2CoopRegistersRestore(cpu,&solid.result);solid.pass=0;solid.pc=0;
@@ -480,9 +482,9 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
     restart_roster();
   }
   settle_deaths();if(!running())return;
-  /* The shared Rabbit consumes canonical player input/position. Preserve its
+  /* The shared vehicle consumes canonical player input/position. Preserve its
    * actual pilot across partner returns and current-build loads. */
-  for(unsigned seat=0;seat<2;++seat)if(armor_pilot(seat) && seat!=context->anchor) {
+  for(unsigned seat=0;seat<2;++seat)if(vehicle_pilot(seat) && seat!=context->anchor) {
     if(!select_player(seat))abort();context->anchor=(uint8_t)seat;break;
   }
   for(unsigned seat=0;seat<2;++seat)context->players[seat].input=RtlGetPadState((int)seat);
@@ -510,8 +512,8 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
    * cannot lose its actor halfway through its native continuation. */
   bool gameplay=g_ram[0xd1]==4 && g_ram[0xd2]==4 && g_ram[X2_COOP_BODY+1]==2 &&
       (g_ram[X2_COOP_BODY+0x27]&127) && !g_ram[0x1f24] && !g_ram[0x1f2b] &&
-      !g_ram[X2_COOP_BODY+0x6e] && (!g_ram[X2_COOP_BODY+0xa3] || armor_pilot(context->anchor)) &&
-      g_ram[X2_COOP_BODY+2]!=0x0c && (g_ram[X2_COOP_BODY+2]!=0x2c || armor_pilot(context->anchor));
+      !g_ram[X2_COOP_BODY+0x6e] && (!g_ram[X2_COOP_BODY+0xa3] || vehicle_pilot(context->anchor)) &&
+      g_ram[X2_COOP_BODY+2]!=0x0c && (g_ram[X2_COOP_BODY+2]!=0x2c || vehicle_pilot(context->anchor));
   if(!gameplay) {life.hold[0]=life.hold[1]=0;return;}
   for(unsigned seat=0;seat<2;++seat) {
     X2CoopPlayer *p=&context->players[seat];unsigned other=seat^1;
@@ -519,7 +521,7 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
     if(!select) {life.armed[seat]=1;life.hold[seat]=0;}
     if(p->status==X2_COOP_FALLEN) {life.hold[seat]=0;continue;}
     if(p->status==X2_COOP_ALIVE) {
-      if(armor_pilot(seat)) {life.hold[seat]=0;continue;}
+      if(vehicle_pilot(seat)) {life.hold[seat]=0;continue;}
       if(context->players[other].status!=X2_COOP_ALIVE || !(p->body[0x27]&127)) {life.hold[seat]=0;continue;}
       if(select && life.armed[seat] && ++life.hold[seat]>=90) {
         if(!select_player(other))abort();
@@ -536,12 +538,12 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
       /* Measured native mounted origin misses the adjacent floor in the
        * ordinary search band. A lower reference retains the normal terrain,
        * actor and viewport clearance and still requires ground enrollment. */
-      bool found=armor_pilot(other)?X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+      bool found=vehicle_pilot(other)?X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
           p->character,word(g_ram+0xccd),word(g_ram+0xcd0)+32,&x,&y):
           X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,p->character,&x,&y);
       if(found) {
         place_player(seat,x,y);
-        if(!seat && !armor_pilot(other)) {if(!select_player(0))abort();context->anchor=0;}
+        if(!seat && !vehicle_pilot(other)) {if(!select_player(0))abort();context->anchor=0;}
       }
     }
   }
@@ -761,8 +763,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   if(!interp_bridge_add_pre_opcode_hook(0xce73,lifecycle))return false;
   const unsigned solids[]={0xcc7f,0xcce7,0xcc9f,0xcd2d,0xcd2e,0xcd4c};
   for(unsigned i=0;i<6;++i)if(!interp_bridge_add_pre_opcode_hook(0x080000|solids[i],solid_boundary))return false;
-  const unsigned armor_hooks[]={0x8000,0x8156,0x8174,0x818e};
-  for(unsigned i=0;i<4;++i)if(!interp_bridge_add_pre_opcode_hook(0x030000|armor_hooks[i],armor_board))return false;
+  const uint32_t vehicle_hooks[]={0x038000,0x038156,0x038174,0x03818e,0x02a000,0x02a108,0x02a12b,0x02a13e};
+  for(unsigned i=0;i<8;++i)if(!interp_bridge_add_pre_opcode_hook(vehicle_hooks[i],vehicle_board))return false;
   const unsigned weapon_latches[]={0x018e38,0x018e00,0x019d09,0x019ef3,0x02ac29,0x02ad36,0x08bee8,0x00a1b8};
   for(unsigned i=0;i<8;++i)if(!interp_bridge_add_pre_opcode_hook(weapon_latches[i],weapon_latch))return false;
   const unsigned pickups[]={0xcfad,0xcfd1,0xcfb0,0xcfd4,0x08d865,0x08d86c,0x08d874,0x08d95d};
@@ -850,11 +852,11 @@ static const uint8_t *sprite_rom(unsigned address,size_t bytes) {
   return g_snes->cart->rom+offset;
 }
 static bool prepare_zero_pilot(const uint8_t *body) {
-  /* X2's separate pilot groups contain one 16px head piece; punch poses
-   * can put an arm first. Original X3 Zero has no vehicle pilot frames.
-   * Use the same original idle helmet/shoulders crop as X1, anchored on
-   * that head rather than the ordinary player/foot origin. */
-  unsigned group=body[0x16];if(group!=0x6a && group!=0x6b)return false;
+  /* Original X3 Zero has no authored vehicle pilot frames. Use its original
+   * idle helmet/shoulders as X1 does. Select the highest head piece: a punch
+   * can list an arm first, and Chaser poses can list the torso first. */
+  unsigned group=body[0x16];bool chaser=group==0 && (body[0x17]&127)>=0x68 && (body[0x17]&127)<=0x6b;
+  if(group!=0x6a && group!=0x6b && !chaser)return false;
   const uint8_t *p=sprite_rom(0x0d8000+group*3,3);if(!p)return false;
   p=sprite_rom(word(p)|((unsigned)p[2]<<16),((body[0x17]&127)+1)*3);if(!p)return false;
   p+=(body[0x17]&127)*3;
@@ -862,7 +864,7 @@ static bool prepare_zero_pilot(const uint8_t *body) {
   p=sprite_rom(arrangement,1);if(!p || !p[0] || p[0]>64)return false;
   unsigned count=p[0];p=sprite_rom(arrangement+1,count*4);if(!p)return false;
   const uint8_t *head=NULL;
-  for(unsigned i=0;i<count;++i)if(p[i*4]&32) {head=p+i*4;break;}
+  for(unsigned i=0;i<count;++i)if((p[i*4]&32) && (!head || (int8_t)p[i*4+2]<(int8_t)head[2]))head=p+i*4;
   /* Unarmored punch pose0A splits its head into adjacent 8px tiles0/1.
    * Treat that original pair as one head box, including mirrored placement. */
   if(!head && group==0x6a && (body[0x17]&127)==10) {
@@ -884,7 +886,7 @@ static bool prepare_zero_pilot(const uint8_t *body) {
     zero_object=(PpuExtraObject){
       .x=(int)word(body+5)-(int)visible_camera[0]+dx+(flip?11:5)-64,
       .y=(int)word(body+8)-(int)visible_camera[1]+dy,
-      .width=128,.height=20,.stride=128,
+      .width=128,.height=chaser?32:20,.stride=128,
       .priority=(body[0x11]>>4)&3,.oamSlot=127,.order=1,.pixels=zero_pixels+44*128};
     return true;
   }
@@ -894,7 +896,9 @@ static bool prepare_zero(void) {
   unsigned zero=visible.players[0].character==X2_COOP_ZERO?0:1;
   const X2CoopPlayer *p=&visible.players[zero];
   const uint8_t *body=p->body;
-  if(p->status==X2_COOP_ALIVE && body[2]==0x2c && body[0x0e])return prepare_zero_pilot(body);
+  if(p->status==X2_COOP_ALIVE && body[2]==0x2c && body[0x0e] &&
+      (body[0x16]==0x6a || body[0x16]==0x6b ||
+       (!body[0x16] && (body[0x17]&127)>=0x68 && (body[0x17]&127)<=0x6b)))return prepare_zero_pilot(body);
   if(p->status!=X2_COOP_ALIVE || !p->zero_animation.valid || !body[0x0e] ||
       !X2ZeroAssetsRenderPose(assets,X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose),
                              (body[0x11]&64)!=0,zero_pixels,128)) {
@@ -987,7 +991,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=9;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=10;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -1017,7 +1021,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,NativePass *platform,Lifecycle *l,uint8_t ride[LARGE_ACTORS]) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=9 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=10 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
@@ -1078,7 +1082,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(sprite->pass && !((sprite->pc==0xd49c && s->players[current].character==X2_COOP_X) ||
       (sprite->pc==0xd4a6 && current==s->anchor && (l->scene || s->players[current^1].status!=X2_COOP_ALIVE))))return false;
   if(platform->pass) {
-    if(platform->pc==0x8156) {
+    if(platform->pc==0x8156 || platform->pc==0xa108) {
       if(platform->entry.d!=0xcc8 || platform->pass>2)return false;
     } else {
       int index=solid_slot(platform->entry.d);

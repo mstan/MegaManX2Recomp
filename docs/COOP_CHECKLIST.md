@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-02.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 115 passed, 233 open**
-(27 known implementation gaps; 206 partial/unverified).
+**348 acceptance items: 116 passed, 232 open**
+(27 known implementation gaps; 205 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -31,7 +31,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | ZER: Original X3 Zero combat and animations | 28 | 9 | 19 | 12 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 9 | 24 | 0 | 24 |
 | DMG: Contact, capture, damage and death | 17 | 3 | 14 | 0 | 14 |
-| OBJ: Platforms, solid mechanisms and vehicles | 20 | 6 | 14 | 0 | 14 |
+| OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 4 | 12 | 1 | 11 |
 | BOS: Normal boss rewards, mechanics and native rematches | 24 | 9 | 15 | 0 | 15 |
@@ -39,13 +39,13 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **115** | **233** | **27** | **206** |
+| **Total** | **348** | **116** | **232** | **27** | **205** |
 
 ## Next implementation/evaluation queue
 
 VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011.
 
-1. OBJ-013/017/019/020: finish authored Ride Armor admission, exits/death and Ride Chaser. E12/E13 qualify Rabbit pilot action edges, withdrawal rejection, rejoin camera and original Zero helmet placement.
+1. OBJ-013/017/020: finish authored Ride Armor admission, vehicle destruction/pilot death and Chaser terrain/crush/fall/exit. E15 qualifies authored Chaser admission and rider-only brake/dash/fire; E12/E13 Rabbit pilot contracts remain qualified.
 2. OBJ-003: authored intro-claw top support/carry remains open. The rejected top-contact prerequisites and detached-stock phase comparison do not establish a co-op carry defect; stop passive waiting/query expansion.
 3. SCN-005/010..016: X-specific capsule/story ownership, real grants/demos and unavailable-X behavior. Mechanical final-Zero continuation is not character-correct storytelling.
 4. DMG-008/012..016 and CAM-004..007: survivor boss immunity, capture/forces/stun, vertical catch-up and real pits.
@@ -254,7 +254,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **OBJ-016** (PASS) Select cannot withdraw a pilot; rejected requests leave native pilot input running. Evidence/gap: E12 all eight cases per OS remain mounted after100 actual native controller updates of Select, then drive272 to230; both seats/rosters. X1: G027.
 - [ ] **OBJ-017** (U) Vehicle exit/destruction/pilot death preserve inventory and correct survivor/team lives. Evidence/gap: E14 native Up+B first departure matches detached original on update2 with HP5/energy7/lives2 and actual rollback, both seats/rosters/OSes; destruction, pilot death and survivor variants remain. X1: G024,G027.
 - [x] **OBJ-018** (PASS) Pilot art/facing/cockpit/helmet alignment follows the native vehicle in either roster. Evidence/gap: E13 original X3 helmet/shoulders, native Rabbit head layouts including split punch tiles, both seats/rosters/facings on Windows/Linux;868 Zero samples per OS match native X OAM reference with zero measured position error and identical original source pixels/facing. Native X armor acquisition remains VIS-009. X1: G028.
-- [ ] **OBJ-019** (U) Ride Chaser admission and rider-only steering/dash/fire work for either seat. Evidence/gap: Native X2 Chaser ownership/input needs qualification. X1: G024,G025.
+- [x] **OBJ-019** (PASS) Ride Chaser admission and rider-only steering/dash/fire work for either seat. Evidence/gap: E15 authored stage7/checkpoint1 bike, both seats/rosters on Windows/Linux; native occupied saddle and actual seat anchor, other-seat inputs match neutral, rider-only brake/boost and moving class24 Fire with private native attack boxes/pixels, actual rollback. Native bike composed visibility and original Zero rider art also qualify. Route/terrain/exit remain OBJ-020. X1: G024,G025.
 - [ ] **OBJ-020** (U) Ride Chaser terrain/crush/fall/exit retain native collision, resources and safe return. Evidence/gap: Actual vehicle route remains. X1: G017,G027,G051.
 
 ### CAM — Shared and independent camera policy
@@ -477,3 +477,5 @@ Raw evidence: `G:/Temp/Codex/mmx2-coop/build-coop-checks`. The area ledger recor
 X1 reference 8a1806c1fa2ce53a9a82f22e3ff0ef1c9825579c plus committed later fixes through 7592a2005ff833b196807c3f7671e2467cabf5bd in its explicitly identified campaign worktree. The crosswalk names commits/tests and central issues. X1 working trees were preserved.
 
 Optional non-forced cleanup of redundant private QA runtimes/replays was blocked by command policy before execution. Those generated copies remain in the task workspace. Original ROMs, user saves/settings and evidence are intact. Current builds, matched inputs and failing baseline remain for ongoing work; housekeeping does not earn a gameplay pass.
+
+- **E15:** `chaser-composed-{windows,linux}` logs/result JSONs both exit0 with fresh/reset/plugin completion. Original stage7/checkpoint1 creates the actual type1/id35/sub40 event bike at824/5523; no vehicle/resource/result fields are seeded in this lane. All four seat/roster combinations board in25 updates and retain their actual pilot anchor. From matched states, neutral/other-seat/forward peak960; actual rider brake512; rider Dash1536. Fire produces12 own moving native class24 attack-box samples, foreign0 and1170 submitted opaque sprite pixels per case, with actual rollback. Submitted Fire pixels are not claimed as a composed-pixel measurement. Native bike13 OAM pieces contribute399/568/529/466 pixels in the final composed images on each OS. Per roster72 native X head and72 Zero comparisons use the existing NMI-latched presentation state and actual pose/facing: maximum error0/0px, exact original X3 source pixels. `armor-v10-{windows,linux}` also exit0; both Rabbit facings/actions retain434 native X and434 Zero samples per roster,0/0px error,100 native Select updates, P2-owned controls and rejoin camera. X2RS10 changes accepted pending Chaser ownership semantics without changing payload layout/size. E15 closes OBJ-019 only.
