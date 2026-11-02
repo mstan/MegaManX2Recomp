@@ -1,0 +1,294 @@
+# Finish the remaining Mega Man X2 X/Zero co-op burndown
+
+Prepared at owner request. This file does not activate a goal by itself.
+When the owner activates the referencing `/goal`, carry out these instructions.
+
+## Objective and authoritative scope
+
+Finish the remaining implementation and qualification in
+[COOP_CHECKLIST.md](COOP_CHECKLIST.md), using
+[COOP_X1_GOTCHAS.md](COOP_X1_GOTCHAS.md) as the X1 regression crosswalk and
+[COOP_BURNDOWN.md](COOP_BURNDOWN.md) for existing evidence, exact identities,
+limitations and runnable setups. Deliver working X2 local and online X/Zero
+co-op satisfying those acceptance contracts, rather than merely producing
+more plans, tools, inventories or passing component checks.
+
+At preparation, the ledger contains **348 acceptance items: 111 bounded
+passes and 237 open**, comprising **27 known implementation gaps and 210
+partial/unverified items**. These are acceptance counts, not effort estimates
+or a percentage complete. The goal includes every unchecked item present at
+this baseline. Read their actual contracts; the priority list below does not
+replace or narrow them. There is currently no complete campaign acceptance.
+
+Continue independently through coherent implementation and qualification
+batches. Do not end after one convenient fix or replace required work with a
+new inventory. Retain stable item IDs, each item's individual disposition and
+all explicit scope caveats. If a newly demonstrated defect prevents required
+acceptance, fix it and record it in the existing records without gratuitously
+expanding the inventory. A rejected approach does not waive a required outcome.
+
+## Resume the existing work
+
+- Workspace: `G:/Temp/Codex/mmx2-coop`, branch `feat/x2-coop`.
+- Starting head: `0cf4819da0f81d1a963bcb79f1f1698304a08636`.
+  Inspect current status/head before editing; preserve later owner or agent work.
+- Owning central issue: `beads-8wg.18.4`, already in progress under the X2
+  game epic. Reuse it; do not create a duplicate campaign or local Beads database.
+- Central database: `F:/Software/beads/issues`. This host currently needs
+  process-local `BEADS_DOLT_SERVER_PORT=30835` for `bd -C` access.
+- Original X2 host: `F:/Projects/snesrecomp/MegamanX2Recomp`, base `68caca6`.
+  Preserve that checkout, its ROM and unrelated owner work.
+- X1 original reference: `8a1806c1fa2ce53a9a82f22e3ff0ef1c9825579c` in
+  `F:/Projects/snesrecomp/MegamanXRecomp`. That working tree has owner changes;
+  use committed content through `git show`, not its dirty files as a baseline.
+- The gotcha audit also includes committed X1 fixes through
+  `7592a2005ff833b196807c3f7671e2467cabf5bd` in
+  `G:/CodexWork/snes-local-coop-20261101/mmx`. Keep that worktree untouched.
+  The crosswalk records 82 failure classes and their source references.
+- Dependency identities are in `framework_pins.txt`. Current engine/UI are in
+  `G:/Temp/Codex/mmx23-diagnostics-20261029/x2/{snesrecomp,recomp-ui}`;
+  the net checkout is `G:/Temp/Codex/mmx2-coop-net/recomp-net`.
+- Shared net correction `01b83e11bd8e0a7ccd627c477be3b33241ca170b` is tracked
+  by `beads-3qv.1.21` and draft
+  [recomp-net PR 48](https://github.com/RetroPortingToolKit/recomp-net/pull/48).
+  It was unmerged at preparation. Preserve its exact identity and coordinate
+  any necessary changes through the existing issue/PR; do not silently switch
+  dependencies or claim that the draft has merged.
+
+Read applicable AGENTS.md instructions and the existing ledger before work.
+Reuse accepted evidence when its implementation and tested path are unchanged;
+rerun affected gates after material changes. Never credit an X1 pass as X2
+evidence or treat an open/closed tracker status as proof of runtime behavior.
+
+## Required game behavior
+
+Implement both P1 character assignments: P1 X/P2 Zero and P1 Zero/P2 X.
+Require the owner's original X3 USA ROM for imported original Zero assets and
+reference behavior. Use X2's eight native special weapons. Preserve original
+X2 single-player behavior, campaign progression, story Zero, X-Hunter parts,
+events, both final Zero branches, Sigma fights and endings.
+
+Maintain independent controls, HP, selected weapon and weapon energy; shared
+upgrades, maximum HP, subtanks and team lives. Healing/refills belong to the
+collector, with shared full-HP overflow. Safely auto-enroll at stage entry;
+90 eligible gameplay frames of Select withdraw and safe Select rejoin retain
+inventory. Fallen seats wait for native stage/team restart. One team wipe
+costs one life. Either player owns their native pause menu. Keep four fixed
+HUD columns, including blank buster columns, and no friendly fire or player
+collision. Doors, vehicles, platforms, captures and scripts must handle both
+seats, either world owner and applicable sole/fallen/absent counterpart cases
+without reviving dead players.
+
+Complete original Zero combat, geometry, animations, art, effects, palettes,
+audio and native weapon fidelity. Twelve unmapped animations and other charged,
+auxiliary, hurt/landing/ceiling and transport cases remain real acceptance gaps.
+Import original assets rather than generating replacement sprites.
+
+Offline uses unified shared-screen play. Online uses the existing shared
+network stack with unified cameras by default and explicitly experimental,
+host-agreed independent cameras. The independent online simulation, spawning,
+targeting, native camera pans, visit history, rendering and state contracts
+remain required work; do not silently defer them. Agree assets/options,
+simulation profiles and seat assignments before frame 0, retaining the existing
+compatibility identity and portable fallback requirements.
+
+Serialize all simulation ownership and state needed for current-build
+save/load, actual rewind and actual rollback. Safely reject invalid input.
+Old snapshot compatibility/migration is not required. Preserve native saves,
+owner settings and progress throughout.
+
+The approved exclusions remain: Modern/Saber extension packages, imported
+weapon sets, single-player exchange, paid Select revival/Learner behavior,
+optional offline split-screen and X1's custom endless Boss Rush. Do not add
+those features merely because later X1 history contains them. Applicable native
+X2 counterparts and regression classes still require evaluation.
+
+## Start with concrete decisions
+
+1. **OBJ-003:** qualify actual authored intro-claw top support/carry using the
+   existing arrival/contact setup. Check native caller registers, contact,
+   rider delta, non-rider behavior and world-once updates. The seeded type2C
+   platform check does not establish authored claw behavior. Stop expanding
+   the previously rejected corridor query.
+2. **OBJ-013..020:** implement/qualify actual Ride Armor and Ride Chaser
+   boarding, pilot input/edges, pilot ownership through rejoin, withdrawal and
+   death rules, and correct mounted art.
+3. **SCN-005/010..016:** resolve character-X story/capsule ownership, real
+   upgrade grants, unavailable-X behavior and native recorded demonstrations.
+   The successful final Zero mechanical sequence currently chooses the world
+   entrant; it does not establish X-specific story fidelity.
+4. **DMG-008/012..016 and CAM-004..007:** qualify survivor immunity, captures,
+   native forces/stun, vertical catch-up and real pits. Preserve separate
+   victims/timers and original world cadence.
+5. Burn down remaining VIS/ZER/WPN/RES/LIF/NAT cases alongside authored
+   MAP/BOS/STY coverage. Finish all native routes, normal boss mechanics and
+   rematches, actual X-Hunter parts, fortress progression and endings.
+6. Implement and qualify remaining independent online cameras/world state,
+   current mixed-platform active peers, adverse-network cases, rewind and
+   suspended-pass correctness. Finish launcher/controller, runtime performance,
+   prepared owner QA and packaging acceptance.
+
+Reorder compatible items when implementation dependencies, demonstrated risk
+or real capacity make another item more productive. Preserve the complete
+unchecked scope. VIS-012 is already accepted by `0cf4819`: actual charged-shot
+retirement/reuse passes both OSes, rosters and seats with the existing native
+upload cache. Do not reopen it solely to produce another receipt. All charged
+poses/partial-DMA inheritance and pool pressure remain separate open contracts.
+
+## Implementation and qualification method
+
+For each coherent batch, identify the acceptance IDs and smallest unresolved
+decision, reuse the relevant native implementation/checks, make the necessary
+change, build, run and decide. Prefer substantial existing X1/shared-system
+reuse where appropriate, adapting actual X2 routines and content rather than
+copying X1 addresses, object IDs or unrelated features. Keep world updates
+single and ownership explicit. Do not mask correctness defects behind opt-in
+defaults, invent success flags or weaken acceptance to improve counts.
+
+Use `tests/mmx_state_runtime.c`, existing component checks, generated-hook
+pipeline, game TCP/debug interface and the existing story/network tools.
+`tools/test_widescreen_encounters.py` and `tools/test_zero_approach.py` already
+support original final Zero scene preparation and continuation. Reuse existing
+inputs, baselines and runnable job JSONs under `build-coop-checks`; inspect
+their paths/options before running rather than assuming old remote bundles
+still exist. Do not build a general harness, receipt pipeline, new dashboard
+or duplicated source archive. A small necessary test adaptation is authorized;
+if tooling design exceeds ten minutes, simplify and return to gameplay work.
+
+Qualification must establish the actual contract in the built game:
+
+- Applicable seats, both rosters, survivor/lifecycle variants and Windows/Linux.
+  Honor explicitly bounded rows and retain partial subcases individually.
+- Actual native terrain, actors, allocation, collision, damage, scripts,
+  awards and transitions. Prepare positions/progression with authorized
+  cheats/teleports, but do not write the result claimed as tested.
+- Campaign coverage derived from actual X2 content tables, including routes,
+  alternate paths, checkpoints, retries, bosses and true exits/next stages.
+  Stage loading, screenshots or registered hooks alone are insufficient.
+- Current-build save/load and actual rollback/rewind at meaningful affected
+  states; native saves/settings preserved. Same-platform peer success does
+  not establish current mixed-platform play or independent cameras.
+- Real original Zero/X2 art and sound fidelity. Muted automation is not a
+  substitute for audio emulation/inspection or owner-facing normal audio.
+- Matched built-runtime performance with exact source/binary/configuration
+  and host identities. Instrumented functional tests are not throughput proof.
+  Preserve stock/correctness behavior and portable supported implementations.
+
+Retain necessary raw failures and successful evidence in the existing records,
+including assists, bypasses and scope. Compare an apparent failure with the
+original/native reference where needed; a bad fixture or shared baseline
+failure is not a demonstrated co-op regression. Source-backed non-applicability
+requires an actual applicability decision and recorded count change, not an
+invented gameplay pass or a waiver of mandatory behavior.
+
+Update the itemized counts and central issue at meaningful milestones. Mark
+only measured acceptance cases passed; keep prepared, built, tested, partial
+and accepted separate. Do not convert 237 open checks into 237 claimed bugs.
+Commit coherent validated work without sweeping unrelated changes into commits.
+Keep brief progress updates focused on actual fixes, passed/rejected decisions
+and remaining gaps. Preserve the ready-to-test queue in handoffs.
+
+## Environment, capacity and preservation
+
+Owner ROMs, read-only inputs:
+
+- X2: `F:/Projects/snesrecomp/MegamanX2Recomp/mmx2.sfc`, SHA-256
+  `f3246755f608a1e1dc9c848b61da3b824c7853b29b3be40df6fc7f2793a887ed`.
+- X3: `F:/Projects/snesrecomp/MegamanX3SNESRecomp/mmx3.sfc`, SHA-256
+  `65b03268afac296330e8ff8d60dd0825879e13ed658b37713c034a3bd074f1d7`.
+
+Do not commit or distribute source ROMs, private imported caches, credentials
+or ROM-derived ignored `src/gen` files. Use the supported generation pipeline
+if generated sources need restoration. Protect owner saves/settings, dirty
+checkouts and unrelated jobs.
+
+Existing build directories are `build-coop-title` (Windows) and
+`build-coop-linux` (WSL/Linux). Explicitly build the needed native test or title
+target; do not build all targets unnecessarily. Native QA currently uses TRACE
+OFF / REVERSE OFF, while TCP title QA requires TRACE ON. Reconfigure the intended
+mode before building and do not overwrite a running executable. Record exact
+binary hashes because earlier QA build stamps intentionally predate their
+committed source. Copy a runtime to an isolated profile before running if the
+parent must be rebuilt concurrently.
+
+Use installed Python
+`C:/Users/Matthew/.pyenv/pyenv-win/versions/3.12.5/python.exe` and
+`C:/Users/Matthew/.local/bin/benchmark_hosts.py` with exact JSON argv/env jobs
+and bounded parallelism. Rotate compatible local/SERVER/Steam Deck targets
+using actual CPU/GPU/RAM/storage headroom and existing coordination. Job
+declarations and active jobs are advisory, not independent capacity vetoes.
+Keep matched comparisons on one host/configuration. Do not kill unrelated
+work or force locks. While capacity is genuinely unavailable, prepare useful
+remaining implementation/test-ready work and retain serial qualification gates.
+
+Inspect the benchmark result JSON's actual `exit_code` and the test's completion
+criteria. A PowerShell wrapper status or the existence of an output file is
+insufficient. Resume healthy yielded sessions instead of relaunching them.
+Automated game launches must use dummy/zero-output audio, preserve emulation
+where needed and avoid desktop focus changes. Prefer the game's own debug API.
+
+Search only known, scoped repositories/directories; never crawl drives or all
+project roots. Track temporary data on every host, retain required evidence,
+and clean known agent-created disposable data using the owner's containment,
+ownership, reparse-point and non-forced Windows cleanup rules. An earlier
+non-forced recursive cleanup command for redundant private QA runtimes was
+blocked before execution; those copies remain documented in the workspace.
+Do not bypass the policy through another shell or a deletion script.
+
+Use the existing central sync helper for durable Beads updates:
+`C:/Users/Matthew/.local/bin/Sync-CentralBeads.ps1 -Action push` with the
+process-local port above. Let healthy syncs finish through their own deadlines.
+
+Work solo by default. Existing owner authorization permits occasional brief,
+bounded independent focus audits only, subject to current quotas and later
+instructions. Reuse an available helper if useful; this does not authorize
+general implementation delegation. After repeated setup-only progress or at
+a meaningful decision boundary, ask what actually passed/failed, what changed
+measurably, what tooling should stop, and one concrete corrective next action;
+apply it without creating another review framework or approval gate.
+
+## Owner QA, delivery and completion
+
+Prepare human-dependent checks after the relevant implementations and automated
+gates are ready. Bundle them into a few reproducible setups with an on-screen
+selector/checklist, concise expected outcomes and persisted Pass/Fail/deferred
+notes. Read those observations back and resolve individual failures. Use
+current-build states and isolated disposable profiles, target the owner's
+actual requested controller and assign the other seat to keyboard as needed.
+Verify runtime input isolation, not only configuration device IDs. If a required
+controller or second LAN machine is unavailable, ask for that specific missing
+input while continuing independent work.
+
+Leave the first prepared owner test paused in a normal window with normal
+audio and useful diagnostics. Do not interrupt a live playtest, relaunch checks
+already cleared by the owner, or inherit fullscreen/dummy audio for the handoff.
+Do not treat a bundle's blanket Pass as acceptance of individually failed or
+deferred cases.
+
+Prepare the final clean, portable package and handoff required by REL items,
+with exact tested source/dependency/binary identities and all necessary runtime
+dependencies. Keep one verified current archive per game in any authorized
+delivery folder; staging/history/evidence stay outside it. Preserve owner
+saves/settings. Do not merge PRs, publish a release or push replacements into
+owner delivery folders without the applicable authorization. Complete all
+preparation and verification before a necessary final approval request.
+
+The goal is complete only when every required baseline open item has either
+passed its actual acceptance criteria or has a justified source-backed
+non-applicability disposition, all newly blocking defects are resolved, and
+the required owner observations and package/handoff criteria are satisfied.
+Preserve the original requirements even if an attempted implementation fails.
+Documentation, successful builds, deferred items and dwindling time/budget do
+not establish completion.
+
+If an unavoidable external prerequisite prevents the last checks, report the
+exact remaining IDs, required input and prepared runnable setup; retain honest
+open status and continue any independent remaining work. Do not claim the goal
+complete while required human checks, independent online behavior, campaign
+routes, endings or packaging remain unverified. Honor explicit owner requests
+to stop/pause and the active goal system's status/budget rules.
+
+At final delivery, provide concise user-visible fixes and measured outcomes,
+final acceptance counts/dispositions, links to the existing evidence/checklist,
+the verified current artifact or concrete owner handoff, known limitations and
+any retained temporary data requiring later cleanup.
