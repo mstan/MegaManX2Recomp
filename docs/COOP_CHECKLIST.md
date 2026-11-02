@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-02.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 121 passed, 227 open**
-(27 known implementation gaps; 200 partial/unverified).
+**348 acceptance items: 122 passed, 226 open**
+(27 known implementation gaps; 199 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -30,7 +30,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 9 | 9 | 0 | 9 |
 | ZER: Original X3 Zero combat and animations | 28 | 9 | 19 | 12 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 9 | 24 | 0 | 24 |
-| DMG: Contact, capture, damage and death | 17 | 4 | 13 | 0 | 13 |
+| DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 8 | 8 | 1 | 7 |
@@ -39,7 +39,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **121** | **227** | **27** | **200** |
+| **Total** | **348** | **122** | **226** | **27** | **199** |
 
 ## Next implementation/evaluation queue
 
@@ -100,7 +100,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **LIF-010** (PASS) Select cannot revive a fallen player under the approved X2 policy. Evidence/gap: E02 X1: G047.
 - [x] **LIF-011** (PASS) A fallen actor remains out of play while its living teammate continues. Evidence/gap: E02 X1: G048.
 - [x] **LIF-012** (PASS) A full team wipe charges exactly one original shared life. Evidence/gap: E02 X1: G052.
-- [ ] **LIF-013** (U) Sequential/simultaneous fatalities retain both native death presentations without extra lives. Evidence/gap: Overlapping death-effect timing remains. X1: G052.
+- [ ] **LIF-013** (U) Sequential/simultaneous fatalities retain both native death presentations without extra lives. Evidence/gap: E23 pit sound/orb counts, overlapping timers, single-life retry and post-retry control pass both rosters/OSes. Full per-character death-body rendering and other fatal causes remain. X1: G052.
 - [x] **LIF-014** (PASS) A different-stage native loader adopts fresh living actors in the configured roster. Evidence/gap: E06 X1: G053.
 - [x] **LIF-015** (PASS) The checked native team retry safely reenrolls both actors with full HP. Evidence/gap: E02,E03 X1: G053.
 - [ ] **LIF-016** (I) Voluntary transport uses original departure/arrival beam art and timing for both characters. Evidence/gap: Voluntary departure/rejoin animation remains unfinished. E21 separately fixes native Zero-owned stage-clear beam-out in both seats/OSes: all seven original X3 poses,60 pixel-matched visible updates per case and actual rollback; this does not close the voluntary contract. X1: G045,G054,G056.
@@ -139,7 +139,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **VIS-010** (U) Dash sparks/flames use original art, follow their creator and survive other-body uploads. Evidence/gap: Target X1's dash CHR/owner failure. X1: G031,G034.
 - [ ] **VIS-011** (U) All charged-beam kinds and growth/flight/retirement poses preserve partial DMA/inherited bottom-row tiles. Evidence/gap: Normal shots do not cover this. X1: G032.
 - [x] **VIS-012** (PASS) Reused shot slots ignore stale DMA pointers until native animation consumes the new pose request. Evidence/gap: E11; real charged-shot retirement/allocation, both seats/rosters, nine native weapon selections, 12-frame comparison on Windows/Linux. X1: G033.
-- [ ] **VIS-013** (U) Death circles retain original art and emitter colors while the survivor moves. Evidence/gap: X2 death presentation remains. X1: G031,G052.
+- [ ] **VIS-013** (U) Death circles retain original art and emitter colors while the survivor moves. Evidence/gap: E23 each actual pit victim emits all48 native orb actors with a moving survivor; their original rendered pixels and emitting-character colors remain unqualified. X1: G031,G052.
 - [ ] **VIS-014** (U) Auxiliary/impact/dash/retirement effects stay with their creator through lifecycle exits. Evidence/gap: Selected primary shots only are qualified. X1: G034.
 - [ ] **VIS-015** (U) X/Zero overlap follows intended character priority in either roster, preserving transparency/world occlusion. Evidence/gap: Target later X1 overlap fix. X1: G038.
 - [ ] **VIS-016** (U) Authored stage sprite-priority changes reach the partner on the same frame. Evidence/gap: Initial copied priority is insufficient. X1: G037.
@@ -224,7 +224,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **DMG-006** (PASS) A real fatal enemy contact hands ordinary control to the survivor without a life charge. Evidence/gap: E02 X1: G048.
 - [ ] **DMG-008** (U) A survivor keeps damaging bosses across teammate death without permanent player-dead immunity. Evidence/gap: Generic enemy survival does not prove this boss-tail hazard. X1: G048,G079.
 - [x] **DMG-009** (PASS) Either actual pit fatality follows the native level-bottom zone while its survivor continues. Evidence/gap: E22 original and either co-op victim reach fatal HP0 at update44/Y800; both rosters/OSes preserve survivor movement/lives, reject Select revival and match actual rollback. Death sounds/orbs remain DMG-010. X1: G051,G052.
-- [ ] **DMG-010** (U) Sequential/overlapping pit deaths retain both sounds/orbs and spend one retry life. Evidence/gap: Overlapping countdown cases remain. X1: G052.
+- [x] **DMG-010** (PASS) Sequential/overlapping pit deaths retain both sounds/orbs and spend one retry life. Evidence/gap: E23 both first victims, delays0/10/100, both rosters/OSes: each emits one native sound/all48 orbs, one life spent, both regain control after native retry, overlapping-state rollback matches. Death-body art and emitter colors remain LIF-013/VIS-013. X1: G052.
 - [ ] **DMG-011** (U) Spikes/crush/head-only contact use actual character collision geometry in either seat. Evidence/gap: Native Zero head-height/probe case remains. X1: G035,G051.
 - [ ] **DMG-012** (U) Ground shock/stun affects each eligible grounded body and releases both on the native countdown. Evidence/gap: Authored X2 stun remains. X1: G013.
 - [ ] **DMG-013** (U) Native wind obeys each body's facing/height and advances the source timer once. Evidence/gap: Authored X2 force remains. X1: G002,G011.

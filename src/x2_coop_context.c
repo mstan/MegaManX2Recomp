@@ -35,8 +35,8 @@ bool X2CoopContextInit(X2CoopContext *s,const uint8_t r[0x20000],unsigned charac
   X2CoopContextCapture(s,r);
   return true;
 }
-bool X2CoopContextSelect(X2CoopContext *s,uint8_t r[0x20000],unsigned seat) {
-  if (!r || !X2CoopContextValid(s) || seat>1 || s->players[seat].status!=X2_COOP_ALIVE) return false;
+static bool select_context(X2CoopContext *s,uint8_t r[0x20000],unsigned seat,unsigned status) {
+  if (!r || !X2CoopContextValid(s) || seat>1 || s->players[seat].status!=status) return false;
   if (seat==s->current) return true;
   X2CoopContextCapture(s,r);
   const X2CoopPlayer *p=&s->players[seat];
@@ -50,6 +50,12 @@ bool X2CoopContextSelect(X2CoopContext *s,uint8_t r[0x20000],unsigned seat) {
   s->current=(uint8_t)seat;
   r[0x1f1e]=p->shot_command;
   return true;
+}
+bool X2CoopContextSelect(X2CoopContext *s,uint8_t r[0x20000],unsigned seat) {
+  return select_context(s,r,seat,X2_COOP_ALIVE);
+}
+bool X2CoopContextSelectFallen(X2CoopContext *s,uint8_t r[0x20000],unsigned seat) {
+  return select_context(s,r,seat,X2_COOP_FALLEN);
 }
 uint16_t X2CoopActions(uint16_t input,const uint8_t masks[6]) {
   if (!masks) return 0;

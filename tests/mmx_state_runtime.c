@@ -1007,11 +1007,29 @@ static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
   check(exact,"native Zero departure uses exact original X3 pose pixels");
   ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
 }
-static unsigned native_pit_tick,native_pit_y;
+static unsigned native_pit_tick,native_pit_y,native_pit_sounds,native_pit_orbs;
+static unsigned pit_sounds[2],pit_orbs[2];
+static bool pit_observing;
+static void coop_pit_effects(CpuState *cpu,uint32_t pc) {
+  if(!pit_observing || cpu->D!=X2_COOP_BODY)return;
+  unsigned seat=X2CoopRuntimeAttached()?coop_context.current:0;
+  if((pc&65535)==0xa691)++pit_sounds[seat];
+  else {if(!g_ram[cpu->X] || g_ram[cpu->X+10]!=14)check(false,"native death actually allocates its orb actor");++pit_orbs[seat];}
+}
+static void coop_pit_position(unsigned seat,unsigned x,unsigned y) {
+  uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+  coop_place(b,x,y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+  memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x27]=133;b[0x28]=0;
+}
 static void coop_authored_pit_probe(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"authored pit prerequisite allocates");size_t n=RtlSaveSnapshotToMemory(ready,cap);
   check(n!=0,"authored arm-room pit prerequisite saves");bool accepted=true;
+  bool presentation=getenv("MMX2_PIT_PRESENTATION_PROBE")!=NULL,presented=true;
+  if(presentation) {
+    check(interp_bridge_add_pre_opcode_hook(0x08a691,coop_pit_effects) &&
+        interp_bridge_add_pre_opcode_hook(0x08a6e3,coop_pit_effects),"actual native pit sound and orb observations register");
+  }
   printf("authored pit terrain: left=%d center=%d right=%d floor=%d bottom=%d\n",
       X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1382,704),
       X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1392,704),
@@ -1023,16 +1041,17 @@ static void coop_authored_pit_probe(void) {
     if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native pit reference restores attachment");
     check(RtlLoadSnapshotFromMemory(ready,n),"pit case restores its authored living room");
     unsigned seat=stock?0:(unsigned)lane,other=seat^1,lives=g_ram[0x1fb3];
-    for(unsigned player=0;player<2;++player) {
-      uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
-      coop_place(b,player==seat?1392:1439,player==seat?616:687);
-      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
-      b[0x27]=133;b[0x28]=0;
-    }
+    for(unsigned player=0;player<2;++player)coop_pit_position(player,player==seat?1392:1439,player==seat?616:687);
     if(stock)check(X2CoopRuntimeDetach(),"authored pit compares the original single-player fatal transition");
+    if(presentation) {
+      /* Native reference has no co-op context; route only the same guest
+       * code through its existing interpreter boundaries for observation. */
+      X2CoopControllerSetRoutingEnabled(true);pit_observing=true;
+      memset(pit_sounds,0,sizeof(pit_sounds));memset(pit_orbs,0,sizeof(pit_orbs));
+    }
     unsigned tick=0;
     for(;tick<180;++tick) {
-      if(!stock && tick==40)coop_combat_replay("authored pit fatality and survivor handoff survive actual rollback");
+      if(!stock && !presentation && tick==40)coop_combat_replay("authored pit fatality and survivor handoff survive actual rollback");
       frame(0);const uint8_t *b=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
       if(b[2]==0x0c || !(b[0x27]&127) || (!stock && coop_context.players[seat].status!=X2_COOP_ALIVE))break;
     }
@@ -1056,12 +1075,59 @@ static void coop_authored_pit_probe(void) {
       for(unsigned update=0;update<90;++update)frame(SNES_PAD_SELECT<<(seat*12));frame(0);
       check(coop_context.players[seat].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE &&
           g_ram[0x1fb3]==lives,"actual pit victim cannot Select-revive or charge its living teammate a life");
-      coop_combat_replay("fallen pit victim and living survivor survive actual rollback");
+      if(!presentation)coop_combat_replay("fallen pit victim and living survivor survive actual rollback");
+    } else if(presentation)for(unsigned update=0;update<211;++update)frame(0);
+    if(presentation) {
+      pit_observing=false;
+      printf("authored pit presentation: stock=%u roster=%u seat=%u sounds=%u/%u orbs=%u/%u mode=%u/%u lives=%u/%u\n",
+          stock,coop_context.players[0].character,seat,pit_sounds[0],pit_sounds[1],pit_orbs[0],pit_orbs[1],g_ram[0xd1],g_ram[0xd2],g_ram[0x1fb3],lives);
+      if(stock) {
+        native_pit_sounds=pit_sounds[0];native_pit_orbs=pit_orbs[0];
+        check(native_pit_sounds==1 && native_pit_orbs==48,"original pit reference emits one sound and all six eight-orb bursts");
+      } else presented&=pit_sounds[seat]==native_pit_sounds && pit_orbs[seat]==native_pit_orbs;
+    }
+  }
+  if(presentation)for(unsigned first=0;first<2;++first)for(unsigned delay_case=0;delay_case<3;++delay_case) {
+    check(RtlLoadSnapshotFromMemory(ready,n),"overlapping pit case restores the same authored living room");
+    unsigned lives=g_ram[0x1fb3],delay=delay_case==2?100:delay_case?10:0;
+    memset(pit_sounds,0,sizeof(pit_sounds));memset(pit_orbs,0,sizeof(pit_orbs));pit_observing=true;
+    coop_pit_position(first,1392,616);coop_pit_position(first^1,1439,687);
+    for(unsigned update=0;update<delay;++update)frame(0);
+    coop_pit_position(first^1,1392,616);
+    bool returned=false;unsigned elapsed=0;
+    for(;elapsed<1816;++elapsed) {
+      if(elapsed==68 || elapsed==120) {
+        pit_observing=false;
+        coop_combat_replay("overlapping native pit death timers and orb actors survive actual rollback");
+        pit_observing=true;
+      }
+      frame(0);
+      if(g_ram[0x1fb3]+1==lives && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
+          coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE) {returned=true;break;}
+    }
+    pit_observing=false;
+    printf("authored pit overlap: roster=%u first=%u delay=%u returned=%u elapsed=%u lives=%u/%u sounds=%u/%u orbs=%u/%u mode=%u/%u\n",
+        coop_context.players[0].character,first,delay,returned,elapsed,g_ram[0x1fb3],lives,
+        pit_sounds[0],pit_sounds[1],pit_orbs[0],pit_orbs[1],g_ram[0xd1],g_ram[0xd2]);
+    presented&=returned && pit_sounds[0]==native_pit_sounds && pit_sounds[1]==native_pit_sounds &&
+        pit_orbs[0]==native_pit_orbs && pit_orbs[1]==native_pit_orbs;
+    if(returned) {
+      unsigned settling=0;
+      for(;settling<400;++settling) {
+        frame(0);const uint8_t *other=coop_context.players[coop_context.current^1].body;
+        if(!g_ram[X2_COOP_BODY+2] && !other[2])break;
+      }
+      unsigned before[2];for(unsigned seat=0;seat<2;++seat)before[seat]=coop_word((seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body)+5);
+      for(unsigned update=0;update<8;++update)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+      bool moving=settling<400 && g_ram[0x1fb3]+1==lives;
+      for(unsigned seat=0;seat<2;++seat)moving&=coop_word((seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body)+5)>before[seat];
+      check(moving,"both players regain native control after one pit retry and original checkpoint arrival");
     }
   }
   if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"pit probe restores co-op attachment");
   check(RtlLoadSnapshotFromMemory(ready,n),"authored pit probe restores its living source");free(ready);
   check(accepted,"each actual pit fatality leaves a fallen actor and a controllable survivor without a life charge");
+  if(presentation)check(presented,"single and overlapping actual pit fatalities retain both native presentations and one retry life");
 }
 static unsigned capsule_npc_calls,capsule_effect_calls,capsule_grant_calls,capsule_demo_calls;
 static uint64_t capsule_demo_hash;

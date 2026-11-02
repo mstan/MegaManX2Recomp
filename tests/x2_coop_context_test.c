@@ -62,8 +62,15 @@ int main(void) {
     restored.players[0].input=4096;
     CHECK(!X2CoopContextValid(&restored));
     CHECK(!X2CoopContextSave(&restored,again,sizeof(again)));
-    restored=before;restored.players[1].status=X2_COOP_FALLEN;
+    restored=before;CHECK(X2CoopContextSelect(&restored,ram,0));
+    restored.players[1].status=X2_COOP_FALLEN;
     CHECK(!X2CoopContextSelect(&restored,ram,1));
+    CHECK(!X2CoopContextSelectFallen(&restored,ram,0));
+    CHECK(X2CoopContextSelectFallen(&restored,ram,1));
+    CHECK(restored.players[1].status==X2_COOP_FALLEN && ram[X2_COOP_BODY+0x27]==17);
+    CHECK(X2CoopContextSelect(&restored,ram,0));
+    restored.players[1].status=X2_COOP_ABSENT;
+    CHECK(!X2CoopContextSelectFallen(&restored,ram,1));
   }
   /* Fixed physical expectations are independent of the mapper's conversion. */
   const uint8_t masks[6]={0x40,0x80,0x20,8,4,0x10};

@@ -41,6 +41,8 @@ void X2CoopContextCapture(X2CoopContext *state, const uint8_t ram[0x20000]);
 bool X2CoopContextSelect(X2CoopContext *state, uint8_t ram[0x20000], unsigned seat);
 bool X2CoopContextValid(const X2CoopContext *state);
 
+/* Only the native death presentation may project a fallen actor. */
+bool X2CoopContextSelectFallen(X2CoopContext *state, uint8_t ram[0x20000], unsigned seat);
 /* $00:E52E..E5E1 conversion: engine's 12-bit pad -> configurable X2 actions.
  * Includes compound masks and disabled bindings. The caller supplies the
  * previous action word from before native NMI mapping overwrote that seat. */

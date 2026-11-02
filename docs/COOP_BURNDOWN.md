@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-121 bounded passes, 227 open** (27 known implementation gaps and 200 partial/
+122 bounded passes, 226 open** (27 known implementation gaps and 199 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -1667,3 +1667,71 @@ that behavior. DMG-010/LIF-013/VIS-013 remain open; immediate FALLEN settlement
 is not proof of native death presentation. NAT-013 suspended-call captures,
 other hazards, safe lower-route recovery, full campaign and actual online peers
 also remain open. Ledger348 total:121 passed/227 open (27I,200U).
+
+
+## Preserve both native pit death countdowns (2026-11-02, E23)
+
+DMG-010 now passes its native sound/orb/retry contract on Windows/Linux,
+using the same authored arm-room gap as E22. The direct original action0C
+observations are08:A691 for its sound0F command and08:A6E3 after a genuine
+class0E orb allocation. No sound/orb/death/retry result is installed by the
+fixture. Native A63F/A67D/A6F7 retain their actual30-update startup, countdown
+and six eight-orb bursts. The original reference produces one sound and all48
+orb allocations over211 updates after its real fatal fall.
+
+The initial authored-pit-effects-windows run fails as intended: each X-first
+single victim emits zero sounds/orbs, and all six paired cases retain only
+the last victim's one sound/48 orbs, even though their one-life retry already
+works. Immediate FALLEN settlement cancels the earlier victim's native
+controller. This is a measured missing presentation, not an inferred defect.
+
+The fix retains each extra fallen body's original action0C timer and runs
+that native routine once per world update, under explicit borrowed ownership.
+A narrow fallen-context projection does not enable ordinary controls/joins.
+Native seven-byte freeze flags are restored after each extra death pass, and
+its final global completion writes are bypassed. The canonical last victim
+alone retains native global completion/retry authority. The earlier victim's
+countdown survives a later fatality, including through the native4/6 mode.
+The camera, world actors, native effect pool and team life still update once.
+No replacement sound, orb art, timing schedule or new effect allocator is used.
+
+ABI13 appends nine bytes for the active/dealt death masks and native freeze
+shadow. The existing continuation stores guest registers and exact entry;
+decode validates fallen ownership and rejects impossible anchor/phase masks.
+Old snapshots remain intentionally rejected; native SRAM is unaffected.
+Five existing action0C entries now use the established native routing path,
+for58 routed entries total; generated sources remain ignored. The context
+unit check preserves ordinary fallen/absent rejection and verifies the
+restricted death projection cannot revive or select a living/absent seat.
+
+pit-effects-final-windows-result.json and
+pit-effects-final-linux-result.json both exit0, including fresh/reset/plugin
+completion. Across both first victims, both rosters, and gaps0/10/100 between
+fall starts, every paired case reports sounds1/1 and orbs48/48. Each spends
+exactly one life (2->1), naturally restarts/enrolls both players, completes
+the original arrival, and both actual Right inputs move their own body.
+Actual rollback at two overlapping countdown/orb windows produces identical
+canonical state. Each single victim also emits exactly its original one
+sound/48 orbs while the survivor remains in4/4 without a life charge; Select
+cannot revive it. E22's exact update44/Y800 fatal boundary remains satisfied.
+
+Both platforms agree on paired retry timing:626 updates for simultaneous
+falls,592 for10-update spacing, and596/597 for100 spacing (roster dependent).
+These are functional original-controller observations, not a runtime frame-time
+qualification or a proven attributed performance change. REL-012 stays open.
+The test excludes discarded rollback timelines from observation counters.
+
+Final core/active-capsule and restricted-context regression is running against
+the frozen source with stricter malformed-phase validation; final source/binary
+identities and standalone refresh remain pending. The earlier full overlap
+QA binaries were Windows27844462d50292288081bc22e9be6c943f68e8a96d46ead9442b6fac272c4f44
+and Linuxbf16ffb86d1cf5eda1901ef006746a8398515ce20d9cb33ad4f5fb6f9364ca38,
+TRACE ON/REVERSE OFF, labelx2-coop-d7e7f10.
+
+Ledger348 total:122 passed/226 open (27I,199U). LIF-013 remains open for
+complete per-character death-body presentation and other fatal causes;
+VIS-013 still needs original rendered orb pixels/emitter colors. This does
+not claim those art checks, active current-build peers, suspended-pass coverage,
+full campaign/performance, owner QA or release acceptance. The next rendering
+decision should use this exact native death window to inspect the missing
+fallen-body plane and emitted orb colors, without adding fixture locations.
