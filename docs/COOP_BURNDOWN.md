@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-140 bounded passes, 208 open** (24 known implementation gaps and 184 partial/
+143 bounded passes, 205 open** (21 known implementation gaps and 184 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2633,3 +2633,35 @@ poses104..108 are already recognized for action2C/5A); observe those requests
 before inventing map aliases. Original Shoryuken action42 enters08:B43A and
 requests81/82/83/84 atB455/B48D/B4C2/B4D2. These are next implementation/
 qualification targets, not newly accepted items from source inspection.
+
+## E37: Native Chaser ground, jump and firing graphs
+
+Test5d6342d, unchanged product4731bda qualifies ZER-018/019/020. Native
+Chaser requests7E at02:A139,7F at02:A69A (Jump; also native tilt transitions),
+and80 at02:A223 (Fire).02:A431 writes the pilot's7B selector and resets its
+native phase;08:B3A8 starts that original graph. The existing Zero vehicle
+presenter already recognizes native poses104..108 in action2C/5A and uses
+original X3 idle helmet/shoulders as X1 does. These are explicit vehicle
+adaptations, not exact Zero graph aliases. Generic map remains123/133.
+
+The existing authored stage7 Chaser gate adds original Jump input and a full
+80-frame firing/recovery lane. For each Zero seat, both OSes check69 ground,
+46 jump and117 firing samples. Native graph pose masks are01,07,19 respectively:
+104;104/105/106;104/107/108. All original imported helmet pixels/facing match
+an independent actual X OAM head reference within2px. Both seats/rosters retain
+native boarding, pilot-only brake/dash/fire, actual projectile pixels/motion,
+composed bike visibility and active-fire/result rollback. No boarding, graph,
+native pose/timer or completion field is supplied by these new lanes.
+
+chaser-graphs-{windows,linux} build/result JSONs all exit0, including retained
+fresh-process/reset/plugin tails. QA display label4731bda; exact test5d6342d.
+Windows SHA256706b22fe434be726e77e8698971a01e59e6fd7fb2b2488f859246e8acef7daff;
+Linuxafa67f76b1d23055c758d1ac70f2638cac1dd3fb71007079b2d19ba56aceab4a.
+Native7C/7D never appeared; their identification/qualification remains open,
+not waived from a missing caller. Chaser terrain/crush/fall/exit and other
+vehicle contracts retain their individual gaps. Current snapshots/images/logs
+stay in ignored build-coop-checks; disposable profiles auto-clean.
+
+Ledger348:143 passed/205 open (21I,184U), thirty-two closures since the goal
+baseline. These three suspected implementation gaps resolve through measured
+existing vehicle presentation; no unnecessary map entries or new art are added.
