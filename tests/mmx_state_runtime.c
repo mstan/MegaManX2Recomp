@@ -2838,9 +2838,12 @@ static void coop_armor_pit_probe(unsigned seat) {
       "mounted fatality reuses the actual empty arm-room gap and its independently supported ledge");
   printf("native mounted pit prerequisite: roster=%u seat=%u bottom=%u drop=%u clear_x=%u\n",
       coop_context.players[0].character,seat,bottom,drop,x);
-  coop_place(partner,1439,687);memcpy(partner+0x22,partner+5,2);memcpy(partner+0x24,partner+8,2);
-  memset(partner+0x1a,0,4);partner[4]=partner[7]=0;partner[0x28]=128;
+  if(coop_context.players[other].status==X2_COOP_ALIVE) {
+    coop_place(partner,1439,687);memcpy(partner+0x22,partner+5,2);memcpy(partner+0x24,partner+8,2);
+    memset(partner+0x1a,0,4);partner[4]=partner[7]=0;partner[0x28]=128;
+  }
   for(unsigned player=0;player<2;++player) {
+    if(coop_context.players[player].status==X2_COOP_FALLEN)continue;
     uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
     uint8_t *energy=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
     b[0x27]=(uint8_t)(128|(player==seat?5:9));
@@ -3013,10 +3016,10 @@ static void coop_rabbit_check(void) {
       "native Rabbit initializes and settles with an empty cockpit");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"native empty Ride Armor saves");
   bool hazard=getenv("MMX2_ARMOR_DAMAGE_PROBE") || getenv("MMX2_ARMOR_PIT_PROBE");
-  for(unsigned vehicle_case=0;vehicle_case<4;++vehicle_case) {
+  for(unsigned vehicle_case=0;vehicle_case<(getenv("MMX2_ARMOR_PIT_PROBE")?6u:4u);++vehicle_case) {
     unsigned seat=hazard?(vehicle_case&1):vehicle_case==2?0:vehicle_case==3?1:vehicle_case;
     check(RtlLoadSnapshotFromMemory(ready,rn),"native Ride Armor seat case restores");
-    if(hazard && vehicle_case>=2) {
+    if(hazard && vehicle_case>=2 && vehicle_case<4) {
       unsigned absent=seat^1;
       uint8_t *ab=absent==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[absent].body;
       uint8_t *ae=absent==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[absent].energy;
@@ -3060,7 +3063,23 @@ static void coop_rabbit_check(void) {
         "either seat boards the native empty Ride Armor through native landing");
     for(unsigned i=0;i<30;++i)frame(0);
     if(getenv("MMX2_ARMOR_DAMAGE_PROBE")) {coop_armor_damage_probe(seat);continue;}
-    if(getenv("MMX2_ARMOR_PIT_PROBE")) {coop_armor_pit_probe(seat);continue;}
+    if(getenv("MMX2_ARMOR_PIT_PROBE")) {
+      if(vehicle_case>=4) {
+        unsigned other=seat^1,lives=g_ram[0x1fb3];
+        uint8_t *energy=other==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[other].energy;
+        energy[1]=(uint8_t)((other==coop_context.current?0xc0:0)|10);
+        coop_pit_position(other,1392,616);
+        unsigned elapsed=0;
+        for(;elapsed<180 && coop_context.players[other].status==X2_COOP_ALIVE;++elapsed) {
+          uint8_t *pilot=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;pilot[0x28]=128;frame(0);
+        }
+        check(elapsed<180 && coop_context.players[other].status==X2_COOP_FALLEN &&
+            coop_context.players[seat].status==X2_COOP_ALIVE && coop_context.anchor==seat && g_ram[0x1fb3]==lives,
+            "actual counterpart pit death leaves the native pilot living without a life charge");
+        for(unsigned i=0;i<100;++i)frame(0);
+      }
+      coop_armor_pit_probe(seat);continue;
+    }
     coop_vehicle_art_sample(seat,0,0);
     if(coop_context.players[seat].character==X2_COOP_ZERO) {
       const uint8_t *zb=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
