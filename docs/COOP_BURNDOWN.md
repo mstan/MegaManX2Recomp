@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-154 bounded passes, 194 open** (14 known implementation gaps and 180 partial/
+155 bounded passes, 193 open** (14 known implementation gaps and 179 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3164,3 +3164,43 @@ still need actual destruction/pilot death and lethal terrain/crush/fall cases;
 CAM-006 remains broader than this fix. Next evaluate OBJ-013 authored Rabbit
 admission through the original native content loader; constructor03:97DE and
 bank29 class2F/subtype1 records are source leads, not gameplay acceptance.
+
+## E47: Original authored Rabbit admission and seat ownership
+
+Test-onlyb362ba8475b73e18e8a9d83ce170b1d5df951e29, unchanged product62ed231,
+qualifies OBJ-013. Original stage6/checkpoint0 initialization supplies native
+column index7E:F800; its class2F/subtype1 event29:E975 is at1088/872. Position
+and camera prerequisites bypass approach. Native streaming and constructor
+03:97DE create the unseeded kind0 Rabbit at1120/856 in2 updates; original
+gravity settles it at1120/868. Allocation/construction rollback is exact.
+No event allocation flag, vehicle descriptor, player action or occupied result
+is supplied, and original camera bounds remain active.
+
+authored-armor-qualified-{windows,linux} build/result JSONs exit0. Eight cases
+per OS cover both seats/rosters, simultaneous native P1 priority and P2 boarding
+after P1's actual Select departure completes. Every case boards through native
+falling at update24 and retains actual pilot ownership. Other-seat input leaves
+the chassis fixed;12 pilot Right updates move it1120..1136. Occupied movement
+rollback and common fresh-process/reset/plugin tails pass. Reuse unchanged
+E12/E13/E45 control/art evidence; no new vehicle graph or7C/7D pass is claimed.
+QA SHA256 Windows
+0e9e0aad9dc6674c459622c273cb933f484ff5ecbb63c329d31bd1f5b7081701,
+Linux0037ac57d4209914634de94c510d9336cdb3eb172fc678ae31343446915786be.
+Standalone product62ed231 identities, ROMs/import and pins remain unchanged.
+
+Rejected prerequisites: the first probe's mid-generated observation hook did
+not fire despite genuine construction, so remove that unnecessary observer.
+Free-falling setup actors also boarded during the settling wait, and an early
+P2-only lane had already boarded before P1 finished withdrawing. Hold only
+prerequisite living-body positions/previous positions, velocities/protection
+outside the cockpit during those waits, require the native empty-cockpit guard,
+then release positioning assists before actual boarding. Never clear occupied
+or action fields. A bounded focus check directed this correction; applied.
+These setup failures do not establish product defects or alternative passes.
+
+Ledger155 passed/193 open (14 implementation gaps,179 partial/unverified),
+44 closures from the237-open goal baseline. Authored routes, vehicle
+destruction/pilot death, lethal Chaser terrain/crush/fall and broader camera
+contracts remain open. Next evaluate OBJ-017/020 in the existing native host.
+Scoped disposable profiles auto-clean; retain ignored jobs/logs/current builds
+for the active campaign. No owner launch, delivery or new peer session.
