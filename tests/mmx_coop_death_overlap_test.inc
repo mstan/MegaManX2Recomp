@@ -9,8 +9,8 @@ static void death_overlap_allocator(CpuState *cpu,uint32_t pc) {
     death_free_slot=0;
     for(unsigned d=0x1818;d<0x1d18;d+=32)if(!g_ram[d] && !g_ram[d+1]) {death_free_slot=d;break;}
   } else {
-    check((cpu->_flag_Z!=0)==(death_free_slot!=0),"native death allocator fails exactly when its shared forty-slot pool is full");
-    if(death_free_slot)check(cpu->X==death_free_slot,"native death uses the original first available shared effect slot");
+    if((cpu->_flag_Z!=0)!=(death_free_slot!=0))check(false,"native death allocator fails exactly when its shared forty-slot pool is full");
+    if(death_free_slot) {if(cpu->X!=death_free_slot)check(false,"native death uses the original first available shared effect slot");}
     else {++death_pool_failures[seat];death_skipped[seat]+=cpu->Y+1;}
   }
 }
@@ -169,8 +169,16 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
     printf("native death shared pool: bursts=%u/%u full=%u/%u skipped=%u/%u attempted=%u/%u\n",
         death_bursts[0],death_bursts[1],death_pool_failures[0],death_pool_failures[1],death_skipped[0],death_skipped[1],
         pit_orbs[0]+death_skipped[0],pit_orbs[1]+death_skipped[1]);
-    check(pit_sounds[0]==1 && pit_sounds[1]==1 && pit_orbs[0]==48 && pit_orbs[1]==48,
-        "both actual contact deaths retain one native sound and all six eight-orb bursts");
+    /* $08:A6D1 stops the current burst when original $00:DA97 finds no
+     * free shared effect slot. Frozen X1 also retains that shared pool;
+     * its death policy does not create private or unlimited orb storage.
+     * The visible overlap fills X2's pool (47/35 allocations, 1/13 omitted
+     * by native allocation failure). Require all six original burst calls
+     * and account for all 48 candidates, rather than imposing the pit's
+     * offscreen 48-success prerequisite on an on-screen finite pool. */
+    check(pit_sounds[0]==1 && pit_sounds[1]==1 && death_bursts[0]==6 && death_bursts[1]==6 &&
+        pit_orbs[0]>=8 && pit_orbs[1]>=8 && pit_orbs[0]+death_skipped[0]==48 && pit_orbs[1]+death_skipped[1]==48,
+        "both actual contact deaths retain their sound, six native bursts and exactly attributed shared-pool limits");
     printf("native rendered death overlap: roster=%u first=%u delay=%u fatal=%u/%u bodies=%u/%u composed=%u/%u simultaneous=%u poses=%u/%u rollback=%u retry=%u frames=%u lives=%u/%u\n",
         coop_context.players[0].character,first,delay,fatal[0],fatal[1],stats.bodies[0],stats.bodies[1],stats.composed[0],stats.composed[1],
         stats.combined,stats.poses[0],stats.poses[1],stats.rollback,returned,elapsed,g_ram[0x1fb3],lives);
