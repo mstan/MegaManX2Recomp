@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-152 bounded passes, 196 open** (15 known implementation gaps and 181 partial/
+154 bounded passes, 194 open** (14 known implementation gaps and 180 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2936,3 +2936,161 @@ matrix; that next action is complete. Ledger348:152 passed/196 open
 baseline. Full campaign/online acceptance remains outstanding. Next implement
 voluntary departure/rejoin beams (LIF-016), retaining the existing89/90-frame
 Select behavior, safe enrollment, resources and no fallen-player revival.
+
+
+## E42: Original voluntary departure and safe rejoin
+
+Productac1afcdbb577312d288d249611ef9faa3d3d751a qualifies LIF-016. Reuse E41's
+original X2/X3 source art, formation/flight timing, SPC11/10 commands and
+serialized private cache. No new art pipeline or context fields. At89 eligible
+Select updates the actor remains enrolled;90 transfers the world and marks the
+actor ABSENT while its original departure remains visible. That body cannot
+move, fire, contact the world or open a menu. Its original beam finishes before
+another eligible rejoin request can begin. Rejoin still needs the existing
+native floor/terrain/actor/viewport clearance. The returning actor becomes
+ALIVE with input/contact parked through its full arrival. After formation P1
+regains the ordinary world anchor; a mounted P2 retains actual pilot ownership.
+Initial automatic stage enrollment is unchanged.
+
+Scene bit16 distinguishes voluntary transport. X2CC10/X2RS18 allow only an
+ABSENT departing actor (phases1/2) or ALIVE returning actor (4/5), with the
+corresponding owner/scene relation. Payload sizes remain unchanged from E41.
+Fallen bodies cannot join. Current-build absent-departure component round trips
+and invalid phase/status rejection pass. Clear transport metadata before
+falling/wipe transitions; broader active interruption/death variants still need
+their separate acceptance and are not inferred from ordinary death tests.
+
+A native door/story may take over an ongoing voluntary arrival. Reverse the
+current original column/morph into departure, retaining pose/cache continuity,
+then reuse normal scripted return/clearance. Do not retry a door query using a
+noncontrollable returning actor. Native capsule eligibility excludes X while
+X is still forming. The observed gate uses actual input: withdraw the partner,
+walk the owner to24..48px before the original type7/sub83 doorway, safely
+request rejoin, then continue walking into the original door. No success,
+anchor, animation or release result is supplied. Both rosters/either entrant
+on Windows/Linux actually preempt the arrival and return both players inside,
+with the real boss present, HP5/private energy7/lives/status retained and actual
+door-walk rollback. This functional preemption case does not add a separate
+claim of pixel coverage for every interrupted animation or all story/death
+variants. Full seven-pose scripted art remains qualified by the normal cases.
+
+voluntary-qualified-{windows,linux} exit0 at ac1afcd: four ordinary cases/OS,
+both seats/rosters. Protection and private injured HP5 versus9/energy7 versus10
+are explicit prerequisites; no transport result or healing is seeded. Logical
+withdrawal stays at90, observed departure finishes in28 updates, safe arrival
+in35. Each case has61 sampled submitted beam planes covering all seven original
+poses and four visible phases. Exact X2 ROM/X3 imported source pixels, latched
+placement and whole composed frame restoration through actual rollback pass.
+Departure/arrival captures were inspected. Transported Right/Fire/Start cannot
+move, allocate shots or open menus, while survivor input still drives the
+world.100 held Select updates after rejoin cannot withdraw again without a
+release. Actual completed ownership/physics rollback matches. Observed facing64
+only; broad mirrored gameplay qualification is not added here.
+
+voluntary-{door,core,armor,pit,stage8}-{windows,linux} result JSONs all exit0
+at ac1afcd. Door includes four added actual preemption cases/OS alongside the
+existing living/withdrawn/fallen contracts. Core retains native mechanics,
+withdrawal/menus/resources and real leg capsule withdrawal/safe rejoin/demo;
+its capsule flags preempt Ride Armor. The separate armor lane really executes
+Rabbit boarding/driving/jump/dash/punch, protected-pilot Select rejection,
+P1 rejoin while P2 pilots, input isolation/camera and exact original head art.
+Wait for full rejoin formation before that existing vehicle return assertion.
+The authored arm-room pit retains original update44/Y800 death, survivor
+control, no life charge/revival and real rollback. Stage8 retains actual
+airborne door return, native height-map floor, both-seat real boss
+damage/kill/reward/next stage and resources. All lanes finish fresh-process,
+reset and plugin checks. No new peer or whole-route acceptance is claimed.
+
+Test-only camera follow-up8e0a0dbc10587ce482fca92a40fe89609b2e21c9 does not
+change production or those gate paths. The voluntary contract is reconfirmed
+on its exact current QA binaries: voluntary-8e-{windows,linux} both exit0.
+Current QA labelx2-coop-ac1afcd, SHA256 Windows
+41d4863c629b6469aeabbeacebe84b1abf227aabb7b3e5daede293759fd1e884,
+Linuxe42fb41a9049b1c46012c13c6f4ef139b75dedcf21f662f6917be7d50815b51c.
+Earlier ac1afcd Windows QA SHA256
+2c463257dae24daba3d5a6ade619ab721303188c40ecb01bce7d472088b143b7.
+The earlier Linux QA hash was not retained before that test-only refresh;
+its source/job/log identities remain, and the current directly qualified
+voluntary binary above supplies exact attribution without another regression
+matrix. Both standalone titles refresh to x2-coop-ac1afcd, TRACE ON/REVERSE OFF;
+configure/state/title result JSONs exit0. Standalone SHA256 Windows
+1f946b5b15b207a8595d8613f4404d1fd7d20f2581c67d856111e45ca7d33f59,
+Linux a18ee172dd514e3bb4f840b55258325f6f25de8ba8a3e16712993a94a55bb3f0.
+
+Required ROMs, original import format, pins and owner saves/settings are
+preserved. Regression jobs use scoped captures and do not overwrite old
+exported network fixtures. Disposable profiles auto-clean; necessary ignored
+build/log/image evidence remains for ongoing work. No owner launch, release,
+delivery replacement or new peer session. LIF-016 closes; all broader
+interruptions/vehicles/routes/online requirements retain their own gaps.
+
+## E43: Explicit odd native camera targets under either world owner
+
+Test-only8e0a0db qualifies CAM-002; productionac1afcd is unchanged. Reuse the
+existing real-ROM host, native camera and ordinary rescue. Observe A/N/Z at
+00:DEA2/DEAD/DEC1/DECC, after production's midpoint hook and the original SEC,
+before native subtraction/pan. Supplied positions and protection are
+prerequisites only. No camera target, bound, scroll, ownership or output result
+is written. Both axes get plus/minus1/3 coordinate gaps through eight ordinary
+native physics/camera updates. Expected output independently chooses the
+integer midpoint nearest the world actor. For a one-pixel gap it must equal
+the actual world actor every sample, avoiding the floor-rounding jitter while
+native falling advances. This is a target contract; no broader compositor,
+forced pan, shaft, world-wrap or independent-camera claim is added.
+
+midpoint-{windows,linux} result JSONs both exit0 with common fresh/reset/plugin
+tails. Both rosters and both actual world owners report identical coverage:
+odd X16/16 samples on either side, odd Y24/24, and one-pixel X16/Y24. Every
+actual target and N/Z matches, simulation ownership stays unchanged and actual
+rollback is exact. Ordinary native rescue supplies P2 ownership for this lane;
+only its first needed rescue case is reused, rather than repeating the full
+previous vertical matrix or assigning the anchor flag. The current QA binary
+hashes are above. Existing original camera bounds/physics remain active.
+
+Combined ledger348:154 passed/194 open (14 implementation gaps,180 partial/
+unverified),43 closures from the237-open goal baseline. The goal and central
+issue remain active for every remaining item. Next evaluate authored vehicle
+admission/hazards/exits using the existing native host. Native7C/7D remain
+unidentified; no guessed original Zero poses or generic aliases are added.
+
+
+## E44: Authored Ride Chaser exit compared with detached stock
+
+A bounded focus review supported E42/E43's two closures and directed one
+concrete next action: reuse the accepted authored Chaser prerequisite for
+native exit versus detached stock, then check either pilot's resources,
+other-seat controls and actual rollback. That action is complete. No new art
+reader/cache, transport matrix or speculative7C/7D alias was added.
+
+Test-onlye1129dac357dbaa403f212fa085f496ba855e774, unchanged productac1afcd,
+reuses stage7/checkpoint1's actual type1/id35/sub40 event and original boarding.
+Only relative player placement/protection and injured HP5/private energy7
+prepare the case; the bike, occupied bit, player action and exit result are
+never supplied. Detached stock reads pad0 as original X; co-op uses the actual
+pilot seat with either configured character. Four comparisons/OS cover both
+rosters/seats. Up+Jump on the first update genuinely changes native action2C
+to06/02 and releases the saddle in both reference and candidate at update1.
+HP5, private energy7, both living statuses and lives2 remain. Eight actual
+Right updates move the other seat, and native post-exit/ownership rollback is
+exact. chaser-exit-final-{windows,linux} result JSONs both exit0 with common
+fresh-process/reset/plugin tails. Current QA SHA256 Windows
+2a449d19d2fb94e2d513d11262c7581869bd2764536aa1199a92ee27fd11de47,
+Linux1b2fcdd7aa310f100760cf2433c43ffbeb02cccd1d588ace0a6bf041c03efadc.
+The test-only addition does not change the previously qualified beam/camera
+paths or standalone product identities above.
+
+The first probe at e106eda confirmed both X exits, then stopped at the old
+72-sample steering-art requirement: its focused branch deliberately skips the
+steering/fire lanes, so the inherited job flag was an invalid prerequisite.
+Remove VEHICLE_ART_CHECK from this exit-only job; preserve its existing gate
+in the separate art lane. The final case adds meaningful injured resources
+and other-seat control assertions. No production defect or art pass is
+inferred from that setup correction. Observed cached vehicle graph7E is not
+an identification of7C/7D. Exit is accepted as a subcase only: OBJ-020 remains
+open for terrain/crush/fall and broader route coverage; Rabbit admission,
+vehicle destruction/pilot death and unknown original Zero graphs remain open.
+Ledger stays154 passed/194 open (14I/180U). Existing logs/current builds remain
+ignored, disposable profiles auto-clean and no owner files/settings/ROMs,
+network fixtures or delivery directories are changed. No owner launch or new
+peer session. Next use the existing authored vehicle host for the remaining
+terrain/crush/fall decisions rather than repeating settled beam/camera work.
