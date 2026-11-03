@@ -2424,10 +2424,11 @@ static void coop_chaser_hazard_check(unsigned seat,const void *mounted,size_t n)
       if(key!=last || !(b[0x27]&127)) {
         int floor=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
             coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0)+16);
-        printf("native Chaser hazard step: stock=%u roster=%u seat=%u tick=%u world=%u bike=%u/%u/%u occupied=%u player=%02x/%02x HP=%u xy=%u,%u vehicle=%u,%u floor=%02x camera=%u,%u bottom=%u lives=%u\n",
+        printf("native Chaser hazard step: stock=%u roster=%u seat=%u tick=%u world=%u bike=%u/%u/%u occupied=%u player=%02x/%02x HP=%u xy=%u,%u vehicle=%u,%u floor=%02x contact=%04x prior=%02x bike_HP=%u blink=%u/%u camera=%u,%u bottom=%u lives=%u\n",
             !lane,coop_context.players[0].character,seat,tick,steps,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],
             (g_ram[0xcd8]&64)!=0,b[2],b[3],b[0x27]&127,coop_word(b+5),coop_word(b+8),
-            coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),floor,
+            coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),floor,coop_word(g_ram+0xcf3),g_ram[0xce1],
+            g_ram[0xcef]&127,g_ram[0xd06],g_ram[0xd07],
             coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e6c)+256,g_ram[0x1fb3]);last=key;
       }
       if(!observed[lane].first && (!g_ram[0xcc8] || !(g_ram[0xcd8]&64) || b[2]!=0x2c))observed[lane].first=steps;
