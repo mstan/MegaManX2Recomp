@@ -526,6 +526,34 @@ static void solid_boundary(CpuState *cpu,uint32_t pc) {
   if(pass==2)X2CoopRegistersRestore(cpu,&solid.result);
   solid.pass=0;settle_deaths();
 }
+static void height_floor(CpuState *cpu,uint32_t pc) {
+  if(!running())return;
+  unsigned at=pc&65535;
+  if(at==0x87af) {
+    if(solid.pass) {
+      if(solid.pc!=at || solid.pass!=2 || solid.entry.d!=cpu->D || solid.entry.s!=cpu->S)abort();
+      return;
+    }
+    if(solid_slot(cpu->D)<0 || g_ram[cpu->D+10]!=0x45)return;
+    if(context->current!=context->anchor || controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || item.active)abort();
+    solid.entry=X2CoopRegistersCapture(cpu);solid.pc=0x87af;solid.pass=1;return;
+  }
+  if(!solid.pass || solid.pc!=0x87af || solid.entry.d!=cpu->D || solid.entry.s!=cpu->S)return;
+  /* Original class45 updates the shared Cx4 height map once. Its87AF helper
+   * only reads that map and applies native player Y/support; repeat that
+   * helper for the living counterpart, never the floor actor's controller. */
+  if(solid.pass==1 && partner_enabled()) {
+    solid.result=X2CoopRegistersCapture(cpu);
+    if(!select_player(context->anchor^1))abort();
+    X2CoopRegistersRestore(cpu,&solid.entry);solid.pass=2;
+    interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0x87af);return;
+  }
+  if(solid.pass==2) {
+    if(!select_player(context->anchor))abort();
+    X2CoopRegistersRestore(cpu,&solid.result);
+  }
+  X2CoopContextCapture(context,g_ram);solid.pass=0;solid.pc=0;
+}
 static void vehicle_board(CpuState *cpu,uint32_t pc) {
   if(!running() || life.menu_owner || life.scene || cpu->D!=0xcc8)return;
   unsigned at=pc&65535;
@@ -999,6 +1027,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
      !interp_bridge_add_pre_opcode_hook(0x7e2073,death_orb_queue))return false;
   const unsigned solids[]={0xcc7f,0xcce7,0xcc9f,0xcd2d,0xcd2e,0xcd4c};
   for(unsigned i=0;i<6;++i)if(!interp_bridge_add_pre_opcode_hook(0x080000|solids[i],solid_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x0587af,height_floor) ||
+      !interp_bridge_add_pre_opcode_hook(0x0587cb,height_floor))return false;
   const uint32_t vehicle_hooks[]={0x038000,0x038156,0x038174,0x03818e,0x02a000,0x02a108,0x02a12b,0x02a13e};
   for(unsigned i=0;i<8;++i)if(!interp_bridge_add_pre_opcode_hook(vehicle_hooks[i],vehicle_board))return false;
   const unsigned weapon_latches[]={0x018e38,0x018e00,0x019d09,0x019ef3,0x02ac29,0x02ad36,0x08bee8,0x00a1b8};
@@ -1455,6 +1485,8 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(platform->pass) {
     if(platform->pc==0x8156 || platform->pc==0xa108) {
       if(platform->entry.d!=0xcc8 || platform->pass>2)return false;
+    } else if(platform->pc==0x87af) {
+      if(solid_slot(platform->entry.d)<0 || platform->pass>2 || (platform->entry.p&0x30)!=0x30)return false;
     } else {
       int index=solid_slot(platform->entry.d);
       if(index<0 || !(ride[index]&128) || (platform->pc!=0xcc7f && platform->pc!=0xcd2e) ||

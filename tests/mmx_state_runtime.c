@@ -76,6 +76,7 @@ static void coop_item_update_observe(CpuState *cpu,uint32_t pc) {
   else if(cpu->D==coop_item_probe_slot)++coop_item_updates;
 }
 static void coop_combat_replay(const char *name);
+static void coop_giga_target_check(const void *ready,size_t n,unsigned target);
 static void coop_visible_death_art(unsigned victim,bool team);
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
@@ -100,6 +101,9 @@ static void coop_contact_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
+  if(getenv("MMX2_GIGA_WORLD_PROBE")) {
+    coop_giga_target_check(ready,n,coop_enemy);free(ready);return;
+  }
   if(getenv("MMX2_GIGA_CAST_PROBE")) {
     bool dual=!strcmp(getenv("MMX2_GIGA_CAST_PROBE"),"dual");
     bool stock=!strcmp(getenv("MMX2_GIGA_CAST_PROBE"),"stock");
@@ -436,6 +440,69 @@ static void coop_combat_replay(const char *name) {
   same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),name);
   check(RtlRollbackLoadFromMemory(saved,n),"combat fixture returns to its exact checkpoint");
   free(saved);free(expected);free(actual);
+}
+static void coop_giga_target_check(const void *ready,size_t n,unsigned target) {
+  unsigned reference_hp=0,reference_hits=0,reference_retired=0;
+  for(unsigned step=0;step<4;++step) {
+    bool stock=step==0,dual=step==3;unsigned seat=step==2?1:0;
+    if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Giga target reference restores co-op attachment");
+    check(RtlLoadSnapshotFromMemory(ready,n),"Giga target case restores the same native encounter");
+    unsigned owner=coop_context.anchor;if(dual)seat=owner;
+    unsigned kind=g_ram[target+10],before=g_ram[target+0x27]&127,lives=g_ram[0x1fb3];
+    check(g_ram[target] && before,"native Giga target starts alive without an HP assist");
+    /* Reuse the established living world owner's position, including its
+     * native airborne arrival. Enrollment's ground-only search is not an
+     * appropriate prerequisite for an already living Giga caster. */
+    const uint8_t *anchor=coop_context.anchor==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[coop_context.anchor].body;
+    unsigned x=coop_word(anchor+5),y=coop_word(anchor+8);
+    g_ram[0x1fd0]=(uint8_t)((g_ram[0x1fd0]&~5)|4);
+    unsigned original=coop_context.current;
+    for(unsigned player=0;player<2;++player) {
+      check(X2CoopContextSelect(&coop_context,g_ram,player),"Giga target prerequisite projects each caster");
+      g_ram[0x1fca]=0;g_ram[0x1fcb]=0xdc;g_ram[X2_COOP_BODY+0x28]=128;
+      coop_place(g_ram+X2_COOP_BODY,x,y);memcpy(g_ram+X2_COOP_BODY+0x22,g_ram+X2_COOP_BODY+5,2);
+      memcpy(g_ram+X2_COOP_BODY+0x24,g_ram+X2_COOP_BODY+8,2);
+      X2CoopContextCapture(&coop_context,g_ram);
+    }
+    check(X2CoopContextSelect(&coop_context,g_ram,original),"Giga target prerequisite preserves native ownership");
+    if(stock)check(X2CoopRuntimeDetach(),"Giga target reference uses the original single-player game");
+    const uint8_t *body=NULL;unsigned cycles=0;
+    for(;cycles<64;++cycles) {
+      frame(dual?SNES_PAD_R|(SNES_PAD_R<<12):SNES_PAD_R<<(seat*12));frame(0);
+      body=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      if(body[0x33]==18)break;
+    }
+    printf("native Giga target selection: stage=%u stock=%u seat=%u cycles=%u weapon=%u action=%02x/%02x locks=%02x/%02x/%02x/%02x\n",
+        g_ram[0x1fad],stock,seat,cycles+1,body[0x33],body[2],body[3],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f63]);
+    check(body[0x33]==18,"native weapon cycling selects Giga for the target check");
+    frame(dual?SNES_PAD_Y|(SNES_PAD_Y<<12):SNES_PAD_Y<<(seat*12));
+    unsigned hp=before,hits=0,retired=0,active=0,max_effects=0;bool replayed=false;
+    for(unsigned update=0;update<360;++update) {
+      if(!g_ram[target] || g_ram[target+10]!=kind)retired=1;
+      unsigned next=retired?0:g_ram[target+0x27]&127;
+      hits+=next<hp;hp=next;
+      if(g_ram[0x1f4f]>max_effects)max_effects=g_ram[0x1f4f];
+      body=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      if(active && body[2]!=0x58)break;
+      active+=body[2]==0x58;
+      if(!stock && !replayed && g_ram[0x1f2b]) {
+        coop_combat_replay("native Giga target damage survives active-effect rollback");replayed=true;
+      }
+      frame(0);
+    }
+    printf("native Giga target: stage=%u kind=%02x roster=%u stock=%u seat=%u dual=%u owner=%u HP=%u->%u drops=%u retired=%u active=%u effects=%u\n",
+        g_ram[0x1fad],kind,coop_context.players[0].character,stock,seat,dual,owner,before,hp,hits,retired,active,max_effects);
+    check(active && body[2]!=0x58 && !g_ram[0x1f4f] && !g_ram[0x1f2b] && max_effects==1,
+        "Giga target check completes one original shared effect");
+    check(g_ram[0x1fb3]==lives,"Giga target prerequisite does not lose a native life");
+    if(stock) {reference_hp=hp;reference_hits=hits;reference_retired=retired;}
+    else {
+      check(replayed && hp==reference_hp && hits==reference_hits && retired==reference_retired,
+          "either native Giga caster and simultaneous requests match original target damage exactly");
+      coop_combat_replay("native Giga target result retains current-state rollback");
+    }
+  }
+  check(RtlLoadSnapshotFromMemory(ready,n),"Giga target comparison restores its original encounter");
 }
 static void coop_camera_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
@@ -2730,6 +2797,7 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  if(getenv("MMX2_GIGA_BOSS_PROBE")) {coop_giga_target_check(ready,rn,boss);goto restore_source;}
   bool reference=!rematch && (!coop_original_stage_award || getenv("MMX2_WEAPON_DEMO_PROBE"));
   unsigned first_boss=boss;
   unsigned references=reference?2:0;
@@ -2935,6 +3003,7 @@ static void coop_boss_check(bool rematch) {
           "native boss return preserves original team lives and both living seats");
     }
   }
+restore_source:
   check(RtlLoadSnapshotFromMemory(saved,n),"original boss encounter fixture restores its source stage");
   printf("cross-stage simulation margin: saved=%d restored=%d\n",source_extra,g_ws_extra);
   for(unsigned i=0;i<30;++i)frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
@@ -3126,7 +3195,7 @@ static void coop_native_check(unsigned roster) {
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
-    bool giga_focus=getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL;
+    bool giga_focus=getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");

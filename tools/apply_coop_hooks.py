@@ -15,6 +15,7 @@ TARGETS={0:{0xce73,0xcf80,0xcfa1,0xcfc3,0xd0a0,0xd0c2,0xd107,0xd124,0xd42a,0xd49
          1:{0x892b,0x8dd4,0x8e1e,0x9cfd,0x9eeb,0xd822,0xdf49,0xdfc8,0xe126},
          2:{0xa000,0xa0f8,0xac19,0xad36},
          3:{0x8000,0x8128},
+         5:{0x87af},
          8:{0x9428,0xa632,0xa63f,0xa67d,0xa6c8,0xa6f7,0xc690,0xc673,0xc9b8,0xc314,0xcb5c,0xbecc,0xcc7f,0xcd2e,
             0xd752,0xd79a,0xd865,0xd963,0xda28,0xda72,0xda9b},
          0x29:{0x930b,0x9660,0xba6f}}
@@ -44,7 +45,7 @@ def main():
     parser.add_argument('--gen-dir',required=True,type=Path)
     args=parser.parse_args()
     count=0
-    for pattern in ('bank00*.c','bank80*.c','bank01*.c','bank81*.c','bank02*.c','bank82*.c','bank03*.c','bank83*.c','bank08*.c','bank88*.c','bank29*.c','banka9*.c'):
+    for pattern in ('bank00*.c','bank80*.c','bank01*.c','bank81*.c','bank02*.c','bank82*.c','bank03*.c','bank83*.c','bank05*.c','bank85*.c','bank08*.c','bank88*.c','bank29*.c','banka9*.c'):
         for path in args.gen_dir.glob(pattern):
             source=path.read_text(encoding='utf-8')
             updated,n=apply(source);count+=n
