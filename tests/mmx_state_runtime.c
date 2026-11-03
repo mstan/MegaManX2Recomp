@@ -2716,6 +2716,78 @@ static void coop_chaser_check(void) {
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native Ride Chaser comparison restores its scene");free(saved);free(ready);free(mounted);
 }
+static unsigned coop_rabbit_source,coop_rabbit_spawns;
+static void coop_rabbit_spawn_observe(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  unsigned d=cpu->D;
+  if(d>0x1ff0 || g_ram[d+10]!=0x2f || g_ram[d+11]!=1)return;
+  unsigned entry=coop_word(g_ram+d+12);
+  if(entry<0xfa00 || entry>0xfffb)return;
+  coop_rabbit_source=coop_word(g_ram+entry+3);++coop_rabbit_spawns;
+}
+static void coop_authored_armor_prerequisite(void) {
+  /* Read the native column index ($00:DCE9), not an invented stage list.
+   * Locate one original class2F/subtype1 empty-Rabbit event. The supported
+   * stage loader acquires resources; the original streamer allocates the NPC
+   * and $03:97DE constructs the reserved vehicle. Never seed either object. */
+  unsigned source=0,event_x=0,event_y=0,stage=1;
+  const uint8_t *rom=g_snes->cart->rom;
+  check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),
+      "authored Rabbit uses the original stage/checkpoint loader");
+  for(;stage<=8 && !source;++stage) {
+    memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
+    g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
+    g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+    unsigned elapsed=0;
+    for(;elapsed<3000;++elapsed) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
+    check(elapsed<3000,"authored Rabbit native stage initialization completes");
+    for(unsigned col=0;col<256 && !source;++col) {
+      unsigned begin=coop_word(g_ram+0xf800+col*2),end=coop_word(g_ram+0xf802+col*2);
+      if(begin<0xfa00 || end<begin || end>0xffff || (end-begin)%5)continue;
+      for(unsigned entry=begin;entry+5<=end;entry+=5) {
+        unsigned ptr=coop_word(g_ram+entry+3);
+        if(ptr<0x8000)continue;
+        size_t off=0x29u*0x8000u+(ptr&0x7fff);
+        if(off+7>g_snes->cart->romImageSize)continue;
+        const uint8_t *record=rom+off;
+        if((record[0]&15)!=3 || record[3]!=0x2f || record[4]!=1)continue;
+        check(!g_ram[entry],"authored empty Rabbit event has not already been allocated");
+        source=ptr;event_x=coop_word(record+5)&0x1fff;event_y=coop_word(record+1);break;
+      }
+    }
+  }
+  check(source!=0,"native stage content index contains an authored empty Rabbit");
+  for(unsigned i=0;i<120;++i)frame(0);
+  for(unsigned i=0;i<120 && coop_context.players[1].status!=X2_COOP_ALIVE;++i) {
+    g_ram[X2_COOP_BODY+0x27]=(uint8_t)(128|g_ram[0x1fd1]);frame(SNES_PAD_RIGHT);
+  }
+  check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+      "both roster seats naturally enroll before authored Rabbit admission");
+  check(!g_ram[0xcc8],"authored Rabbit prerequisite has no seeded reserved vehicle");
+  coop_rabbit_source=coop_rabbit_spawns=0;
+  check(interp_bridge_add_pre_opcode_hook(0x0397de,coop_rabbit_spawn_observe),
+      "authored Rabbit constructor is observed without supplying its result");
+  for(unsigned player=0;player<2;++player) {
+    uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+    coop_place(b,event_x-100-player*32,event_y-100);
+    memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
+  }
+  unsigned cx=event_x-240,cy=event_y-250;
+  g_ram[0x1e5d]=(uint8_t)cx;g_ram[0x1e5e]=(uint8_t)(cx>>8);
+  g_ram[0x1e60]=(uint8_t)cy;g_ram[0x1e61]=(uint8_t)(cy>>8);
+  g_ram[0x1e7a]=(uint8_t)cx;g_ram[0x1e7b]=(uint8_t)(cx>>8);
+  g_ram[0x1e7c]=(uint8_t)(cy-1);g_ram[0x1e7d]=(uint8_t)((cy-1)>>8);
+  unsigned elapsed=0;
+  for(;elapsed<120 && !g_ram[0xcc8];++elapsed)frame(0);
+  printf("authored Rabbit spawn: roster=%u stage=%u source=29:%04x event=%u,%u ticks=%u constructor=%u/%04x vehicle=%u/%u/%u kind=%u xy=%u,%u camera=%u,%u bounds=%u..%u/%u..%u\n",
+      coop_context.players[0].character,stage-1,source,event_x,event_y,elapsed,coop_rabbit_spawns,coop_rabbit_source,
+      g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],g_ram[0xcd2],coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),
+      coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c));
+  check(g_ram[0xcc8] && g_ram[0xcd2]==0 && coop_rabbit_spawns==1 && coop_rabbit_source==source,
+      "the original authored event constructs the empty native Rabbit");
+  for(unsigned i=0;i<60;++i)frame(0);
+}
 static void coop_vehicle_check(void) {
   if(getenv("MMX2_CAPSULE_PROBE")) {coop_capsule_probe();return;}
   if(!getenv("MMX2_VEHICLE_CHECK"))return;
@@ -2724,6 +2796,8 @@ static void coop_vehicle_check(void) {
   check(saved && ready && mounted && opposite,"native Ride Armor comparison allocates");
   memset(armor_art_samples,0,sizeof(armor_art_samples));armor_art_dx=armor_art_dy=0;
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native Ride Armor comparison saves");
+  if(getenv("MMX2_AUTHORED_ARMOR_CHECK"))coop_authored_armor_prerequisite();
+  else {
   /* Native Rabbit component prerequisite in the existing real stage. Its
    * original initializer, gravity, collision, boarding and input must run.
    * This does not qualify authored placement or the route to the vehicle. */
@@ -2731,6 +2805,7 @@ static void coop_vehicle_check(void) {
   memset(g_ram+0xcc8,0,0x50);g_ram[0xcc8]=1;
   coop_place(g_ram+0xcc8,coop_word(g_ram+X2_COOP_BODY+5)+112,coop_word(g_ram+X2_COOP_BODY+8)-64);
   for(unsigned i=0;i<60;++i)frame(0);
+  }
   printf("native armor prerequisite: roster=%u armor=%u/%u/%u kind=%u xy=%u,%u camera=%u,%u\n",
       coop_context.players[0].character,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],g_ram[0xcd2],
       coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
