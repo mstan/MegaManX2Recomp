@@ -1881,3 +1881,22 @@ defects without claiming those broader acceptance items. The X1 G052 reference
 uses per-orb emitter tagging and a tint in its custom renderer; X2 must reuse
 its existing native renderer/extra-object facilities rather than port an
 entire custom renderer merely to copy that detail.
+
+
+E25 handoff/ready queue: production9a656601fa535d27206d1e781b5770f47e577413
+is qualified above. Its death-body-title Windows/Linux refresh is waiting in
+the existing measured-capacity queue under CPU/RAM/workspace-I/O pressure;
+retain the healthy job and currentf08d90c standalone artifacts until completion.
+No build completion is inferred from preparation.
+
+The working test-only Native X follow-up is ready to evaluate after that build
+releases the target: build-coop-checks/native-x-death-windows-job.json,
+MMX2_X_DEATH_PROBE=1 in the same visible-hit helper. It compares original
+X's uploaded-pose cache byteA4 against its actual native pose17 during a visible
+fallen action0C. This is the original08:9434 controller epilogue's C9B8 upload
+contract, not a new renderer. It has not been built, run or accepted. If it
+confirms the suspected skipped native graphics path, evaluate reuse of the
+existing full native controller/death path before adding a separate private
+CHR pipeline. The current native draw eligibility also excludes fallen X;
+a graphics-cache result alone cannot accept his composed body. Do not expand
+fixture locations or count-only matrices.
