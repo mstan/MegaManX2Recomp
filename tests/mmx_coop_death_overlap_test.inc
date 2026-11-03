@@ -79,32 +79,62 @@ static unsigned death_overlap_art(DeathOverlapArt *stats) {
   free(state);free(picture);return visible;
 }
 static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) {
-  for(unsigned first=0;first<2;++first)for(unsigned timing=0;timing<3;++timing) {
+  const char *lock=getenv("MMX2_DEATH_OVERLAP_LOCK");
+  bool charge=lock && !strcmp(lock,"charge"),giga=lock && !strcmp(lock,"giga");
+  for(unsigned first=0;first<2;++first)for(unsigned timing=0;timing<(giga?1u:3u);++timing) {
     check(RtlLoadSnapshotFromMemory(ready,n),"sequential visible death restores the native hostile");
     unsigned other=first^1,lives=g_ram[0x1fb3],delay=timing==2?100:timing?10:0;
-    for(unsigned tick=0;tick<32;++tick) {
+    for(unsigned tick=0;tick<(charge?112u:32u);++tick) {
       for(unsigned seat=0;seat<2;++seat) {
         uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
         coop_place(b,coop_word(g_ram+enemy+5)-80-seat*16,coop_word(g_ram+enemy+8));b[0x28]=128;
       }
-      frame(0);
+      unsigned pad=charge?(tick?SNES_PAD_Y:SNES_PAD_LEFT):0;frame(pad|(pad<<12));
+    }
+    if(charge)check(coop_context.players[coop_context.players[0].character==X2_COOP_ZERO?0:1].zero_combat.charge>=81,
+        "actual held Fire prepares original Zero's pending charge before fatal contact");
+    if(giga) {
+      g_ram[0x1fd0]|=4;unsigned original=coop_context.current;
+      check(X2CoopContextSelect(&coop_context,g_ram,other),"Giga death-lock prerequisite projects its living caster");
+      g_ram[0x1fca]=0;g_ram[0x1fcb]=0xdc;X2CoopContextCapture(&coop_context,g_ram);
+      check(X2CoopContextSelect(&coop_context,g_ram,original),"Giga death-lock preparation restores native ownership");
     }
     for(unsigned seat=0;seat<2;++seat) {
-      uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;b[0x27]=130;b[0x28]=0;
+      uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;b[0x27]=(uint8_t)(giga?129:130);b[0x28]=0;
     }
-    DeathOverlapArt stats={0};unsigned fatal[2]={0},elapsed=0;bool returned=false;
+    unsigned anchor_x=coop_word(g_ram+enemy+5),anchor_y=coop_word(g_ram+enemy+8),projectile=0;
+    DeathOverlapArt stats={0};unsigned fatal[2]={0},elapsed=0,freeze_visible=0;bool returned=false,giga_seen=false,giga_done=false,freeze_replay=false;
     for(;elapsed<1816;++elapsed) {
+      unsigned pad=0;
+      if(giga && fatal[first]) {
+        const uint8_t *b=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+        if(b[2]==0x58)giga_seen=true;
+        if(giga_seen && b[2]!=0x58 && !g_ram[0x1f2b])giga_done=true;
+        unsigned step=elapsed+1-fatal[first];if(!giga_seen)pad=(step==1?SNES_PAD_R:step==3?SNES_PAD_Y:0)<<(other*12);
+      }
+      if(giga_done && !projectile) {
+        projectile=0x1318;while(projectile<0x1518 && g_ram[projectile])projectile+=64;
+        check(projectile<0x1518,"Giga return leaves an unused native hostile slot");
+        memset(g_ram+projectile,0,64);g_ram[projectile]=1;coop_place(g_ram+projectile,anchor_x+8,anchor_y);
+      }
       for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE && !fatal[seat]) {
-        bool touch=seat==first || !delay || (fatal[first] && elapsed+1>=fatal[first]+delay);
+        bool touch=seat==first || (giga?giga_done:!delay || (fatal[first] && elapsed+1>=fatal[first]+delay));
         uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
-        coop_place(b,coop_word(g_ram+enemy+5)+(touch?(seat==first?-8:8):-96),coop_word(g_ram+enemy+8));
+        if(giga && seat==other && b[2]==0x58)continue;
+        unsigned ex=giga?anchor_x:coop_word(g_ram+enemy+5),ey=giga?anchor_y:coop_word(g_ram+enemy+8);
+        coop_place(b,ex+(touch?(seat==first?-8:8):-96),ey);
         memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[0x28]=touch?0:128;
       }
-      frame(0);
+      if(charge)for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)pad|=SNES_PAD_Y<<(seat*12);
+      frame(pad);
       for(unsigned seat=0;seat<2;++seat)if(!fatal[seat] && coop_context.players[seat].status==X2_COOP_FALLEN)fatal[seat]=elapsed+1;
       if((coop_context.players[first].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE) && g_ram[0x1fb3]!=lives)
         check(false,"the living second actor prevents a premature retry life charge");
-      if(elapsed<delay+320)death_overlap_art(&stats);
+      unsigned visible=0;if(elapsed<(giga?(fatal[other]?fatal[other]+256:512):delay+320))visible=death_overlap_art(&stats);
+      if(giga && g_ram[0x1f2b] && fatal[first]) {
+        freeze_visible+=(visible&(1u<<first))!=0;
+        if(!freeze_replay) {coop_combat_replay("native Giga hold and the teammate's visible death survive rollback");freeze_replay=true;}
+      }
       if(elapsed<256)coop_death_orb_observe(coop_context.players[0].character==X2_COOP_ZERO?0:1,true,elapsed);
       if(fatal[first] && fatal[other] && g_ram[0x1fb3]+1==lives && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
           coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE) {returned=true;break;}
@@ -112,8 +142,11 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
     printf("native rendered death overlap: roster=%u first=%u delay=%u fatal=%u/%u bodies=%u/%u composed=%u/%u simultaneous=%u poses=%u/%u rollback=%u retry=%u frames=%u lives=%u/%u\n",
         coop_context.players[0].character,first,delay,fatal[0],fatal[1],stats.bodies[0],stats.bodies[1],stats.composed[0],stats.composed[1],
         stats.combined,stats.poses[0],stats.poses[1],stats.rollback,returned,elapsed,g_ram[0x1fb3],lives);
+    printf("native death lock: mode=%s roster=%u first=%u Giga=%u/%u freeze_visible=%u freeze_rollback=%u\n",
+        giga?"giga":charge?"charge":"plain",coop_context.players[0].character,first,giga_seen,giga_done,freeze_visible,freeze_replay);
     check(fatal[0] && fatal[1] && returned && g_ram[0x1fb3]+1==lives,"actual sequential/overlapping contact deaths complete one native retry");
-    check(stats.composed[0] && stats.composed[1] && (delay==100 || stats.combined) && stats.rollback,
+    if(giga)check(giga_seen && giga_done && freeze_visible && freeze_replay,"native Giga actually locks/releases while preserving its teammate's visible death");
+    check(stats.composed[0] && stats.composed[1] && (giga || delay==100 || stats.combined) && stats.rollback,
         "both native death bodies actually contribute to the composed sequential/overlapping presentation");
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"visible overlapping death returns to its original source");
