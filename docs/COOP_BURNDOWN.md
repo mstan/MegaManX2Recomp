@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-124 bounded passes, 224 open** (27 known implementation gaps and 197 partial/
+125 bounded passes, 223 open** (27 known implementation gaps and 196 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2085,3 +2085,78 @@ open under their actual contracts. Next make the smallest rendered orb/emitter
 comparison in the existing visible fatality helper, then implement/qualify its
 concrete result using native/extra-object facilities. Do not add another
 location inventory, count-only pit matrix or general renderer/harness.
+
+
+## E29 ? Native death-orb art and emitter colors
+
+Production/test commit03e5b4d4621623762fe65ca91623210ed04a77b6 fixes the
+original blue Zero death circles using X2's original actors, OAM, VRAM art,
+movement and retirement. Allocation08:A6E3 tags the emitting character in
+unused effect byte02; original00:DB5C clears it on retirement. The native
+class0E handler never consumes that byte. Original X1 commit9cf5f28 supplies
+the exact blue-to-red ramp transform, preserving neutral highlights.
+
+Native Cx4 enqueue00:D42A captures each original sprite body;00:D291 resets
+the pending list and reads its native frozen camera6621/6623;00:D2AA commits
+the completed list. Display metadata advances only at the actual native
+OAM DMA7E:2073 (original08:8073 copied with08:8000 to7E:2000). Unconditional
+NMI sampling is rejected: body physics can lead its queued sprite at update91,
+an unfinished list can lead completed OAM during team death, and original
+NMI deliberately skips OAM uploads on lag frames. Current matching reserves
+X and Zero's native slots in original order and uses existing extra-object
+RGB15 planes immediately before tagged Zero slots. It leaves native OAM,
+actor allocation, timers, sounds and life accounting intact. Normal play uses
+the original buster ramp independently of X's weapon; full-team death tints
+live native CGRAM. A fixed ramp is rejected at update192, where the original
+palette is entirely7FFF: its three remaining red pixels incorrectly outlive
+the native white death flash.
+
+The existing visible real-enemy fatality helper now observes256 frames in
+each of six scenes per OS: single X/Zero in either seat and both full-team
+rosters. It holds alternating actual directions for the survivor. An independent
+existing native sprite decoder resolves original bounds/pixels. Every visible
+queued Zero orb must retain its own matched surface, every changed composed
+pixel must be the exact X1 tint within original orb art, single X stays
+unchanged, and restored host-composed frames are exact after real rollback
+at updates40/80. Tags are muted only in the saved host presentation cache for
+the native blue reference; actual WRAM/CPU/results remain untouched. A bare
+draw after rollback is rejected as a test prerequisite: the normal host
+CaptureSimulationFrame reinstalls the existing widescreen provider and
+restores the whole frame exactly, including gutters.
+
+orb-fade-{windows,linux} build/result JSONs all exit0. Each OS records3275
+red planes and107735/108211 exact tinted pixels for the two single-Zero seats,
+with181 actual survivor-moving frames apiece; both single-X scenes remain
+unchanged for all256 frames. Full-team Zero-native ownership records3297
+planes/42362 exact tint pixels. Extra Zero's2620 planes produce zero changes
+where original native X occludes them; this is preserved native ordering,
+not evidence that an occluded Zero circle was visible. All six selected
+character/seat/team PPMs are byte-identical across OSes. The selected single-
+Zero frame was also inspected visually. Direct rendered sequential-death
+body/orb overlap remains open in LIF-013; E23's allocation/sound/delayed life
+results alone do not establish that broader visual contract.
+
+orb-core-, orb-pit- and orb-lock-{windows,linux} result JSONs all exit0,
+reusing existing core/capsule, overlapping/sequential actual pits and authored
+Heart/Sub Tank lock gates with fresh-process/reset/plugin tails. No new test
+locations, general renderer or dependency changes. Current-build ABI15 saves
+pending/completed/displayed orb metadata and cameras (304571 runtime bytes);
+old disposable states are intentionally rejected. The canonical simulation
+prefix remains unchanged. This is not a new active online qualification.
+
+Qualified QA SHA256: Windows384402567e48a0da4c3c87d448a9d7461d1a4f8ddada9f18e5f637cb4d4f219b;
+Linux2867701af8e2587ba0135ee4145401c5167bcb5871163e2b7d94c9d5020314eb.
+They used the preexisting x2-coop-075b06c label with the above actual candidate
+source; label changes do not supply gameplay evidence. Both standalone titles
+are refreshed to source03e5b4d, labelx2-coop-03e5b4d, TRACE ON/REVERSE OFF;
+all orb-title-{windows,linux}-{configure,build} JSONs exit0. Windows executable
+SHA256560a9c6f03a11e75a31a71951d639d20926163ef75eae6c1055958c7ab05674a;
+Linux37d7334a1edaab15554ae75547ff1de6d5a00b84adb3e99ba2f4d778e8e46d71.
+Automation remained muted with disposable profiles that auto-clean. Necessary
+raw logs and selected current states/images remain in build-coop-checks.
+Owner saves/settings, original ROMs and dependency pins remain unchanged.
+No owner-facing launch, release, delivery replacement or new peer match.
+
+VIS-013 passes. Ledger348:125 passed/223 open (27I,196U). LIF-013 and the
+remaining campaign, original animations/combat, online and release contracts
+stay open. Reuse these checks; do not grow another orb inventory or renderer.

@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-02.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 124 passed, 224 open**
-(27 known implementation gaps; 197 partial/unverified).
+**348 acceptance items: 125 passed, 223 open**
+(27 known implementation gaps; 196 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -27,7 +27,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 10 | 7 | 1 | 6 |
 | RES: Pickups, progression and personal menus | 16 | 13 | 3 | 0 | 3 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 9 | 9 | 0 | 9 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 9 | 19 | 12 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 9 | 24 | 0 | 24 |
 | DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
@@ -39,7 +39,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **124** | **224** | **27** | **197** |
+| **Total** | **348** | **125** | **223** | **27** | **196** |
 
 ## Next implementation/evaluation queue
 
@@ -100,7 +100,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **LIF-010** (PASS) Select cannot revive a fallen player under the approved X2 policy. Evidence/gap: E02 X1: G047.
 - [x] **LIF-011** (PASS) A fallen actor remains out of play while its living teammate continues. Evidence/gap: E02 X1: G048.
 - [x] **LIF-012** (PASS) A full team wipe charges exactly one original shared life. Evidence/gap: E02 X1: G052.
-- [ ] **LIF-013** (U) Sequential/simultaneous fatalities retain both native death presentations without extra lives. Evidence/gap: E23 pit sound/orb counts, overlapping timers, single-life retry and post-retry control pass both rosters/OSes. E24/E25 original Zero body pixels/placement pass both seats/OSes during survivor play and full-team death, including native Zero ownership and rollback. E26 native X body/upload now passes both seats/OSes, with original-controller overlap/retry/rollback regressions. Rendered circle colors and other fatal/lock cases remain. X1: G052.
+- [ ] **LIF-013** (U) Sequential/simultaneous fatalities retain both native death presentations without extra lives. Evidence/gap: E23 pit sound/orb counts, overlapping timers, single-life retry and post-retry control pass both rosters/OSes. E24/E25 original Zero body pixels/placement pass both seats/OSes during survivor play and full-team death, including native Zero ownership and rollback. E26 native X body/upload now passes both seats/OSes, with original-controller overlap/retry/rollback regressions. E29 adds original circle art/emitter colors and full-team composed rollback on both OSes. Direct rendered sequential-fatality overlap and remaining fatal/lock combinations remain open. X1: G052.
 - [x] **LIF-014** (PASS) A different-stage native loader adopts fresh living actors in the configured roster. Evidence/gap: E06 X1: G053.
 - [x] **LIF-015** (PASS) The checked native team retry safely reenrolls both actors with full HP. Evidence/gap: E02,E03 X1: G053.
 - [ ] **LIF-016** (I) Voluntary transport uses original departure/arrival beam art and timing for both characters. Evidence/gap: Voluntary departure/rejoin animation remains unfinished. E21 separately fixes native Zero-owned stage-clear beam-out in both seats/OSes: all seven original X3 poses,60 pixel-matched visible updates per case and actual rollback; this does not close the voluntary contract. X1: G045,G054,G056.
@@ -139,7 +139,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **VIS-010** (U) Dash sparks/flames use original art, follow their creator and survive other-body uploads. Evidence/gap: Target X1's dash CHR/owner failure. X1: G031,G034.
 - [ ] **VIS-011** (U) All charged-beam kinds and growth/flight/retirement poses preserve partial DMA/inherited bottom-row tiles. Evidence/gap: Normal shots do not cover this. X1: G032.
 - [x] **VIS-012** (PASS) Reused shot slots ignore stale DMA pointers until native animation consumes the new pose request. Evidence/gap: E11; real charged-shot retirement/allocation, both seats/rosters, nine native weapon selections, 12-frame comparison on Windows/Linux. X1: G033.
-- [ ] **VIS-013** (U) Death circles retain original art and emitter colors while the survivor moves. Evidence/gap: E23 each actual pit victim emits all48 native orb actors with a moving survivor; their original rendered pixels and emitting-character colors remain unqualified. X1: G031,G052.
+- [x] **VIS-013** (PASS) Death circles retain original art and emitter colors while the survivor moves. Evidence/gap: E29 original native OAM/VRAM sprites, exact X1 blue-to-red shading for Zero, unchanged X, native queue camera/lag uploads and white death flash. Both seats/rosters/OSes pass256 frames per case,181 moving-survivor frames per Zero case, full-team overlap and actual rollback; six selected composed frames match across OSes. E23 retains all48 allocations/sounds. X1: G031,G052.
 - [ ] **VIS-014** (U) Auxiliary/impact/dash/retirement effects stay with their creator through lifecycle exits. Evidence/gap: Selected primary shots only are qualified. X1: G034.
 - [ ] **VIS-015** (U) X/Zero overlap follows intended character priority in either roster, preserving transparency/world occlusion. Evidence/gap: Target later X1 overlap fix. X1: G038.
 - [ ] **VIS-016** (U) Authored stage sprite-priority changes reach the partner on the same frame. Evidence/gap: Initial copied priority is insufficient. X1: G037.
@@ -504,3 +504,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E27:** Fix actual special-lock drift (88 moving updates), P2 Heart Tank collection and ordinary-primary drift when P2 collects. Native forced collector animation remains active; ordinary controller/terrain and secondary owned actors pause while extra corpses continue. Both OSes pass32 authored Heart/Sub Tank lock cases total, active rollback and native grants/status/lives. Context/controller2/2 and both-OS core/capsule/fresh/reset/plugin gates pass. RES-016 accepted; ledger123 passed/225 open.
 
 - **E28:** Existing native pickup check now exercises a real airborne noncollector through ordinary refill. Both OSes/collectors/rosters pass33 frozen updates, native release/landing without penetration, collector-only +8HP and actual rollback; fresh/reset/plugin tails pass. RES-015 accepted using E27 production075b06c; no additional runtime change or standalone rebuild. Ledger124 passed/224 open.
+
+- **E29:** 03e5b4d: original native death-orb sprites retain emitter colors through queued Cx4 camera, partial-list/lag-frame OAM uploads, white native death flash and actual composed rollback. Both OSes pass all six256-frame scenes, core/capsule, sequential/overlapping pit and special-lock regressions. VIS-013 accepted; broader LIF-013 rendered sequential overlap remains open. Ledger125 passed/223 open.
