@@ -31,6 +31,8 @@ void X2CoopRuntimeLatchFrame(void);
 /* Drawing only; caller saves/restores the real CGRAM around native scanout. */
 bool X2CoopRuntimeRenderPalette(uint16_t colors[256]);
 bool X2CoopRuntimeHasHud(void);
+/* Draw-only native intro helmet replacement; restore this OAM word after scanout. */
+int X2CoopRuntimeHiddenPilot(void);
 /* Current-build snapshot suffix, including suspended native passes. An active
  * state requires the matching roster and verified resources already attached. */
 size_t X2CoopRuntimeStateSize(void);

@@ -42,6 +42,7 @@ static uint16_t shot_pixels[2][9][256*256];
 static PpuExtraObject frame_objects[20+DEATH_ORBS];
 static uint16_t hud_pixels[64*96];
 static bool has_hud;
+static int hidden_pilot=-1;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static void death_orb_queue(CpuState *cpu,uint32_t pc) {
   if(!context)return;
@@ -88,6 +89,18 @@ static bool zero_death_owner(void) {
       context->current==context->anchor && context->players[context->current].character==X2_COOP_ZERO &&
       context->players[context->current].status==X2_COOP_FALLEN &&
       g_ram[X2_COOP_BODY+1]==2 && g_ram[X2_COOP_BODY+2]==0x0c;
+}
+static bool zero_intro_arrival(void) {
+  return context && life.suspended && !life.wipe && g_ram[0x1fad]==0 &&
+      g_ram[0xd1]==4 && g_ram[0xd2]==4 && context->current==context->anchor &&
+      context->players[context->current].character==X2_COOP_ZERO &&
+      context->players[context->current].status==X2_COOP_ALIVE &&
+      g_ram[X2_COOP_BODY+1]==2 &&
+      (g_ram[X2_COOP_BODY+2]==0x5a || !g_ram[X2_COOP_BODY+2]);
+}
+static bool native_pilot_pose(const uint8_t *body) {
+  return body[0x16]==0x6a || body[0x16]==0x6b ||
+      (!body[0x16] && (body[0x17]&127)>=0x68 && (body[0x17]&127)<=0x6c);
 }
 /* Native refill/upgrade locks freeze ordinary secondary physics and owned
  * actors too. Fallen presentations use their separate controller mode. */
@@ -732,7 +745,7 @@ static void boundary(CpuState *cpu,uint32_t pc) {
   else if(!controller.pass)settle_deaths();
 }
 static void animation(CpuState *cpu,uint32_t pc) {
-  if(!running() || cpu->D!=X2_COOP_BODY)return;
+  if((!running() && !zero_intro_arrival()) || cpu->D!=X2_COOP_BODY)return;
   X2CoopPlayer *p=&context->players[context->current];
   if(p->character!=X2_COOP_ZERO)return;
   if(g_ram[X2_COOP_BODY+0x16]==0x18)g_ram[X2_COOP_BODY+0x16]=0;
@@ -755,7 +768,11 @@ static void chr(CpuState *cpu,uint32_t pc) {
     return;
   }
   if(!context || cpu->D!=X2_COOP_BODY || context->players[context->current].character!=X2_COOP_ZERO ||
-      (!running() && !(life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6)))return;
+      (!running() && !zero_intro_arrival() && !(life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6)))return;
+  /* The scripted bike and rider share native CHR. Keep its original upload
+   * while adding Zero's original helmet; the subsequent jump uses Zero's
+   * full imported body and must not upload/draw a substitute X. */
+  if(zero_intro_arrival() && native_pilot_pose(g_ram+X2_COOP_BODY))return;
   /* PHP already ran. Return through the real PLP/RTL, keeping X's CHR
    * allocations while the private original X3 plane draws Zero. */
   g_ram[X2_COOP_BODY+0x17]&=127;
@@ -876,7 +893,8 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
   unsigned x=context->players[0].character==X2_COOP_X?0:1;
   bool death=life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6 && x_body_drawable(x);
   if(!running() && !draw.pass && !death) {
-    if((zero_stage_departure() || zero_death_owner()) && (pc&65535)==0xd49c)
+    if((zero_stage_departure() || zero_death_owner() ||
+        (zero_intro_arrival() && !native_pilot_pose(g_ram+X2_COOP_BODY))) && (pc&65535)==0xd49c)
       interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd4a6);
     return;
   }
@@ -1059,7 +1077,7 @@ static bool prepare_zero_pilot(const uint8_t *body) {
   /* Original X3 Zero has no authored vehicle pilot frames. Use its original
    * idle helmet/shoulders as X1 does. Select the highest head piece: a punch
    * can list an arm first, and Chaser poses can list the torso first. */
-  unsigned group=body[0x16];bool chaser=group==0 && (body[0x17]&127)>=0x68 && (body[0x17]&127)<=0x6b;
+  unsigned group=body[0x16];bool chaser=group==0 && native_pilot_pose(body);
   if(group!=0x6a && group!=0x6b && !chaser)return false;
   const uint8_t *p=sprite_rom(0x0d8000+group*3,3);if(!p)return false;
   p=sprite_rom(word(p)|((unsigned)p[2]<<16),((body[0x17]&127)+1)*3);if(!p)return false;
@@ -1086,12 +1104,31 @@ static bool prepare_zero_pilot(const uint8_t *body) {
     int dx=(int8_t)p[1],dy=(int8_t)p[2];
     if(body[0x11]&64)dx=-dx-16;
     if(body[0x11]&128)dy=-dy-16;
+    int x=(int)word(body+5)-(int)visible_camera[0]+dx;
+    int y=(int)word(body+8)-(int)visible_camera[1]+dy;unsigned slot=127;
+    if(zero_intro_arrival() && chaser) {
+      /* This scripted owner still emits the native bike plus X's head.
+       * Replace that head only during scanout, using the existing title
+       * save/restore pattern for HUD OAM. Keep every other bike piece. */
+      unsigned matches=0;
+      for(unsigned o=0;o<128;++o) {
+        unsigned xy=g_ppu->oam[o*2],a=g_ppu->oam[o*2+1],hi=g_ppu->highOam[o/4]>>(o%4*2);
+        int ox=(int)((xy&255)|((hi&1)<<8));if(ox>=256+g_ppu->extraRightCur)ox-=512;
+        int oy=(int)(xy>>8);
+        if(!(hi&2) || (a&255)!=((p[3]+body[0x18])&255) ||
+            ((a>>8)&63)!=(body[0x11]&63) || ((a>>14)&1)!=(unsigned)flip || abs(ox-x)>2 || abs(oy-y)>2)continue;
+        slot=o;++matches;
+      }
+      if(matches!=1 || slot<16)return false;
+      hidden_pilot=(int)slot;
+      unsigned xy=g_ppu->oam[slot*2],hi=g_ppu->highOam[slot/4]>>(slot%4*2);
+      x=(int)((xy&255)|((hi&1)<<8));if(x>=256+g_ppu->extraRightCur)x-=512;y=(int)(xy>>8);
+    }
     if(!X2ZeroAssetsRenderPose(assets,0,flip,zero_pixels,128))return false;
     zero_object=(PpuExtraObject){
-      .x=(int)word(body+5)-(int)visible_camera[0]+dx+(flip?11:5)-64,
-      .y=(int)word(body+8)-(int)visible_camera[1]+dy,
+      .x=x+(flip?11:5)-64,.y=y,
       .width=128,.height=chaser?32:20,.stride=128,
-      .priority=(body[0x11]>>4)&3,.oamSlot=127,.order=1,.pixels=zero_pixels+44*128};
+      .priority=(body[0x11]>>4)&3,.oamSlot=(uint8_t)slot,.order=1,.pixels=zero_pixels+44*128};
     return true;
   }
   return false;
@@ -1116,9 +1153,8 @@ static bool prepare_zero(void) {
   unsigned zero=visible.players[0].character==X2_COOP_ZERO?0:1;
   const X2CoopPlayer *p=&visible.players[zero];
   const uint8_t *body=p->body;
-  if(p->status==X2_COOP_ALIVE && body[2]==0x2c && body[0x0e] &&
-      (body[0x16]==0x6a || body[0x16]==0x6b ||
-       (!body[0x16] && (body[0x17]&127)>=0x68 && (body[0x17]&127)<=0x6b)))return prepare_zero_pilot(body);
+  if(p->status==X2_COOP_ALIVE && (body[2]==0x2c || body[2]==0x5a) && body[0x0e] &&
+      native_pilot_pose(body))return prepare_zero_pilot(body);
   bool dying=p->status==X2_COOP_FALLEN && body[2]==0x0c && body[3]<=2;
   /* Retail still advances its verified original6C pose keys after live
    * co-op animations suspend for a team wipe. */
@@ -1205,14 +1241,28 @@ static size_t prepare_death_orbs(size_t count) {
   }
   return count;
 }
+static size_t prepare_hud(size_t count) {
+  if(X2CoopHudPresent(g_ppu)) {
+    X2CoopHudRender(g_ppu,&visible,assets,g_snes->cart->rom,g_snes->cart->romImageSize,g_ram[0x1fd1],hud_pixels);
+    frame_objects[count++]=(PpuExtraObject){.x=8-g_ppu->extraLeftCur,.y=0,.width=64,.height=96,.stride=64,
+        .priority=3,.oamSlot=0,.order=1,.pixels=hud_pixels};has_hud=true;
+  }
+  return count;
+}
 void X2CoopRuntimePrepareFrame(void) {
+  hidden_pilot=-1;
   if(!context || !g_ppu)return;
   has_hud=false;
   if(!running() || life.menu_owner) {
     bool departure=!life.menu_owner && zero_stage_departure() && prepare_zero_departure();
     bool death=!life.menu_owner && life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6 && prepare_zero();
-    size_t count=0;if(departure || death)frame_objects[count++]=zero_object;
+    bool intro=!life.menu_owner && zero_intro_arrival() && prepare_zero();
+    size_t count=0;if(departure || death || intro)frame_objects[count++]=zero_object;
     if(!life.menu_owner)count=prepare_death_orbs(count);
+    /* The introduction suspends local control while the configured party
+     * remains active. Retain its four columns and character badges. */
+    if(!life.menu_owner && life.suspended && !life.wipe && g_ram[0x1fad]==0 &&
+        g_ram[0xd1]==4 && g_ram[0xd2]==4)count=prepare_hud(count);
     PpuSetExtraObjects(g_ppu,frame_objects,count);return;
   }
   size_t count=0;
@@ -1236,14 +1286,11 @@ void X2CoopRuntimePrepareFrame(void) {
         .pixels=shot_pixels[seat][i]+(image.y+128)*256+image.x+128};
     }
   }
-  if(X2CoopHudPresent(g_ppu)) {
-    X2CoopHudRender(g_ppu,&visible,assets,g_snes->cart->rom,g_snes->cart->romImageSize,g_ram[0x1fd1],hud_pixels);
-    frame_objects[count++]=(PpuExtraObject){.x=8-g_ppu->extraLeftCur,.y=0,.width=64,.height=96,.stride=64,
-        .priority=3,.oamSlot=0,.order=1,.pixels=hud_pixels};has_hud=true;
-  }
+  count=prepare_hud(count);
   PpuSetExtraObjects(g_ppu,frame_objects,count);
 }
 bool X2CoopRuntimeHasHud(void) {return context && has_hud;}
+int X2CoopRuntimeHiddenPilot(void) {return context?hidden_pilot:-1;}
 bool X2CoopRuntimeRenderPalette(uint16_t colors[256]) {
   if(!running() || life.menu_owner)return false;
   unsigned x=visible.players[0].character==X2_COOP_X?0:1;

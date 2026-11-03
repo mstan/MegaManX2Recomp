@@ -924,7 +924,7 @@ static void coop_zero_air_combat_check(unsigned zero) {
 }
 
 typedef struct ArmorHeadReference {int x,y;unsigned flip,valid;} ArmorHeadReference;
-static ArmorHeadReference armor_head_reference[8][80];
+static ArmorHeadReference armor_head_reference[10][80];
 static unsigned armor_art_samples[2],armor_art_dx,armor_art_dy;
 static void coop_vehicle_exit_check(unsigned seat) {
   if(!getenv("MMX2_VEHICLE_EXIT_CHECK"))return;
@@ -978,13 +978,37 @@ static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) 
       X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc),"native pilot presentation state decodes");
   unsigned cx=coop_word(state+size-6),cy=coop_word(state+size-4);free(state);
   const uint8_t *b=shown.players[seat].body;
-  bool chaser=!b[0x16] && b[2]==0x2c;
+  bool chaser=!b[0x16] && (b[2]==0x2c || b[2]==0x5a);
+  if(getenv("MMX2_INTRO_ART_PROBE")) {
+    if((b[2]!=0x5a && b[2]) || !b[0xe] || coop_word(b+5)<cx+16 || coop_word(b+5)>cx+240 ||
+        coop_word(b+8)<cy+32 || coop_word(b+8)>cy+216)return;
+    chaser=!b[0x16] && (b[0x17]&127)>=0x68 && (b[0x17]&127)<=0x6c;
+    if(!chaser) {
+      if(shown.players[seat].character==X2_COOP_ZERO) {
+        const PpuExtraObject *plane=NULL;uint16_t expected[128*128];
+        for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==127)plane=&g_ppu->extraObjects[i];
+        bool body_ok=shown.players[seat].zero_animation.valid && plane && plane->width==128 && plane->height==128 &&
+            plane->x==(int)coop_word(b+5)-(int)cx-64 && plane->y==(int)coop_word(b+8)-(int)cy-72 &&
+            X2ZeroAssetsRenderPose(coop_zero_assets,shown.players[seat].zero_animation.pose,(b[0x11]&64)!=0,expected,128);
+        if(!body_ok)printf("intro body mismatch: live=%02x/%02x visible=%02x/%02x native_pose=%02x Zero_pose=%02x valid=%u plane=%u mode=%u/%u\n",
+            g_ram[0x9da],g_ram[0x9db],b[2],b[3],b[0x17],shown.players[seat].zero_animation.pose,
+            shown.players[seat].zero_animation.valid,plane!=NULL,g_ram[0xd1],g_ram[0xd2]);
+        check(body_ok,"scripted intro jump keeps original Zero animation and body placement");
+        bool exact=true;
+        for(unsigned y=0;y<128;++y)if(memcmp(expected+y*128,plane->pixels+y*plane->stride,128*sizeof(uint16_t)))exact=false;
+        check(exact,"scripted intro jump keeps exact imported Zero body pixels");
+        ++armor_art_samples[X2_COOP_ZERO];
+      }
+      return;
+    }
+  }
   unsigned height=chaser?32:20;
-  if(chaser)check((b[0x17]&127)>=0x68 && (b[0x17]&127)<=0x6b,"native Chaser rider pose fits the original range");
+  if(chaser)check((b[0x17]&127)>=0x68 && (b[0x17]&127)<=0x6c,"native Chaser rider pose fits the original range");
   int bx=(int)coop_word(b+5),by=(int)coop_word(b+8);
   /* Different seats may reach a slope pose on different updates. Match the
    * independently observed native OAM head by actual pose/facing instead. */
-  ArmorHeadReference *r=chaser?&armor_head_reference[(b[0x17]&127)-0x68+((b[0x11]&64)?4:0)][0]:
+  unsigned pose=b[0x17]&127,index=pose==0x6c?8+((b[0x11]&64)!=0):pose-0x68+((b[0x11]&64)?4:0);
+  ArmorHeadReference *r=chaser?&armor_head_reference[index][0]:
       &armor_head_reference[phase][tick];
   if(coop_context.players[seat].character==X2_COOP_X) {
     unsigned matches=0;ArmorHeadReference observed={0};
@@ -1020,7 +1044,8 @@ static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) 
       check(false,"native Chaser pose keeps an independently consistent OAM head anchor");
   } else {
     const PpuExtraObject *helmet=NULL;
-    for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==127)helmet=&g_ppu->extraObjects[i];
+    for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].width==128 &&
+        g_ppu->extraObjects[i].height==height && g_ppu->extraObjects[i].stride==128)helmet=&g_ppu->extraObjects[i];
     if(!r->valid || !helmet)check(false,"Zero pilot has an independent native X head reference and a submitted helmet");
     if(helmet->height!=height || helmet->width!=128)check(false,"pilot submits original helmet/upper body without standing legs");
     unsigned different=0,opaque=0;const uint8_t *pose=X2ZeroAssetsPose(coop_zero_assets,0);
@@ -2165,9 +2190,34 @@ static void coop_intro_arrival_check(void) {
   g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
-  unsigned arrival=0;
+  unsigned arrival=0,art_before=armor_art_samples[coop_context.players[0].character];bool art_saved=false;
   for(;arrival<1800 && g_ram[0x9da]==0x5a;++arrival) {
     g_ram[0x9d8+0x28]=128;coop_context.players[1].body[0x28]=128;frame(0);
+    if(enabled && getenv("MMX2_INTRO_ART_PROBE")) {
+      uint16_t original_oam[256];memcpy(original_oam,g_ppu->oam,sizeof(original_oam));
+      CaptureSimulationFrame(1);
+      check(!memcmp(original_oam,g_ppu->oam,sizeof(original_oam)),"intro helmet replacement restores every original OAM word after scanout");
+      if(X2CoopHudPresent(g_ppu))check(X2CoopRuntimeHasHud(),"native intro retains the configured co-op HUD columns and badges");
+      coop_vehicle_art_sample(0,0,0);
+      const char *prefix=getenv("MMX2_COOP_SCREENSHOT");
+      if(prefix && !art_saved && armor_art_samples[coop_context.players[0].character]>art_before) {
+        char path[1024];snprintf(path,sizeof(path),"%s.intro-c%u.ppm",prefix,coop_context.players[0].character);
+        coop_vehicle_picture(path);art_saved=true;
+      }
+      if(arrival==120) {
+        size_t bytes=g_ppu->renderPitch*224u;uint8_t *picture=malloc(bytes);check(picture!=NULL,"intro rollback frame allocates");
+        memcpy(picture,g_ppu->renderBuffer,bytes);coop_combat_replay("native intro animation and pilot ownership survive actual rollback");
+        CaptureSimulationFrame(1);bool exact=true;
+        for(unsigned y=0;y<224;++y)if(memcmp(picture+y*g_ppu->renderPitch,g_ppu->renderBuffer+y*g_ppu->renderPitch,
+            (256+g_ppu->extraLeftRight*2)*4))exact=false;
+        check(exact,"scripted intro composed frame is exact after actual rollback");free(picture);
+      }
+    }
+  }
+  if(enabled && getenv("MMX2_INTRO_ART_PROBE")) {
+    printf("native intro pilot art: character=%u samples=%u\n",coop_context.players[0].character,
+        armor_art_samples[coop_context.players[0].character]-art_before);
+    check(armor_art_samples[coop_context.players[0].character]>art_before,"native intro submits its actual original pilot art");
   }
   arrival_action[enabled]=g_ram[0x9da];
   arrival_frames[enabled]=arrival;
@@ -2176,6 +2226,7 @@ static void coop_intro_arrival_check(void) {
   printf("intro native arrival: coop=%u frames=%u action=%u/%u xy=%u,%u camera=%u,%u partner=%u,%u\n",
       enabled,arrival,g_ram[0x9da],g_ram[0x9db],coop_word(g_ram+0x9dd),coop_word(g_ram+0x9e0),
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(coop_context.players[1].body+5),coop_word(coop_context.players[1].body+8));
+  if(enabled && getenv("MMX2_INTRO_ART_PROBE")) {frame(0);CaptureSimulationFrame(1);coop_vehicle_art_sample(0,0,0);}
   if(!enabled) {
     check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"intro comparison reattaches the same original Zero assets");
     check(RtlLoadSnapshotFromMemory(saved,n),"intro comparison restores the exact original checkpoint");
@@ -2912,7 +2963,8 @@ static void coop_native_check(unsigned roster) {
     bool death_focus=getenv("MMX2_DEATH_ART_PROBE")!=NULL;
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus;
+    bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
+    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -2940,6 +2992,7 @@ static void coop_native_check(unsigned roster) {
       coop_boss_check(true);
     }
     if(vehicle_focus)coop_vehicle_check();
+    if(intro_focus)coop_intro_arrival_check();
     if(death_focus)coop_contact_check();
     if(heart_focus) {coop_upgrade_lock_probe(false);coop_upgrade_lock_probe(true);}
     if(refill_focus)coop_pickup_check();
