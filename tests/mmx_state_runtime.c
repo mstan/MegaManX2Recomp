@@ -2811,6 +2811,16 @@ static void coop_armor_damage_probe(unsigned seat) {
     else {
       check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
           "armor destruction retains both living actors");
+      for(unsigned player=0;player<2;++player) {
+        const uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+        const uint8_t *energy=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
+        check((b[0x27]&127)==(player==seat?5u:9u) && (energy[1]&63)==(player==seat?7u:10u),
+            "completed native armor destruction retains each actor's distinct HP and weapon energy");
+        unsigned before=coop_word(b+5);
+        for(unsigned update=0;update<8;++update)frame(SNES_PAD_LEFT<<(player*12));
+        b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+        check(coop_word(b+5)<before,"each actor regains actual independent movement after native armor destruction");
+      }
       coop_combat_replay("native completed armor destruction and restored personal inventory survive rollback");
     }
   }
@@ -2826,6 +2836,12 @@ static void coop_armor_pit_probe(unsigned seat) {
       coop_context.players[0].character,seat,bottom,drop,x);
   coop_place(partner,1439,687);memcpy(partner+0x22,partner+5,2);memcpy(partner+0x24,partner+8,2);
   memset(partner+0x1a,0,4);partner[4]=partner[7]=0;partner[0x28]=128;
+  for(unsigned player=0;player<2;++player) {
+    uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+    uint8_t *energy=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
+    b[0x27]=(uint8_t)(128|(player==seat?5:9));
+    energy[1]=(uint8_t)((player==coop_context.current?0xc0:0)|(player==seat?7:10));
+  }
   coop_place(g_ram+0xcc8,x,drop);
   uint8_t *pilot=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
   coop_place(pilot,x,drop);memcpy(pilot+0x22,pilot+5,2);memcpy(pilot+0x24,pilot+8,2);
@@ -2868,6 +2884,10 @@ static void coop_armor_pit_probe(unsigned seat) {
     check(coop_context.players[seat].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE &&
         coop_context.anchor==other && coop_word(survivor+5)>start && survivor[2]!=0x2c && g_ram[0x1fb3]==lives,
         "native mounted death leaves the other seat controlling its own body without revival or a life charge");
+    X2CoopContextCapture(&coop_context,g_ram);
+    check((survivor[0x27]&127)==9 && (coop_context.players[seat].energy[1]&63)==7 &&
+        (coop_context.players[other].energy[1]&63)==10,
+        "actual mounted pilot death retains both private energy values and the survivor's injured HP");
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"mounted fatality comparison restores its living source");free(ready);
 }
@@ -2951,8 +2971,12 @@ static void coop_rabbit_check(void) {
    * This does not qualify authored placement or the route to the vehicle. */
   check(!g_ram[0xcc8],"Ride Armor prerequisite starts with an empty reserved slot");
   memset(g_ram+0xcc8,0,0x50);g_ram[0xcc8]=1;
-  coop_place(g_ram+0xcc8,coop_word(g_ram+X2_COOP_BODY+5)+112,coop_word(g_ram+X2_COOP_BODY+8)-64);
-  for(unsigned i=0;i<60;++i)frame(0);
+  if(getenv("MMX2_ARMOR_PIT_PROBE"))coop_place(g_ram+0xcc8,1439,623);
+  else coop_place(g_ram+0xcc8,coop_word(g_ram+X2_COOP_BODY+5)+112,coop_word(g_ram+X2_COOP_BODY+8)-64);
+  for(unsigned i=0;i<60;++i) {
+    if(getenv("MMX2_ARMOR_PIT_PROBE"))coop_armor_hold_outside();
+    frame(0);
+  }
   }
   printf("native armor prerequisite: roster=%u armor=%u/%u/%u kind=%u xy=%u,%u camera=%u,%u\n",
       coop_context.players[0].character,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],g_ram[0xcd2],
