@@ -21,7 +21,7 @@ static X2CoopController controller;
 typedef struct NativePass {X2CoopRegisters entry,result;uint16_t pc;uint8_t pass;} NativePass;
 static NativePass terrain,objects,contact,draw,solid;
 static struct {NativePass contact;uint16_t slot,s;uint8_t active,owner[16];} item;
-typedef struct Lifecycle {uint8_t enrolled[2],hold[2],armed[2],wipe,suspended,stage,menu_owner,menu_anchor,scene,deaths,death_reserved,death_flags[7];} Lifecycle;
+typedef struct Lifecycle {uint8_t enrolled[2],hold[2],armed[2],wipe,suspended,stage,menu_owner,menu_anchor,scene,deaths,wipe_lives,death_flags[7];} Lifecycle;
 /* Retry enrollment is automatic like a new player, but already owns private
  * charge amounts. A voluntary return instead retains its injured body. */
 enum { ENROLL_NEW, ENROLL_DONE, ENROLL_RETRY };
@@ -510,6 +510,7 @@ static void settle_deaths(void) {
   } else {
     /* One original zero-HP body continues through retail death/retry. Its
      * original team-life decrement runs once; no second death script runs. */
+    if(!life.wipe)life.wipe_lives=g_ram[0x1fb3];
     life.wipe=1;life.scene=0;
     for(unsigned seat=0;seat<2;++seat)memset(&context->players[seat].transport,0,sizeof(context->players[seat].transport));
     if(!X2ZeroGeometrySelect(&geometry,false))abort();
@@ -698,7 +699,7 @@ static void vehicle_board(CpuState *cpu,uint32_t pc) {
 }
 static void restart_roster(void) {
   unsigned role=context->players[0].character;
-  bool retry=life.wipe && life.stage==g_ram[0x1fad];
+  bool retry=life.wipe && life.stage==g_ram[0x1fad] && g_ram[0x1fb3]+1==life.wipe_lives;
   uint8_t energy[2][X2_COOP_ENERGY_BYTES],partner_enrolled=life.enrolled[1];
   if(retry)for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],context->players[seat].energy,sizeof(energy[seat]));
   if(!X2CoopContextInit(context,g_ram,role))abort();
@@ -1561,7 +1562,7 @@ size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   putregs(&p,&item.contact.entry);putregs(&p,&item.contact.result);put16(&p,item.contact.pc);*p++=item.contact.pass;
   put16(&p,item.slot);put16(&p,item.s);*p++=item.active;memcpy(p,item.owner,16);p+=16;
   memcpy(p,riders,sizeof(riders));p+=sizeof(riders);
-  *p++=life.deaths;*p++=life.death_reserved;memcpy(p,life.death_flags,7);p+=7;
+  *p++=life.deaths;*p++=life.wipe_lives;memcpy(p,life.death_flags,7);p+=7;
   memcpy(p,shot_art,sizeof(shot_art));p+=sizeof(shot_art);
   memcpy(p,completed_orbs,sizeof(completed_orbs));p+=sizeof(completed_orbs);
   put16(&p,completed_orb_camera[0]);put16(&p,completed_orb_camera[1]);
@@ -1631,8 +1632,8 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(pickup.pass && (pickup.entry.d!=slot || (!pickup.pc && pickup.entry.x!=X2_COOP_BODY)))return false;
   for(unsigned i=0;i<16;++i)if(owners[i]>2)return false;
   memcpy(ride,p,LARGE_ACTORS);p+=LARGE_ACTORS;
-  l->deaths=*p++;l->death_reserved=*p++;memcpy(l->death_flags,p,7);p+=7;
-  if(l->deaths>3 || l->death_reserved || (l->deaths&(1u<<s->anchor)))return false;
+  l->deaths=*p++;l->wipe_lives=*p++;memcpy(l->death_flags,p,7);p+=7;
+  if(l->deaths>3 || (!l->wipe && l->wipe_lives) || (l->deaths&(1u<<s->anchor)))return false;
   for(unsigned seat=0;seat<2;++seat)if((l->deaths&(1u<<seat)) && s->players[seat].status!=X2_COOP_FALLEN)return false;
   for(unsigned i=0;i<LARGE_ACTORS;++i)if(ride[i] && (ride[i]&252)!=128)return false;
   X2CoopContext picture;
