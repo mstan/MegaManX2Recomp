@@ -1226,6 +1226,7 @@ static void coop_zero_air_combat_check(unsigned zero) {
 typedef struct ArmorHeadReference {int x,y;unsigned flip,valid;} ArmorHeadReference;
 static ArmorHeadReference armor_head_reference[10][80];
 static unsigned armor_art_samples[2],armor_art_dx,armor_art_dy;
+static unsigned chaser_graph_samples[2][5],chaser_graph_poses[2][5];
 static void coop_vehicle_exit_check(unsigned seat) {
   if(!getenv("MMX2_VEHICLE_EXIT_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
@@ -1363,6 +1364,11 @@ static void coop_vehicle_art_sample(unsigned seat,unsigned phase,unsigned tick) 
           phase,tick,r->x,r->y,r->flip,dx,dy,different);
     if(!opaque || different || error_x>2 || error_y>2)check(false,
         "original Zero helmet pixels/facing and submitted position match the native pilot head within2px");
+  }
+  if(chaser && shown.players[seat].character==X2_COOP_ZERO && b[0x7b]>=0x7c && b[0x7b]<=0x80) {
+    unsigned graph=b[0x7b]-0x7c,pose=b[0x17]&127;
+    ++chaser_graph_samples[seat][graph];
+    if(pose>=104 && pose<=108)chaser_graph_poses[seat][graph]|=1u<<(pose-104);
   }
   ++armor_art_samples[coop_context.players[seat].character];
 }
@@ -2074,6 +2080,7 @@ static void coop_capsule_probe(void) {
       "original capsule-location probe restores the co-op scene");free(saved);
 }
 static void coop_chaser_check(void) {
+  memset(chaser_graph_samples,0,sizeof(chaser_graph_samples));memset(chaser_graph_poses,0,sizeof(chaser_graph_poses));
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap);
   check(saved && ready && mounted,"native Ride Chaser comparison allocates");
   memset(armor_art_samples,0,sizeof(armor_art_samples));armor_art_dx=armor_art_dy=0;
@@ -2219,12 +2226,14 @@ static void coop_chaser_check(void) {
             "Chaser presentation comparison restores the exact co-op frame");
         X2DrawPpuFrame();
       }
-      uint8_t neutral[12][0x50];int finish[6]={0},speed[6]={0};unsigned attack=0,foreign=0,submitted_fire=0,moving=0,first_x=0,first_y=0;
-      for(unsigned lane=0;lane<6;++lane) {
+      uint8_t neutral[12][0x50];int finish[8]={0},speed[8]={0};unsigned attack=0,foreign=0,submitted_fire=0,moving=0,first_x=0,first_y=0;
+      for(unsigned lane=0;lane<(getenv("MMX2_CHASER_GRAPH_PROBE")?8u:6u);++lane) {
         check(RtlLoadSnapshotFromMemory(mounted,mn),"native Chaser control lane restores");
-        for(unsigned tick=0;tick<12;++tick) {
+        for(unsigned tick=0;tick<(lane>=6?80u:12u);++tick) {
           unsigned pad=lane==0?0:lane==1?SNES_PAD_LEFT|SNES_PAD_A|SNES_PAD_Y:
-              lane==3?SNES_PAD_LEFT:SNES_PAD_RIGHT;
+              lane==3 || lane>=6?SNES_PAD_LEFT:SNES_PAD_RIGHT;
+          if(lane==6 && !tick)pad|=SNES_PAD_B;
+          if(lane==7 && !tick)pad|=SNES_PAD_Y;
           if(lane==4 && tick<8)pad|=SNES_PAD_A;
           if(lane==5 && tick<3)pad|=SNES_PAD_Y;
           frame(pad<<((lane==1?(seat^1):seat)*12));
@@ -2253,6 +2262,13 @@ static void coop_chaser_check(void) {
         printf("native chaser control: roster=%u seat=%u lane=%u end=%d max_speed=%d attack=%u foreign=%u submitted_fire=%u moving=%u\n",
             coop_context.players[0].character,seat,lane,finish[lane],speed[lane],attack,foreign,submitted_fire,moving);
         if(lane==5)coop_combat_replay("native Chaser firing and actual pilot controls survive rollback");
+      }
+      if(getenv("MMX2_CHASER_GRAPH_PROBE") && coop_context.players[seat].character==X2_COOP_ZERO) {
+        for(unsigned graph=0;graph<5;++graph)printf("native Zero Chaser graph: seat=%u seq=%02x samples=%u poses=%02x\n",
+            seat,graph+0x7c,chaser_graph_samples[seat][graph],chaser_graph_poses[seat][graph]);
+        check(chaser_graph_samples[seat][2] && (chaser_graph_poses[seat][3]&7)==7 &&
+            (chaser_graph_poses[seat][4]&0x19)==0x19,"original Zero pilot presents all native ground/jump/fire poses");
+        coop_combat_replay("native Chaser graph result retains actual rollback");
       }
       check(abs(finish[2]-finish[0])<=1 && finish[3]<finish[2]-2,"only the actual rider brakes the original auto-driving Chaser");
       check(speed[4]>speed[2] && attack && moving && submitted_fire && !foreign,
