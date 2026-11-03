@@ -2747,7 +2747,7 @@ static void coop_armor_damage_probe(unsigned seat) {
     coop_place(b,ex-(player==seat?0:96),ey-(player==seat?0:13));
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
     b[0x27]=(uint8_t)(128|(player==seat?5:9));b[0x28]=player==seat?0:128;
-    energy[1]=(uint8_t)(0xc0|(player==seat?7:10));
+    energy[1]=(uint8_t)((player==coop_context.current?0xc0:0)|(player==seat?7:10));
   }
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"native armor destruction comparison allocates");
