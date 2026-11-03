@@ -2371,6 +2371,7 @@ static void coop_chaser_hazard_check(unsigned seat,const void *mounted,size_t n)
   struct {unsigned first,death,blocked,updates,x,y,vx,vy,hp;} observed[2]={{0}};
   uint16_t history[1024][9]={{0}};uint8_t sampled[1024]={0};
   bool dash=getenv("MMX2_CHASER_HAZARD_DASH")!=NULL;
+  bool guard_damage=getenv("MMX2_CHASER_HAZARD_DAMAGE")==NULL;
   const size_t cap=2u*1024u*1024u;uint8_t *after=malloc(cap);
   check(after!=NULL,"native Chaser hazard comparison allocates");
   const void *start=mounted;size_t sn=n;
@@ -2390,12 +2391,12 @@ static void coop_chaser_hazard_check(unsigned seat,const void *mounted,size_t n)
   }
   for(unsigned lane=0;lane<2;++lane) {
     check(RtlLoadSnapshotFromMemory(start,sn),"native Chaser hazard restores the actual boarded event bike");
-    unsigned lives=g_ram[0x1fb3];g_ram[X2_COOP_BODY+0x28]=128;
+    unsigned lives=g_ram[0x1fb3];g_ram[X2_COOP_BODY+0x28]=guard_damage?128:0;
     if(!lane)check(X2CoopRuntimeDetach(),"native Chaser hazard reference detaches to original X");
     coop_item_probe_slot=0xcc8;unsigned world=coop_world_updates,last=~0u,stationary=0,previous_step=0;
     unsigned previous_x=coop_word(g_ram+0xccd),previous_y=coop_word(g_ram+0xcd0);
     for(unsigned tick=0;tick<900;++tick) {
-      g_ram[X2_COOP_BODY+0x28]=128;
+      if(guard_damage)g_ram[X2_COOP_BODY+0x28]=128;
       if(lane && !solo) {
         uint8_t *b=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;b[0x28]=128;
       }
