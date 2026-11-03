@@ -2833,7 +2833,9 @@ static void coop_boss_check(bool rematch) {
   const char *encounter=getenv("MMX2_STAGE_BOSS");
   if(!rematch && encounter)check(sscanf(encounter,"%u,%u,%x",&stage,&checkpoint,&boss_kind)==3 &&
       stage>=1 && stage<=8 && checkpoint<10 && boss_kind<=255,"native stage/checkpoint/boss fixture is bounded");
-  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=rematch?(uint8_t)rematch_checkpoint:0;
+  /* Stage12 is fortress variant3. A room checkpoint is not a fortress
+   * variant: value5 incorrectly selects native player action44 at08:950E. */
+  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=rematch?3:0;
   g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original checkpoint prerequisite hook registers");
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
