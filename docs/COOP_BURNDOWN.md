@@ -3382,3 +3382,67 @@ This is prepared DMG-004 work, not a built/tested/accepted result. Necessary
 ignored jobs/logs/current binaries remain for continuing work; disposable
 profiles auto-clean. No owner launch, release, save/profile or dependency
 change. Ledger155 passed/193 open (14I/179U),44 closures from goal baseline.
+
+## E52: Qualified native player overlap and simultaneous movement
+
+DMG-004 passes at test4a0eb75, unchanged product9929f22/X2RS19. Both
+player-overlap-input-{windows,linux} result JSONs exit0, with common
+fresh-process/reset/plugin completion. Per roster/OS, twelve individual
+separated-versus-overlapping comparisons and nine simultaneous input cases
+exercise native walk, jump and dash in both directions. The simultaneous
+cases include both Right, opposed Left/Right and both Left. Each lane advances
+24 observed original world updates. Each actor's X/Y, horizontal/vertical
+velocities and native action match its own independent solo trajectory;
+actual displacement, vertical jump rise and ground-dash velocity are required.
+Actual overlap-result rollback also passes. This does not compare Zero's
+geometry/trajectory to X's or claim authored campaign route clearance.
+
+The initial fixture omitted the existing world observer's enable. After
+correction, the next run required horizontal travel during vertical jumping,
+which is not the jump acceptance condition. Use measured vertical rise for
+that witness; exact X/Y/velocity/action comparisons remain unchanged. Those
+failed test runs are retained in player-overlap and player-overlap-native
+logs/results and are not qualified results. No product fix was needed here.
+
+Accepted QA source4a0eb75, labelx2-coop-d831c64, TRACE ON/REVERSE OFF.
+Windows SHA256ff81ad17c99898a925ed39312f5a42570628d72d6f2d0a87a58e4cf02b72967a;
+Linux518fe222ba7df8a72efd55afdf6894543d1bf21a5194bf9455fa25f5fc7e43da.
+Ledger156 passed/192 open (14I/178U),45 closures from237-open goal baseline.
+Necessary ignored jobs/logs/current binaries remain; temporary profiles clean.
+
+## E53: Seven normal-boss survivor contracts qualified; class34 contact open
+
+Testfb94930 passes boss-survivor{1,2,3,4,6,7,8}-{server,deck} result JSONs.
+Each setup runs both rosters/either victim and0/10/100-frame shooting delays.
+Actual native boss contact kills the injured1HP teammate; no death/result or
+boss-immunity flag is supplied. The living survivor then damages the current
+native boss through its real projectile. Ownership, lives2/2, both private
+nine-meter/fraction inventories and death/result rollback pass. Raw logs show
+hits during visible native death phase2 and after hidden phases4/6; original
+boss invulnerability/motion can defer some hits. This qualifies the seven
+bounded encounter subcases, not ordinary survivor hurt behavior or routes.
+
+Windows sourcefb94930 QA SHA256dcc16efef776e4541c72c875fa83e19accbe1aec785806a30368cbb727cdfacf;
+Linux18da8f856b3b62fa5778a8212a51556b1f1e40281447639a7564083185701135.
+Stage2 also passes on the local Windows host; that already-queued run finished
+normally. To use available measured capacity, copied these built binaries,
+required SDL runtime/ROMs, the existing wrapper and agent-owned catalogs to
+SERVER G:/Temp/Codex/mmx2-survivor-20261103 and Deck
+/home/deck/Codex/mmx2-survivor-20261103. Ownership markers guard those temporary
+roots. Deck glibc2.41 and its runtime dependencies were checked; SDL3 is private
+to that task via LD_LIBRARY_PATH. No toolchain or machine-wide changes.
+Each host executes serially, with isolated auto-cleaned profiles and SDL dummy
+video/audio. The local shared-library copy remains under build-coop-checks;
+retain these small task copies until the remaining contact decision is done,
+then clean them after preserving useful logs/results/identities locally.
+
+Stage5/class34 X-first contact/death and survivor attacks pass all six cases,
+but the Zero-first prerequisite retains HP1 after240 frames, before any death.
+The a33f9f1 unclamped victim-position retry at4a0eb75 reproduces that on Deck:
+boss7616/1467, player Y1471, lives2/2. The initial clamp hypothesis is rejected;
+inspect actual08:D752/D865/D963 contact/overlap/damage guards before treating
+this as a fixture issue or a product defect. Existing failures and corrected
+position run remain in boss-survivor5-{server,deck} and
+boss-survivor5-touch-deck logs/results. DMG-008 remains open. No no-death
+substitute, whole boss/campaign acceptance or performance win is inferred.
+Product/state/dependency pins are unchanged; no owner launch or release.

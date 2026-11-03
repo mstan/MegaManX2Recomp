@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-03.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 155 passed, 193 open**
-(14 known implementation gaps; 179 partial/unverified).
+**348 acceptance items: 156 passed, 192 open**
+(14 known implementation gaps; 178 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -30,7 +30,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 19 | 9 | 2 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
-| DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
+| DMG: Contact, capture, damage and death | 17 | 6 | 11 | 0 | 11 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 8 | 12 | 0 | 12 |
 | CAM: Shared and independent camera policy | 16 | 6 | 10 | 4 | 6 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
@@ -39,7 +39,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **155** | **193** | **14** | **179** |
+| **Total** | **348** | **156** | **192** | **14** | **178** |
 
 ## Next implementation/evaluation queue
 
@@ -219,10 +219,10 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **DMG-001** (PASS) Real native enemy contact damages only the overlapping seat in checked class17 cases. Evidence/gap: E02 X1: G006.
 - [x] **DMG-002** (PASS) Both seats damage original normal-stage boss parents in qualified reward fixtures. Evidence/gap: E06 X1: G006,G008.
 - [ ] **DMG-003** (U) Player shots, original Zero beams and saber cannot damage the teammate. Evidence/gap: Dedicated complete friendly-fire qualification remains. X1: G006,G008.
-- [ ] **DMG-004** (U) Overlapping players independently walk/jump/dash without player-to-player blocking. Evidence/gap: Overlap prerequisites alone are insufficient. X1: G006.
+- [x] **DMG-004** (PASS) Overlapping players independently walk/jump/dash without player-to-player blocking. Evidence/gap: E52, both rosters/OSes: twelve individual comparisons and nine simultaneous input cases per roster each advance24 native world updates. Each seat retains its own measured solo X/Y, velocities and action with either an overlapping or separated teammate, including both directions and simultaneous matching/opposed directions. Native walk displacement, vertical jump rise and ground-dash velocity are witnessed; actual rollback and common fresh/reset/plugin tails pass. X1: G006.
 - [ ] **DMG-005** (U) Each hurt actor retains native immunity/knockback/flicker, including after the other seat dies. Evidence/gap: Target X1 hurt-protection regression. X1: G049,G079.
 - [x] **DMG-006** (PASS) A real fatal enemy contact hands ordinary control to the survivor without a life charge. Evidence/gap: E02 X1: G048.
-- [ ] **DMG-008** (U) A survivor keeps damaging bosses across teammate death without permanent player-dead immunity. Evidence/gap: Generic enemy survival does not prove this boss-tail hazard. X1: G048,G079.
+- [ ] **DMG-008** (U) A survivor keeps damaging bosses across teammate death without permanent player-dead immunity. Evidence/gap: E53 qualifies seven existing normal-boss encounters on Windows/Linux, either actual contact victim/both rosters,0/10/100-frame attack delays, native survivor projectile damage, unchanged lives/private inventory/ownership and rollback. Stage5/class34 Zero-first contact prerequisite still fails before death, including an unclamped-position retry; inspect native damage guards before classifying it. No whole item closure. X1: G048,G079.
 - [x] **DMG-009** (PASS) Either actual pit fatality follows the native level-bottom zone while its survivor continues. Evidence/gap: E22 original and either co-op victim reach fatal HP0 at update44/Y800; both rosters/OSes preserve survivor movement/lives, reject Select revival and match actual rollback. Death sounds/orbs remain DMG-010. X1: G051,G052.
 - [x] **DMG-010** (PASS) Sequential/overlapping pit deaths retain both sounds/orbs and spend one retry life. Evidence/gap: E23 both first victims, delays0/10/100, both rosters/OSes: each emits one native sound/all48 orbs, one life spent, both regain control after native retry, overlapping-state rollback matches. Death-body art and emitter colors remain LIF-013/VIS-013. X1: G052.
 - [ ] **DMG-011** (U) Spikes/crush/head-only contact use actual character collision geometry in either seat. Evidence/gap: Native Zero head-height/probe case remains. X1: G035,G051.
@@ -549,3 +549,7 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E50:** All four chaser-damage-{neutral,dash}-{windows,linux} result JSONs exit0 at testc498ab7/product9929f22. Actual Select supplies the absent counterpart; pilot damage protection is cleared and never refreshed during the comparison. Both rosters/either pilot match all nine sampled stock chassis/action fields at native world updates. P1 blocks83/67; P2 ejects433/654 after native side contact, with HP16/lives2 retained, absent partner retained and actual rollback. Contact prior05/07, bike HP6/2 and blink0/0 attribute those crashes to02:A6A5, not depleted-HP countdown. These are surviving terrain/crash outcomes; no fatal fall/crush, surviving teammate or last-pilot retry is qualified. OBJ-017/020 stay open and ledger155/193 is unchanged.
 
 - **E51 (in progress):** A bounded initial Chaser fall prerequisite found no full-width air column in its actual viewport691..883/drop5491/bottom5660. Rejected before fatality; no product finding or acceptance. Removed that unused fixture/extraction and applied the independent focus review: evaluate DMG-008 in existing boss encounters. Testfb94930 causes actual native-contact deaths, either victim, then survivor attacks after0/10/100 updates, private inventory/lives/ownership and actual rollback. Eight existing encounter jobs per OS are prepared; Windows/Linux builds are live queued requests under measured CPU pressure, not built/tested results. Prepared unused interaction source8710a60 plus the checked overlap integration patch/jobs supply the next DMG-004 evaluation without altering queued boss compilation inputs. Counts155/193 (14I/179U) unchanged.
+
+- **E52:** Test4a0eb75/player-overlap-input-{windows,linux} result JSONs exit0. Both rosters, twelve individual native-trajectory comparisons plus nine simultaneous matching/opposed-direction cases per roster: all24 logical world steps match each seat's solo X/Y, velocity and action; actual walking, vertical jumping and ground dashing are witnessed, rollback and fresh/reset/plugin tails pass. The first test run lacked the existing observer enable; the next added an unnecessary horizontal-displacement condition to vertical jumping. Correct those test prerequisites while keeping the exact trajectory comparisons. DMG-004 passes;156 passed/192 open (14I/178U),45 closures from goal baseline.
+
+- **E53 (in progress):** Testfb94930 passes survivor attacks after real native teammate-contact deaths in normal-boss setups1/2/3/4/6/7/8 on SERVER Windows and Steam Deck Linux. Either victim/both rosters,0/10/100-frame attack delays, private inventory/ownership/lives and actual rollback pass. Stage5/class34 X-first passes, but Zero-first produces no death in240 frames. Removing its aiming clamp (a33f9f1) did not resolve that prerequisite; investigate native contact guards rather than bypassing it. Portable task copies use verified existing Windows/Linux binaries, isolated profiles and dummy video/audio. No remote toolchain installation, owner launch, release or accepted performance claim. Counts remain156/192.
