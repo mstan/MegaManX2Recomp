@@ -94,6 +94,16 @@ bool X2ZeroAnimationMapBuild(X2ZeroAnimationMap *out,const uint8_t *rom,
     free(sources);return false;
   }
   result.offsets[0x70]=(uint16_t)word(zero+0x7e*2);++result.matched;
+  /* Follow X1's Hadouken adapter: Zero's original forward-burst30 and
+   * recovery34 present this X2-specific attack. This is an explicit visual
+   * adaptation, not an exact graph alias. Native X2 Giga events/timing and
+   * the imported X3 records remain untouched. */
+  static const uint8_t giga[][2]={{0x79,0x30},{0x7a,0x34}};
+  for(unsigned i=0;i<sizeof(giga)/sizeof(giga[0]);++i) {
+    unsigned id=giga[i][0],source=giga[i][1];
+    if(id>=result.native_sequences || result.offsets[id] || !valid[source]) {free(sources);return false;}
+    result.offsets[id]=(uint16_t)word(zero+source*2);++result.matched;
+  }
   free(sources);*out=result;return true;
 }
 static bool record(const X2ZeroAssets *a,unsigned offset,X2ZeroAnimation *s) {

@@ -76,6 +76,7 @@ static void coop_item_update_observe(CpuState *cpu,uint32_t pc) {
   else if(cpu->D==coop_item_probe_slot)++coop_item_updates;
 }
 static void coop_combat_replay(const char *name);
+static void coop_giga_art_sample(unsigned seat,unsigned stats[5]);
 static void coop_giga_target_check(const void *ready,size_t n,unsigned target);
 static void coop_visible_death_art(unsigned victim,bool team);
 static int coop_checkpoint=-1;
@@ -107,7 +108,9 @@ static void coop_contact_check(void) {
   if(getenv("MMX2_GIGA_CAST_PROBE")) {
     bool dual=!strcmp(getenv("MMX2_GIGA_CAST_PROBE"),"dual");
     bool stock=!strcmp(getenv("MMX2_GIGA_CAST_PROBE"),"stock");
+    unsigned art_facing=0;
     for(unsigned armor=4;armor<=5;++armor)for(unsigned caster=0;caster<(dual || stock?1u:2u);++caster) {
+      if(getenv("MMX2_GIGA_ART_PROBE") && coop_context.players[caster].character!=X2_COOP_ZERO)continue;
       if(stock && coop_context.players[0].character!=X2_COOP_X)continue;
       check(RtlLoadSnapshotFromMemory(ready,n),"native Giga cast restores its authored scene");
       g_ram[0x1fd0]=(uint8_t)((g_ram[0x1fd0]&~5)|armor);
@@ -121,13 +124,16 @@ static void coop_contact_check(void) {
       }
       check(X2CoopContextSelect(&coop_context,g_ram,original),"Giga cast prerequisite restores interrupted ownership");
       if(stock)check(X2CoopRuntimeDetach(),"Giga cost reference uses the original single-player controller");
+      if(getenv("MMX2_GIGA_ART_PROBE")) {
+        frame((armor==4?SNES_PAD_LEFT:SNES_PAD_RIGHT)<<(caster*12));frame(0);
+      }
       frame(dual?SNES_PAD_R|(SNES_PAD_R<<12):SNES_PAD_R<<(caster*12));frame(0);
       const uint8_t *b=caster==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[caster].body;
       printf("native Giga selection: roster=%u caster=%u armor=%u dual=%u weapon=%u action=%02x/%02x\n",
           coop_context.players[0].character,caster,armor,dual,b[0x33],b[2],b[3]);
       check(b[0x33]==18,"original weapon-cycle input selects native Giga Crush for its seat");
       frame(dual?SNES_PAD_Y|(SNES_PAD_Y<<12):SNES_PAD_Y<<(caster*12));
-      unsigned active=0,last=~0u,frozen=0,moved=0,fired=0,replayed=0;
+      unsigned active=0,last=~0u,frozen=0,moved=0,fired=0,replayed=0,art[5]={0};
       for(unsigned update=0;update<320;++update) {
         b=caster==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[caster].body;
         unsigned state=b[2]|(unsigned)b[3]<<8;
@@ -138,6 +144,7 @@ static void coop_contact_check(void) {
         }
         active+=b[2]==0x58;
         if(active && b[2]!=0x58)break;
+        if(getenv("MMX2_GIGA_ART_PROBE"))coop_giga_art_sample(caster,art);
         if(stock) {frame(0);continue;}
         if(g_ram[0x1f2b] && !replayed) {
           coop_combat_replay("native active Giga effect survives actual rollback");replayed=1;
@@ -175,6 +182,12 @@ static void coop_contact_check(void) {
       check(X2CoopContextSelect(&coop_context,g_ram,original),"Giga cast observation restores interrupted ownership");
       printf("native Giga cast result: roster=%u caster=%u armor=%u dual=%u active=%u energy=%04x/%04x\n",
           coop_context.players[0].character,caster,armor,dual,active,charge[0],charge[1]);
+      if(getenv("MMX2_GIGA_ART_PROBE") && coop_context.players[caster].character==X2_COOP_ZERO) {
+        printf("original Zero Giga art: seat=%u armor=%u samples=%u/%u poses=%x captures=%x facing=%x\n",
+            caster,armor,art[0],art[1],art[2],art[3],art[4]);
+        check(art[0] && art[1] && art[2]==15 && art[3]==3,"both native Giga sequences retain every adapted original Zero pose and rendered rollback");
+        art_facing|=art[4];
+      }
       check(active && b[2]!=0x58,"actual native Giga cast reaches its original control return");
       check(frozen && replayed && !g_ram[0x1f2b] && !g_ram[0x1f4f],"Giga world hold and cast lock both release naturally");
       check(!moved,"native Giga world hold blocks counterpart movement");
@@ -220,6 +233,7 @@ static void coop_contact_check(void) {
         coop_combat_replay("waiting Giga request retains original current-state rollback");
       }
     }
+    if(getenv("MMX2_GIGA_ART_PROBE"))check(art_facing==3,"original Zero Giga presentation covers both native facings");
     check(RtlLoadSnapshotFromMemory(ready,n),"native Giga cast returns to its original stage");free(ready);return;
   }
   if(getenv("MMX2_GIGA_ENERGY_PROBE")) {
@@ -1323,6 +1337,46 @@ static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
   bool exact=true;for(unsigned y=0;y<128;++y)if(memcmp(plane->pixels+y*plane->stride,expected+y*128,128*sizeof(uint16_t)))exact=false;
   check(exact,"native Zero departure uses exact original X3 pose pixels");
   ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
+}
+static void coop_giga_art_sample(unsigned seat,unsigned stats[5]) {
+  if(coop_context.players[seat].character!=X2_COOP_ZERO)return;
+  CaptureSimulationFrame(1);
+  size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
+  X2CoopContext shown;
+  if(!state || X2CoopRuntimeStateSave(state,size)!=size ||
+      !X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc))check(0,"Giga original presentation state decodes");
+  const X2CoopPlayer *p=&shown.players[seat];const uint8_t *body=p->body;
+  if(body[2]!=0x58) {free(state);return;}
+  /* Native9E6A starts79 in state18; A06C starts7A in state0C.
+   * Body6F is the movement/weapon animation base, not the requested graph. */
+  unsigned phase=body[3]>=0x0c && body[3]<0x18,seq=phase?0x7a:0x79;
+  const X2ZeroAnimation *a=&p->zero_animation;
+  if(!a->valid)check(0,"native Giga keeps an original Zero animation instead of disappearing");
+  if(!phase && a->pose>=82 && a->pose<=85)stats[2]|=1u<<(a->pose-82);
+  if(!body[0xe]) {free(state);return;}
+  const PpuExtraObject *plane=NULL;
+  for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
+    const PpuExtraObject *o=g_ppu->extraObjects+i;
+    if(o->oamSlot==127 && o->width==128 && o->height==128)plane=o;
+  }
+  uint16_t expected[128*128];bool exact=true;
+  if(!plane || plane->x!=(int)coop_word(body+5)-(int)coop_word(state+size-6)-64 ||
+      plane->y!=(int)coop_word(body+8)-(int)coop_word(state+size-4)-72 ||
+      !X2ZeroAssetsRenderPose(coop_zero_assets,a->pose,(body[0x11]&64)!=0,expected,128))
+    check(0,"native Giga submits original Zero at its latched position and facing");
+  for(unsigned y=0;y<128;++y)if(memcmp(plane->pixels+y*plane->stride,expected+y*128,128*sizeof(uint16_t)))exact=false;
+  if(!exact)check(0,"Giga body pixels match the original imported X3 pose");
+  ++stats[phase];stats[4]|=1u<<((body[0x11]>>6)&1);
+  if(a->pose==85 && !(stats[3]&(1u<<phase))) {
+    stats[3]|=1u<<phase;
+    const char *prefix=getenv("MMX2_COOP_SCREENSHOT");
+    if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.giga-p%u-f%u-s%02x.ppm",prefix,seat+1,(body[0x11]>>6)&1,seq);coop_vehicle_picture(path);}
+    size_t bytes=g_ppu->renderPitch*224u;uint8_t *before=malloc(bytes);
+    check(before!=NULL,"Giga composed rollback reference allocates");memcpy(before,g_ppu->renderBuffer,bytes);
+    coop_combat_replay("adapted original Zero Giga survives actual rollback");CaptureSimulationFrame(1);
+    check(!memcmp(before,g_ppu->renderBuffer,bytes),"Giga whole composed frame is exact after actual rollback");free(before);
+  }
+  free(state);
 }
 static void coop_death_orb_observe(unsigned victim,bool team,unsigned update) {
   if(!getenv("MMX2_ORB_ART_PROBE"))return;
