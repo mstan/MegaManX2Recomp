@@ -3712,7 +3712,7 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
     uint8_t energy[2][X2_COOP_ENERGY_BYTES];
     for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,sizeof(energy[seat]));
     unsigned damage_source=boss;
-    if(kind==0x34 && getenv("MMX2_BOSS_SURVIVOR_GRENADE")) {
+    if(kind==0x34 && coop_context.players[0].character==X2_COOP_ZERO && getenv("MMX2_BOSS_SURVIVOR_GRENADE")) {
       /* This native parent phase also omits contact in detached stock.
        * Reuse E31's original class0 hostile spawn descriptor, never its
        * damage/overlap/death result, while retaining the live native boss. */
