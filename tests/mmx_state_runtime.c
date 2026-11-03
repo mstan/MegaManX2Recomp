@@ -3716,17 +3716,22 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
         uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
         unsigned px=x-(seat==victim?0:96),py=y+14;
         unsigned cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
-        if(px<cx+24)px=cx+24;if(px>cx+208)px=cx+208;
-        if(py<cy+24)py=cy+24;if(py>cy+208)py=cy+208;
+        /* The intended victim must actually overlap the native boss.
+         * Clamping it to an aiming lane can leave wall-climbing bosses
+         * outside contact. Only the protected survivor uses that lane. */
+        if(seat==survivor) {
+          if(px<cx+24)px=cx+24;if(px>cx+208)px=cx+208;
+          if(py<cy+24)py=cy+24;if(py>cy+208)py=cy+208;
+        }
         coop_place(b,px,py);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
         if(seat==survivor)b[0x28]=128;
       }
       frame(0);
     }
     const uint8_t *dead=victim==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[victim].body;
-    printf("native boss contact fatality: roster=%u kind=%02x victim=%u updates=%u status=%u/%u HP=%u action=%02x/%02x y=%u bottom=%u lives=%u/%u damage=%u\n",
+    printf("native boss contact fatality: roster=%u kind=%02x victim=%u updates=%u status=%u/%u HP=%u action=%02x/%02x y=%u bottom=%u lives=%u/%u damage=%u boss_xy=%u,%u\n",
         coop_context.players[0].character,kind,victim,contact,coop_context.players[0].status,coop_context.players[1].status,
-        dead[0x27]&127,dead[2],dead[3],coop_word(dead+8),coop_word(g_ram+0x1e6c)+256,g_ram[0x1fb3],lives,g_ram[boss+0x26]);
+        dead[0x27]&127,dead[2],dead[3],coop_word(dead+8),coop_word(g_ram+0x1e6c)+256,g_ram[0x1fb3],lives,g_ram[boss+0x26],coop_word(g_ram+boss+5),coop_word(g_ram+boss+8));
     check(contact<240 && !(dead[0x27]&127) && dead[2]==0x0c &&
         coop_word(dead+8)<coop_word(g_ram+0x1e6c)+240 &&
         coop_context.players[victim].status==X2_COOP_FALLEN &&
