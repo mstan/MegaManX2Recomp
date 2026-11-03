@@ -3094,3 +3094,73 @@ ignored, disposable profiles auto-clean and no owner files/settings/ROMs,
 network fixtures or delivery directories are changed. No owner launch or new
 peer session. Next use the existing authored vehicle host for the remaining
 terrain/crush/fall decisions rather than repeating settled beam/camera work.
+
+## E45: Mounted shared view and native chassis tether
+
+Product/test62ed231afb591b66dfe8a275d003efb58ba24c54 fixes a demonstrated
+shared-view defect: mounted actors were excluded by the ordinary vehicle-field
+guards, allowing more than224px separation and an offscreen partner. Permit
+only an actual vehicle pilot through those exclusions, retaining the original
+script/death/status guards. Apply the same horizontal tether delta to chassis
+and rider, preserving their native offset. A mounted actor is not an ordinary
+vertical-rescue target; its original chassis owns falling and retirement.
+This follows the frozen X1 shared-view policy without adding passenger,
+parked-partner or new scene behavior. X2CC10/X2RS18 and payload size are unchanged.
+
+bound-chaser-tether-{windows,linux} result JSONs exit0. Both rosters/either pilot
+complete600 native updates with refreshed damage protection for both actors:
+maximum gap224, outside samples0 after32 settling updates, rider offset0,
+both alive and lives retained. Neutral, follower Right+Dash and pilot Right+Dash
+lanes prove that follower input releases the tether and pilot input cannot
+drag an idle partner offscreen. Actual rollback is exact. The earlier idle
+counterpart eventually became fallen, but its fatal cause was not observed;
+the initial protection may have expired. Do not call that a proven camera/pit
+death. The measured defect is offscreen separation, independently fixed here.
+
+Existing bound-armor, bound-graphs and bound-exit Windows/Linux jobs all exit0,
+retaining Rabbit pilot controls/ownership, native Chaser rider graphs and
+injured Up+Jump exit. The graph lane again observes no7C/7D samples. Native
+fresh-process/reset/plugin tails pass. Ordinary nonvehicle paths are unchanged;
+reuse their accepted evidence. This extends CAM-001 rather than closing an
+additional item; broader shaft/forced-scroll/vehicle requirements remain open.
+
+## E46: Bounded original Chaser terrain comparisons
+
+Reuse the authored bike and real boarding. Actual Select withdrawal completes
+the counterpart's departure before saving a solo fixture; no vehicle state,
+occupied flag or exit result is injected. Compare detached stock/original X
+against co-op's actual pilot with neutral or Right+Dash input. Refresh original
+damage protection during driving: this isolates native terrain/kinematics and
+cannot qualify lethal damage, falls or crushes. Compare nine sampled native
+chassis/player fields at matching world updates; host ticks may differ due to
+native lag. Existing bounded in-process observations suffice.
+
+bound-chaser-solo-{neutral,dash}-{windows,linux} result JSONs all exit0 for both
+rosters/either pilot, including absent-partner retention and actual rollback.
+Native results match stock: neutral pilot0 blocks at world83, player1267/5529
+and chassis1264/5529; pilot1 retires at433 and ends523 at2531/5263. Dash pilot0
+blocks67, player1270/5528 and chassis1264/5528; pilot1 retires654 and ends744
+at5055/5009. All report no death, HP16/lives2. Retirement cause is unclassified.
+Once the two-player tether intervenes, unconstrained stock travel is not the
+expected trajectory; the solo comparison avoids that invalid oracle. The first
+neutral probe also disproved its prerequisite that passive driving must reach
+a lethal hazard. Neither rejected assumption establishes a product defect.
+
+Current QA SHA256 Windows
+29ec2a285fe504eb3c9f678154dba32dff465464fd578ccfbd57775878b105e6,
+Linux4e7087d089cf1ce65674fb947edd69ba6dd5645dee77aaab0e51c7f12c8c9741.
+State and standalone build result JSONs exit0. Standalones are x2-coop-62ed231,
+TRACE ON/REVERSE OFF; SHA256 Windows
+988faf1dbf4f65094d3f4272e39f47f3be75fe45718e84e1cfc73a78eb5616c9,
+Linuxf864f54db2f6947d7e9d077680b5161e1e38dca783bd0cb95d77d0e969f875b1.
+ROMs/import/pins and owner saves/settings remain unchanged; unattended jobs
+use dummy audio/video and scoped disposable profiles. Retain necessary ignored
+build/log evidence for the active campaign. No owner launch, delivery or new
+peer session. A bounded focus review directed the tether fix and was applied.
+
+Ledger remains348 items:154 passed/194 open (14 implementation gaps,
+180 partial/unverified),43 closures from the237-open goal baseline. OBJ-017/020
+still need actual destruction/pilot death and lethal terrain/crush/fall cases;
+CAM-006 remains broader than this fix. Next evaluate OBJ-013 authored Rabbit
+admission through the original native content loader; constructor03:97DE and
+bank29 class2F/subtype1 records are source leads, not gameplay acceptance.
