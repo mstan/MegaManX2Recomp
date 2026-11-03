@@ -2320,6 +2320,41 @@ static void coop_capsule_probe(void) {
   check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
       "original capsule-location probe restores the co-op scene");free(saved);
 }
+static void coop_chaser_exit_check(unsigned seat,const void *mounted,size_t n) {
+  unsigned reference=0,cooperative=0;
+  for(unsigned lane=0;lane<2;++lane) {
+    check(RtlLoadSnapshotFromMemory(mounted,n),"native Chaser exit restores the actual boarded event bike");
+    unsigned lives=g_ram[0x1fb3],before=g_ram[X2_COOP_BODY+0x27]&127;
+    if(!lane)check(X2CoopRuntimeDetach(),"native Chaser exit reference uses detached stock controls");
+    unsigned released=0,last_action=255,last_graph=255,alive=0;
+    for(unsigned tick=0;tick<90;++tick) {
+      frame(tick==0?(SNES_PAD_UP|SNES_PAD_B)<<(lane?seat*12:0):0);
+      const uint8_t *b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      unsigned graph=b[0x7b],action=b[2];
+      if(action!=last_action || graph!=last_graph) {
+        printf("native Chaser exit input: stock=%u roster=%u seat=%u tick=%u action=%02x/%02x graph=%02x pose=%02x occupied=%u xy=%u,%u vehicle=%u,%u HP=%u lives=%u\n",
+            !lane,coop_context.players[0].character,seat,tick,action,b[3],graph,b[0x17],(g_ram[0xcd8]&64)!=0,
+            coop_word(b+5),coop_word(b+8),coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),b[0x27]&127,g_ram[0x1fb3]);
+        last_action=action;last_graph=graph;
+      }
+      alive=b[0x27]&127;
+      if(action!=0x2c && !(g_ram[0xcd8]&64) && alive) {released=tick+1;break;}
+      if(!alive || g_ram[0x1fb3]!=lives)break;
+    }
+    printf("native Chaser Up+Jump comparison: stock=%u roster=%u seat=%u released=%u HP=%u/%u lives=%u/%u\n",
+        !lane,coop_context.players[0].character,seat,released,alive,before,g_ram[0x1fb3],lives);
+    if(!lane) {
+      reference=released;
+      check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(mounted,n),
+          "native Chaser stock comparison returns to exact co-op state");
+    } else {
+      cooperative=released;
+      check((reference!=0)==(cooperative!=0),"co-op Chaser Up+Jump retains the original game's exit decision");
+      coop_combat_replay("native Chaser exit decision and current ownership survive actual rollback");
+    }
+  }
+  check(RtlLoadSnapshotFromMemory(mounted,n),"native Chaser exit observation restores the boarded prerequisite");
+}
 static void coop_chaser_check(void) {
   memset(chaser_graph_samples,0,sizeof(chaser_graph_samples));memset(chaser_graph_poses,0,sizeof(chaser_graph_poses));
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap);
@@ -2455,6 +2490,7 @@ static void coop_chaser_check(void) {
         coop_vehicle_picture(path);
       }
       size_t mn=RtlSaveSnapshotToMemory(mounted,cap);check(mn>0,"native Chaser driving state saves");
+      if(getenv("MMX2_CHASER_EXIT_PROBE")) {coop_chaser_exit_check(seat,mounted,mn);continue;}
       printf("native Chaser sprite: roster=%u seat=%u visible=%02x attr=%02x group=%02x pose=%02x tile=%02x resource=%02x/%02x\n",
           coop_context.players[0].character,seat,g_ram[0xcd6],g_ram[0xcd9],g_ram[0xcde],g_ram[0xcdf],g_ram[0xce0],g_ram[0x18223],g_ram[0x18323]);
       if(!coop_context.players[0].character && !seat && getenv("MMX2_CHASER_STOCK_PICTURE")) {
