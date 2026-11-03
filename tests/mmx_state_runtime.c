@@ -84,6 +84,7 @@ static void coop_visible_death_art(unsigned victim,bool team);
 static void coop_scene_art_sample(unsigned seat,unsigned stats[7]);
 static void coop_midpoint_check(void);
 static void coop_rabbit_check(void);
+#include "mmx_coop_interaction_test.inc"
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
@@ -4313,7 +4314,8 @@ static void coop_native_check(unsigned roster) {
     bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
     bool midpoint_focus=getenv("MMX2_MIDPOINT_PROBE")!=NULL;
     bool giga_focus=getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
+    bool focused=interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4344,6 +4346,7 @@ static void coop_native_check(unsigned roster) {
       check(getenv("MMX2_BOSS_CHECK")!=NULL,"focused rematch qualification requires the original encounter gate");
       coop_boss_check(true);
     }
+    if(interaction_focus)coop_player_overlap_check();
     if(vehicle_focus)coop_vehicle_check();
     if(intro_focus)coop_intro_arrival_check();
     if(giga_focus)coop_contact_check();
