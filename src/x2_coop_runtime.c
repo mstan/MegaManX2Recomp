@@ -22,6 +22,9 @@ typedef struct NativePass {X2CoopRegisters entry,result;uint16_t pc;uint8_t pass
 static NativePass terrain,objects,contact,draw,solid;
 static struct {NativePass contact;uint16_t slot,s;uint8_t active,owner[16];} item;
 typedef struct Lifecycle {uint8_t enrolled[2],hold[2],armed[2],wipe,suspended,stage,menu_owner,menu_anchor,scene,deaths,death_reserved,death_flags[7];} Lifecycle;
+/* Retry enrollment is automatic like a new player, but already owns private
+ * charge amounts. A voluntary return instead retains its injured body. */
+enum { ENROLL_NEW, ENROLL_DONE, ENROLL_RETRY };
 enum { LARGE_ACTORS=15, CORE_ITEM_OFFSET=181, CORE_STATE_BYTES=CORE_ITEM_OFFSET+48+LARGE_ACTORS+9 };
 static uint8_t riders[LARGE_ACTORS];
 static Lifecycle life;
@@ -695,9 +698,23 @@ static void vehicle_board(CpuState *cpu,uint32_t pc) {
 }
 static void restart_roster(void) {
   unsigned role=context->players[0].character;
+  bool retry=life.wipe && life.stage==g_ram[0x1fad];
+  uint8_t energy[2][X2_COOP_ENERGY_BYTES],partner_enrolled=life.enrolled[1];
+  if(retry)for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],context->players[seat].energy,sizeof(energy[seat]));
   if(!X2CoopContextInit(context,g_ram,role))abort();
   memset(&life,0,sizeof(life));life.enrolled[0]=1;life.stage=g_ram[0x1fad];
   memset(&item,0,sizeof(item));
+  if(retry) {
+    /* X2 keeps charges on death. Native WRAM belonged to the last world
+     * owner; it must not become both players' inventory at checkpoint reset. */
+    memcpy(context->players[0].energy,energy[0],sizeof(energy[0]));
+    for(unsigned i=0;i<X2_COOP_ENERGY_BYTES;++i)
+      g_ram[X2_COOP_ENERGY+i]=(uint8_t)(energy[0][i]|((i&1)?g_ram[X2_COOP_ENERGY+i]&192:0));
+    if(partner_enrolled) {
+      memcpy(context->players[1].energy,energy[1],sizeof(energy[1]));
+      life.enrolled[1]=ENROLL_RETRY;
+    }
+  }
   if(role==X2_COOP_ZERO) {
     g_ram[X2_COOP_BODY+0x16]=0;memset(g_ram+X2_COOP_AUX,0,96);
     X2ZeroAnimationStart(&animations,assets,0x49,&context->players[0].zero_animation);
@@ -710,8 +727,8 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
   X2CoopContextCapture(context,g_ram);
   X2CoopPlayer *p=&context->players[seat];
   const X2CoopPlayer *source=&context->players[context->anchor];
-  unsigned hp=life.enrolled[seat]?p->body[0x27]&127:g_ram[0x1fd1];
-  unsigned weapon=life.enrolled[seat]?p->body[0x33]:0;
+  unsigned hp=life.enrolled[seat]==ENROLL_DONE?p->body[0x27]&127:g_ram[0x1fd1];
+  unsigned weapon=life.enrolled[seat]==ENROLL_DONE?p->body[0x33]:0;
   unsigned priority=source->body[0xa2],flags=source->body[0x69];
   if(!life.enrolled[seat])memcpy(p->energy,source->energy,sizeof(p->energy));
   memcpy(p->body,source->body,sizeof(p->body));
@@ -836,7 +853,7 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
       }
       continue;
     }
-    if((!life.enrolled[seat] || (select && life.armed[seat])) &&
+    if((life.enrolled[seat]!=ENROLL_DONE || (select && life.armed[seat])) &&
         context->players[other].status==X2_COOP_ALIVE) {
       uint16_t x,y;
       /* Measured native mounted origin misses the adjacent floor in the
@@ -846,7 +863,7 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
           p->character,word(g_ram+0xccd),word(g_ram+0xcd0)+32,&x,&y):
           X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,p->character,&x,&y);
       if(found) {
-        bool returning=life.enrolled[seat]!=0;
+        bool returning=life.enrolled[seat]==ENROLL_DONE;
         place_player(seat,x,y);
         if(returning) {
           X2CoopTransport *t=&context->players[seat].transport;
@@ -1525,7 +1542,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=18;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=19;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -1562,7 +1579,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,NativePass *platform,Lifecycle *l,uint8_t ride[LARGE_ACTORS]) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=18 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=19 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
@@ -1581,7 +1598,8 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   }
   for(unsigned i=0;i<2;++i) {
     l->enrolled[i]=*p++;l->hold[i]=*p++;l->armed[i]=*p++;
-    if(l->enrolled[i]>1 || l->hold[i]>90 || l->armed[i]>1)return false;
+    if(l->enrolled[i]>ENROLL_RETRY || l->hold[i]>90 || l->armed[i]>1 ||
+        (l->enrolled[i]==ENROLL_RETRY && (!i || s->players[i].status!=X2_COOP_ABSENT)))return false;
   }
   l->wipe=*p++;l->suspended=*p++;l->stage=*p++;
   l->menu_owner=*p++;l->menu_anchor=*p++;

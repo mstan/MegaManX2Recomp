@@ -2104,7 +2104,7 @@ static void coop_capsule_probe(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n && (cooperative || X2CoopRuntimeDetach()),"capsule comparison keeps the requested native/co-op lane");
-  if(cooperative && arms && getenv("MMX2_ARMOR_PIT_PROBE"))g_ram[0x1fd0]|=2;
+  if(cooperative && arms && getenv("MMX2_ARMOR_PIT_PROBE"))g_ram[0x1fd0]|=6;
   /* As in the existing detached pit reference, retain original guest code
    * while routing its compiled boundaries through the same observer. */
   if(secret && !cooperative)X2CoopControllerSetRoutingEnabled(true);
@@ -2729,6 +2729,13 @@ static void coop_armor_hold_outside(void) {
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
   }
 }
+static void coop_vehicle_energy(unsigned player,unsigned amount) {
+  uint8_t *energy=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
+  for(unsigned slot=0;slot<9;++slot) {
+    energy[slot*2]=(uint8_t)(amount+slot+32);
+    energy[slot*2+1]=(uint8_t)((player==coop_context.current?0xc0:0)|(amount+slot));
+  }
+}
 static void coop_armor_damage_probe(unsigned seat) {
   /* Injury and positions prepare a real hostile contact. Native $03:899A
    * counts the complete decreasing blink delays before destruction;120
@@ -2845,9 +2852,8 @@ static void coop_armor_pit_probe(unsigned seat) {
   for(unsigned player=0;player<2;++player) {
     if(coop_context.players[player].status==X2_COOP_FALLEN)continue;
     uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
-    uint8_t *energy=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
     b[0x27]=(uint8_t)(128|(player==seat?5:9));
-    energy[1]=(uint8_t)((player==coop_context.current?0xc0:0)|(player==seat?7:10));
+    coop_vehicle_energy(player,player==seat?7:10);
   }
   coop_place(g_ram+0xcc8,x,drop);
   uint8_t *pilot=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
@@ -2860,6 +2866,9 @@ static void coop_armor_pit_probe(unsigned seat) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"mounted fatality comparison allocates");size_t n=RtlSaveSnapshotToMemory(ready,cap);
   check(n>0,"mounted native fall prerequisite saves");
+  X2CoopContextCapture(&coop_context,g_ram);
+  uint8_t initial_energy[2][X2_COOP_ENERGY_BYTES];
+  for(unsigned player=0;player<2;++player)memcpy(initial_energy[player],coop_context.players[player].energy,sizeof(initial_energy[player]));
   unsigned fatal[2]={0},height[2]={0},lives=g_ram[0x1fb3],native_energy=0;
 
   for(unsigned lane=0;lane<2;++lane) {
@@ -2880,9 +2889,13 @@ static void coop_armor_pit_probe(unsigned seat) {
         "both native pilots retain the original mounted fatal update and height");
     if(solo) {
       if(lane)coop_combat_replay("last mounted pilot death and native team retry survive actual rollback");
-      unsigned elapsed=0;
+      unsigned elapsed=0;bool pending_replayed=false;
       for(;elapsed<1800;++elapsed) {
         frame(0);
+        if(lane && !pending_replayed && g_ram[0x1fb3]+1==lives &&
+            coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ABSENT) {
+          coop_combat_replay("pending automatic retry enrollment retains private inventory through actual rollback");pending_replayed=true;
+        }
         bool alive=lane?coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE:
             (g_ram[X2_COOP_BODY+0x27]&127)==g_ram[0x1fd1];
         if(g_ram[0x1fb3]+1==lives && g_ram[0xd1]==4 && g_ram[0xd2]==4 && alive)break;
@@ -2891,11 +2904,19 @@ static void coop_armor_pit_probe(unsigned seat) {
           !lane,coop_context.players[0].character,seat,elapsed,g_ram[0x1fb3],lives,g_ram[X2_COOP_ENERGY+1]&63,
           coop_context.players[1].energy[1]&63,coop_context.players[0].status,coop_context.players[1].status,g_ram[0xd1],g_ram[0xd2]);
       check(elapsed<1800 && g_ram[0x1fb3]+1==lives,"last native mounted death spends one life and completes its actual checkpoint retry");
-      if(!lane)native_energy=g_ram[X2_COOP_ENERGY+1]&63;
+      if(!lane) {
+        native_energy=g_ram[X2_COOP_ENERGY+1]&63;
+        for(unsigned i=0;i<X2_COOP_ENERGY_BYTES;++i)
+          check((g_ram[X2_COOP_ENERGY+i]&((i&1)?63:255))==initial_energy[seat][i],
+              "original X2 retry retains all nine distinct native charge amounts and fractions");
+      }
       else {
         X2CoopContextCapture(&coop_context,g_ram);
-        check((coop_context.players[seat].energy[1]&63)==native_energy,
-            "last mounted pilot's retry inventory matches original single-player");
+        check(pending_replayed && (coop_context.players[seat].energy[1]&63)==native_energy,
+            "last mounted pilot's retry inventory matches original single-player through pending enrollment");
+        for(unsigned player=0;player<2;++player)
+          check(!memcmp(coop_context.players[player].energy,initial_energy[player],sizeof(initial_energy[player])),
+              "native checkpoint retry retains both independent nine-meter inventories");
       }
     }
     if(!lane) {check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"mounted fall reference restores co-op attachment");continue;}
@@ -3022,8 +3043,7 @@ static void coop_rabbit_check(void) {
     if(hazard && vehicle_case>=2 && vehicle_case<4) {
       unsigned absent=seat^1;
       uint8_t *ab=absent==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[absent].body;
-      uint8_t *ae=absent==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[absent].energy;
-      ab[0x27]=137;ae[1]=(uint8_t)((absent==coop_context.current?0xc0:0)|10);
+      ab[0x27]=137;coop_vehicle_energy(absent,10);
       for(unsigned i=0;i<90;++i) {coop_armor_hold_outside();frame(SNES_PAD_SELECT<<(absent*12));}
       for(unsigned i=0;i<40;++i) {coop_armor_hold_outside();frame(0);}
       check(coop_context.players[absent].status==X2_COOP_ABSENT && coop_context.anchor==seat && !(g_ram[0xcd8]&64),
@@ -3066,8 +3086,7 @@ static void coop_rabbit_check(void) {
     if(getenv("MMX2_ARMOR_PIT_PROBE")) {
       if(vehicle_case>=4) {
         unsigned other=seat^1,lives=g_ram[0x1fb3];
-        uint8_t *energy=other==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[other].energy;
-        energy[1]=(uint8_t)((other==coop_context.current?0xc0:0)|10);
+        coop_vehicle_energy(other,10);
         coop_pit_position(other,1392,616);
         unsigned elapsed=0;
         for(;elapsed<180 && coop_context.players[other].status==X2_COOP_ALIVE;++elapsed) {
