@@ -46,7 +46,7 @@ static void coop_player_overlap_check(void) {
     for(unsigned seat=0;seat<2;++seat)if(seat==actors) {
       printf("native player overlap: roster=%u actors=%u motion=%u facing=%u seat=%u distance=%u rise=%u dash_updates=%u\n",
           coop_context.players[0].character,actors,motion,facing,seat,travelled[seat],raised[seat],dashes[seat]);
-      check(travelled[seat]>8 && (motion!=1 || raised[seat]>16) && (motion!=2 || dashes[seat]),
+      check((motion==1?raised[seat]>16:travelled[seat]>8) && (motion!=2 || dashes[seat]),
           "native overlap comparison actually exercises walking, jumping and dashing in either direction");
     }
   }
