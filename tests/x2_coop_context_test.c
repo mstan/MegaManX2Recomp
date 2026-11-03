@@ -72,6 +72,12 @@ int main(void) {
         again[at]=old;
       }
       beam.players[1].status=X2_COOP_FALLEN;CHECK(!X2CoopContextValid(&beam));
+      beam.players[1].status=X2_COOP_ABSENT;
+      CHECK(X2CoopContextValid(&beam)==(phase<=2));
+      if(phase<=2) {
+        CHECK(X2CoopContextSave(&beam,again,sizeof(again))==size && X2CoopContextLoad(&loaded,again,size));
+        CHECK(loaded.players[1].status==X2_COOP_ABSENT && loaded.players[1].transport.phase==phase);
+      }
     }
     X2CoopContext before=restored;
     CHECK(!X2CoopContextLoad(&restored,payload,size-1));

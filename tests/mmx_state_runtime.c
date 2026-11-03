@@ -81,6 +81,7 @@ static void coop_shoryuken_check(const void *ready,size_t n);
 static void coop_giga_target_check(const void *ready,size_t n,unsigned target);
 static void coop_vehicle_picture(const char *path);
 static void coop_visible_death_art(unsigned victim,bool team);
+static void coop_scene_art_sample(unsigned seat,unsigned stats[7]);
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
@@ -420,32 +421,65 @@ static void coop_absent_start_check(unsigned absent) {
   check(RtlLoadSnapshotFromMemory(saved,n),"absent Start fixture restores the original withdrawal");free(saved);
 }
 static void coop_withdraw_check(void) {
-  uint8_t energy[X2_COOP_ENERGY_BYTES];
-  memcpy(energy,coop_context.players[1].energy,sizeof(energy));
-  unsigned hp=coop_context.players[1].body[0x27]&127;
-  for(unsigned i=0;i<89;++i)frame(SNES_PAD_SELECT<<12);
-  check(coop_context.players[1].status==X2_COOP_ALIVE,"partner remains enrolled before 90 Select frames");
-  frame(SNES_PAD_SELECT<<12);
-  check(coop_context.players[1].status==X2_COOP_ABSENT,"90 Select frames withdraw partner");
-  coop_absent_start_check(1);
-  frame(0);frame(SNES_PAD_SELECT<<12);
-  check(coop_context.players[1].status==X2_COOP_ALIVE &&
-      (coop_context.players[1].body[0x27]&127)==hp &&
-      !memcmp(energy,coop_context.players[1].energy,sizeof(energy)),"safe partner rejoin retains personal HP and energy");
-  frame(0);
-  for(unsigned i=0;i<89;++i)frame(SNES_PAD_SELECT);
-  check(coop_context.players[0].status==X2_COOP_ALIVE,"P1 remains enrolled before 90 Select frames");
-  frame(SNES_PAD_SELECT);
-  check(coop_context.players[0].status==X2_COOP_ABSENT && coop_context.anchor==1 && coop_context.current==1,
-        "P1 withdrawal hands the native world actor to P2");
-  coop_absent_start_check(0);
-  unsigned x=coop_word(g_ram+X2_COOP_BODY+5);
-  for(unsigned i=0;i<10;++i)frame(SNES_PAD_RIGHT<<12);
-  check(coop_word(g_ram+X2_COOP_BODY+5)>x,"sole P2 world actor retains seat 2 input");
-  frame(SNES_PAD_SELECT);
-  check(coop_context.players[0].status==X2_COOP_ALIVE && !coop_context.anchor && !coop_context.current,
-        "P1 rejoins safely and recovers the native world anchor");
-  frame(0);
+  for(unsigned index=0;index<2;++index) {
+    unsigned seat=index^1,other=seat^1,art[7]={0};
+    X2CoopPlayer *p=&coop_context.players[seat];
+    for(unsigned player=0;player<2;++player) {
+      uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      b[0x28]=128; /* Protection only; transport must not heal either actor. */
+      b[0x27]=(uint8_t)(128+(player==seat?5:9));
+      uint8_t *e=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
+      e[1]=(uint8_t)((e[1]&192)|(player==seat?7:10));
+      if(player==seat)b[0x11]=(uint8_t)((b[0x11]&~64u)|(seat?0:64));
+    }
+    X2CoopContextCapture(&coop_context,g_ram);
+    uint8_t energy[X2_COOP_ENERGY_BYTES];memcpy(energy,p->energy,sizeof(energy));
+    unsigned hp=p->body[0x27]&127,weapon=p->body[0x33],lives=g_ram[0x1fb3];
+    for(unsigned i=0;i<89;++i)frame(SNES_PAD_SELECT<<(seat*12));
+    check(p->status==X2_COOP_ALIVE && !p->transport.phase,"both seats remain enrolled before 90 Select frames");
+    frame(SNES_PAD_SELECT<<(seat*12));
+    check(p->status==X2_COOP_ABSENT && p->transport.phase==1 && coop_context.anchor==other,
+        "90 Select frames remove the actor from gameplay and start its original departure beam");
+    unsigned departure=0,arrival=0,owner_x=coop_word(g_ram+X2_COOP_BODY+5);
+    for(unsigned direction=0;direction<2;++direction) {
+      unsigned px=coop_word(p->body+5),py=coop_word(p->body+8),elapsed=0;
+      while(p->transport.phase && elapsed<120) {
+        if(getenv("MMX2_VOLUNTARY_ART_PROBE"))coop_scene_art_sample(seat,art);
+        unsigned held=SNES_PAD_RIGHT|SNES_PAD_Y|(direction?SNES_PAD_SELECT:0);
+        if(p->transport.phase!=5 || p->transport.tick<6)held|=SNES_PAD_START;
+        frame((held<<(seat*12))|(!direction && elapsed<6?SNES_PAD_RIGHT<<(other*12):0));++elapsed;
+        if(p->transport.phase) {
+          check(coop_word(p->body+5)==px && coop_word(p->body+8)==py && !X2CoopRuntimeMenuOwner(),
+              "beam movement is visual and the transported seat cannot move or open a menu");
+          for(unsigned slot=0;slot<9;++slot)check(!p->shots[slot*64],"transported Fire cannot allocate a private shot");
+        }
+      }
+      check(!p->transport.phase && elapsed<120,"original voluntary beam completes without a stuck controller");
+      check((p->body[0x27]&127)==hp && p->body[0x33]==weapon &&
+          !memcmp(energy,p->energy,sizeof(energy)) && g_ram[0x1fb3]==lives,
+          "voluntary departure and arrival retain private HP, selected weapon, energy and lives");
+      if(!direction) {
+        departure=elapsed;
+        check(p->status==X2_COOP_ABSENT && !p->body[0xe] && coop_context.anchor==other &&
+            coop_word(g_ram+X2_COOP_BODY+5)>owner_x,"sole survivor keeps its own driving input during departure");
+        coop_absent_start_check(seat);
+        frame(0);frame(SNES_PAD_SELECT<<(seat*12));
+        check(p->status==X2_COOP_ALIVE && p->transport.phase==4 && coop_context.anchor==other,
+            "safe Select rejoin starts an original arrival before returning control or the world anchor");
+      } else arrival=elapsed;
+    }
+    check(p->status==X2_COOP_ALIVE && !coop_context.anchor && !coop_context.current,
+        "completed voluntary rejoin restores the preferred world actor");
+    for(unsigned held=0;held<100;++held)frame(SNES_PAD_SELECT<<(seat*12));
+    check(p->status==X2_COOP_ALIVE && !p->transport.phase,"held rejoin Select cannot become another withdrawal without release");
+    if(getenv("MMX2_VOLUNTARY_ART_PROBE")) {
+      printf("native voluntary beam art: roster=%u seat=%u character=%u out=%u in=%u phases=%02x poses=%02x samples=%u opaque=%u composed=%u replays=%02x facings=%u\n",
+          coop_context.players[0].character,seat,p->character,departure,arrival,art[0],art[1],art[2],art[3],art[4],art[5],art[6]);
+      check((art[0]&0x36)==0x36 && art[1]==127 && art[4]==4,
+          "both characters retain all original voluntary poses and four-phase composed rollback");
+    }
+    coop_combat_replay("completed voluntary transport and ownership survive actual rollback");frame(0);
+  }
 }
 static void coop_weapon_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
@@ -2511,7 +2545,7 @@ static void coop_vehicle_check(void) {
         "simultaneous native boarding retains the original first-seat priority");
     if(vehicle_case==3) {
       frame(SNES_PAD_SELECT);frame(0);
-      for(unsigned i=0;i<60 && coop_context.players[0].status==X2_COOP_ABSENT;++i)frame(0);
+      for(unsigned i=0;i<60 && (coop_context.players[0].status==X2_COOP_ABSENT || coop_context.players[0].transport.phase);++i)frame(0);
       printf("native armor rejoin: roster=%u P1_status=%u anchor=%u pilot=%u,%u returned=%u,%u resources=%u/%u\n",
           coop_context.players[0].character,coop_context.players[0].status,coop_context.anchor,
           coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),
@@ -2950,17 +2984,34 @@ static void coop_door_entry_check(unsigned boss_kind) {
     check(X2Display_SetFixedAspect(NULL) && X2CoopRuntimeAttach(&coop_context,coop_zero_assets) &&
         RtlLoadSnapshotFromMemory(saved,n),"stock door comparison restores the original co-op checkpoint and adaptive view");
   }
-  for(unsigned scenario=0;scenario<3;++scenario)for(unsigned seat=0;seat<2;++seat) {
+  for(unsigned scenario=0;scenario<(getenv("MMX2_VOLUNTARY_PREEMPT")?4u:3u);++scenario)for(unsigned seat=0;seat<2;++seat) {
     check(RtlLoadSnapshotFromMemory(saved,n),"door entry case restores the same authored checkpoint");
-    unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0,last_phase=255,art[7]={0};
+    unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0,last_phase=255,art[7]={0},preempted=0;
+    bool living=scenario==0 || scenario==3;
     if(getenv("MMX2_SCENE_ART_PROBE"))coop_context.players[other].body[0x11]=
         (uint8_t)((coop_context.players[other].body[0x11]&~64u)|(seat?0:64));
-    if(scenario==1) {
+    if(scenario==1 || scenario==3) {
       frame(0);
       for(unsigned i=0;i<180 && coop_context.players[other].status==X2_COOP_ALIVE;++i)
         frame(SNES_PAD_SELECT<<(other*12));
       check(coop_context.players[other].status==X2_COOP_ABSENT && coop_context.anchor==seat,
           "door sole-survivor case withdraws the partner through native input");
+      if(scenario==3) {
+        for(unsigned wait=0;wait<120 && coop_context.players[other].transport.phase;++wait)frame(0);
+        check(!coop_context.players[other].transport.phase,"preempted-arrival prerequisite finishes real withdrawal");
+        unsigned approach=0;
+        for(;approach<240;++approach) {
+          unsigned door=0;
+          for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d] && g_ram[d+10]==7 && g_ram[d+11]==0x83)door=d;
+          int gap=door?(int)coop_word(g_ram+door+5)-(int)coop_word(g_ram+X2_COOP_BODY+5):999;
+          if(gap>=24 && gap<=48)break;
+          frame(SNES_PAD_RIGHT<<(seat*12));
+        }
+        check(approach<240,"native walking reaches the original doorway before its entry trigger");
+        frame((SNES_PAD_RIGHT<<(seat*12))|(SNES_PAD_SELECT<<(other*12)));
+        check(coop_context.players[other].status==X2_COOP_ALIVE && coop_context.players[other].transport.phase==4,
+            "real Select starts a safe arrival while the owner approaches the original door");
+      }
     } else if(scenario==2) {
       /* Zero HP is only a fallen-partner prerequisite, not proof of a
        * particular death cause. The original life/door results are untouched. */
@@ -2978,7 +3029,8 @@ static void coop_door_entry_check(unsigned boss_kind) {
             coop_context.players[0].character,seat,i,last_phase,partner->transport.tick,
             partner->transport.y,partner->body[0xe],coop_context.current);
       }
-      if(!scenario && !transported && partner->transport.phase) {
+      if(scenario==3 && (partner->transport.phase==1 || partner->transport.phase==2))preempted=1;
+      if(living && !transported && partner->transport.phase) {
         /* Distinct private resources are prerequisites during transport.
          * Returning must retain them rather than initialize a fresh player. */
         partner->body[0x27]=(uint8_t)((partner->body[0x27]&128)|5);
@@ -3019,14 +3071,15 @@ static void coop_door_entry_check(unsigned boss_kind) {
         "native doorway completes with a living owner and no team life charge");
     check(coop_context.players[other].status==(scenario==1?X2_COOP_ABSENT:scenario==2?X2_COOP_FALLEN:X2_COOP_ALIVE),
         "native doorway preserves the partner's living, withdrawn or fallen status");
-    if(!scenario)check(transported && returned,"original doorway parks and safely returns its living partner");
+    if(living)check(transported && returned,"original doorway parks and safely returns its living partner");
+    if(scenario==3)check(preempted,"original door preempts a voluntary arrival and safely completes scripted transport");
     if(!scenario && getenv("MMX2_SCENE_ART_PROBE")) {
       printf("native door beam art: roster=%u entrant=%u character=%u phases=%02x poses=%02x samples=%u opaque=%u composed=%u replays=%02x facings=%u\n",
           coop_context.players[0].character,seat,coop_context.players[other].character,art[0],art[1],art[2],art[3],art[4],art[5],art[6]);
       check((art[0]&0x36)==0x36 && art[1]==127 && art[4]==4 && (art[5]&0x36)==0x36,
           "actual doorway qualifies all seven original poses, four visible beam phases and composed rollback");
     }
-    if(!scenario)for(unsigned player=0;player<2;++player) {
+    if(living)for(unsigned player=0;player<2;++player) {
       const uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
       unsigned x=coop_word(body+5),left=coop_word(g_ram+0x1e5d);
       check(body[0xe] && x>=left+12 && x+12<left+256,
@@ -3591,8 +3644,9 @@ static void coop_native_check(unsigned roster) {
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
     bool vertical_focus=getenv("MMX2_VERTICAL_PROBE")!=NULL;
+    bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
     bool giga_focus=getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus;
+    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -3627,6 +3681,7 @@ static void coop_native_check(unsigned roster) {
     if(intro_focus)coop_intro_arrival_check();
     if(giga_focus)coop_contact_check();
     if(vertical_focus)coop_vertical_check();
+    if(voluntary_focus)coop_withdraw_check();
     if(death_focus)coop_contact_check();
     if(heart_focus) {coop_upgrade_lock_probe(false);coop_upgrade_lock_probe(true);}
     if(refill_focus)coop_pickup_check();

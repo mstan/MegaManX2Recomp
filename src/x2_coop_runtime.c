@@ -150,8 +150,8 @@ static bool transport_tick(unsigned seat) {
   }
   transport_art(seat,false);return false;
 }
-static void begin_door_scene(void) {
-  if(life.scene || context->players[context->anchor^1].status!=X2_COOP_ALIVE)return;
+static bool begin_door_scene(void) {
+  if((life.scene && !(life.scene&16)) || context->players[context->anchor^1].status!=X2_COOP_ALIVE)return false;
   unsigned owner=context->anchor,other=owner^1;
   if(!select_player(other))abort();
   X2CoopPlayer *p=&context->players[other];
@@ -159,9 +159,16 @@ static void begin_door_scene(void) {
   memset(g_ram+X2_COOP_AUX,0,X2_COOP_AUX_BYTES);
   memset(g_ram+X2_COOP_SHOTS,0,X2_COOP_SHOT_BYTES);
   g_ram[X2_COOP_BODY+0xe]=1;p->shot_command=p->weapon_lock=0;
-  memset(&p->transport,0,sizeof(p->transport));p->transport.phase=1;transport_art(other,true);
+  X2CoopTransport *t=&p->transport;bool initialize=!t->phase;
+  /* A native door/story can preempt voluntary arrival. Reverse the same
+   * column/morph without popping a partly formed body into another pose. */
+  if(t->phase==4) {t->phase=2;t->tick=t->fraction=0;}
+  else if(t->phase==5) {t->phase=1;t->tick=(uint8_t)(6-t->tick);}
+  else {memset(t,0,sizeof(*t));t->phase=1;}
+  transport_art(other,initialize);
   if(!select_player(owner))abort();
   life.scene=(uint8_t)(owner+1);
+  return true;
 }
 static bool stage_player_ready(void) {
   /* Stage0's action5A owns the original scripted arrival and camera. It is
@@ -192,7 +199,7 @@ static bool capsule_actor(unsigned d) {
 static int capsule_x(void) {
   unsigned x=context->players[0].character==X2_COOP_X?0:1;
   const uint8_t *body=x==context->current?g_ram+X2_COOP_BODY:context->players[x].body;
-  return context->players[x].status==X2_COOP_ALIVE && (body[0x27]&127)?(int)x:-1;
+  return context->players[x].status==X2_COOP_ALIVE && !context->players[x].transport.phase && (body[0x27]&127)?(int)x:-1;
 }
 static void capsule_boundary(CpuState *cpu,uint32_t pc) {
   if(!running() || !capsule_actor(cpu->D))return;
@@ -272,7 +279,7 @@ static void vertical_catchup(void) {
    * Reuse the serialized living-partner transport and its normal clearance
    * checks. Its visible beam presentation remains a separate contract. */
   if(!select_player(other))abort();context->anchor=(uint8_t)other;
-  begin_door_scene();if(life.scene)life.scene|=128;
+  if(begin_door_scene())life.scene|=128;
 }
 static void constrain_player(void) {
   if(!shared_screen())return;
@@ -310,12 +317,11 @@ static void story_zero_boundary(CpuState *cpu,uint32_t pc) {
       if(!select_player(other))abort();
       context->anchor=(uint8_t)other;
     }
-  } else if(!life.scene) {
+  } else if(!life.scene || (life.scene&16)) {
     /* The original comparison succeeded at $29:BA79. Keep the living partner
      * parked through Zero's own camera/dialogue sequence, which does not use
      * item07's ordinary door-release instruction. Bit6 is serialized. */
-    begin_door_scene();
-    if(life.scene)life.scene|=64;
+    if(begin_door_scene())life.scene|=64;
   }
 }
 static void menu_boundary(CpuState *cpu,uint32_t pc) {
@@ -396,7 +402,7 @@ static void pickup_boundary(CpuState *cpu,uint32_t pc) {
       if(at==0xdfc8) {
         if(p->pass) {
           if(p->pc!=at || p->pass!=2 || cpu->S!=p->entry.s)abort();
-        } else if(partner_enabled()) {
+        } else if(partner_enabled() || ((life.scene&16) && context->players[context->anchor^1].status==X2_COOP_ALIVE)) {
           p->entry=X2CoopRegistersCapture(cpu);p->pc=(uint16_t)at;p->pass=1;
         }
         return;
@@ -407,6 +413,7 @@ static void pickup_boundary(CpuState *cpu,uint32_t pc) {
         }
         if(at==0xdfed) {
           if(p->pass==1) {
+            if(!partner_enabled()) {p->pass=0;p->pc=0;return;}
             p->result=X2CoopRegistersCapture(cpu);
             if(!select_player(context->anchor^1))abort();
             X2CoopRegistersRestore(cpu,&p->entry);p->pass=2;
@@ -474,8 +481,10 @@ static void settle_deaths(void) {
     if(life.scene && (life.scene&3)-1!=survivor) {
       /* The transported partner was alive throughout. A fatal interruption
        * hands it the last scripted position and ordinary native physics. */
-      putword(g_ram+X2_COOP_BODY+5,x);putword(g_ram+X2_COOP_BODY+8,y);
-      putword(g_ram+X2_COOP_BODY+0x22,x);putword(g_ram+X2_COOP_BODY+0x24,y);
+      if(!(life.scene&16)) {
+        putword(g_ram+X2_COOP_BODY+5,x);putword(g_ram+X2_COOP_BODY+8,y);
+        putword(g_ram+X2_COOP_BODY+0x22,x);putword(g_ram+X2_COOP_BODY+0x24,y);
+      }
       g_ram[X2_COOP_BODY+0xe]=1;life.scene=0;
       memset(&context->players[survivor].transport,0,sizeof(context->players[survivor].transport));
       reset_shot_art(survivor,g_ram[X2_COOP_BODY+0x33]);
@@ -485,6 +494,7 @@ static void settle_deaths(void) {
     /* One original zero-HP body continues through retail death/retry. Its
      * original team-life decrement runs once; no second death script runs. */
     life.wipe=1;life.scene=0;
+    for(unsigned seat=0;seat<2;++seat)memset(&context->players[seat].transport,0,sizeof(context->players[seat].transport));
     if(!X2ZeroGeometrySelect(&geometry,false))abort();
   }
   for(unsigned seat=0;seat<2;++seat)if(dead&(1u<<seat)) {
@@ -743,6 +753,23 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
   if(life.scene) {
     unsigned owner=(life.scene&3)-1,other=owner^1;
     X2CoopTransport *t=&context->players[other].transport;
+    if(life.scene&16) {
+      bool leaving=context->players[other].status==X2_COOP_ABSENT;
+      bool finished=existing_scene && transport_tick(other);
+      if(leaving && t->phase==3) {memset(t,0,sizeof(*t));finished=true;}
+      life.hold[0]=life.hold[1]=0;
+      /* Release during departure arms a later request, but a held request
+       * cannot cancel/restart a beam or turn a join into a withdrawal. */
+      for(unsigned seat=0;seat<2;++seat)if(!(context->players[seat].input&4))life.armed[seat]=1;
+      if(!finished)return;
+      life.scene=0;
+      if(!leaving) {
+        reset_shot_art(other,context->players[other].body[0x33]);
+        if(!other && !vehicle_pilot(owner)) {if(!select_player(0))abort();context->anchor=0;}
+        life.armed[other]=0;
+      }
+      return;
+    }
     if(existing_scene && (t->phase==1 || t->phase==2))transport_tick(other);
     if((life.scene&32) && !(life.scene&128)) {
       bool capsule=false;
@@ -787,10 +814,11 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
       if(context->players[other].status!=X2_COOP_ALIVE || !(p->body[0x27]&127)) {life.hold[seat]=0;continue;}
       if(select && life.armed[seat] && ++life.hold[seat]>=90) {
         if(!select_player(other))abort();
-        context->anchor=(uint8_t)other;p=&context->players[seat];
-        memset(p->auxiliaries,0,sizeof(p->auxiliaries));memset(p->shots,0,sizeof(p->shots));
-        p->shot_command=p->weapon_lock=0;p->status=X2_COOP_ABSENT;
+        context->anchor=(uint8_t)other;
+        if(!begin_door_scene())abort();
+        p=&context->players[seat];p->status=X2_COOP_ABSENT;life.scene|=16;
         life.hold[seat]=life.armed[seat]=0;
+        return;
       }
       continue;
     }
@@ -804,7 +832,14 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
           p->character,word(g_ram+0xccd),word(g_ram+0xcd0)+32,&x,&y):
           X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,p->character,&x,&y);
       if(found) {
+        bool returning=life.enrolled[seat]!=0;
         place_player(seat,x,y);
+        if(returning) {
+          X2CoopTransport *t=&context->players[seat].transport;
+          t->phase=4;t->y=(int16_t)((int)word(g_ram+0x1e60)-(int)y-40);
+          transport_art(seat,true);transport_sound(0x10);life.scene=(uint8_t)(17+context->anchor);
+          life.armed[seat]=life.hold[seat]=0;return;
+        }
         if(!seat && !vehicle_pilot(other)) {if(!select_player(0))abort();context->anchor=0;}
       }
     }
@@ -999,8 +1034,7 @@ static void contact_boundary(CpuState *cpu,uint32_t pc) {
   if(contact.pass==3 && contact.pc==0xd752) {
     bool entered=(cpu->A&255)!=0;contact.pass=0;contact.pc=0;
     if(entered) {
-      context->anchor=context->current;begin_door_scene();
-      if(life.scene)life.scene|=32;
+      context->anchor=context->current;if(begin_door_scene())life.scene|=32;
     } else if(!select_player(context->anchor))abort();
     return;
   }
@@ -1477,7 +1511,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=17;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=18;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -1514,7 +1548,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,NativePass *platform,Lifecycle *l,uint8_t ride[LARGE_ACTORS]) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=17 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=18 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
@@ -1540,12 +1574,19 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   l->scene=*p++;
   if(l->scene && l->scene!=1 && l->scene!=2 && l->scene!=65 && l->scene!=66 &&
       l->scene!=129 && l->scene!=130 && l->scene!=193 && l->scene!=194 &&
-      l->scene!=33 && l->scene!=34 && l->scene!=161 && l->scene!=162)return false;
+      l->scene!=33 && l->scene!=34 && l->scene!=161 && l->scene!=162 &&
+      l->scene!=17 && l->scene!=18 && l->scene!=145 && l->scene!=146)return false;
   if((l->scene&64) && l->stage!=5)return false;
   if((l->scene&32) && ((l->stage!=1 && l->stage!=6 && l->stage!=7 && l->stage!=8 && l->stage!=11) ||
       s->players[s->anchor].character!=X2_COOP_X))return false;
   if(l->scene && (l->menu_owner || l->wipe || l->suspended ||
-      s->anchor!=(l->scene&3)-1 || s->players[s->anchor^1].status!=X2_COOP_ALIVE))return false;
+      s->anchor!=(l->scene&3)-1 || s->players[s->anchor].status!=X2_COOP_ALIVE ||
+      (!(l->scene&16) && s->players[s->anchor^1].status!=X2_COOP_ALIVE)))return false;
+  if(l->scene&16) {
+    const X2CoopPlayer *p=&s->players[s->anchor^1];
+    if(!((p->status==X2_COOP_ABSENT && (p->transport.phase==1 || p->transport.phase==2)) ||
+         (p->status==X2_COOP_ALIVE && (p->transport.phase==4 || p->transport.phase==5))))return false;
+  }
   for(unsigned seat=0;seat<2;++seat)
     if((s->players[seat].transport.phase!=0)!=(l->scene!=0 && seat!=s->anchor))return false;
   if(l->menu_owner>2 || l->menu_anchor>1 || (!l->menu_owner && l->menu_anchor) ||
