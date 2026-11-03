@@ -79,6 +79,9 @@ static unsigned death_overlap_art(DeathOverlapArt *stats) {
   free(state);free(picture);return visible;
 }
 static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) {
+  check(interp_bridge_add_pre_opcode_hook(0x08a691,coop_pit_effects) &&
+      interp_bridge_add_pre_opcode_hook(0x08a6e3,coop_pit_effects),"existing native death sound/orb observer registers for contact fatalities");
+  pit_observing=false;
   const char *lock=getenv("MMX2_DEATH_OVERLAP_LOCK");
   bool charge=lock && !strcmp(lock,"charge"),giga=lock && !strcmp(lock,"giga");
   for(unsigned first=0;first<2;++first)for(unsigned timing=0;timing<(giga?1u:3u);++timing) {
@@ -104,6 +107,7 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
     }
     unsigned anchor_x=coop_word(g_ram+enemy+5),anchor_y=coop_word(g_ram+enemy+8),projectile=0;
     DeathOverlapArt stats={0};unsigned fatal[2]={0},elapsed=0,freeze_visible=0;bool returned=false,giga_seen=false,giga_done=false,freeze_replay=false;
+    memset(pit_sounds,0,sizeof(pit_sounds));memset(pit_orbs,0,sizeof(pit_orbs));pit_observing=true;
     for(;elapsed<1816;++elapsed) {
       unsigned pad=0;
       if(giga && fatal[first]) {
@@ -128,6 +132,7 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
       if(charge)for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)pad|=SNES_PAD_Y<<(seat*12);
       frame(pad);
       for(unsigned seat=0;seat<2;++seat)if(!fatal[seat] && coop_context.players[seat].status==X2_COOP_FALLEN)fatal[seat]=elapsed+1;
+      pit_observing=false;
       if((coop_context.players[first].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE) && g_ram[0x1fb3]!=lives)
         check(false,"the living second actor prevents a premature retry life charge");
       unsigned visible=0;if(elapsed<(giga?(fatal[other]?fatal[other]+256:512):delay+320))visible=death_overlap_art(&stats);
@@ -136,9 +141,14 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
         if(!freeze_replay) {coop_combat_replay("native Giga hold and the teammate's visible death survive rollback");freeze_replay=true;}
       }
       if(elapsed<256)coop_death_orb_observe(coop_context.players[0].character==X2_COOP_ZERO?0:1,true,elapsed);
+      pit_observing=true;
       if(fatal[first] && fatal[other] && g_ram[0x1fb3]+1==lives && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
           coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE) {returned=true;break;}
     }
+    pit_observing=false;
+    printf("native contact death effects: roster=%u first=%u sounds=%u/%u orbs=%u/%u\n",coop_context.players[0].character,first,pit_sounds[0],pit_sounds[1],pit_orbs[0],pit_orbs[1]);
+    check(pit_sounds[0]==1 && pit_sounds[1]==1 && pit_orbs[0]==48 && pit_orbs[1]==48,
+        "both actual contact deaths retain one native sound and all six eight-orb bursts");
     printf("native rendered death overlap: roster=%u first=%u delay=%u fatal=%u/%u bodies=%u/%u composed=%u/%u simultaneous=%u poses=%u/%u rollback=%u retry=%u frames=%u lives=%u/%u\n",
         coop_context.players[0].character,first,delay,fatal[0],fatal[1],stats.bodies[0],stats.bodies[1],stats.composed[0],stats.composed[1],
         stats.combined,stats.poses[0],stats.poses[1],stats.rollback,returned,elapsed,g_ram[0x1fb3],lives);

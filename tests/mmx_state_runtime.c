@@ -1859,7 +1859,6 @@ static void coop_visible_death_art(unsigned victim,bool team) {
   check(samples && (team || coop_word(survivor+5)>before),"native enemy fatality has an on-screen corpse window and retains any living survivor control");
   check(!missing && !wrong,"fallen Zero retains the original X3 body pixels through its visible native death countdown");
 }
-#include "mmx_coop_death_overlap_test.inc"
 static unsigned native_pit_tick,native_pit_y,native_pit_sounds,native_pit_orbs;
 static unsigned pit_sounds[2],pit_orbs[2];
 static bool pit_observing;
@@ -1869,6 +1868,7 @@ static void coop_pit_effects(CpuState *cpu,uint32_t pc) {
   if((pc&65535)==0xa691)++pit_sounds[seat];
   else {if(!g_ram[cpu->X] || g_ram[cpu->X+10]!=14)check(false,"native death actually allocates its orb actor");++pit_orbs[seat];}
 }
+#include "mmx_coop_death_overlap_test.inc"
 static void coop_pit_position(unsigned seat,unsigned x,unsigned y) {
   uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
   coop_place(b,x,y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
