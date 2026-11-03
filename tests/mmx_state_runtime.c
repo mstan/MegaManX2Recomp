@@ -2724,45 +2724,91 @@ static void coop_armor_hold_outside(void) {
   }
 }
 static void coop_armor_damage_probe(unsigned seat) {
-  /* Injury and position cheats prepare an actual damaging native contact.
-   * Never write zero HP, hit flags, destruction, eject or life results. */
+  /* Injury and positions prepare a real hostile contact. Native $03:899A
+   * counts the complete decreasing blink delays before destruction;120
+   * updates observe damage only. Never supply hit/eject/destruction results. */
   unsigned enemy=0,approach=0;
   for(;approach<180 && !enemy;++approach) {
-    for(unsigned d=0xd18;d<0x10d8;d+=64) {
+    for(unsigned d=0xd18;d<0x10d8;d+=64)
       if(g_ram[d] && (g_ram[d+0x27]&127) && g_ram[d+0x26] && !(g_ram[d+0x26]&128)) {enemy=d;break;}
-    }
     if(enemy)break;
     uint8_t *other=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
     coop_place(other,coop_word(g_ram+0xccd)-64,coop_word(g_ram+0xcd0)+27);other[0x28]=128;
     frame(SNES_PAD_RIGHT<<(seat*12));
   }
-  printf("native armor damage prerequisite: roster=%u seat=%u approach=%u enemy=%04x class=%02x hp=%u damage=%u xy=%u,%u armor_HP=%u\n",
-      coop_context.players[0].character,seat,approach,enemy,g_ram[enemy+10],g_ram[enemy+0x27]&127,g_ram[enemy+0x26],
-      coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8),g_ram[0xcef]&127);
-  check(enemy!=0,"Rabbit damage probe has a real initialized hostile NPC");
+  check(enemy!=0,"Rabbit damage comparison has a real initialized hostile NPC");
   unsigned ex=coop_word(g_ram+enemy+5),ey=coop_word(g_ram+enemy+8),lives=g_ram[0x1fb3];
+  printf("native armor damage prerequisite: roster=%u seat=%u approach=%u enemy=%04x class=%02x HP=%u damage=%u xy=%u,%u\n",
+      coop_context.players[0].character,seat,approach,enemy,g_ram[enemy+10],g_ram[enemy+0x27]&127,g_ram[enemy+0x26],ex,ey);
   coop_place(g_ram+0xcc8,ex,ey);g_ram[0xcef]=1;
   for(unsigned player=0;player<2;++player) {
     uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+    uint8_t *energy=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
     coop_place(b,ex-(player==seat?0:96),ey-(player==seat?0:13));
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
     b[0x27]=(uint8_t)(128|(player==seat?5:9));b[0x28]=player==seat?0:128;
+    energy[1]=(uint8_t)(0xc0|(player==seat?7:10));
   }
-  unsigned previous=~0u,destroyed=0;
-  for(unsigned tick=0;tick<120;++tick) {
-    frame(0);
-    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
-    unsigned signature=g_ram[0xcef]|(unsigned)g_ram[0xcd8]<<8|(unsigned)b[2]<<16;
-    if(signature!=previous || tick==119) {
-      printf("native armor damage outcome: roster=%u seat=%u tick=%u armor=%u/%u/%u HP=%u occupied=%u mode=%02x pilot=%02x/%02x HP=%u status=%u/%u anchor=%u lives=%u/%u xy=%u,%u\n",
-          coop_context.players[0].character,seat,tick+1,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],g_ram[0xcef]&127,
-          (g_ram[0xcd8]&64)!=0,g_ram[0xcd8],b[2],b[3],b[0x27]&127,coop_context.players[0].status,
-          coop_context.players[1].status,coop_context.anchor,g_ram[0x1fb3],lives,coop_word(b+5),coop_word(b+8));
-      previous=signature;
+  const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
+  check(ready!=NULL,"native armor destruction comparison allocates");
+  size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"native injured armor/contact prerequisite saves");
+  uint16_t history[1024][16]={{0}};uint8_t sampled[1024]={0};
+  unsigned damage[2]={0},eject[2]={0},retire[2]={0};
+  for(unsigned lane=0;lane<2;++lane) {
+    check(RtlLoadSnapshotFromMemory(ready,n),"native armor destruction restores its exact living prerequisite");
+    if(!lane)check(X2CoopRuntimeDetach(),"armor destruction reference uses detached original X");
+    coop_item_probe_slot=0xcc8;unsigned base=coop_world_updates,last=~0u;bool replayed=false;
+    for(unsigned tick=0;tick<900;++tick) {
+      uint8_t *b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      /* Once native contact has depleted armor HP, protection isolates the
+       * eject/resource contract from unrelated later ordinary enemy hits. */
+      if(damage[lane])b[0x28]=128;
+      if(lane) {
+        uint8_t *other=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
+        other[0x28]=128;
+      }
+      frame(0);b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      const uint8_t *energy=!lane || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+      unsigned steps=coop_world_updates-base;
+      uint16_t sample[]={coop_word(g_ram+0xcc8),coop_word(g_ram+0xcca),coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),
+          g_ram[0xcef]&127,g_ram[0xcd8],g_ram[0xd06],g_ram[0xcfa]|(unsigned)g_ram[0xd0f]<<8,
+          coop_word(b+2),b[0xa3],b[0x27]&127,coop_word(b+5),coop_word(b+8),g_ram[0x1fb3],energy[1]&63,b[0x6e]};
+      check(steps<1024,"native armor destruction samples remain bounded");
+      if(!lane) {memcpy(history[steps],sample,sizeof(sample));sampled[steps]=1;}
+      else if(!sampled[steps] || memcmp(history[steps],sample,sizeof(sample))) {
+        printf("native armor destruction mismatch: roster=%u seat=%u world=%u sampled=%u\n",coop_context.players[0].character,seat,steps,sampled[steps]);
+        for(unsigned field=0;field<16;++field)if(history[steps][field]!=sample[field])
+          printf("armor field%u original=%04x coop=%04x\n",field,history[steps][field],sample[field]);
+        check(false,"co-op retains every sampled native armor destruction/ejection result");
+      }
+      if(!damage[lane] && !sample[4])damage[lane]=steps;
+      if(!eject[lane] && !(sample[5]&64) && b[2]!=0x2c)eject[lane]=steps;
+      if(!retire[lane] && !g_ram[0xcc8])retire[lane]=steps;
+      unsigned key=sample[4]|(unsigned)sample[5]<<8|(unsigned)b[2]<<16|(unsigned)g_ram[0xcc8]<<24;
+      if(key!=last) {
+        printf("native armor destruction: stock=%u roster=%u seat=%u world=%u vehicle=%u/%u/%u HP=%u occupied=%u action=%02x/%02x lock=%02x pilot_HP=%u energy=%u lives=%u xy=%u,%u\n",
+            !lane,coop_context.players[0].character,seat,steps,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],sample[4],
+            (sample[5]&64)!=0,b[2],b[3],b[0xa3],sample[10],sample[14],sample[13],sample[11],sample[12]);last=key;
+      }
+      if(lane && damage[lane] && !replayed) {
+        coop_combat_replay("active native armor destruction countdown and pilot survive actual rollback");
+        base=coop_world_updates-steps;replayed=true;
+      }
+      if(retire[lane] && steps>=retire[lane]+12)break;
     }
-    if(!(g_ram[0xcef]&127))destroyed=1;
+    coop_item_probe_slot=0;
+    printf("native armor destruction result: stock=%u roster=%u seat=%u damage=%u eject=%u retire=%u lives=%u/%u\n",
+        !lane,coop_context.players[0].character,seat,damage[lane],eject[lane],retire[lane],g_ram[0x1fb3],lives);
+    check(damage[lane] && eject[lane] && retire[lane],"native hostile damage completes original armor destruction and pilot ejection");
+    check(g_ram[0x1fb3]==lives,"native Rabbit destruction preserves team lives");
+    if(!lane)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"armor destruction restores co-op attachment");
+    else {
+      check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+          "armor destruction retains both living actors");
+      coop_combat_replay("native completed armor destruction and restored personal inventory survive rollback");
+    }
   }
-  check(destroyed,"real hostile contact depletes injured native Rabbit HP");
+  check(RtlLoadSnapshotFromMemory(ready,n),"armor destruction returns to its original mounted prerequisite");free(ready);
 }
 static void coop_authored_armor_prerequisite(void) {
   /* Read the native column index ($00:DCE9), not an invented stage list.
