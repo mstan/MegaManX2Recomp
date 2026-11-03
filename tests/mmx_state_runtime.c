@@ -2813,7 +2813,12 @@ static void coop_boss_check(bool rematch) {
   size_t en=RtlNetplaySnapshotToMemory(expected,cap);
   check(en && RtlLoadSnapshotFromMemory(saved,n),"source stage replay reference returns to its checkpoint");
   unsigned before_weapons=coop_unlocked_weapons();
-  if(rematch)check(!(g_ram[0x1fd9]&2),"Wire Sponge rematch result starts unset");
+  unsigned rematch_flag=2,rematch_checkpoint=3,rematch_kind=0x23;
+  const char *rematch_case=getenv("MMX2_REMATCH_BOSS");
+  if(rematch && rematch_case)check(sscanf(rematch_case,"%u,%x,%x",&rematch_checkpoint,&rematch_kind,&rematch_flag)==3 &&
+      rematch_checkpoint>=2 && rematch_checkpoint<=9 && rematch_kind<=255 && rematch_flag && rematch_flag<=128 &&
+      !(rematch_flag&(rematch_flag-1)),"native rematch checkpoint/class/victory bit is bounded");
+  if(rematch)check(!(g_ram[0x1fd9]&rematch_flag),"selected native rematch result starts unset");
   else check(!before_weapons,"ordinary first-victory fixture starts without awarded weapons");
   /* The rematch reuses the stock encounter check's prior-victory prerequisite.
    * Ordinary first victory supplies none. Boss/live/result fields are untouched. */
@@ -2822,11 +2827,11 @@ static void coop_boss_check(bool rematch) {
   /* Original directory06:A4C5, resolved by00:E690 with DB06. Stage1 is
    * the junkyard; stage2's third checkpoint is the next normal-room candidate.
    * Its actual class23 encounter and original reward must qualify below. */
-  unsigned checkpoint=rematch?3:2,stage=rematch?12:2,boss_kind=0x23;
+  unsigned checkpoint=rematch?rematch_checkpoint:2,stage=rematch?12:2,boss_kind=rematch?rematch_kind:0x23;
   const char *encounter=getenv("MMX2_STAGE_BOSS");
   if(!rematch && encounter)check(sscanf(encounter,"%u,%u,%x",&stage,&checkpoint,&boss_kind)==3 &&
       stage>=1 && stage<=8 && checkpoint<10 && boss_kind<=255,"native stage/checkpoint/boss fixture is bounded");
-  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=rematch?3:0;
+  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=rematch?(uint8_t)rematch_checkpoint:0;
   g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original checkpoint prerequisite hook registers");
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
@@ -2904,7 +2909,7 @@ static void coop_boss_check(bool rematch) {
       rematch,g_ram[0x1fad],g_ram[0x1fb4],boss,X2CoopRuntimeActive(),coop_context.players[0].status,coop_context.players[1].status,
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
   check(boss && g_ram[boss] && g_ram[boss+10]==boss_kind && g_ram[boss+1]==2 &&
-      (g_ram[boss+0x27]&127)==32 && !(g_ram[0x1fd9]&2),"original checkpoint spawns its living native boss without completing it");
+      (g_ram[boss+0x27]&127)==32 && !(g_ram[0x1fd9]&(rematch?rematch_flag:2)),"original checkpoint spawns its living native boss without completing it");
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
@@ -2930,7 +2935,9 @@ static void coop_boss_check(bool rematch) {
     if(scenario==2 && !full_fight)g_ram[boss+0x27]=1;
     unsigned lives=g_ram[0x1fb3],hp=g_ram[boss+0x27]&127,elapsed=0,damaged=0,fight_kind=boss_kind,transformed=0;
     /* Original03:B9AC starts class3C's224-tick submerged invulnerability. */
-    unsigned attack_budget=full_fight?7200u:boss_kind==0x3c?900u:180u;
+    /* Also allow a longer original cocoon phase/shot alignment; this is
+     * an observation budget, with no immunity or actor-state assist. */
+    unsigned attack_budget=full_fight?7200u:(boss_kind==0x3b || boss_kind==0x3c)?900u:180u;
     for(;elapsed<attack_budget && (full_fight?
         g_ram[boss] && g_ram[boss+10]==fight_kind && (g_ram[boss+0x27]&127):
         (g_ram[boss+0x27]&127)==hp);++elapsed) {
@@ -2961,6 +2968,11 @@ static void coop_boss_check(bool rematch) {
     for(unsigned slot=0;slot<X2_COOP_SHOT_BYTES;slot+=64)shots+=pool[slot]!=0;
     printf("native boss damage: rematch=%u stock=%u roster=%u seat=%u hp=%u->%u frames=%u live=%u class=%02x mode=%u/%u result=%02x shots=%u\n",
         rematch,stock,coop_context.players[0].character,seat,hp,g_ram[boss+0x27]&127,elapsed,g_ram[boss],g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[0x1fd9],shots);
+    if(!damaged && (g_ram[boss+0x27]&127)==hp) {
+      const uint8_t *b=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      printf("native boss blocked shooter: seat=%u character=%u owner=%u status=%u action=%02x/%02x body_flags=%02x/%02x/%02x/%02x weapon=%u input=%02x/%02x xy=%u,%u locks=%02x/%02x/%02x/%02x\n",
+          seat,coop_context.players[seat].character,coop_context.anchor,coop_context.players[seat].status,b[2],b[3],b[0x6e],b[0xa3],b[0x87],b[0x0e],b[0x33],b[0x37],b[0x3b],coop_word(b+5),coop_word(b+8),g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f63]);
+    }
     check(full_fight?damaged!=0:g_ram[boss] && g_ram[boss+10]==boss_kind && (g_ram[boss+0x27]&127)<hp,
         "either player can damage the real native boss");
     if(full_fight)check(transformed,"native multi-form fight reaches the real successor before claiming defeat");
@@ -3055,7 +3067,7 @@ static void coop_boss_check(bool rematch) {
       printf("native boss return: rematch=%u roster=%u flags=%02x checkpoint=%u lives=%u/%u seats=%u/%u scene=%u/%u\n",
           rematch,coop_context.players[0].character,g_ram[0x1fd9],g_ram[0x1fb4],g_ram[0x1fb3],lives,
           coop_context.players[0].status,coop_context.players[1].status,g_ram[0xd1],g_ram[0xd2]);
-      if(rematch)check((g_ram[0x1fd9]&2) && g_ram[0x1fb4]==1,"native boss defeat records victory and returns to the rematch hub");
+      if(rematch)check((g_ram[0x1fd9]&rematch_flag) && g_ram[0x1fb4]==1,"native boss defeat records its own victory bit and returns to the rematch hub");
       else if(stock) {
         coop_original_stage_award=coop_unlocked_weapons()&~before_weapons;
         coop_original_stage_lives=(int)g_ram[0x1fb3]-(int)lives;
@@ -3302,12 +3314,13 @@ static void coop_native_check(unsigned roster) {
           "current grounded co-op prerequisite exports for the requested roster");
     }
     bool boss_focus=getenv("MMX2_BOSS_FOCUS")!=NULL,vehicle_focus=getenv("MMX2_VEHICLE_FOCUS")!=NULL;
+    bool rematch_focus=getenv("MMX2_REMATCH_FOCUS")!=NULL;
     bool death_focus=getenv("MMX2_DEATH_ART_PROBE")!=NULL;
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
     bool giga_focus=getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus;
+    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -3332,6 +3345,10 @@ static void coop_native_check(unsigned roster) {
       coop_platform_check();
       coop_vehicle_check();
       coop_intro_arrival_check();
+      coop_boss_check(true);
+    }
+    if(rematch_focus) {
+      check(getenv("MMX2_BOSS_CHECK")!=NULL,"focused rematch qualification requires the original encounter gate");
       coop_boss_check(true);
     }
     if(vehicle_focus)coop_vehicle_check();
