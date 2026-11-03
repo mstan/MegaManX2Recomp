@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-126 bounded passes, 222 open** (26 known implementation gaps and 196 partial/
+127 bounded passes, 221 open** (26 known implementation gaps and 195 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2241,3 +2241,55 @@ Shoryuken ownership/use and their original Zero adaptations using X1's
 existing source as reference; do not disable an ability merely to remove an
 unmapped graph. X1's committed zero-port.md explicitly adapts Zero's native
 Hadouken presentation from original forward-firing/recovery art.
+
+## E31: Native Giga Crush charge belongs to its recipient
+
+Source5fe1a3722ffbf58957ceea9c0a80e0916ef2a39e fixes the ninth native energy
+word,1FCA/1FCB, which was outside the previous sixteen-byte private window.
+All nine low14-bit charge values are now personal; the native highC000
+availability/inventory bits remain shared. Native08:D981 requires body
+armor and excludes ordinary enemy-body contact from charging. Its increment
+table is06:B0E6 (CPU data bank06), with class0 projectile absorption worth
+0400. The first enemy-body fixture reduced HP but did not charge; that
+rejected prerequisite is not evidence of a charge leak.
+
+The corrected baseline uses the existing authored contact scene and a free
+original projectile slot at1318..1518. Only its active descriptor, class0 and
+position are seeded. Native02:D643 initializes its collision, damage4,
+animation and group;02:D671 performs the actual movement/contact/absorption.
+Armor and initialC000 charge are assisted prerequisites. No HP, damage,
+absorption or charge result is written by the test. Baseline recipient0
+changes both players toC400/C400 after HP16->13, demonstrating the leak.
+
+giga-private-{windows,linux}-{build-result,result}.json all exit0. Both
+rosters and both recipients pass on each OS (eight native cases): only the
+recipient becomesC400, its counterpart staysC000, and both retain shared
+availability bits. Each charged case also passes the existing actual
+save/load/rollback comparison. giga-core- and giga-orb-{windows,linux}
+result JSONs exit0, retaining the existing core/capsule/menu/weapon/lifecycle,
+original death-orb art and composed rollback checks with fresh/reset/plugin
+tails. giga-components-build-result.json exits0 and existing context and
+controller component tests pass2/2 (Testing/Temporary/LastTest.log).
+
+Context codec advances7->8 and runtime codec15->16. Current-build runtime
+state is304579 bytes, context2778, player1385 and canonical simulation
+prefix3031; existing observation offsets are updated. Older disposable
+states are intentionally rejected. Native persistent saves are unchanged.
+Qualified QA SHA256: Windows1cc17d6bbba9665ce9a41a14ef4877e378ae511ac5a4ada18dbc1e8482992dd4;
+Linuxa6424e2421208081cabdf5c8246e29b836c116f4b34d90db2d12173d834489d9.
+Those binaries retain the previous462d5b5 label with the actual tested
+source5fe1a37. Both standalone titles are refreshed to labelx2-coop-5fe1a37,
+TRACE ON/REVERSE OFF; the Windows/Linux Giga title configure and build result
+JSONs all exit0. Windows executable
+SHA256ebf97ca5cd209ee35349f690e9c93c5d6933e6f1993a104a3005af08d2e16e54;
+Linuxf371e4a5cf189551a0b5493e98a11d83d695cee65142bd8508ec489d96563183.
+Automation remains muted, temporary profiles auto-clean, and necessary raw
+evidence stays in build-coop-checks. No owner-facing launch, release, delivery
+replacement or new online match. Original ROMs, owner settings/saves and
+dependency pins are preserved.
+
+WPN-029 passes. Ledger348:127 passed/221 open (26I,195U), sixteen items closed
+since the goal's111-pass baseline. WPN-030..032 remain open for native casting,
+consumption/input locks, shared-world/boss response and character-correct
+presentation/audio. ZER-013/014 identify native Giga graphs79/7A but still
+require their original Zero adaptations; no generic graph alias is fabricated.
