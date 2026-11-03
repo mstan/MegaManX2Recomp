@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-155 bounded passes, 193 open** (14 known implementation gaps and 179 partial/
+157 bounded passes, 191 open** (14 known implementation gaps and 177 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3499,3 +3499,69 @@ link/nested-repository checks. Windows used native non-forced Remove-Item;
 Linux used scoped Python removal. Verified both roots absent; also removed
 the unneeded local SDL3 transfer copy. No release, owner playtest, peer
 session, dependency or native-save/settings change.
+
+
+## E55: Visible sequential deaths and native shared-effect pressure (open)
+
+LIF-013 remains open; totals remain157 passed/191 open (14I/177U).
+Test-onlyc62682e adds direct composed-frame checks to the existing actual
+class17 hostile-contact fixture. Both first victims and0/10/100-frame delays
+run in both rosters. HP2 is a prerequisite; the original hostile contact,
+death actions, presentation and retry results are never supplied. The
+Windows run `death-overlap-windows-result.json` exits0 with all12 cases and
+common fresh-process/reset/plugin tails. Each body contributes30/31 composed
+frames; delay0 has30 simultaneous body frames, delay10 has19-20. Delay100
+correctly has separate body windows. Exact original Zero pixels/placement,
+native X upload/pieces, composed rollback and one-life retry all pass.
+This Windows-only subset does not close the general row.
+
+`bcfdea0` prepares actual held-Fire charge and native survivor Giga holds;
+`b8dd2ea` reuses E23's sound/allocation observer, disabled during rollback.
+The newly added requirement of48 successful allocations per visible actor
+fails on both OSes: plain/charge47/35, Giga39/48 in the first case. That
+assertion incorrectly assumed the offscreen pit's lack of pool pressure.
+Do not treat it as a demonstrated product defect or discard native limits.
+Original08:A6CD calls00:DA97, which scans native sixteen-bit slot state from
+1818 through1CF8 in32-byte steps (40 shared slots).08:A6D1 stops the rest of
+the current eight-orb burst on failure. Frozen X1 `7592a20` also retains its
+shared native death-effect pool; its death policy does not add private or
+unlimited orb storage.
+
+`f6d4ff2` observes the actual first-free slot before every allocation and
+checks the original allocator result against that slot/free-space predicate.
+The plain Windows run `death-pool-attribution-result.json` records six
+bursts/seat,47/35 actual allocations,1/2 full-pool exits omitting1/13 remaining
+candidates: all48 candidates/seat are accounted for. SERVER's native Giga
+run `death-giga-attribution-server-result.json` similarly records six bursts
+per seat,39/48 allocations,2/0 full-pool exits omitting9/0 candidates, again
+all48 candidates/seat. Both sound counts are1/1; no incorrect allocation,
+unexplained skipped burst or observer loss is found. Both diagnostic runs
+exit1 at the deliberately retained all48-success assertion. They are
+attribution evidence, not passing qualification. Their Windows QA SHA256 is
+`de8f0886a06513aca24a737046758e981fdedbc35f01374f273bbf138caa064a`.
+
+`c0d74c7` corrects that new test prerequisite: require both sounds, all six
+original burst calls, actual visible native effects, exact candidate accounting
+for full-pool exits, both bodies' actual composed contribution, lock release,
+rollback and exactly one native life/retry. No runtime behavior, item contract,
+ROM, state ABI or dependency pin changes. Windows/Linux builds remain queued
+in the existing measured-capacity pool at this writing:
+`death-pool-build-{windows,linux}-result.json` (results pending), using the
+existing state-target jobs. Reuse the existing plain/charge/Giga QA jobs once
+built; then disposition LIF-013 on both OSes. These are28 actual scenarios
+per OS, not additional counted acceptance items. The unused draft
+`tests/mmx_coop_hurt_test.inc` prepares DMG-005's detached-stock comparison,
+opposite contact sides, either injured seat, actual teammate death and
+re-contact after immunity; it is not wired, built, tested or accepted yet.
+
+Temporary portable QA roots owned by this issue are
+SERVER `G:/Temp/Codex/mmx2-death-20261103` and Deck
+`/home/deck/Codex/mmx2-death-20261103`; both have source/purpose ownership
+markers, copied ROMs/private catalogs and muted dummy SDL drivers. Existing
+owned cleanup jobs are `death-{server,deck}-cleanup-job.json`; remove these
+roots after retaining the needed evidence. Local transfer-only
+`build-coop-checks/death-libSDL3.so.0` also needs cleanup. Native saves,
+owner settings/focus, delivery directories and owner F: checkouts are untouched.
+No complete gameplay area, public package, owner playtest or peer-session
+qualification is claimed. The bounded focus audit selected allocator
+attribution as the corrective next action; that measurement is now complete.
