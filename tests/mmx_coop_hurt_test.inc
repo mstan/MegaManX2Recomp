@@ -84,7 +84,9 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
         b=samples[lane][onset[lane]-1+tick].body;
         if(lane) {
           static const unsigned fields[]={2,3,0x0e,0x27,0x28,0x30,0x6b,0x88,0x8a};
-          for(unsigned i=0;i<sizeof(fields)/sizeof(*fields);++i)if(b[fields[i]]!=samples[0][onset[0]-1+tick].body[fields[i]]) {
+          /* Native HP's high bit is HUD redraw bookkeeping, not health. */
+          for(unsigned i=0;i<sizeof(fields)/sizeof(*fields);++i)
+            if(((b[fields[i]]^samples[0][onset[0]-1+tick].body[fields[i]])&(fields[i]==0x27?127:255))!=0) {
             printf("native completed-hurt mismatch: roster=%u victim=%u fallen=%u side=%u update=%u field=%02x coop=%02x stock=%02x frames=%u/%u\n",
                 coop_context.players[0].character,victim,fallen,side,tick+1,fields[i],b[fields[i]],samples[0][onset[0]-1+tick].body[fields[i]],frames[1],frames[0]);
             check(false,"co-op hurt actions, HP, immunity and flicker match completed native stock updates");
