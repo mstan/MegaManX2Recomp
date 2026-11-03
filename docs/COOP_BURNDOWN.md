@@ -3204,3 +3204,59 @@ destruction/pilot death, lethal Chaser terrain/crush/fall and broader camera
 contracts remain open. Next evaluate OBJ-017/020 in the existing native host.
 Scoped disposable profiles auto-clean; retain ignored jobs/logs/current builds
 for the active campaign. No owner launch, delivery or new peer session.
+
+## E48: Vehicle destruction/death evidence and retry inventory fix pending
+
+Windows4a5a79f compares the native Rabbit component with detached stock against
+an actual class11 hostile at0D18. Injury HP1 and positions prepare contact;
+no hit/death/eject results are supplied. All16 sampled vehicle/pilot fields
+match at native world indices for either seat/roster: damage2, eject496,
+retire527, pilot HP5/private energy7/lives2. Countdown/result rollback passes.
+armor-destruction-inventory-windows result JSON exits0; QA SHA256
+61f9f0099e57f2be9ab3c6ad8ed6c95563b24942314905fd00c242d454f2864a.
+
+Windows569f608/e629e72 reuse E40's actual stage8 arm-room gap1392/616 and safe
+ledge1439/687, with original native loader and the existing assisted viewport.
+An owned-arm upgrade suppresses unrelated capsule acquisition; the later
+all-meter fixture also supplies owned body armor for Giga. Initialize the
+Rabbit component on the verified ledge, then actually board through native
+falling. Native stock and co-op fatalities both occur at45/Y800. A living
+partner keeps HP9/private energy10, the fallen pilot's energy7 is retained,
+Select cannot revive it, input and rollback work and no life is charged.
+Actual withdrawn and actually pit-killed counterparts also allow the last
+pilot to die and complete one native checkpoint retry, spending exactly one
+life. However original retains energy7 while co-op replaces both7/10 meters
+with7/7: this is an implementation defect, not an accepted inventory contract.
+armor-pit-ledge-windows and armor-life-windows result JSONs exit0 under their
+then-current assertions; do not treat those passes as qualification of this
+newly observed defect. QA569f608 SHA256
+45daf9bebc2bfddb4b1ef05b0a64c2e83cafdb5fb97f7d4c27d186a852c2f6d7;
+QAe629e72 SHA256
+8c15100d115a030bcd3a7c55c4350c9bf85221b314cf76dcd431ae943b8bd996.
+
+Productd831c64 preserves both personal energy arrays on same-stage team retry,
+projects P1's own amounts into native WRAM, and retains P2's inventory during
+automatic enrollment using enrolled value2. Fresh/different-stage enrollment
+and voluntary return keep their existing rules. X2CC10 is unchanged; X2RS19
+recognizes the new pending-enrollment meaning without changing payload size.
+Strengthened checks cover all nine distinct meters/fractions and actual
+rollback while enrollment is pending. Qualification and standalone refresh
+remain pending, with configure reservations retained under measured local
+CPU/RAM pressure. SERVER compatibility is being checked through the existing
+host pool. No fixed result or additional item closure is claimed yet.
+
+Rejected prerequisites are consolidated here: no hostile actor at the authored
+Rabbit setup; use the existing component contact fixture. The component room
+has no valid mounted pit; stop terrain searches and reuse E40. Its first Rabbit
+placement sat below an upper platform, so board on the independently verified
+ledge instead. The private-energy setup initially included shared unlock bits;
+correct the fixture and retain the validator. The short120-update damage probe
+ended before the original decreasing blink countdown; it did not prove a bug.
+A bounded focus review directed the existing-fixture correction; applied.
+
+QA08865af prepares existing-host unprotected Chaser neutral/dash comparisons
+for both OSes (chaser-damage-{neutral,dash}-{windows,linux}-job.json). They are
+ready to test after the retry fix; no execution or hazard acceptance is claimed.
+Ledger155 passed/193 open (14I/179U),44 closures from237-open goal baseline.
+Keep scoped ignored evidence/current builds for continuing work; disposable
+profiles auto-clean. No owner launch, delivery, peer session or pin change.
