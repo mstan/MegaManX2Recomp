@@ -1,4 +1,19 @@
 /* Extend the existing real-hostile fixture; do not synthesize death flags. */
+/* Observe the original $00:DA97 first-free allocation without changing it. */
+static unsigned death_bursts[2],death_pool_failures[2],death_skipped[2],death_free_slot;
+static void death_overlap_allocator(CpuState *cpu,uint32_t pc) {
+  if(!pit_observing || cpu->D!=X2_COOP_BODY)return;
+  unsigned seat=X2CoopRuntimeAttached()?coop_context.current:0;
+  if((pc&65535)==0xa6cd) {
+    if(cpu->Y==7)++death_bursts[seat];
+    death_free_slot=0;
+    for(unsigned d=0x1818;d<0x1d18;d+=32)if(!g_ram[d] && !g_ram[d+1]) {death_free_slot=d;break;}
+  } else {
+    check((cpu->_flag_Z!=0)==(death_free_slot!=0),"native death allocator fails exactly when its shared forty-slot pool is full");
+    if(death_free_slot)check(cpu->X==death_free_slot,"native death uses the original first available shared effect slot");
+    else {++death_pool_failures[seat];death_skipped[seat]+=cpu->Y+1;}
+  }
+}
 typedef struct DeathOverlapArt {
   unsigned bodies[2],composed[2],combined,rollback,poses[2];
   uint8_t seen[2][128];
@@ -81,6 +96,8 @@ static unsigned death_overlap_art(DeathOverlapArt *stats) {
 static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) {
   check(interp_bridge_add_pre_opcode_hook(0x08a691,coop_pit_effects) &&
       interp_bridge_add_pre_opcode_hook(0x08a6e3,coop_pit_effects),"existing native death sound/orb observer registers for contact fatalities");
+  check(interp_bridge_add_pre_opcode_hook(0x08a6cd,death_overlap_allocator) &&
+      interp_bridge_add_pre_opcode_hook(0x08a6d1,death_overlap_allocator),"original shared death allocator observation registers");
   pit_observing=false;
   const char *lock=getenv("MMX2_DEATH_OVERLAP_LOCK");
   bool charge=lock && !strcmp(lock,"charge"),giga=lock && !strcmp(lock,"giga");
@@ -107,7 +124,9 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
     }
     unsigned anchor_x=coop_word(g_ram+enemy+5),anchor_y=coop_word(g_ram+enemy+8),projectile=0;
     DeathOverlapArt stats={0};unsigned fatal[2]={0},elapsed=0,freeze_visible=0;bool returned=false,giga_seen=false,giga_done=false,freeze_replay=false;
-    memset(pit_sounds,0,sizeof(pit_sounds));memset(pit_orbs,0,sizeof(pit_orbs));pit_observing=true;
+    memset(pit_sounds,0,sizeof(pit_sounds));memset(pit_orbs,0,sizeof(pit_orbs));
+    memset(death_bursts,0,sizeof(death_bursts));memset(death_pool_failures,0,sizeof(death_pool_failures));
+    memset(death_skipped,0,sizeof(death_skipped));pit_observing=true;
     for(;elapsed<1816;++elapsed) {
       unsigned pad=0;
       if(giga && fatal[first]) {
@@ -147,6 +166,9 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
     }
     pit_observing=false;
     printf("native contact death effects: roster=%u first=%u sounds=%u/%u orbs=%u/%u\n",coop_context.players[0].character,first,pit_sounds[0],pit_sounds[1],pit_orbs[0],pit_orbs[1]);
+    printf("native death shared pool: bursts=%u/%u full=%u/%u skipped=%u/%u attempted=%u/%u\n",
+        death_bursts[0],death_bursts[1],death_pool_failures[0],death_pool_failures[1],death_skipped[0],death_skipped[1],
+        pit_orbs[0]+death_skipped[0],pit_orbs[1]+death_skipped[1]);
     check(pit_sounds[0]==1 && pit_sounds[1]==1 && pit_orbs[0]==48 && pit_orbs[1]==48,
         "both actual contact deaths retain one native sound and all six eight-orb bursts");
     printf("native rendered death overlap: roster=%u first=%u delay=%u fatal=%u/%u bodies=%u/%u composed=%u/%u simultaneous=%u poses=%u/%u rollback=%u retry=%u frames=%u lives=%u/%u\n",
