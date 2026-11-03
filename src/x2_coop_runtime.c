@@ -34,11 +34,44 @@ static X2ShotArt visible_art[2][9];
 static uint8_t cached_weapon[2];
 static X2CoopContext visible;
 static uint16_t visible_camera[2];
+enum { DEATH_ORBS=40 };
+static uint8_t queued_orbs[DEATH_ORBS][32],completed_orbs[DEATH_ORBS][32],visible_orbs[DEATH_ORBS][32];
+static uint16_t queued_orb_camera[2],completed_orb_camera[2],visible_orb_camera[2];
+static uint16_t orb_pixels[DEATH_ORBS][16*16];
 static uint16_t shot_pixels[2][9][256*256];
-static PpuExtraObject frame_objects[20];
+static PpuExtraObject frame_objects[20+DEATH_ORBS];
 static uint16_t hud_pixels[64*96];
 static bool has_hud;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
+static void death_orb_queue(CpuState *cpu,uint32_t pc) {
+  if(!context)return;
+  if((pc&0x7fffff)==0x7e2073) {
+    /* NMI can intentionally skip the entire native OAM upload on a lag
+     * frame. Advance display metadata only at its actual DMA, not every
+     * host NMI. Otherwise new bodies tint the previous displayed list.
+     * Original08:8000 is copied to7E:2000 at boot: DMA08:8073 runs2073. */
+    memcpy(visible_orbs,completed_orbs,sizeof(visible_orbs));
+    memcpy(visible_orb_camera,completed_orb_camera,sizeof(visible_orb_camera));return;
+  }
+  if((pc&65535)==0xd2aa) {
+    /* The Cx4 command has returned. A partially assembled next list must
+     * never replace the metadata for its last completed native OAM. */
+    memcpy(completed_orbs,queued_orbs,sizeof(completed_orbs));
+    memcpy(completed_orb_camera,queued_orb_camera,sizeof(completed_orb_camera));return;
+  }
+  if((pc&65535)==0xd291) {
+    memset(queued_orbs,0,sizeof(queued_orbs));
+    /* Original D268..D271 freezes this list's camera before enqueue. */
+    queued_orb_camera[0]=cpu_read16(cpu,cpu->DB,0x6621);
+    queued_orb_camera[1]=cpu_read16(cpu,cpu->DB,0x6623);return;
+  }
+  /* D42A copies the body into the native Cx4 sprite list. Body physics can
+   * advance again before the next NMI uploads that list. Capture here, at
+   * exactly the same handoff, rather than sampling a newer WRAM position. */
+  unsigned x=cpu->X;
+  if(x>=0x1818 && x<0x1d18 && !((x-0x1818)%32) && g_ram[x] && g_ram[x+10]==14)
+    memcpy(queued_orbs[(x-0x1818)/32],g_ram+x,32);
+}
 static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static bool running(void) {return context && !life.wipe && !life.suspended;}
 /* Stage-clear action1A still draws its native body after gameplay ends.
@@ -386,6 +419,14 @@ static void death_boundary(CpuState *cpu,uint32_t pc) {
   if(context && controller.pass==3 && cpu->D==X2_COOP_BODY &&
       context->current!=context->anchor && (life.deaths&(1u<<context->current)))
     interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xa725);
+}
+static void death_orb_spawn(CpuState *cpu,uint32_t pc) {
+  (void)pc;unsigned d=cpu->X;
+  if(!context || cpu->D!=X2_COOP_BODY || d<0x1818 || d>=0x1d18 || (d-0x1818)%32 ||
+      !g_ram[d] || g_ram[d+10]!=14)return;
+  /* Native01:EC61 never uses secondary state02. Original00:DB5C clears
+   * it on retirement. Tag at the actual player's allocation, as X1 does. */
+  g_ram[d+2]=context->players[context->current].character==X2_COOP_ZERO?0x5a:0;
 }
 /* The camera's native pit hit ($00:E0EA..E0FA) is outside the paired
  * controller/terrain passes. Its source predicate is signed y >= Ymax+256.
@@ -914,6 +955,11 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
       !interp_bridge_add_pre_opcode_hook(0x00990e,pit_boundary) ||
       !interp_bridge_add_pre_opcode_hook(0x00e0fb,pit_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x08a71c,death_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x08a6e3,death_orb_spawn))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x00d42a,death_orb_queue))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x00d2aa,death_orb_queue))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x00d291,death_orb_queue) ||
+     !interp_bridge_add_pre_opcode_hook(0x7e2073,death_orb_queue))return false;
   const unsigned solids[]={0xcc7f,0xcce7,0xcc9f,0xcd2d,0xcd2e,0xcd4c};
   for(unsigned i=0;i<6;++i)if(!interp_bridge_add_pre_opcode_hook(0x080000|solids[i],solid_boundary))return false;
   const uint32_t vehicle_hooks[]={0x038000,0x038156,0x038174,0x03818e,0x02a000,0x02a108,0x02a12b,0x02a13e};
@@ -960,6 +1006,9 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   for(unsigned seat=0;seat<2;++seat)life.enrolled[seat]=s->players[seat].status!=X2_COOP_ABSENT;
   life.stage=g_ram[0x1fad];
   life.suspended=!(stage_player_ready() && (g_ram[X2_COOP_BODY+0x27]&127));
+  memset(queued_orbs,0,sizeof(queued_orbs));memset(visible_orbs,0,sizeof(visible_orbs));
+  memset(completed_orbs,0,sizeof(completed_orbs));memset(completed_orb_camera,0,sizeof(completed_orb_camera));
+  memset(queued_orb_camera,0,sizeof(queued_orb_camera));memset(visible_orb_camera,0,sizeof(visible_orb_camera));
   animations=map;context=s;assets=a;
   for(unsigned seat=0;seat<2;++seat)reset_shot_art(seat,context->players[seat].body[0x33]);
   if(!select_player(s->anchor))abort();
@@ -1107,16 +1156,68 @@ void X2CoopRuntimeLatchFrame(void) {
   memcpy(visible_art,shot_art,sizeof(shot_art));
   visible_camera[0]=(uint16_t)word(g_ram+0x1e5d);visible_camera[1]=(uint16_t)word(g_ram+0x1e60);
 }
+static size_t prepare_death_orbs(size_t count) {
+  bool used[128]={0};uint16_t colors[256];memcpy(colors,g_ppu->cgram,sizeof(colors));
+  /* A living X's selected weapon cannot recolor Zero's death. Start from
+   * the original native buster ramp, retaining its neutral highlights. */
+  if(running() && !X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x100,0,colors))abort();
+  /* Full-team death owns native CGRAM fades, including its white flash.
+   * Tint that live ramp; a fixed buster palette would outlive the flash. */
+  for(unsigned i=0;i<DEATH_ORBS;++i) {
+    const uint8_t *b=visible_orbs[i];
+    if(!b[0] || b[10]!=14 || !(b[0xe]&128) || b[0x16]!=0x1d)continue;
+    const uint8_t *p=sprite_rom(0x0d8000+b[0x16]*3,3);if(!p)continue;
+    p=sprite_rom(word(p)|((unsigned)p[2]<<16),((b[0x17]&127)+1)*3);if(!p)continue;
+    p+=(b[0x17]&127)*3;p=sprite_rom(word(p)|((unsigned)p[2]<<16),5);
+    if(!p || p[0]!=1)continue; /* Original death circles are single pieces. */
+    unsigned flags=p[1],side=flags&32?16:8,attributes=(flags&0xdf)|(b[0x11]&63);
+    int dx=(int8_t)p[2],dy=(int8_t)p[3];unsigned tile=(p[4]+b[0x18])&255;
+    if(b[0x11]&64) {dx=-dx-(int)side;attributes^=64;}
+    if(b[0x11]&128) {dy=-dy-(int)side;attributes^=128;}
+    int x=(int)word(b+5)-(int)visible_orb_camera[0]+dx,y=(int)word(b+8)-(int)visible_orb_camera[1]+dy;
+    unsigned attr=tile|(attributes<<8),slot=128;
+    /* The native effect loop visits1818..1D18 in allocation order. Reserve
+     * X's slots too, retaining native ties when two circles overlap. */
+    for(unsigned o=0;o<128;++o)if(!used[o] && g_ppu->oam[o*2+1]==attr) {
+      unsigned xy=g_ppu->oam[o*2],hi=g_ppu->highOam[o/4]>>(o%4*2);
+      if(((xy&255)|((hi&1)<<8))==((unsigned)x&511) && (xy>>8)==((unsigned)y&255) &&
+          ((hi&2)!=0)==((flags&32)!=0)) {slot=o;used[o]=true;break;}
+    }
+    unsigned first=PPU_objPriority(g_ppu)?(g_ppu->oamaddl&0xfe)>>1:0;
+    if(slot==128 || slot==first || b[2]!=0x5a)continue;
+    uint16_t *pixels=orb_pixels[i];memset(pixels,0,sizeof(orb_pixels[i]));
+    for(unsigned row=0;row<side;++row)for(unsigned col=0;col<side;++col) {
+      unsigned tx=attributes&64?side-1-col:col,ty=attributes&128?side-1-row:row;
+      unsigned base=attributes&1?PPU_objTileAdr2(g_ppu):PPU_objTileAdr1(g_ppu);
+      unsigned at=(base+((tile+ty/8*16+tx/8)&255)*16+(ty&7))&32767;
+      unsigned lo=g_ppu->vram[at],hi=g_ppu->vram[(at+8)&32767],shift=7-(tx&7);
+      unsigned index=((lo>>shift)&1)|(((lo>>(shift+8))&1)<<1)|(((hi>>shift)&1)<<2)|(((hi>>(shift+8))&1)<<3);
+      if(!index)continue;
+      unsigned color=colors[144+index],red=color&31,green=(color>>5)&31,blue=(color>>10)&31;
+      if(blue>red && blue>green)color=blue|((red<green?red:green)<<5)|(red<<10);
+      pixels[row*16+col]=(uint16_t)(32768|color);
+    }
+    /* Insert immediately before its native entry, after every member of
+     * the preceding slot. Keep native OAM and its sprite/sliver budget. X2
+     * reserves the first16 entries for HUD, ahead of these native effects. */
+    frame_objects[count++]=(PpuExtraObject){.x=x,.y=y,.width=(uint16_t)side,.height=(uint16_t)side,.stride=16,
+        .priority=(attributes>>4)&3,.oamSlot=(uint8_t)((slot+127)&127),.order=UINT32_MAX,.pixels=pixels};
+  }
+  return count;
+}
 void X2CoopRuntimePrepareFrame(void) {
   if(!context || !g_ppu)return;
   has_hud=false;
   if(!running() || life.menu_owner) {
     bool departure=!life.menu_owner && zero_stage_departure() && prepare_zero_departure();
     bool death=!life.menu_owner && life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6 && prepare_zero();
-    PpuSetExtraObjects(g_ppu,departure || death?&zero_object:NULL,departure || death?1:0);return;
+    size_t count=0;if(departure || death)frame_objects[count++]=zero_object;
+    if(!life.menu_owner)count=prepare_death_orbs(count);
+    PpuSetExtraObjects(g_ppu,frame_objects,count);return;
   }
   size_t count=0;
   if(prepare_zero())frame_objects[count++]=zero_object;
+  count=prepare_death_orbs(count);
   for(unsigned seat=0;seat<2;++seat)if(visible.players[seat].status==X2_COOP_ALIVE) {
     uint16_t colors[256];memcpy(colors,g_ppu->cgram,sizeof(colors));
     unsigned weapon=visible.players[seat].body[0x33];if(weapon>16 || (weapon&1))weapon=0;
@@ -1157,7 +1258,7 @@ bool X2CoopRuntimeRenderPalette(uint16_t colors[256]) {
 }
 /* Canonical current-build state: no pointers, padding, ROM paths, rendered
  * pixels or inferred native call frames. Every suspended pass is explicit. */
-size_t X2CoopRuntimeStateSize(void) {return X2CoopContextSize()*2+CORE_STATE_BYTES+sizeof(shot_art)*2+6;}
+size_t X2CoopRuntimeStateSize(void) {return X2CoopContextSize()*2+CORE_STATE_BYTES+sizeof(shot_art)*2+sizeof(queued_orbs)+sizeof(completed_orbs)+sizeof(visible_orbs)+18;}
 static void put16(uint8_t **out,unsigned v) {uint8_t *p=*out;p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);*out+=2;}
 static unsigned get16(const uint8_t **in) {unsigned v=word(*in);*in+=2;return v;}
 static void putregs(uint8_t **p,const X2CoopRegisters *r) {
@@ -1171,7 +1272,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=14;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=15;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -1192,6 +1293,12 @@ size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   memcpy(p,riders,sizeof(riders));p+=sizeof(riders);
   *p++=life.deaths;*p++=life.death_reserved;memcpy(p,life.death_flags,7);p+=7;
   memcpy(p,shot_art,sizeof(shot_art));p+=sizeof(shot_art);
+  memcpy(p,completed_orbs,sizeof(completed_orbs));p+=sizeof(completed_orbs);
+  put16(&p,completed_orb_camera[0]);put16(&p,completed_orb_camera[1]);
+  memcpy(p,queued_orbs,sizeof(queued_orbs));p+=sizeof(queued_orbs);
+  put16(&p,queued_orb_camera[0]);put16(&p,queued_orb_camera[1]);
+  put16(&p,visible_orb_camera[0]);put16(&p,visible_orb_camera[1]);
+  memcpy(p,visible_orbs,sizeof(visible_orbs));p+=sizeof(visible_orbs);
   if(!X2CoopContextSave(&visible,p,X2CoopContextSize()))return 0;
   p+=X2CoopContextSize();memcpy(p,visible_art,sizeof(visible_art));p+=sizeof(visible_art);
   put16(&p,visible_camera[0]);put16(&p,visible_camera[1]);
@@ -1202,7 +1309,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,NativePass *platform,Lifecycle *l,uint8_t ride[LARGE_ACTORS]) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=14 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=15 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
@@ -1249,7 +1356,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   for(unsigned seat=0;seat<2;++seat)if((l->deaths&(1u<<seat)) && s->players[seat].status!=X2_COOP_FALLEN)return false;
   for(unsigned i=0;i<LARGE_ACTORS;++i)if(ride[i] && (ride[i]&252)!=128)return false;
   X2CoopContext picture;
-  if(!X2CoopContextLoad(&picture,p+sizeof(shot_art),X2CoopContextSize()))return false;
+  if(!X2CoopContextLoad(&picture,p+sizeof(shot_art)+sizeof(completed_orbs)+4+sizeof(queued_orbs)+8+sizeof(visible_orbs),X2CoopContextSize()))return false;
   if(picture.players[0].character!=s->players[0].character)return false;
   if(l->wipe>1 || l->suspended>1 || l->stage>12)return false;
   if(c->pass>3 || t->pass>2 || o->pass>2 || hit->pass>5 || sprite->pass>2 || platform->pass>3 || t->pc ||
@@ -1307,6 +1414,12 @@ bool X2CoopRuntimeStateLoad(const void *data,size_t size) {
     item.slot=(uint16_t)get16(&i);item.s=(uint16_t)get16(&i);item.active=*i++;memcpy(item.owner,i,16);
     const uint8_t *p=(const uint8_t*)data+X2CoopContextSize()+CORE_STATE_BYTES;
     memcpy(shot_art,p,sizeof(shot_art));p+=sizeof(shot_art);
+    memcpy(completed_orbs,p,sizeof(completed_orbs));p+=sizeof(completed_orbs);
+    completed_orb_camera[0]=(uint16_t)get16(&p);completed_orb_camera[1]=(uint16_t)get16(&p);
+    memcpy(queued_orbs,p,sizeof(queued_orbs));p+=sizeof(queued_orbs);
+    queued_orb_camera[0]=(uint16_t)get16(&p);queued_orb_camera[1]=(uint16_t)get16(&p);
+    visible_orb_camera[0]=(uint16_t)get16(&p);visible_orb_camera[1]=(uint16_t)get16(&p);
+    memcpy(visible_orbs,p,sizeof(visible_orbs));p+=sizeof(visible_orbs);
     if(!X2CoopContextLoad(&visible,p,X2CoopContextSize()))abort();
     p+=X2CoopContextSize();
     memcpy(visible_art,p,sizeof(visible_art));p+=sizeof(visible_art);

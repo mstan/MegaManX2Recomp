@@ -1070,14 +1070,148 @@ static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
   check(exact,"native Zero departure uses exact original X3 pose pixels");
   ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
 }
+static void coop_death_orb_observe(unsigned victim,bool team,unsigned update) {
+  if(!getenv("MMX2_ORB_ART_PROBE"))return;
+  static unsigned frames,planes_total,changed_total,x_frames,moving_frames,previous_x;
+  if(!update)frames=planes_total=changed_total=x_frames=moving_frames=0;
+  size_t size=X2CoopRuntimeStateSize(),bytes=g_ppu->renderPitch*224u;
+  uint8_t *state=malloc(size),*picture=malloc(bytes);
+  check(state && picture && X2CoopRuntimeStateSave(state,size)==size,"native orb presentation observation saves");
+  CaptureSimulationFrame(1);memcpy(picture,g_ppu->renderBuffer,bytes);
+  if(update==40 || update==80) {
+    coop_combat_replay("visible native orb emissions and emitter ownership survive actual rollback");
+    CaptureSimulationFrame(1);
+    unsigned changed=0,minx=999,miny=999,maxx=0,maxy=0;
+    for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256+g_ppu->extraLeftRight*2;++x)
+      if(memcmp(picture+y*g_ppu->renderPitch+x*4,g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4,3)) {
+        ++changed;if(x<minx)minx=x;if(y<miny)miny=y;if(x>maxx)maxx=x;if(y>maxy)maxy=y;
+      }
+    if(changed) {
+      uint8_t *after=malloc(size);check(after && X2CoopRuntimeStateSave(after,size)==size,"orb rollback diagnostics save");
+      unsigned differences=0;size_t first=size;for(size_t i=0;i<size;++i)if(state[i]!=after[i]) {++differences;if(first==size)first=i;}
+      printf("orb rollback frame mismatch: victim=%u team=%u update=%u pixels=%u box=%u,%u..%u,%u runtime_bytes=%u first=%zu\n",
+          victim,team,update,changed,minx,miny,maxx,maxy,differences,first);free(after);
+      const char *prefix=getenv("MMX2_COOP_SCREENSHOT");if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.rollback-after.ppm",prefix);coop_vehicle_picture(path);
+        snprintf(path,sizeof(path),"%s.rollback-before.ppm",prefix);FILE *f=fopen(path,"wb");check(f!=NULL,"orb rollback reference opens");
+        unsigned width=256+g_ppu->extraLeftRight*2;fprintf(f,"P6\n%u 224\n255\n",width);
+        for(unsigned y=0;y<224;++y)for(unsigned x=0;x<width;++x) {const uint8_t *q=picture+y*g_ppu->renderPitch+x*4;uint8_t rgb[3]={q[2],q[1],q[0]};fwrite(rgb,1,3,f);}fclose(f);}
+    }
+    check(!changed,"native orb composed frame is exact after actual rollback");
+    check(X2CoopRuntimeStateSave(state,size)==size,"restored native orb presentation saves");
+  }
+  PpuExtraObject planes[60];size_t plane_count=0;
+  for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].order==UINT32_MAX)planes[plane_count++]=g_ppu->extraObjects[i];
+  X2CoopContext shown;check(X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-X2CoopContextSize(),
+      X2CoopContextSize()),"orb frame retains the native survivor observation");
+  unsigned survivor_x=coop_word(shown.players[victim^1].body+5);
+  if(update && !team && plane_count && survivor_x!=previous_x)++moving_frames;
+  previous_x=survivor_x;
+  uint8_t *orbs=state+size-6-18*sizeof(X2ShotArt)-X2CoopContextSize()-40*32,tags[40];
+  unsigned queued=0,shown_planes=0;
+  for(size_t i=0;i<plane_count;++i)if(planes[i].x+planes[i].width>-g_ppu->extraLeftCur &&
+      planes[i].x<256+g_ppu->extraRightCur && planes[i].y+planes[i].height>0 && planes[i].y<224)++shown_planes;
+  X2ShotArt native_art;X2ShotArtInit(&native_art,g_ppu->vram);
+  uint16_t colors[256],native_pixels[40][16*16]={0};X2ShotImage images[40]={0};int positions[40][2]={0};
+  memcpy(colors,g_ppu->cgram,sizeof(colors));
+  check(X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x100,0,colors),"original blue death palette resolves independently");
+  uint16_t *canvas=malloc(256*256*sizeof(uint16_t));check(canvas!=NULL,"existing native sprite oracle allocates");
+  for(unsigned i=0;i<40;++i) {const uint8_t *q=orbs+i*32;
+    if(q[0] && q[10]==14 && (q[14]&128) && q[22]==0x1d && q[2]==0x5a) {
+      check(X2ShotArtRender(&native_art,g_snes->cart->rom,g_snes->cart->romImageSize,q,colors,canvas,&images[i]) &&
+          images[i].width<=16 && images[i].height<=16,"original native sprite oracle resolves the orb art");
+      positions[i][0]=(int)coop_word(q+5)-(int)coop_word(orbs-4)+images[i].x;
+      positions[i][1]=(int)coop_word(q+8)-(int)coop_word(orbs-2)+images[i].y;
+      if(positions[i][0]+(int)images[i].width>-g_ppu->extraLeftCur && positions[i][0]<256+g_ppu->extraRightCur &&
+          positions[i][1]+(int)images[i].height>0 && positions[i][1]<224)++queued;
+      for(unsigned y=0;y<images[i].height;++y)memcpy(native_pixels[i]+y*16,
+          canvas+(y+images[i].y+128)*256+images[i].x+128,images[i].width*sizeof(uint16_t));
+    }
+    tags[i]=q[2];orbs[i*32+2]=0;
+  }
+  free(canvas);
+  if(shown_planes!=queued) {
+    printf("orb surface mismatch: victim=%u team=%u update=%u queued=%u planes=%zu camera=%u,%u obsel=%02x first=%u\n",
+        victim,team,update,queued,plane_count,coop_word(state+size-6),coop_word(state+size-4),g_ppu->obsel,
+        PPU_objPriority(g_ppu)?(g_ppu->oamaddl&0xfe)>>1:0);
+    for(unsigned i=0;i<40;++i) {const uint8_t *q=orbs+i*32;if(q[0] && q[10]==14 && tags[i]==0x5a)
+      printf("unresolved orb %04x xy=%u,%u flags=%02x attr=%02x pose=%02x/%02x\n",0x1818+i*32,coop_word(q+5),coop_word(q+8),q[14],q[17],q[22],q[23]);}
+    for(unsigned i=0;i<128;++i)if((g_ppu->oam[i*2+1]&0xff00)==0x3200) {
+      unsigned xy=g_ppu->oam[i*2],hi=g_ppu->highOam[i/4]>>(i%4*2);
+      printf("unresolved OAM %u xy=%u,%u attr=%04x large=%u\n",i,(xy&255)|((hi&1)<<8),xy>>8,g_ppu->oam[i*2+1],(hi>>1)&1);
+    }
+  }
+  check(shown_planes==queued,"every visible native Zero orb retains its own original sprite and emitter surface");
+  /* Only the saved presentation cache is muted for the reference render.
+   * Actual WRAM allocations/tags, simulation ownership and CPU stay intact.
+   * The original PPU supplies the original blue art and all scene occlusion. */
+  check(X2CoopRuntimeStateLoad(state,size),"native orb reference retains the current simulation with original PPU art");
+  CaptureSimulationFrame(1);unsigned changes=0,bad=0;
+  for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256+g_ppu->extraLeftRight*2;++x) {
+    const uint8_t *actual=picture+y*g_ppu->renderPitch+x*4,*blue=g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4;
+    if(!memcmp(actual,blue,3))continue;
+    ++changes;bool inside=false;
+    for(size_t i=0;i<plane_count;++i) {
+      int px=(int)x-g_ppu->extraLeftCur-planes[i].x,py=(int)y-planes[i].y;
+      if(px>=0 && px<planes[i].width && py>=0 && py<planes[i].height &&
+          (planes[i].pixels[py*planes[i].stride+px]&32768))inside=true;
+    }
+    if(!inside || blue[0]<=blue[2] || blue[0]<=blue[1] || actual[2]!=blue[0] ||
+        actual[1]!=(blue[2]<blue[1]?blue[2]:blue[1]) || actual[0]!=blue[2]) {
+      if(bad<3)printf("orb tint mismatch: victim=%u team=%u update=%u xy=%u,%u inside=%u blue=%u,%u,%u actual=%u,%u,%u\n",
+          victim,team,update,x,y,inside,blue[2],blue[1],blue[0],actual[2],actual[1],actual[0]);
+      if(!bad) {printf("orb native palette: mode=%u/%u inidisp=%02x renderflags=%x colors=",g_ram[0xd1],g_ram[0xd2],g_ppu->inidisp,g_ppu->renderFlags);
+        for(unsigned c=144;c<160;++c)printf("%04x,",g_ppu->cgram[c]);
+        printf("\n");}
+      ++bad;
+    }
+  }
+  if(!team && coop_context.players[victim].character==X2_COOP_ZERO) {
+    unsigned missing=0;
+    for(unsigned i=0;i<40;++i)for(unsigned y=0;y<images[i].height;++y)for(unsigned x=0;x<images[i].width;++x) {
+      unsigned color=native_pixels[i][y*16+x];if(!(color&32768))continue;
+      unsigned r=color&31,g=(color>>5)&31,b=(color>>10)&31;if(b<=r || b<=g)continue;
+      int px=positions[i][0]+(int)x+g_ppu->extraLeftCur,py=positions[i][1]+(int)y;
+      if(px<0 || px>=256+g_ppu->extraLeftRight*2 || py<0 || py>=224)continue;
+      const uint8_t *blue=g_ppu->renderBuffer+py*g_ppu->renderPitch+px*4,*actual=picture+py*g_ppu->renderPitch+px*4;
+      r=(r<<3)|(r>>2);g=(g<<3)|(g>>2);b=(b<<3)|(b>>2);
+      if(blue[0]==b && blue[1]==g && blue[2]==r &&
+          (actual[0]!=r || actual[1]!=(r<g?r:g) || actual[2]!=b))++missing;
+    }
+    check(!missing,"every visible original blue orb pixel receives Zero's exact emitter tint");
+  }
+  for(unsigned i=0;i<40;++i)orbs[i*32+2]=tags[i];
+  check(X2CoopRuntimeStateLoad(state,size),"native orb emitter presentation restores");CaptureSimulationFrame(1);
+  bool exact=true;for(unsigned y=0;y<224;++y)if(memcmp(picture+y*g_ppu->renderPitch,g_ppu->renderBuffer+y*g_ppu->renderPitch,
+      (256+g_ppu->extraLeftRight*2)*4))exact=false;
+  check(exact,"native orb reference does not alter the final composed frame");
+  check(!bad,"all composed orb changes are exact X1 blue-to-red shading within original orb pixels");
+  if(!team && coop_context.players[victim].character==X2_COOP_X) {
+    check(!plane_count && !changes,"X death orbs retain original native pixels without a Zero recolor");++x_frames;
+  }
+  ++frames;planes_total+=(unsigned)plane_count;changed_total+=changes;
+  if(update==40) {
+    const char *prefix=getenv("MMX2_COOP_SCREENSHOT");if(prefix) {char path[1024];
+      snprintf(path,sizeof(path),"%s.%sorbs-c%u-p%u.ppm",prefix,team?"team-":"",coop_context.players[victim].character,victim+1);coop_vehicle_picture(path);
+      snprintf(path,sizeof(path),"%s.%sorbs-c%u-p%u.sav",prefix,team?"team-":"",coop_context.players[victim].character,victim+1);check(RtlSaveSnapshot(path),"visible native orb state saves");}
+  }
+  if(update==255) {
+    printf("native orb art: victim=%u character=%u team=%u frames=%u red_planes=%u exact_tint_pixels=%u X_frames=%u moving_frames=%u\n",
+        victim,coop_context.players[victim].character,team,frames,planes_total,changed_total,x_frames,moving_frames);
+    if(!team && coop_context.players[victim].character==X2_COOP_ZERO)
+      check(planes_total && changed_total && moving_frames,"visible Zero death retains original orb art in its own red ramp while the survivor moves");
+  }
+  free(state);free(picture);
+}
 static void coop_visible_death_art(unsigned victim,bool team) {
   if(coop_context.players[victim].character!=X2_COOP_ZERO) {
     if(!getenv("MMX2_X_DEATH_PROBE"))return;
     size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
     check(state!=NULL,"native X death graphics observation allocates");
     unsigned samples=0,stale=0,other=victim^1;
-    for(unsigned update=0;update<64;++update) {
-      frame(!team && update<8?SNES_PAD_RIGHT<<(other*12):0);
+    for(unsigned update=0;update<(getenv("MMX2_ORB_ART_PROBE")?256u:64u);++update) {
+      unsigned pad=getenv("MMX2_ORB_ART_PROBE")?((update/8)&1?SNES_PAD_LEFT:SNES_PAD_RIGHT):update<8?SNES_PAD_RIGHT:0;
+      frame(!team?pad<<(other*12):0);
+      coop_death_orb_observe(victim,team,update);
       X2CoopContext shown;
       check(X2CoopRuntimeStateSave(state,size)==size &&
           X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc),"native X death graphics context decodes");
@@ -1099,8 +1233,10 @@ static void coop_visible_death_art(unsigned victim,bool team) {
   check(state!=NULL,"visible death presentation state allocates");
   unsigned samples=0,missing=0,wrong=0,other=victim^1;
   unsigned before=coop_word((other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body)+5);
-  for(unsigned update=0;update<64;++update) {
-    frame(!team && update<8?SNES_PAD_RIGHT<<(other*12):0);
+  for(unsigned update=0;update<(getenv("MMX2_ORB_ART_PROBE")?256u:64u);++update) {
+    unsigned pad=getenv("MMX2_ORB_ART_PROBE")?((update/8)&1?SNES_PAD_LEFT:SNES_PAD_RIGHT):update<8?SNES_PAD_RIGHT:0;
+    frame(!team?pad<<(other*12):0);
+    coop_death_orb_observe(victim,team,update);
     if(update==8) {
       coop_combat_replay("visible native death countdown and survivor survive actual rollback");
       X2DrawPpuFrame(); /* State restore clears host overlays; compose the restored frame. */
