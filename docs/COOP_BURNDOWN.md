@@ -3492,6 +3492,10 @@ complete boss patterns and authored routes retain their separate open scope.
 Next evaluate visible native death body/colors and hurt behavior with existing
 actual-pit/hostile fixtures; stop further parent placement/guard experiments.
 Ledger157 passed/191 open (14I/177U),46 closures from237-open goal baseline.
-Local raw jobs/results/logs and current builds remain reproducible; remote
-agent-only QA copies are now ready for audited cleanup. No release, owner
-playtest, peer session, dependency or native-save/settings change.
+Local raw jobs/results/logs and current builds remain reproducible. Audited
+cleanup result JSONs both exit0: removed the task-owned SERVER root78849509
+bytes and Deck root70411373 bytes after exact containment/owner checks and
+link/nested-repository checks. Windows used native non-forced Remove-Item;
+Linux used scoped Python removal. Verified both roots absent; also removed
+the unneeded local SDL3 transfer copy. No release, owner playtest, peer
+session, dependency or native-save/settings change.
