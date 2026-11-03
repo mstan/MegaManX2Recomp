@@ -703,6 +703,12 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
 }
 
 const X2CoopController *X2CoopRuntimeController(void) {return &controller;}
+static bool native_lock_controller(const uint8_t *body) {
+  /* Refill collectors and Giga's action58 own their native hold/effect
+   * controllers while1F2B freezes the rest of the world. Parking that
+   * controller prevents it from ever clearing the lock. */
+  return body[0x6e] || body[2]==0x58;
+}
 static void boundary(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   unsigned other=context->anchor^1,at=pc&65535;
@@ -710,10 +716,10 @@ static void boundary(CpuState *cpu,uint32_t pc) {
   if(!running() && !(life.wipe && (corpse || controller.pass)))return;
   bool frozen=g_ram[0x1f2b]!=0;
   bool paused=frozen && context->current==context->anchor &&
-      context->players[context->current].status==X2_COOP_ALIVE && !g_ram[X2_COOP_BODY+0x6e];
-  /* The collector retains its native forced hold/restore animation. An
+      context->players[context->current].status==X2_COOP_ALIVE && !native_lock_controller(g_ram+X2_COOP_BODY);
+  /* The collector/caster retains its native hold/effect controller. An
    * ordinary world owner must pause too when the other seat collects. */
-  bool held_partner=frozen && !context->players[other].body[0x6e];
+  bool held_partner=frozen && !native_lock_controller(context->players[other].body);
   unsigned mode=corpse?X2_COOP_PARTNER_DEATH:life.scene || held_partner?X2_COOP_PARTNER_PARKED:X2_COOP_PARTNER_LIVE;
   if(paused)mode|=X2_COOP_PRIMARY_PAUSED;
   if(at==0x9430 && !controller.pass) {
@@ -732,6 +738,19 @@ static void boundary(CpuState *cpu,uint32_t pc) {
   int route=X2CoopControllerBoundary(&controller,context,cpu,g_ram,pc,mode);
   if(route<0) {
     fprintf(stderr,"[x2-coop] inconsistent native controller frame at $%06X\n",(unsigned)pc);abort();
+  }
+  const X2CoopPlayer *teammate=&context->players[context->current^1];
+  bool giga_pending=teammate->status==X2_COOP_ALIVE && (teammate->body[0x87]&0x20);
+  if(at==0x9430 && (g_ram[0x1f4f] || giga_pending) && g_ram[X2_COOP_BODY+0x33]==18 &&
+      g_ram[X2_COOP_BODY+2]!=0x58) {
+    /* Giga owns one original full-screen effect and its shared scratch.
+     * B837 spends charge before B915 queues87:20, one update before C520
+     * starts the effect. Reserve that pending request too. Controller order
+     * settles simultaneous requests without another owner field. Preserve
+     * the waiting seat's charge and require a fresh Fire after release. */
+    g_ram[X2_COOP_BODY+0x87]&=(uint8_t)~0x20;
+    g_ram[X2_COOP_BODY+0x37]&=(uint8_t)~0x40;
+    g_ram[X2_COOP_BODY+0x3b]&=(uint8_t)~0x40;
   }
   if(!X2ZeroGeometrySelect(&geometry,context->players[context->current].character==X2_COOP_ZERO))abort();
   if(at==0x9430) {

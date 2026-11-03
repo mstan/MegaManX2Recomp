@@ -100,6 +100,124 @@ static void coop_contact_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
+  if(getenv("MMX2_GIGA_CAST_PROBE")) {
+    bool dual=!strcmp(getenv("MMX2_GIGA_CAST_PROBE"),"dual");
+    bool stock=!strcmp(getenv("MMX2_GIGA_CAST_PROBE"),"stock");
+    for(unsigned armor=4;armor<=5;++armor)for(unsigned caster=0;caster<(dual || stock?1u:2u);++caster) {
+      if(stock && coop_context.players[0].character!=X2_COOP_X)continue;
+      check(RtlLoadSnapshotFromMemory(ready,n),"native Giga cast restores its authored scene");
+      g_ram[0x1fd0]=(uint8_t)((g_ram[0x1fd0]&~5)|armor);
+      unsigned original=coop_context.current;
+      for(unsigned seat=0;seat<2;++seat) {
+        check(X2CoopContextSelect(&coop_context,g_ram,seat),"Giga cast prerequisite projects its body");
+        g_ram[0x1fca]=0;g_ram[0x1fcb]=0xdc;
+        g_ram[X2_COOP_BODY+0x28]=128;
+        coop_place(g_ram+X2_COOP_BODY,ex-80-seat*48,ey);
+        X2CoopContextCapture(&coop_context,g_ram);
+      }
+      check(X2CoopContextSelect(&coop_context,g_ram,original),"Giga cast prerequisite restores interrupted ownership");
+      if(stock)check(X2CoopRuntimeDetach(),"Giga cost reference uses the original single-player controller");
+      frame(dual?SNES_PAD_R|(SNES_PAD_R<<12):SNES_PAD_R<<(caster*12));frame(0);
+      const uint8_t *b=caster==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[caster].body;
+      printf("native Giga selection: roster=%u caster=%u armor=%u dual=%u weapon=%u action=%02x/%02x\n",
+          coop_context.players[0].character,caster,armor,dual,b[0x33],b[2],b[3]);
+      check(b[0x33]==18,"original weapon-cycle input selects native Giga Crush for its seat");
+      frame(dual?SNES_PAD_Y|(SNES_PAD_Y<<12):SNES_PAD_Y<<(caster*12));
+      unsigned active=0,last=~0u,frozen=0,moved=0,fired=0,replayed=0;
+      for(unsigned update=0;update<320;++update) {
+        b=caster==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[caster].body;
+        unsigned state=b[2]|(unsigned)b[3]<<8;
+        if(state!=last) {
+          printf("native Giga cast: roster=%u caster=%u update=%u state=%04x world_lock=%02x/%02x freeze=%u stock=%u live_energy=%04x charge_kind=%u armor=%u\n",
+              coop_context.players[0].character,caster,update,state,g_ram[0x1f2b],g_ram[0x1f4f],g_ram[0x1f45],stock,coop_word(g_ram+0x1fca),b[0x59],g_ram[0x1fd0]);
+          last=state;
+        }
+        active+=b[2]==0x58;
+        if(active && b[2]!=0x58)break;
+        if(stock) {frame(0);continue;}
+        if(g_ram[0x1f2b] && !replayed) {
+          coop_combat_replay("native active Giga effect survives actual rollback");replayed=1;
+        }
+        const uint8_t *other=(caster^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[caster^1].body;
+        if(dual && (other[2]==0x58 || g_ram[0x1f4f]>1))
+          check(0,"simultaneous native Giga requests have one shared effect owner");
+        unsigned ox=coop_word(other+5),oy=coop_word(other+8),locked=g_ram[0x1f2b];
+        const uint8_t *shots=(caster^1)==coop_context.current?g_ram+X2_COOP_SHOTS:coop_context.players[caster^1].shots;
+        if(locked && !frozen) {
+          unsigned busy=0;for(unsigned slot=0;slot<X2_COOP_SHOT_BYTES;slot+=64)busy+=shots[slot]!=0;
+          check(!busy,"Giga held-input prerequisite has free counterpart projectile slots");
+        }
+        unsigned pad=b[2]==0x58?(SNES_PAD_RIGHT|SNES_PAD_A|SNES_PAD_B|SNES_PAD_Y):0;
+        unsigned other_pad=locked?(SNES_PAD_RIGHT|SNES_PAD_Y):0;
+        frame((pad<<(caster*12))|(other_pad<<((caster^1)*12)));
+        other=(caster^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[caster^1].body;
+        if(locked && g_ram[0x1f2b]) {
+          moved+=ox!=coop_word(other+5) || oy!=coop_word(other+8);++frozen;
+          shots=(caster^1)==coop_context.current?g_ram+X2_COOP_SHOTS:coop_context.players[caster^1].shots;
+          for(unsigned slot=0;slot<X2_COOP_SHOT_BYTES;slot+=64)fired+=shots[slot]!=0;
+        }
+      }
+      if(stock) {
+        printf("original single-player Giga cost: armor=%u active=%u energy=%04x\n",armor,active,coop_word(g_ram+0x1fca));
+        check(active && b[2]!=0x58 && !g_ram[0x1f4f] && !g_ram[0x1f2b],"original Giga reference returns control and clears its world hold");
+        check(!(coop_word(g_ram+0x1fca)&0x3fff),"original Giga empties the meter with either native cost branch");
+        check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Giga reference restores co-op attachment");continue;
+      }
+      unsigned charge[2];original=coop_context.current;
+      for(unsigned seat=0;seat<2;++seat) {
+        check(X2CoopContextSelect(&coop_context,g_ram,seat),"Giga cast observes each personal charge");
+        charge[seat]=coop_word(g_ram+0x1fca);
+      }
+      check(X2CoopContextSelect(&coop_context,g_ram,original),"Giga cast observation restores interrupted ownership");
+      printf("native Giga cast result: roster=%u caster=%u armor=%u dual=%u active=%u energy=%04x/%04x\n",
+          coop_context.players[0].character,caster,armor,dual,active,charge[0],charge[1]);
+      check(active && b[2]!=0x58,"actual native Giga cast reaches its original control return");
+      check(frozen && replayed && !g_ram[0x1f2b] && !g_ram[0x1f4f],"Giga world hold and cast lock both release naturally");
+      check(!moved,"native Giga world hold blocks counterpart movement");
+      check(!fired,"native Giga world hold blocks counterpart fire with unused original slots");
+      /* Original06:AF3A costs3800, or1C00 after08:B89D halves it.
+       * Both clamp a full1C00 meter to zero, as the stock run confirms. */
+      check(!(charge[caster]&0x3fff) && (charge[caster^1]&0x3fff)==0x1c00,
+          "native Giga cast spends only its caster's charge");
+      coop_combat_replay("native Giga cast state survives actual rollback");
+      for(unsigned seat=0;seat<2;++seat) {
+        const uint8_t *body=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+        unsigned x=coop_word(body+5);
+        for(unsigned update=0;update<4;++update)frame(SNES_PAD_RIGHT<<(seat*12));
+        body=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+        printf("native Giga returned control: caster=%u seat=%u x=%u->%u action=%02x/%02x hold=%02x\n",
+            caster,seat,x,coop_word(body+5),body[2],body[3],body[0x6e]);
+        check(coop_word(body+5)>x,"each seat regains independent movement after the original Giga return");
+      }
+      if(!dual) {
+        frame(SNES_PAD_Y<<((caster^1)*12));frame(0);
+        const uint8_t *shots=(caster^1)==coop_context.current?g_ram+X2_COOP_SHOTS:coop_context.players[caster^1].shots;
+        unsigned live=0;for(unsigned slot=0;slot<X2_COOP_SHOT_BYTES;slot+=64)live+=shots[slot]!=0;
+        check(live,"counterpart fire resumes after the native Giga world hold");
+      }
+      for(unsigned cycle=0;cycle<10;++cycle) {
+        b=caster==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[caster].body;
+        if(b[0x33]==18)break;
+        frame(SNES_PAD_R<<(caster*12));frame(0);
+      }
+      check(b[0x33]==18,"insufficient-charge prerequisite selects Giga through native weapon cycling");
+      frame(SNES_PAD_Y<<(caster*12));
+      unsigned borrowed=0;
+      for(unsigned update=0;update<10;++update) {
+        frame(0);b=caster==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[caster].body;
+        borrowed+=b[2]==0x58 || g_ram[0x1f4f];
+      }
+      check(!borrowed,"insufficient Giga cannot borrow the counterpart's full charge");
+      if(dual) {
+        frame(SNES_PAD_Y<<12);
+        for(unsigned update=0;update<8;++update)frame(0);
+        const uint8_t *waiting=coop_context.current==1?g_ram+X2_COOP_BODY:coop_context.players[1].body;
+        check(waiting[2]==0x58 && g_ram[0x1f4f]==1,"waiting Giga player can cast with fresh Fire after the shared effect returns");
+        coop_combat_replay("waiting Giga request retains original current-state rollback");
+      }
+    }
+    check(RtlLoadSnapshotFromMemory(ready,n),"native Giga cast returns to its original stage");free(ready);return;
+  }
   if(getenv("MMX2_GIGA_ENERGY_PROBE")) {
     for(unsigned victim=0;victim<2;++victim) {
       check(RtlLoadSnapshotFromMemory(ready,n),"native Giga charge contact restores");
@@ -3008,7 +3126,7 @@ static void coop_native_check(unsigned roster) {
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
-    bool giga_focus=getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL;
+    bool giga_focus=getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL;
     bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
