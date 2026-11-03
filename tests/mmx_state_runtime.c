@@ -2320,6 +2320,148 @@ static void coop_capsule_probe(void) {
   check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
       "original capsule-location probe restores the co-op scene");free(saved);
 }
+static void coop_chaser_tether_check(unsigned seat,const void *mounted,size_t n) {
+  const size_t cap=2u*1024u*1024u;uint8_t *after=malloc(cap);
+  check(after && RtlLoadSnapshotFromMemory(mounted,n),"authored Chaser shared-view prerequisite restores");
+  unsigned lives=g_ram[0x1fb3],gap=0,outside=0,offset=0;
+  for(unsigned tick=0;tick<600;++tick) {
+    for(unsigned player=0;player<2;++player) {
+      uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      b[0x28]=128; /* Isolate view retention from ordinary enemy damage. */
+    }
+    frame(0);
+    const uint8_t *p=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    int x=(int)coop_word(p+5),bike=(int)coop_word(g_ram+0xccd);
+    unsigned error=(unsigned)abs(x-bike);if(error>offset)offset=error;
+    const uint8_t *other=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
+    unsigned distance=(unsigned)abs(x-(int)coop_word(other+5));if(distance>gap)gap=distance;
+    int camera=(int)coop_word(g_ram+0x1e5d);
+    if(tick>=32 && (x-camera<8 || x-camera>248 ||
+        (int)coop_word(other+5)-camera<8 || (int)coop_word(other+5)-camera>248))++outside;
+    check(coop_context.players[seat].status==X2_COOP_ALIVE && coop_context.players[seat^1].status==X2_COOP_ALIVE &&
+        g_ram[0x1fb3]==lives,"idle counterpart remains living through the native vehicle shared view");
+  }
+  printf("native Chaser shared view: roster=%u pilot=%u max_gap=%u outside=%u rider_offset=%u bike=%u,%u players=%u/%u camera=%u\n",
+      coop_context.players[0].character,seat,gap,outside,offset,coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),
+      coop_word(coop_context.players[0].body+5),coop_word(coop_context.players[1].body+5),coop_word(g_ram+0x1e5d));
+  check(gap==224 && !outside && offset<=8,"shared tether retains both visible bodies and original rider/chassis alignment");
+  size_t an=RtlSaveSnapshotToMemory(after,cap);check(an>0,"tethered vehicle checkpoint saves");
+  unsigned finish[3],follower[3];
+  for(unsigned lane=0;lane<3;++lane) {
+    check(RtlLoadSnapshotFromMemory(after,an),"tether release input lane restores");
+    for(unsigned tick=0;tick<24;++tick)frame(lane?(SNES_PAD_RIGHT|SNES_PAD_A)<<((lane==1?(seat^1):seat)*12):0);
+    finish[lane]=coop_word(g_ram+0xccd);
+    const uint8_t *b=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
+    follower[lane]=coop_word(b+5);
+  }
+  printf("native Chaser tether release: roster=%u pilot=%u bike=%u/%u/%u follower=%u/%u/%u\n",
+      coop_context.players[0].character,seat,finish[0],finish[1],finish[2],follower[0],follower[1],follower[2]);
+  check(follower[1]>follower[0] && finish[1]>finish[0] && follower[2]==follower[0] && finish[2]<=finish[0]+2,
+      "on-foot input releases the tether while pilot Dash cannot drag the idle counterpart offscreen");
+  coop_combat_replay("mounted shared view, tether and original chassis offset survive actual rollback");
+  check(RtlLoadSnapshotFromMemory(mounted,n),"Chaser shared view comparison restores its native prerequisite");free(after);
+}
+static void coop_chaser_hazard_check(unsigned seat,const void *mounted,size_t n) {
+  struct {unsigned first,death,blocked,updates,x,y,vx,vy,hp;} observed[2]={{0}};
+  uint16_t history[1024][9]={{0}};uint8_t sampled[1024]={0};
+  bool dash=getenv("MMX2_CHASER_HAZARD_DASH")!=NULL;
+  const size_t cap=2u*1024u*1024u;uint8_t *after=malloc(cap);
+  check(after!=NULL,"native Chaser hazard comparison allocates");
+  const void *start=mounted;size_t sn=n;
+  bool solo=getenv("MMX2_CHASER_HAZARD_SOLO")!=NULL;
+  if(solo) {
+    check(RtlLoadSnapshotFromMemory(mounted,n),"sole-pilot prerequisite restores the original bike");
+    for(unsigned held=0;held<180 && coop_context.players[seat^1].status==X2_COOP_ALIVE;++held) {
+      for(unsigned player=0;player<2;++player) {
+        uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;b[0x28]=128;
+      }
+      frame(SNES_PAD_SELECT<<((seat^1)*12));
+    }
+    for(unsigned wait=0;wait<120 && coop_context.players[seat^1].transport.phase;++wait)frame(0);
+    check(coop_context.players[seat^1].status==X2_COOP_ABSENT && !coop_context.players[seat^1].transport.phase,
+        "real Select withdraws the counterpart before matched original vehicle physics");
+    sn=RtlSaveSnapshotToMemory(after,cap);check(sn>0,"actual sole-pilot vehicle checkpoint saves");start=after;
+  }
+  for(unsigned lane=0;lane<2;++lane) {
+    check(RtlLoadSnapshotFromMemory(start,sn),"native Chaser hazard restores the actual boarded event bike");
+    unsigned lives=g_ram[0x1fb3];g_ram[X2_COOP_BODY+0x28]=128;
+    if(!lane)check(X2CoopRuntimeDetach(),"native Chaser hazard reference detaches to original X");
+    coop_item_probe_slot=0xcc8;unsigned world=coop_world_updates,last=~0u,stationary=0,previous_step=0;
+    unsigned previous_x=coop_word(g_ram+0xccd),previous_y=coop_word(g_ram+0xcd0);
+    for(unsigned tick=0;tick<900;++tick) {
+      g_ram[X2_COOP_BODY+0x28]=128;
+      if(lane && !solo) {
+        uint8_t *b=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;b[0x28]=128;
+      }
+      frame(dash?(SNES_PAD_RIGHT|SNES_PAD_A)<<(lane?seat*12:0):0);
+      const uint8_t *b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      unsigned steps=coop_world_updates-world;
+      uint16_t sample[]={coop_word(g_ram+0xcc8),coop_word(g_ram+0xcca),coop_word(g_ram+0xccd),
+          coop_word(g_ram+0xcd0),coop_word(g_ram+0xce2),coop_word(g_ram+0xce4),
+          coop_word(g_ram+0xcf3),(uint16_t)(g_ram[0xcd8]&64),b[2]};
+      check(steps<1024,"native Chaser physics sample remains bounded");
+      if(!lane) {memcpy(history[steps],sample,sizeof(sample));sampled[steps]=1;}
+      else if(!sampled[steps] || memcmp(history[steps],sample,sizeof(sample))) {
+        printf("native Chaser physics mismatch: dash=%u seat=%u step=%u sample=%u expected=%u xy=%u,%u/%u,%u velocity=%04x,%04x/%04x,%04x mode=%04x/%04x flags=%04x/%04x\n",
+            dash,seat,steps,sampled[steps],history[steps][8],sample[2],sample[3],history[steps][2],history[steps][3],
+            sample[4],sample[5],history[steps][4],history[steps][5],sample[1],history[steps][1],sample[6],history[steps][6]);
+        check(false,"co-op chassis physics matches each sampled original world update");
+      }
+      if(steps!=previous_step) {
+        stationary=sample[2]==previous_x && sample[3]==previous_y?stationary+1:0;
+        previous_step=steps;previous_x=sample[2];previous_y=sample[3];
+      }
+      if(stationary>=12 && g_ram[0xcc8] && (g_ram[0xcd8]&64) && b[2]==0x2c)observed[lane].blocked=steps;
+      unsigned key=g_ram[0xcc8]|(unsigned)g_ram[0xcc9]<<8|(unsigned)g_ram[0xcca]<<16|
+          (unsigned)b[2]<<24;
+      if(key!=last || !(b[0x27]&127)) {
+        int floor=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+            coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0)+16);
+        printf("native Chaser hazard step: stock=%u roster=%u seat=%u tick=%u world=%u bike=%u/%u/%u occupied=%u player=%02x/%02x HP=%u xy=%u,%u vehicle=%u,%u floor=%02x camera=%u,%u bottom=%u lives=%u\n",
+            !lane,coop_context.players[0].character,seat,tick,steps,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],
+            (g_ram[0xcd8]&64)!=0,b[2],b[3],b[0x27]&127,coop_word(b+5),coop_word(b+8),
+            coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),floor,
+            coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e6c)+256,g_ram[0x1fb3]);last=key;
+      }
+      if(!observed[lane].first && (!g_ram[0xcc8] || !(g_ram[0xcd8]&64) || b[2]!=0x2c))observed[lane].first=steps;
+      if(!(b[0x27]&127))observed[lane].death=steps;
+      observed[lane].updates=steps;observed[lane].x=coop_word(b+5);observed[lane].y=coop_word(b+8);
+      observed[lane].vx=coop_word(g_ram+0xccd);observed[lane].vy=coop_word(g_ram+0xcd0);observed[lane].hp=b[0x27]&127;
+      if(observed[lane].death || observed[lane].blocked || (observed[lane].first && steps>=observed[lane].first+90))break;
+    }
+    coop_item_probe_slot=0;
+    printf("native Chaser hazard result: dash=%u stock=%u roster=%u seat=%u first=%u death=%u blocked=%u updates=%u player=%u,%u bike=%u,%u HP=%u lives=%u/%u\n",
+        dash,!lane,coop_context.players[0].character,seat,observed[lane].first,observed[lane].death,observed[lane].blocked,observed[lane].updates,
+        observed[lane].x,observed[lane].y,observed[lane].vx,observed[lane].vy,observed[lane].hp,g_ram[0x1fb3],lives);
+    check((observed[lane].first || observed[lane].blocked) && observed[lane].updates,"original authored Chaser course reaches a real terrain or hazard outcome");
+    if(!lane) {
+      check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(start,sn),
+          "stock Chaser hazard comparison restores its actual co-op prerequisite");
+    } else {
+      check((observed[0].death!=0)==(observed[1].death!=0),"co-op retains the original Chaser hazard's lethal or surviving result");
+      if(solo) {
+        check(coop_context.players[seat^1].status==X2_COOP_ABSENT,"native vehicle hazard cannot rejoin its withdrawn counterpart");
+        coop_combat_replay("sole-pilot native Chaser outcome survives actual rollback");continue;
+      }
+      check(coop_context.players[seat^1].status==X2_COOP_ALIVE && g_ram[0x1fb3]==lives,
+          "Chaser pilot hazard cannot charge a team life while another player lives");
+      size_t an=RtlSaveSnapshotToMemory(after,cap);check(an>0,"actual Chaser hazard outcome saves");
+      unsigned finish[3];
+      for(unsigned input=0;input<3;++input) {
+        check(RtlLoadSnapshotFromMemory(after,an),"post-hazard control lane restores");
+        for(unsigned i=0;i<8;++i)frame(input?SNES_PAD_RIGHT<<((input==1?(seat^1):seat)*12):0);
+        const uint8_t *b=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
+        finish[input]=coop_word(b+5);
+      }
+      printf("native Chaser hazard survivor: roster=%u pilot=%u finish=%u/%u/%u anchor=%u bike=%u/%u occupied=%u\n",
+          coop_context.players[0].character,seat,finish[0],finish[1],finish[2],coop_context.anchor,g_ram[0xcc8],g_ram[0xcc9],(g_ram[0xcd8]&64)!=0);
+      check(finish[1]>finish[0] && (!observed[1].death || finish[2]==finish[0]),
+          "survivor controls move its own body and a fallen pilot cannot drive it");
+      coop_combat_replay("actual Chaser hazard outcome and survivor ownership survive rollback");
+    }
+  }
+  check(RtlLoadSnapshotFromMemory(mounted,n),"Chaser hazard comparison restores its boarded prerequisite");free(after);
+}
 static void coop_chaser_exit_check(unsigned seat,const void *mounted,size_t n) {
   unsigned reference=0,cooperative=0;
   for(unsigned lane=0;lane<2;++lane) {
@@ -2502,6 +2644,8 @@ static void coop_chaser_check(void) {
         coop_vehicle_picture(path);
       }
       size_t mn=RtlSaveSnapshotToMemory(mounted,cap);check(mn>0,"native Chaser driving state saves");
+      if(getenv("MMX2_CHASER_TETHER_PROBE")) {coop_chaser_tether_check(seat,mounted,mn);continue;}
+      if(getenv("MMX2_CHASER_HAZARD_PROBE")) {coop_chaser_hazard_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_EXIT_PROBE")) {coop_chaser_exit_check(seat,mounted,mn);continue;}
       printf("native Chaser sprite: roster=%u seat=%u visible=%02x attr=%02x group=%02x pose=%02x tile=%02x resource=%02x/%02x\n",
           coop_context.players[0].character,seat,g_ram[0xcd6],g_ram[0xcd9],g_ram[0xcde],g_ram[0xcdf],g_ram[0xce0],g_ram[0x18223],g_ram[0x18323]);

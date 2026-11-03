@@ -253,7 +253,9 @@ static bool shared_screen(void) {
   for(unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&context->players[seat];
     const uint8_t *b=seat==context->current?g_ram+X2_COOP_BODY:p->body;
-    if(p->status!=X2_COOP_ALIVE || !(b[0x27]&127) || b[1]!=2 || b[0x6e] || b[0xa3] || b[2]==12 || b[2]==0x2c)return false;
+    bool pilot=vehicle_pilot(seat);
+    if(p->status!=X2_COOP_ALIVE || !(b[0x27]&127) || b[1]!=2 || b[2]==12 ||
+        ((b[0x6e] || b[0xa3] || b[2]==0x2c) && !pilot))return false;
   }
   return true;
 }
@@ -262,6 +264,10 @@ static void vertical_catchup(void) {
   unsigned low=0,owner=context->anchor;
   int bottom=(int)word(g_ram+0x1e60)+256;
   for(unsigned seat=0;seat<2;++seat) {
+    /* A mounted actor's native chassis owns its falls and destruction.
+     * Catch-up can rescue the on-foot companion, never lift a vehicle out
+     * of a real fall or leave its occupied chassis attached to another seat. */
+    if(vehicle_pilot(seat))continue;
     const uint8_t *b=context->players[seat].body;
     if((int)word(b+8)<bottom)continue;
     /* Query the original terrain with this body's own native support
@@ -290,7 +296,15 @@ static void constrain_player(void) {
   int other=(int)word(context->players[context->current^1].body+5);
   if(limited<other-224)limited=other-224;
   if(limited>other+224)limited=other+224;
-  if(limited!=x) {putword(b+5,(unsigned)limited);b[4]=0;putword(b+0x1a,0);}
+  if(limited!=x) {
+    if(vehicle_pilot(context->current)) {
+      /* Native vehicles ran before this controller. Preserve the original
+       * rider/chassis offset when applying the same couch tether to both. */
+      putword(g_ram+0xccd,(unsigned)((int)word(g_ram+0xccd)+limited-x));
+      g_ram[0xccc]=0;putword(g_ram+0xce2,0);
+    }
+    putword(b+5,(unsigned)limited);b[4]=0;putword(b+0x1a,0);
+  }
 }
 static void camera_target(CpuState *cpu,uint32_t pc) {
   if(!shared_screen() || cpu->D!=0x1e58)return;
