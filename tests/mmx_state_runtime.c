@@ -23,7 +23,7 @@ static unsigned coop_zero_geometry;
 static unsigned coop_partner_objects,coop_partner_shots;
 static unsigned coop_partner_contact,coop_enemy;
 static unsigned coop_native_terrain_queries;
-static unsigned coop_boss_contact_slot,coop_boss_contact_calls[2];
+static unsigned coop_damage_source_slot,coop_damage_source_calls[2];
 static unsigned coop_item_probe_slot,coop_item_side[2],coop_item_updates,coop_world_updates;
 static uint8_t coop_unmapped_sequences[32];
 static X2ZeroAssets *coop_zero_assets;
@@ -59,7 +59,7 @@ static void coop_terrain_query(CpuState *cpu,uint32_t pc) {
 static void coop_contact_observe(CpuState *cpu,uint32_t pc) {
   if(coop_context.current==1)++coop_partner_contact;
   unsigned d=cpu->D;
-  if((pc&65535)==0xd752 && d==coop_boss_contact_slot)++coop_boss_contact_calls[coop_context.current];
+  if((pc&65535)==0xd752 && d==coop_damage_source_slot)++coop_damage_source_calls[coop_context.current];
   if((pc&65535)==0xd752 && d>=0xd18 && d<0x10d8 && !((d-0xd18)%64) &&
       g_ram[d] && (g_ram[d+0x27]&127) && g_ram[d+0x26] && !(g_ram[d+0x26]&128))
     coop_enemy=d;
@@ -3711,8 +3711,18 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
     X2CoopContextCapture(&coop_context,g_ram);
     uint8_t energy[2][X2_COOP_ENERGY_BYTES];
     for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,sizeof(energy[seat]));
+    unsigned damage_source=boss;
+    if(kind==0x34 && getenv("MMX2_BOSS_SURVIVOR_GRENADE")) {
+      /* This native parent phase also omits contact in detached stock.
+       * Reuse E31's original class0 hostile spawn descriptor, never its
+       * damage/overlap/death result, while retaining the live native boss. */
+      damage_source=0x1318;while(damage_source<0x1518 && g_ram[damage_source])damage_source+=64;
+      check(damage_source<0x1518,"native boss survivor has an unused hostile projectile slot");
+      memset(g_ram+damage_source,0,64);g_ram[damage_source]=1;
+      coop_place(g_ram+damage_source,coop_word(g_ram+boss+5),coop_word(g_ram+boss+8)+14);
+    }
     uint8_t reference_body[X2_COOP_BODY_BYTES];memcpy(reference_body,coop_context.players[victim].body,sizeof(reference_body));
-    coop_boss_contact_slot=boss;memset(coop_boss_contact_calls,0,sizeof(coop_boss_contact_calls));
+    coop_damage_source_slot=damage_source;memset(coop_damage_source_calls,0,sizeof(coop_damage_source_calls));
     unsigned contact=0;
     for(;contact<240 && coop_context.players[victim].status==X2_COOP_ALIVE;++contact) {
       unsigned x=coop_word(g_ram+boss+5),y=coop_word(g_ram+boss+8);
@@ -3733,6 +3743,9 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
       frame(0);
     }
     const uint8_t *dead=victim==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[victim].body;
+    if(damage_source!=boss)printf("native boss hostile source: roster=%u victim=%u slot=%04x class=%u damage=%u calls=%u/%u\n",
+        coop_context.players[0].character,victim,damage_source,g_ram[damage_source+10],g_ram[damage_source+0x26],
+        coop_damage_source_calls[0],coop_damage_source_calls[1]);
     printf("native boss contact fatality: roster=%u kind=%02x victim=%u updates=%u status=%u/%u HP=%u action=%02x/%02x y=%u bottom=%u lives=%u/%u damage=%u boss_xy=%u,%u\n",
         coop_context.players[0].character,kind,victim,contact,coop_context.players[0].status,coop_context.players[1].status,
         dead[0x27]&127,dead[2],dead[3],coop_word(dead+8),coop_word(g_ram+0x1e6c)+256,g_ram[0x1fb3],lives,g_ram[boss+0x26],coop_word(g_ram+boss+5),coop_word(g_ram+boss+8));
@@ -3741,14 +3754,14 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
         coop_word(dead+0x20),coop_word(g_ram+boss+0x20),g_ram[boss+0xe],coop_word(dead+5),coop_word(dead+8));
     if(contact==240 && getenv("MMX2_BOSS_PARENT_REFERENCE")) {
       printf("native parent contact execution: stock=0 roster=%u victim=%u calls=%u/%u HP=%u\n",
-          coop_context.players[0].character,victim,coop_boss_contact_calls[0],coop_boss_contact_calls[1],dead[0x27]&127);
+          coop_context.players[0].character,victim,coop_damage_source_calls[0],coop_damage_source_calls[1],dead[0x27]&127);
       check(RtlLoadSnapshotFromMemory(ready,n) && X2CoopRuntimeDetach(),"failed parent-contact reference restores and detaches the same boss phase");
       /* Native stock has one body. Project the actual failed victim's
        * prepared body, even when the teammate owned the co-op world. */
       memcpy(g_ram+X2_COOP_BODY,reference_body,sizeof(reference_body));
       g_ram[X2_COOP_BODY+0x27]=129;g_ram[X2_COOP_BODY+0x28]=0;
       for(unsigned i=0;i<X2_COOP_ENERGY_BYTES;++i)g_ram[X2_COOP_ENERGY+i]=(uint8_t)(energy[victim][i]|((i&1)?0xc0:0));
-      memset(coop_boss_contact_calls,0,sizeof(coop_boss_contact_calls));
+      memset(coop_damage_source_calls,0,sizeof(coop_damage_source_calls));
       unsigned elapsed=0;
       for(;elapsed<240 && (g_ram[X2_COOP_BODY+0x27]&127);++elapsed) {
         uint8_t *b=g_ram+X2_COOP_BODY;
@@ -3756,18 +3769,20 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
         memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);frame(0);
       }
       printf("native parent contact execution: stock=1 roster=%u victim=%u calls=%u/%u HP=%u frames=%u boss_phase=%u/%u/%u player=%u,%u boss=%u,%u\n",
-          coop_context.players[0].character,victim,coop_boss_contact_calls[0],coop_boss_contact_calls[1],g_ram[X2_COOP_BODY+0x27]&127,
+          coop_context.players[0].character,victim,coop_damage_source_calls[0],coop_damage_source_calls[1],g_ram[X2_COOP_BODY+0x27]&127,
           elapsed,g_ram[boss+1],g_ram[boss+2],g_ram[boss+3],coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),
           coop_word(g_ram+boss+5),coop_word(g_ram+boss+8));
       check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(ready,n),
           "failed native parent reference returns to its original co-op prerequisite");
     }
-    coop_boss_contact_slot=0;
+    if(damage_source!=boss)check(coop_damage_source_calls[victim]>0,
+        "the initialized original hostile projectile actually tests the fatal victim");
+    coop_damage_source_slot=0;
     check(contact<240 && !(dead[0x27]&127) && dead[2]==0x0c &&
         coop_word(dead+8)<coop_word(g_ram+0x1e6c)+240 &&
         coop_context.players[victim].status==X2_COOP_FALLEN &&
         coop_context.players[survivor].status==X2_COOP_ALIVE && coop_context.anchor==survivor && g_ram[0x1fb3]==lives,
-        "real native boss contact kills only the injured teammate and transfers ordinary ownership without charging a life");
+        "real native hostile contact kills only the injured teammate and transfers ordinary ownership without charging a life");
     coop_combat_replay("actual boss contact death and survivor ownership survive rollback");
     unsigned hp=g_ram[boss+0x27]&127,hit=0,death_phase=255,death_visible=0;
     for(unsigned tick=0;tick<delays[timing]+900;++tick) {
