@@ -206,6 +206,30 @@ static bool shared_screen(void) {
   }
   return true;
 }
+static void vertical_catchup(void) {
+  if(!shared_screen())return;
+  unsigned low=0,owner=context->anchor;
+  int bottom=(int)word(g_ram+0x1e60)+256;
+  for(unsigned seat=0;seat<2;++seat) {
+    const uint8_t *b=context->players[seat].body;
+    if((int)word(b+8)<bottom)continue;
+    /* Query the original terrain with this body's own native support
+     * witness, including the existing live height-map floor. No shared
+     * actor, floor AI or timer is run again. */
+    if(!select_player(seat))abort();
+    if(X2CoopHasFloorBelow(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+        word(g_ram+X2_COOP_BODY+5),word(g_ram+X2_COOP_BODY+8)))low|=1u<<seat;
+  }
+  if(context->current!=owner && !select_player(owner))abort();
+  if(low!=1 && low!=2)return;
+  unsigned other=low==1?1:0;
+  if((int)word(context->players[other].body+8)>=bottom)return;
+  /* X1 hands the world to the higher actor before parking the low one.
+   * Reuse the serialized living-partner transport and its normal clearance
+   * checks. Its visible beam presentation remains a separate contract. */
+  if(!select_player(other))abort();context->anchor=(uint8_t)other;
+  begin_door_scene();if(life.scene)life.scene|=128;
+}
 static void constrain_player(void) {
   if(!shared_screen())return;
   uint8_t *b=g_ram+X2_COOP_BODY;
@@ -665,6 +689,7 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
   }
   for(unsigned seat=0;seat<2;++seat)context->players[seat].input=RtlGetPadState((int)seat);
   X2CoopContextCapture(context,g_ram);
+  vertical_catchup();
   if(life.scene) {
     unsigned owner=(life.scene&3)-1,other=owner^1;
     if((life.scene&32) && !(life.scene&128)) {

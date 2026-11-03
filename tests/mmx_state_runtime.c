@@ -640,6 +640,66 @@ static void coop_camera_check(void) {
   coop_combat_replay("shared midpoint camera rollback matches");
   check(RtlLoadSnapshotFromMemory(saved,n),"shared camera fixture restores original world");free(saved);
 }
+static void coop_vertical_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*owner1=malloc(cap);
+  check(saved && owner1,"vertical camera fixtures allocate");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap),n1=0;check(n>0,"vertical camera fixture saves");
+  unsigned floor_y=coop_word(g_ram+X2_COOP_BODY+8),xs[2]={coop_word(g_ram+X2_COOP_BODY+5),coop_word(coop_context.players[1].body+5)};
+  unsigned camera_y=(floor_y-384)&~15u,high_y=camera_y+64;
+  for(unsigned lane=0;lane<4;++lane) {
+    unsigned low=lane==0 || lane==3?0:1,high=low^1;
+    if(lane!=1)check(RtlLoadSnapshotFromMemory(lane==3?owner1:saved,lane==3?n1:n),"vertical case restores its actual world owner");
+    unsigned before_owner=coop_context.anchor,lives=g_ram[0x1fb3],original=coop_context.current;
+    uint8_t energy[2][X2_COOP_ENERGY_BYTES];
+    for(unsigned seat=0;seat<2;++seat) {
+      check(X2CoopContextSelect(&coop_context,g_ram,seat),"vertical prerequisite projects each personal body");
+      uint8_t *b=g_ram+X2_COOP_BODY;coop_place(b,xs[seat],seat==low?floor_y:high_y);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
+      b[0x27]=(uint8_t)(128+(seat?9:5));b[0x28]=128;
+      g_ram[X2_COOP_ENERGY+1]=(uint8_t)((g_ram[X2_COOP_ENERGY+1]&192)|(seat?10:7));
+      X2CoopContextCapture(&coop_context,g_ram);memcpy(energy[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
+    }
+    /* Bypass the upward pan only. Keep original terrain and the native lower
+     * death bound; no transport, death, support or result flag is supplied. */
+    g_ram[0x1e6a]=(uint8_t)camera_y;g_ram[0x1e6b]=(uint8_t)(camera_y>>8);
+    g_ram[0x1e60]=(uint8_t)camera_y;g_ram[0x1e61]=(uint8_t)(camera_y>>8);
+    check(X2CoopContextSelect(&coop_context,g_ram,high),"higher-body prerequisite projects");
+    uint16_t px,py;
+    check(X2CoopFindSceneReturn(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+        coop_context.players[low].character,&px,&py),"native higher position has clear visible return space");
+    check(X2CoopContextSelect(&coop_context,g_ram,original),"vertical prerequisite restores original world ownership");
+    unsigned elapsed=0;bool returned=false,hidden=false;
+    for(;elapsed<24;++elapsed) {
+      frame(0);const uint8_t *b=low==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[low].body;
+      if(!b[0xe] && !hidden) {hidden=true;coop_combat_replay("pending vertical catch-up survives actual rollback");}
+      if(b[0xe] && coop_word(b+8)+160<floor_y) {returned=true;break;}
+    }
+    const uint8_t *b=low==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[low].body;
+    printf("native vertical catch-up: roster=%u low=%u owner=%u->%u elapsed=%u returned=%u hidden=%u y=%u->%u camera=%u min=%u max=%u\n",
+        coop_context.players[0].character,low,before_owner,coop_context.anchor,elapsed,returned,hidden,floor_y,coop_word(b+8),
+        coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c));
+    check(returned && coop_context.anchor==high && g_ram[0x1fb3]==lives,
+        "either low actor catches up over real floor and the visible player owns the world");
+    for(unsigned seat=0;seat<2;++seat) {
+      const uint8_t *p=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      const uint8_t *e=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+      bool same_energy=true;for(unsigned i=0;i<X2_COOP_ENERGY_BYTES;++i)if((e[i]&(i&1?63:255))!=energy[seat][i])same_energy=false;
+      check(coop_context.players[seat].status==X2_COOP_ALIVE && (p[0x27]&127)==(seat?9:5) &&
+          same_energy,"vertical catch-up retains both living actors' private HP and energy");
+    }
+    coop_combat_replay("returned vertical ownership and native falling physics survive actual rollback");
+    for(unsigned wait=0;wait<150;++wait)frame(0);
+    for(unsigned seat=0;seat<2;++seat) {
+      const uint8_t *p=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      printf("native vertical landing: seat=%u xy=%u,%u HP=%u ground=%02x/%02x status=%u action=%02x/%02x lives=%u/%u\n",
+          seat,coop_word(p+5),coop_word(p+8),p[0x27]&127,p[0x2b],p[0x2c],coop_context.players[seat].status,p[2],p[3],g_ram[0x1fb3],lives);
+      check(coop_context.players[seat].status==X2_COOP_ALIVE && (p[0x2b]&4) &&
+          coop_word(p+8)>high_y+64 && g_ram[0x1fb3]==lives,"both rescued actors fall and land on original terrain without a retry");
+    }
+    if(!lane) {n1=RtlSaveSnapshotToMemory(owner1,cap);check(n1>0,"actual P2 world ownership saves for the other low-seat case");}
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"vertical qualification restores the original native scene");free(saved);free(owner1);
+}
 static uint16_t native_buster_pixels[64];
 static int native_buster_origin[2];
 static void native_buster_reference(void) {
@@ -3450,8 +3510,9 @@ static void coop_native_check(unsigned roster) {
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
+    bool vertical_focus=getenv("MMX2_VERTICAL_PROBE")!=NULL;
     bool giga_focus=getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus;
+    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -3485,6 +3546,7 @@ static void coop_native_check(unsigned roster) {
     if(vehicle_focus)coop_vehicle_check();
     if(intro_focus)coop_intro_arrival_check();
     if(giga_focus)coop_contact_check();
+    if(vertical_focus)coop_vertical_check();
     if(death_focus)coop_contact_check();
     if(heart_focus) {coop_upgrade_lock_probe(false);coop_upgrade_lock_probe(true);}
     if(refill_focus)coop_pickup_check();

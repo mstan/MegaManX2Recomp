@@ -58,6 +58,19 @@ static int height_floor_y(const uint8_t *r,int x,int reference) {
   if(floor>reference+128)floor-=256;
   return floor;
 }
+bool X2CoopHasFloorBelow(const uint8_t r[0x20000],const uint8_t *rom,size_t size,int x,int y) {
+  if(!r || !rom || x<0 || x>=8192 || y<0 || y>=8192)return false;
+  int bottom=(int)word(r+0x1e6c)+256;if(bottom>8192)bottom=8192;
+  for(int tile=y&~15;tile<bottom;tile+=16) {
+    int h=surface(X2CoopTerrainClass(r,rom,size,x,tile),x);
+    if(h>=0 && tile+h>=y && tile+h<bottom)return true;
+  }
+  if(height_floor_support(r)) {
+    int floor=height_floor_y(r,x,y+16);
+    if(floor>=y && floor<bottom)return true;
+  }
+  return false;
+}
 bool X2CoopFindLandingNear(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
                             unsigned character,int px,int py,uint16_t *out_x,uint16_t *out_y) {
   if(!r || !rom || !out_x || !out_y || character>1 || px<0 || px>=8192 || py<0 || py>=8192)return false;
