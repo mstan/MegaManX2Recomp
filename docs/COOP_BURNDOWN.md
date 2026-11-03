@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-131 bounded passes, 217 open** (24 known implementation gaps and 193 partial/
+133 bounded passes, 215 open** (24 known implementation gaps and 191 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2491,3 +2491,55 @@ Ledger348:131 passed/217 open (24I,193U), twenty items closed since the goal
 baseline. WPN-032 full native effect/audio and the remaining individual Zero
 contracts require their own evidence; do not treat these two graph passes as
 campaign, release or online acceptance.
+
+## E35: Absent Start ownership and real-provider Unicode donor reload
+
+Test sourced3c0b51 qualifies IMP-010 and LIF-009; product7f1f8f4 is unchanged.
+The existing native withdrawal gate now tries32 held Start frames from each
+absent seat in ordinary gameplay, then in its survivor's original pause menu.
+Absent Start cannot enroll/open/take/close the menu. The survivor alone opens
+and closes it; absent HP, weapon, energy and enrollment remain unchanged.
+Both absent seats and both rosters pass on Windows/Linux (8 combinations).
+The fixture restores its actual withdrawal snapshot before positive rejoin.
+
+The real launcher resource gate copies the verified X3 source into its own
+wrapper-owned disposable profile, under a UTF-8 filename containing U+96EA
+and U+1F680. The Windows fixture creates the file through wide stdio; Linux
+uses its native UTF-8 path. The real resource provider verifies its original
+hash and retains the Unicode source path after commit. Repeated plugin reset/
+activation imports it for both roster settings, boots and enters native
+stages, auto-enrolls both actors and demonstrates isolated P2 movement.
+This covers the actual provider/session path, not just extractor argv.
+No owner source or settings file is renamed/modified; the copied ROM is removed
+with its TemporaryDirectory profile after the fresh/resume wrapper finishes.
+
+unicode-donor-{windows,linux} and menu-unicode-final-{windows,linux} result
+JSONs all exit0. Final combined core/capsule/vehicle/menu/weapon/lifecycle and
+fresh/reset/plugin checks pass. QA retains display label7f1f8f4, executes
+test sourced3c0b51 and unchanged product7f1f8f4. Windows executable SHA256
+4ad7233b0a8029f6f627df965df96edaae44ccb48cbc5dcef381e7dd020a0d76;
+Linuxa4fca1df420e5f62387b34dc5e13e42105f2e0d9b6f646c00053ba181b610bd6.
+Standalone titles and ABI16/context8 remain those qualified by E34.
+
+The bounded focus audit stopped generalized visual-mask/audio-harness design
+and directed one frozen original/co-op native Giga comparison using existing
+audio_trace. giga-native-pair-windows and giga-native-radius-windows exit0.
+These preliminary captures use unchanged product7f1f8f4 plus the test-only
+capture path subsequently committed in d3c0b51; their intermediate QA binaries
+were not retained, so they are diagnostic evidence, not a qualification gate.
+Each cast writes/applies/SPC-reads commands56/57 exactly once. Native PCM
+captures contain127096 original /126561 co-op stereo pairs at32040Hz, with
+nonzero output (peaks21721/24228). The co-op capture also contains a pre-effect
+09 command; do not silently discard or assume its attribution. The later
+phases occur one presented frame earlier. Radius/intensity observations retain
+the same distinct native values126/8,110/10,94/12,78/14,62/16; the original
+has one additional repeated observation. First-transition composed frames
+also differ in raster timing. These facts do not establish full effect/audio
+parity. WPN-032 stays open pending applicable roster/OS coverage and resolution
+of those presentation/audio differences; no arbitrary masking or guessed fix.
+Necessary WAVs, port CSVs, raw images/logs and review PNG stay in the existing
+ignored build-coop-checks directory. No new general evidence pipeline.
+
+Ledger348:133 passed/215 open (24I,191U), twenty-two closures since the goal
+baseline. No release, owner window, delivery replacement or live peer session.
+The full campaign, independent online views and all other open contracts remain.
