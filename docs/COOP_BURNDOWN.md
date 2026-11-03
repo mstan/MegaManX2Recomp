@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-143 bounded passes, 205 open** (21 known implementation gaps and 184 partial/
+147 bounded passes, 201 open** (17 known implementation gaps and 184 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -36,13 +36,13 @@ independent cameras explicitly experimental online. Fixed online aspect choices,
 adaptive offline. Serialize all simulation ownership/state for current-build
 save/load, rewind and actual rollback. Old save-state compatibility is not required.
 
-## Acceptance status (2026-11-01)
+## Acceptance status (2026-11-03)
 
 | Area | State | Evidence / next acceptance |
 | --- | --- | --- |
 | X3 Zero extraction and validated asset reader | Tested prerequisite | Six ROM-backed checks pass on Windows and Linux. Imports match the frozen X1 extractor; all 152 body/blade/teleport and 66 charge poses, animation/muzzle/bounds/palettes and original badge are present. Every mirrored RGB15 pose matches the source palette. Bad input/publication checks preserve the owner's ROM and prior cache. Launcher activation remains separate. |
 | Native player/controller adaptation | Both roster checkpoints tested; full gameplay unqualified | Native input mapper matches 12,288 cases on Windows/Linux. Both rosters safely enroll and complete 30 paired native controller/terrain passes (P1 X=128, P2 X=135). Native shot and charge/effect loops run once for each seat; P2 buster creates its own slot while P1 has none. Real class-17 enemy contact reduces only the overlapping seat HP. Generated routing defaults off until attachment. |
-| Zero gameplay fidelity | Ground combat and ordinary movement checkpoints tested; broader combat incomplete | Among133 X2 sequences,100 match Zero's graphs exactly and20 use independently verified X3 X/Zero sequence correspondences, retaining Zero's extra hair/follow-through frames. The original landing70 now uses the independently validated X3 Zero7E transition, including its final idle hold. Twelve X2-specific sequences79..84 remain explicit gaps. Real run/dash/jump/turn/airborne-fire sequences now keep valid source animation in both rosters (previously161 invalid frames in the tested path, now0). Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at201 held frames, emit/recover the first burst at8/18 and second at10/29, and damage a real class-17 enemy on saber frame7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. Broader air/ground transitions, low-ceiling dash exit, remaining animations, audio and combat responses remain unqualified. |
+| Zero gameplay fidelity | Ground combat and ordinary movement checkpoints tested; broader combat incomplete | Among133 X2 sequences,100 match Zero's graphs exactly and20 use independently verified X3 X/Zero sequence correspondences, retaining Zero's extra hair/follow-through frames. The original landing70 now uses the independently validated X3 Zero7E transition, including its final idle hold. Native Giga79/7A and Shoryuken81..84 now use explicit original-X3 visual adaptations; native vehicle7B/7E..80 qualify through the vehicle presenter. Generic mapping is127/133;7C/7D remain unqualified. Real run/dash/jump/turn/airborne-fire sequences now keep valid source animation in both rosters (previously161 invalid frames in the tested path, now0). Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at201 held frames, emit/recover the first burst at8/18 and second at10/29, and damage a real class-17 enemy on saber frame7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. Broader air/ground transitions, low-ceiling dash exit, remaining animations, audio and combat responses remain unqualified. |
 | Second-player rendering/HUD/effects | Body, both-seat buster, HUD and normal-weapon isolation checkpoints tested | Original Zero plane uses the existing PPU compositor and skips native X CHR uploads. Native X descriptor is copied from the X seat into Cx4 RAM. Both seats now retain native shot DMA destinations privately and use the original visibility result, avoiding the aliased late pointer queue and shared weapon bulk uploads. All64 buster pixels, including36 opaque pixels, and presentation positions match an independent stock Cx4/OAM capture made with co-op detached, in both rosters. Thirty-six active projectile cases (buster plus eight weapons, both seats, both rosters) retain identical pixels/palettes/positions while the other seat changes weapons. Four fixed HP/weapon columns reserve blank buster columns, use the original Zero badge and actual rendered left margin. Twenty partial/full HP cases match native OAM pixels. Both personal meters/icons match all1536 native pixels for each of eight weapons in both rosters after real native shoulder-button cycling. X's private body palette matches240 native charge frames per roster. Other renderer implementation, OAM ordering, charged/special native fidelity, auxiliary weapon effects and broader viewport changes remain unqualified. |
 | Co-op lifecycle, resources, menus | Enrollment, withdrawal, energy, menus, basic pickups and fatal-contact retry checkpoints tested | Both rosters auto-enroll on verified clear ground with working native action fields. Both seats remain alive at89 Select frames and withdraw at90; rejoin retains HP/energy. P1 withdrawal transfers world/input ownership to P2. All eight native special weapons spend only the firing seat's energy; shared unlock/dirty bits survive projection (native words1FBA..1FC9, flagsC0). Either seat owns its native weapon/subtank menu; other-seat cursor input is ignored and the original world anchor returns. Shared subtank heals only its menu owner. Twenty-four native pickup cases cover both seats/rosters: large HP +8 to collector only, selected/automatic weapon energy4 to12 while other stays10, full-HP overflow tank80 to82 while injured partner is untouched, and exactly one shared life even with both seats overlapping. Active native refill rollback matches. Fatal enemy contact leaves a survivor running without life loss; fallen Select cannot revive. A team wipe consumes exactly one retail life and safely re-enrolls both. Broader transitions, pit/spike/script deaths, death/teleport art, upgrades and remaining menus remain unqualified. |
 | Campaign interactions/story | Native intro arrival, solids and large-actor platform checkpoints tested; full campaign unverified | Original scripted arrival now completes naturally in691 frames in both rosters, matching stock player4016/655 and camera3936/512. The canonical noninteractive sequence runs under original ownership; the selected co-op roster safely enrolls when control returns. Post-arrival P2 input isolation and rollback pass. Original type2C horizontal platform also carries both riders, either rider with a nearby non-rider, and either sole survivor:32/32 top samples and8px per rider,0px per non-rider. Its seeded descriptor check does not qualify authored placement, vehicles or scripts. The actual intro item3 claws now block both seats and either sole survivor through original body collision, with one object update per native world tick. Their top/rider carry remains unqualified. The final Zero fight/rescue-to-Sigma checkpoints now pass as detailed below. Complete intro/eight-stage routes, actual X-Hunter parts, other fortress interactions, upgrades, Sigma fights and both endings remain. |
@@ -2665,3 +2665,58 @@ stay in ignored build-coop-checks; disposable profiles auto-clean.
 Ledger348:143 passed/205 open (21I,184U), thirty-two closures since the goal
 baseline. These three suspected implementation gaps resolve through measured
 existing vehicle presentation; no unnecessary map entries or new art are added.
+
+## E38: Original Zero presentation through native Shoryuken
+
+Product/test129c00da6795b53fb280b360f0432bf4689e1158 qualifies ZER-021..024.
+Original action42 enters08:B43A and requests81/82/83/84 at B455/B48D/B4C2/B4D2.
+The baseline naturally reaches action42 through directional/Fire inputs, then
+loses Zero's unmapped animation (shoryuken-native-baseline-safe-windows exit1).
+An initial mapping-only trial reaches all phases but holds rising/falling
+poses: original X2 uses static single-pose graphs and does not call C673 there.
+
+Use imported original X3 Zero brace5B, rise52, fall55 and landing5A as explicit
+visual adaptations, following the X1 adapter precedent. Advance Zero's original
+multi-record rise/fall only once per actual personal controller update. Native
+X2 action, movement, phase timing, effects and imported records remain intact.
+The existing serialized animation owns its time; no new state or ABI fields.
+Map127/133 comprises100 exact,20 keyed bridges,1 landing and6 explicit visual
+adaptations. Vehicle7B..80 retains its separate presenter;7C/7D stay open.
+
+The native input fixture supplies learned status, full HP/protection and clear
+positions only. It waits for natural landing before the motion; it never sets
+action, facing, motion history, animation/timer, effect or recovery flags.
+Both Zero seats and directions pass on Windows/Linux:78/82 visible samples
+for P2 and74/85 for P1 (319/OS), all four phases and all eight source poses
+24..29/100..101. Each phase captures the actual composed frame and checks its
+exact restoration plus eight-update simulation replay after real rollback.
+All16 captured Windows/Linux frame pairs are byte-identical. The review image
+shoryuken-original-art-review.png shows original red helmet/hair/body in each
+phase, with native motion and counterpart retained. Original native facing
+bits are checked rather than inferred from input labels.
+
+shoryuken-native-settled-{windows,linux}, shoryuken-import and affected
+shoryuken-regression-{giga,core}-{windows,linux} result JSONs all exit0. The six
+ROM-backed importer checks independently verify all new source graph records.
+Giga retains its938 visible body samples/OS and all original burst poses;
+core/capsule gates retain their actual mechanics and fresh/reset/plugin tails.
+Those core flags preempt Ride Armor, so this is not an additional vehicle pass.
+QA display label4731bda, exact source129c00d; tested Windows SHA256
+c36b905a1f1b88ff9c0273f964e1bf6e7f502c4e4572e72827f565f1f8a8d20e;
+Linux e3918930b5d7cba38f9650bf5239b09ad8a1fdc46b941e128e67aa24f2948099.
+
+Both standalone titles are refreshed to product labelx2-coop-129c00d,
+TRACE ON/REVERSE OFF; configure/title build JSONs exit0. Windows executable
+SHA2561359ce15fb5d7b66191e90e074702b4a7c1c87a4131d2c5667e4d44cd5747c94;
+Linux a9712a0b9255a84ac477b62ac658c8d4425e480f459f556ec6e08f2445a6055b.
+No standalone owner-facing launch, release, delivery replacement or new peer
+session. Required ROMs, native saves/settings, dependency pins and MMXZERO7
+import format are unchanged. Necessary logs/captures/current build trees stay
+in ignored build directories; disposable run profiles auto-clean.
+
+Ledger348:147 passed/201 open (17I,184U), thirty-six closures since the goal
+baseline. Acquisition is explicitly bypassed by the learned prerequisite:
+SCN-014/015 secret capsule/demo remains open, as do weapon/effect/audio and
+campaign contracts. A bounded focus check found actual implementation rather
+than tooling drift; its corrective next action is the actual secret grant/demo
+through the existing capsule probe, starting with a detached-stock reference.

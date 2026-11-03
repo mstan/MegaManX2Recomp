@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-03.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 143 passed, 205 open**
-(21 known implementation gaps; 184 partial/unverified).
+**348 acceptance items: 147 passed, 201 open**
+(17 known implementation gaps; 184 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -28,7 +28,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | LIF: Enrollment, withdrawal and restart | 17 | 11 | 6 | 1 | 5 |
 | RES: Pickups, progression and personal menus | 16 | 13 | 3 | 0 | 3 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
-| ZER: Original X3 Zero combat and animations | 28 | 15 | 13 | 6 | 7 |
+| ZER: Original X3 Zero combat and animations | 28 | 19 | 9 | 2 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
 | DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
@@ -39,11 +39,11 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **143** | **205** | **21** | **184** |
+| **Total** | **348** | **147** | **201** | **17** | **184** |
 
 ## Next implementation/evaluation queue
 
-VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts; normal boss pattern coverage and authored routes remain open. Next Zero targets are the existing vehicle presenter for7C..80 and native action42/Shoryuken81..84, not fabricated generic graph aliases.
+VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts; normal boss pattern coverage and authored routes remain open. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. Next reuse the existing capsule probe for actual secret Shoryuken acquisition/demo (SCN-014/015), starting with a detached-stock reference.
 
 1. OBJ-013/017/020: finish authored Ride Armor admission, vehicle destruction/pilot death and Chaser terrain/crush/fall/exit. E15 qualifies authored Chaser admission and rider-only brake/dash/fire; E12/E13 Rabbit pilot contracts remain qualified.
 2. OBJ-003: authored intro-claw top support/carry remains open. The rejected top-contact prerequisites and detached-stock phase comparison do not establish a co-op carry defect; stop passive waiting/query expansion.
@@ -168,10 +168,10 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **ZER-018** (PASS) Identify native player sequence7E and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E37 identifies the native Chaser ground request02:A139, routed through player7B and08:B3A8. Existing vehicle presentation uses original imported Zero idle helmet/shoulders, retaining native bike poses104; no generic graph alias. Both seats/rosters/OSes pass69 original-pixel/OAM-anchor samples per Zero seat, all listed poses, active firing/result rollback and native controls. X1: G029,G030,G035.
 - [x] **ZER-019** (PASS) Identify native player sequence7F and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E37 identifies the native Chaser jump request02:A69A, routed through player7B and08:B3A8. Existing vehicle presentation uses original imported Zero idle helmet/shoulders, retaining native bike poses104/105/106; no generic graph alias. Both seats/rosters/OSes pass46 original-pixel/OAM-anchor samples per Zero seat, all listed poses, active firing/result rollback and native controls. X1: G029,G030,G035.
 - [x] **ZER-020** (PASS) Identify native player sequence80 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E37 identifies the native Chaser firing/recovery request02:A223, routed through player7B and08:B3A8. Existing vehicle presentation uses original imported Zero idle helmet/shoulders, retaining native bike poses104/107/108; no generic graph alias. Both seats/rosters/OSes pass117 original-pixel/OAM-anchor samples per Zero seat, all listed poses, active firing/result rollback and native controls. X1: G029,G030,G035.
-- [ ] **ZER-021** (I) Identify native player sequence81 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: Explicit unmapped X2 animation; no guessed pose accepted. X1: G029,G030,G035.
-- [ ] **ZER-022** (I) Identify native player sequence82 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: Explicit unmapped X2 animation; no guessed pose accepted. X1: G029,G030,G035.
-- [ ] **ZER-023** (I) Identify native player sequence83 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: Explicit unmapped X2 animation; no guessed pose accepted. X1: G029,G030,G035.
-- [ ] **ZER-024** (I) Identify native player sequence84 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: Explicit unmapped X2 animation; no guessed pose accepted. X1: G029,G030,G035.
+- [x] **ZER-021** (PASS) Identify native player sequence81 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E38 native action42 requests81 at08:B455; explicit original X3 Zero5B brace adaptation, retaining native events. Both seats/facings/OSes pass source-pixel/placement observations and actual composed rollback in every phase. X1: G029,G030,G035.
+- [x] **ZER-022** (PASS) Identify native player sequence82 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E38 native action42 requests82 at08:B48D; explicit original X3 Zero52 rising graph24/25/100. Its private original cadence advances once per native personal update because X2 holds a single X pose. Both seats/facings/OSes pass visible original pixels and actual composed rollback. X1: G029,G030,G035.
+- [x] **ZER-023** (PASS) Identify native player sequence83 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E38 native action42 requests83 at08:B4C2; explicit original X3 Zero55 falling graph25/100/26/27/101 with original private cadence. Both seats/facings/OSes pass visible original pixels and actual composed rollback; native X2 motion/phase events remain original. X1: G029,G030,G035.
+- [x] **ZER-024** (PASS) Identify native player sequence84 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E38 native action42 requests84 at08:B4D2; explicit original X3 Zero5A landing graph28/29. Both seats/facings/OSes pass original pixels and actual composed rollback through natural recovery. The four-phase gate sees all eight source poses in319 visible samples per OS. X1: G029,G030,G035.
 - [ ] **ZER-025** (U) A wall-stopped Zero slide resumes when its held direction becomes legal. Evidence/gap: Target stopped-slide regression. X1: G081.
 - [ ] **ZER-026** (U) Moving/wall-stopped slide turnaround restores correct facing and signed native dash speed. Evidence/gap: Target X1 turnaround failures. X1: G029,G081.
 - [ ] **ZER-027** (U) Hurt/stagger retains or cancels charge exactly as the original native contract requires. Evidence/gap: Hurt/charge response remains. X1: G030,G081.
@@ -522,3 +522,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E36:** product4731bda fixes absent P2 enrollment on the original class45 arena height map, using the native87CC read-only surface with live support and unchanged clearance/actor/viewport guards. Correct-fortress pre-fix baseline reproduces absent P2. Test755af52 keeps original fortress variant3 for every room; seven remaining rematches pass both seats/rosters/OSes with native result bits/hub returns, plus final core/capsule and normal stage8 regressions. BOS-017/019..024 accepted; all eight rematch contracts now pass. Normal patterns/routes remain open. Ledger140 passed/208 open (24I/184U).
 
 - **E37:** test5d6342d, unchanged product4731bda: native Chaser ground7E, Jump7F and complete Fire/recovery80 each retain original Zero rider pixels and native X OAM anchors in both seats/rosters on Windows/Linux. All required native poses and active/result rollback pass. Existing vehicle adapter already handles these graphs, so no new alias is added. ZER-018/019/020 accepted;7C/7D were not requested and remain open. Ledger143 passed/205 open (21I/184U).
+
+- **E38:** product129c00d fixes original Zero disappearing during native Shoryuken81..84 and the initially frozen rise/fall adaptation. Original X3 brace5B/rise52/fall55/landing5A graphs retain native X2 action42 timing/events; only Zero's multi-record rise/fall cadence advances privately. Both seats/facings/OSes pass319 visible samples, all eight original poses,16 captures/OS and composed rollback at every phase; all16 Windows/Linux capture pairs match. Importer and affected Giga/core/capsule/fresh/reset/plugin regressions pass. ZER-021..024 accepted; actual secret acquisition/demo remains open. Ledger147 passed/201 open (17I/184U).
