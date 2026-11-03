@@ -3695,6 +3695,71 @@ static unsigned coop_unlocked_weapons(void) {
   for(unsigned i=0;i<8;++i)if(g_ram[0x1fbb+i*2]&64)mask|=1u<<i;
   return mask;
 }
+static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
+  const unsigned delays[]={0,10,100};
+  for(unsigned victim=0;victim<2;++victim)for(unsigned timing=0;timing<3;++timing) {
+    check(RtlLoadSnapshotFromMemory(ready,n),"boss survivor restores the actual live encounter");
+    unsigned survivor=victim^1,lives=g_ram[0x1fb3],kind=g_ram[boss+10];
+    for(unsigned seat=0;seat<2;++seat) {
+      uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      b[0x27]=(uint8_t)(128|(seat==victim?1:9));b[0x28]=seat==victim?0:128;
+      coop_vehicle_energy(seat,seat==victim?7:10);
+    }
+    X2CoopContextCapture(&coop_context,g_ram);
+    uint8_t energy[2][X2_COOP_ENERGY_BYTES];
+    for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,sizeof(energy[seat]));
+    unsigned contact=0;
+    for(;contact<240 && coop_context.players[victim].status==X2_COOP_ALIVE;++contact) {
+      unsigned x=coop_word(g_ram+boss+5),y=coop_word(g_ram+boss+8);
+      for(unsigned seat=0;seat<2;++seat) {
+        uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+        unsigned px=x-(seat==victim?0:96),py=y+14;
+        unsigned cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
+        if(px<cx+24)px=cx+24;if(px>cx+208)px=cx+208;
+        if(py<cy+24)py=cy+24;if(py>cy+208)py=cy+208;
+        coop_place(b,px,py);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+        if(seat==survivor)b[0x28]=128;
+      }
+      frame(0);
+    }
+    const uint8_t *dead=victim==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[victim].body;
+    printf("native boss contact fatality: roster=%u kind=%02x victim=%u updates=%u status=%u/%u HP=%u action=%02x/%02x y=%u bottom=%u lives=%u/%u damage=%u\n",
+        coop_context.players[0].character,kind,victim,contact,coop_context.players[0].status,coop_context.players[1].status,
+        dead[0x27]&127,dead[2],dead[3],coop_word(dead+8),coop_word(g_ram+0x1e6c)+256,g_ram[0x1fb3],lives,g_ram[boss+0x26]);
+    check(contact<240 && !(dead[0x27]&127) && dead[2]==0x0c &&
+        coop_word(dead+8)<coop_word(g_ram+0x1e6c)+240 &&
+        coop_context.players[victim].status==X2_COOP_FALLEN &&
+        coop_context.players[survivor].status==X2_COOP_ALIVE && coop_context.anchor==survivor && g_ram[0x1fb3]==lives,
+        "real native boss contact kills only the injured teammate and transfers ordinary ownership without charging a life");
+    coop_combat_replay("actual boss contact death and survivor ownership survive rollback");
+    unsigned hp=g_ram[boss+0x27]&127,hit=0,death_phase=255,death_visible=0;
+    for(unsigned tick=0;tick<delays[timing]+900;++tick) {
+      uint8_t *b=survivor==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[survivor].body;
+      unsigned x=coop_word(g_ram+boss+5),y=coop_word(g_ram+boss+8);
+      unsigned px=x-64,py=y+14,cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
+      if(px<cx+24)px=cx+24;if(px>cx+208)px=cx+208;
+      if(py<cy+24)py=cy+24;if(py>cy+208)py=cy+208;
+      coop_place(b,px,py);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[0x28]=128;
+      unsigned attack=tick>=delays[timing]?(tick-delays[timing])%12:12;
+      frame((attack==0?SNES_PAD_RIGHT:attack==1?SNES_PAD_Y:0)<<(survivor*12));
+      dead=victim==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[victim].body;
+      check(g_ram[0x1fb3]==lives && coop_context.players[victim].status==X2_COOP_FALLEN &&
+          coop_context.players[survivor].status==X2_COOP_ALIVE && coop_context.anchor==survivor,
+          "native boss death tail retains its living survivor, fallen teammate, ownership and team lives");
+      if((g_ram[boss+0x27]&127)<hp) {hit=tick+1;death_phase=dead[3];death_visible=dead[0x0e];break;}
+    }
+    printf("native boss survivor attack: roster=%u kind=%02x victim=%u survivor=%u delay=%u hit=%u HP=%u->%u dead_phase=%u visible=%u lives=%u/%u\n",
+        coop_context.players[0].character,kind,victim,survivor,delays[timing],hit,hp,g_ram[boss+0x27]&127,
+        death_phase,death_visible,g_ram[0x1fb3],lives);
+    check(hit && g_ram[boss] && g_ram[boss+10]==kind && (g_ram[boss+0x27]&127)<hp,
+        "survivor's actual native projectile still damages the current boss across teammate death");
+    X2CoopContextCapture(&coop_context,g_ram);
+    for(unsigned seat=0;seat<2;++seat)check(!memcmp(energy[seat],coop_context.players[seat].energy,sizeof(energy[seat])),
+        "boss death and survivor attacks retain both private weapon inventories");
+    coop_combat_replay("survivor boss damage and completed native death state survive actual rollback");
+  }
+  check(RtlLoadSnapshotFromMemory(ready,n),"boss survivor qualification restores its original living encounter");
+}
 static unsigned coop_original_stage_award;
 static int coop_original_stage_lives;
 static uint64_t coop_original_password_pixels;
@@ -3837,6 +3902,7 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  if(getenv("MMX2_BOSS_SURVIVOR_PROBE")) {coop_boss_survivor_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_GIGA_BOSS_PROBE")) {coop_giga_target_check(ready,rn,boss);goto restore_source;}
   bool reference=!rematch && (!coop_original_stage_award || getenv("MMX2_WEAPON_DEMO_PROBE"));
   unsigned first_boss=boss;
