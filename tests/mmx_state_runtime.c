@@ -76,7 +76,7 @@ static void coop_item_update_observe(CpuState *cpu,uint32_t pc) {
   else if(cpu->D==coop_item_probe_slot)++coop_item_updates;
 }
 static void coop_combat_replay(const char *name);
-static void coop_visible_death_art(unsigned victim);
+static void coop_visible_death_art(unsigned victim,bool team);
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
@@ -112,7 +112,7 @@ static void coop_contact_check(void) {
   for(unsigned i=0;i<4 && coop_context.players[1].status==X2_COOP_ALIVE;++i)frame(0);
   check(coop_context.players[1].status==X2_COOP_FALLEN && g_ram[0x1fb3]==lives,
         "fatal partner contact waits without consuming a team life");
-  if(getenv("MMX2_DEATH_ART_PROBE"))coop_visible_death_art(1);
+  if(getenv("MMX2_DEATH_ART_PROBE"))coop_visible_death_art(1,false);
   frame(SNES_PAD_SELECT<<12);frame(0);
   check(coop_context.players[1].status==X2_COOP_FALLEN,"Select cannot revive a fallen partner");
   check(RtlLoadSnapshotFromMemory(ready,n),"fatal anchor setup restores");
@@ -121,16 +121,27 @@ static void coop_contact_check(void) {
   for(unsigned i=0;i<4 && coop_context.players[0].status==X2_COOP_ALIVE;++i)frame(0);
   check(coop_context.players[0].status==X2_COOP_FALLEN && coop_context.anchor==1 && coop_context.current==1 &&
       g_ram[0x1fb3]==lives,"fatal anchor contact transfers the living world actor without a lost life");
-  if(getenv("MMX2_DEATH_ART_PROBE"))coop_visible_death_art(0);
+  if(getenv("MMX2_DEATH_ART_PROBE"))coop_visible_death_art(0,false);
   frame(SNES_PAD_SELECT);frame(0);
   check(coop_context.players[0].status==X2_COOP_FALLEN,"Select cannot revive fallen P1");
   check(RtlLoadSnapshotFromMemory(ready,n),"team wipe setup restores");
+  if(getenv("MMX2_DEATH_ART_PROBE")) {
+    /* Let the original camera settle while both are safely alive; retail
+     * death freezes it, so an offscreen hit cannot qualify body pixels. */
+    coop_place(g_ram+X2_COOP_BODY,ex-80,ey);coop_place(coop_context.players[1].body,ex-80,ey);
+    for(unsigned update=0;update<32;++update)frame(0);
+    ex=coop_word(g_ram+coop_enemy+5);ey=coop_word(g_ram+coop_enemy+8);
+    g_ram[X2_COOP_BODY+0x28]=0;coop_context.players[1].body[0x28]=0;
+    printf("visible team-death prerequisite: enemy=%u,%u camera=%u,%u HP=%u/%u\n",ex,ey,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[1].body[0x27]&127);
+  }
   coop_place(g_ram+X2_COOP_BODY,ex,ey);g_ram[X2_COOP_BODY+0x27]=2;
   coop_place(coop_context.players[1].body,ex,ey);coop_context.players[1].body[0x27]=2;
   for(unsigned i=0;i<4 && (coop_context.players[0].status==X2_COOP_ALIVE ||
       coop_context.players[1].status==X2_COOP_ALIVE);++i)frame(0);
   check(coop_context.players[0].status==X2_COOP_FALLEN && coop_context.players[1].status==X2_COOP_FALLEN,
         "one actual enemy hit can wipe both overlapping seats");
+  if(getenv("MMX2_DEATH_ART_PROBE"))
+    coop_visible_death_art(coop_context.players[0].character==X2_COOP_ZERO?0:1,true);
   unsigned landing=0,missing_landing=0,settling=0;
   for(unsigned i=0;i<1816;++i) {
     frame(0);
@@ -1010,43 +1021,53 @@ static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
   check(exact,"native Zero departure uses exact original X3 pose pixels");
   ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
 }
-static void coop_visible_death_art(unsigned victim) {
+static void coop_visible_death_art(unsigned victim,bool team) {
   if(coop_context.players[victim].character!=X2_COOP_ZERO)return;
   size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
   check(state!=NULL,"visible death presentation state allocates");
   unsigned samples=0,missing=0,wrong=0,other=victim^1;
   unsigned before=coop_word((other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body)+5);
   for(unsigned update=0;update<64;++update) {
-    frame(update<8?SNES_PAD_RIGHT<<(other*12):0);
-    if(update==8)coop_combat_replay("visible native death countdown and survivor survive actual rollback");
+    frame(!team && update<8?SNES_PAD_RIGHT<<(other*12):0);
+    if(update==8) {
+      coop_combat_replay("visible native death countdown and survivor survive actual rollback");
+      X2DrawPpuFrame(); /* State restore clears host overlays; compose the restored frame. */
+    }
     X2CoopContext shown;
     check(X2CoopRuntimeStateSave(state,size)==size &&
         X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc),"visible native death context decodes");
     const X2CoopPlayer *p=&shown.players[victim];const uint8_t *b=p->body;
     int x=(int)coop_word(b+5)-(int)coop_word(state+size-6),y=(int)coop_word(b+8)-(int)coop_word(state+size-4);
+    if(team && update==0)printf("team-death body prerequisite: mode=%u/%u owner=%u status=%u action=%02x/%02x visible=%u screen=%d,%d native_pose=%u Zero_pose=%u\n",g_ram[0xd1],g_ram[0xd2],shown.anchor,p->status,b[2],b[3],b[0xe],x,y,b[0x17]&127,p->zero_animation.pose);
     if(p->status!=X2_COOP_FALLEN || b[2]!=0x0c || !b[0xe] || x<16 || x>240 || y<32 || y>216)continue;
     const PpuExtraObject *plane=NULL;
     for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==127)plane=&g_ppu->extraObjects[i];
     uint16_t expected[128*128];
-    check(p->zero_animation.valid && X2ZeroAssetsRenderPose(coop_zero_assets,p->zero_animation.pose,
+    /* Native death sequence6C uses the verified identical original X3
+     * pose keys, including when the private live animation is suspended. */
+    unsigned pose=team && b[0x6f]==0x6c?(b[0x17]&127):p->zero_animation.pose;
+    check(p->zero_animation.valid && X2ZeroAssetsRenderPose(coop_zero_assets,pose,
         (b[0x11]&64)!=0,expected,128),"visible death uses the original X3 Zero animation pose");
-    ++samples;if(!plane)++missing;
+    ++samples;if(!plane) {
+      ++missing;
+      printf("missing Zero death plane: team=%u update=%u phase=%u visible=%u mode=%u/%u\n",team,update,b[3],b[0xe],g_ram[0xd1],g_ram[0xd2]);
+    }
     else {
       bool exact=plane->width==128 && plane->height==128 && plane->x==x-64 && plane->y==y-72;
       for(unsigned row=0;row<128 && exact;++row)if(memcmp(plane->pixels+row*plane->stride,expected+row*128,128*sizeof(uint16_t)))exact=false;
       if(!exact)++wrong;
     }
     if(samples==1) {
-      printf("visible Zero death first: victim=%u world=%u,%u camera=%u,%u screen=%d,%d native_pose=%u Zero_pose=%u plane=%u\n",
-          victim,coop_word(b+5),coop_word(b+8),coop_word(state+size-6),coop_word(state+size-4),x,y,b[0x17]&127,p->zero_animation.pose,plane!=NULL);
+      printf("visible Zero death first: team=%u victim=%u world=%u,%u camera=%u,%u screen=%d,%d native_pose=%u Zero_pose=%u plane=%u\n",
+          team,victim,coop_word(b+5),coop_word(b+8),coop_word(state+size-6),coop_word(state+size-4),x,y,b[0x17]&127,p->zero_animation.pose,plane!=NULL);
       const char *prefix=getenv("MMX2_COOP_SCREENSHOT");
-      if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.death-zero-p%u.ppm",prefix,victim+1);coop_vehicle_picture(path);
-        snprintf(path,sizeof(path),"%s.death-zero-p%u.sav",prefix,victim+1);check(RtlSaveSnapshot(path),"visible native death snapshot saves");}
+      if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.%sdeath-zero-p%u.ppm",prefix,team?"team-":"",victim+1);coop_vehicle_picture(path);
+        snprintf(path,sizeof(path),"%s.%sdeath-zero-p%u.sav",prefix,team?"team-":"",victim+1);check(RtlSaveSnapshot(path),"visible native death snapshot saves");}
     }
   }
   const uint8_t *survivor=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
-  printf("visible Zero death: victim=%u samples=%u missing=%u wrong=%u survivor=%u->%u\n",victim,samples,missing,wrong,before,coop_word(survivor+5));free(state);
-  check(samples && coop_word(survivor+5)>before,"native enemy fatality presents a visible corpse while its survivor moves");
+  printf("visible Zero death: team=%u victim=%u samples=%u missing=%u wrong=%u survivor=%u->%u\n",team,victim,samples,missing,wrong,before,coop_word(survivor+5));free(state);
+  check(samples && (team || coop_word(survivor+5)>before),"native enemy fatality has an on-screen corpse window and retains any living survivor control");
   check(!missing && !wrong,"fallen Zero retains the original X3 body pixels through its visible native death countdown");
 }
 static unsigned native_pit_tick,native_pit_y,native_pit_sounds,native_pit_orbs;

@@ -50,6 +50,12 @@ static bool zero_stage_departure(void) {
       context->players[context->current].status==X2_COOP_ALIVE &&
       g_ram[X2_COOP_BODY+1]==2 && g_ram[X2_COOP_BODY+2]==0x1a;
 }
+static bool zero_death_owner(void) {
+  return context && life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6 &&
+      context->current==context->anchor && context->players[context->current].character==X2_COOP_ZERO &&
+      context->players[context->current].status==X2_COOP_FALLEN &&
+      g_ram[X2_COOP_BODY+1]==2 && g_ram[X2_COOP_BODY+2]==0x0c;
+}
 static bool partner_enabled(void) {return !life.scene && context->players[context->anchor^1].status==X2_COOP_ALIVE;}
 static bool select_player(unsigned seat);
 static void place_player(unsigned seat,unsigned x,unsigned y);
@@ -824,7 +830,7 @@ static void contact_boundary(CpuState *cpu,uint32_t pc) {
 }
 static void draw_boundary(CpuState *cpu,uint32_t pc) {
   if(!running()) {
-    if(zero_stage_departure() && (pc&65535)==0xd49c)
+    if((zero_stage_departure() || zero_death_owner()) && (pc&65535)==0xd49c)
       interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd4a6);
     return;
   }
@@ -1060,14 +1066,18 @@ static bool prepare_zero(void) {
       (body[0x16]==0x6a || body[0x16]==0x6b ||
        (!body[0x16] && (body[0x17]&127)>=0x68 && (body[0x17]&127)<=0x6b)))return prepare_zero_pilot(body);
   bool dying=p->status==X2_COOP_FALLEN && body[2]==0x0c && body[3]<=2;
+  /* Retail still advances its verified original6C pose keys after live
+   * co-op animations suspend for a team wipe. */
+  unsigned pose=dying && body[0x6f]==0x6c?(body[0x17]&127):
+      X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose);
   if((p->status!=X2_COOP_ALIVE && !dying) || !p->zero_animation.valid || !body[0x0e] ||
-      !X2ZeroAssetsRenderPose(assets,X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose),
+      !X2ZeroAssetsRenderPose(assets,pose,
                              (body[0x11]&64)!=0,zero_pixels,128)) {
     return false;
   }
   int blade=X2ZeroCombatBlade(&p->zero_combat),charge=X2ZeroCombatChargePose(&p->zero_combat);
   int flash=X2ZeroCombatFlash(&p->zero_combat);
-  const uint8_t *source=X2ZeroAssetsPose(assets,X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose));
+  const uint8_t *source=X2ZeroAssetsPose(assets,pose);
   const uint8_t *saber=blade<0?NULL:X2ZeroAssetsPose(assets,(unsigned)blade);
   const uint8_t *particle=charge<0?NULL:X2ZeroAssetsChargePose(assets,(unsigned)charge);
   for(unsigned y=0;y<128;++y)for(unsigned x=0;x<128;++x) {
@@ -1097,7 +1107,8 @@ void X2CoopRuntimePrepareFrame(void) {
   has_hud=false;
   if(!running() || life.menu_owner) {
     bool departure=!life.menu_owner && zero_stage_departure() && prepare_zero_departure();
-    PpuSetExtraObjects(g_ppu,departure?&zero_object:NULL,departure?1:0);return;
+    bool death=!life.menu_owner && life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6 && prepare_zero();
+    PpuSetExtraObjects(g_ppu,departure || death?&zero_object:NULL,departure || death?1:0);return;
   }
   size_t count=0;
   if(prepare_zero())frame_objects[count++]=zero_object;

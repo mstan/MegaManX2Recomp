@@ -1820,6 +1820,64 @@ team death in the working test-only change. The first team-death-windows run
 has zero on-screen samples and is rejected as a visual prerequisite, not a
 measured rendering defect. The updated prerequisite lets the native camera
 settle for32 neutral updates with both actors safely alive before the same
-actual fatal hit. team-death-framed-windows is being evaluated; no new visual
-pass or source fix is claimed from that pending run. Current standalone titles
-still contain qualifiedf08d90c. No new fixture location or count inventory.
+actual fatal hit. E25 below records the framed result and qualified source fix. At that
+preparation point the standalone titles contained qualifiedf08d90c. No new fixture location or count inventory.
+
+
+## Preserve original Zero in full-team native death (2026-11-02, E25)
+
+The framed full-team setup confirms another actual rendering defect. Both
+actors first remain safely alive with HP16 through32 neutral updates; the
+original camera reaches165/760. Their actual class17 enemy hit then kills
+both at372/872, with no death/result flag writes. Native mode is4/6, ownerX,
+Zero is FALLEN in action0C/0, body0E is1 and screen191/112 is visible. All31
+eligible Zero samples lack a plane in team-death-framed-windows. The earlier
+zero-sample setup remains rejected as a prerequisite, not a gameplay defect.
+
+The source fix retains Zero's existing compositor in native4/6 while a team
+wipe suspends live co-op. It also skips the canonical native X body when the
+actual death owner is Zero, using the same established native draw exit as
+E21. Retail still advances its body pose while private live animation stops:
+the final Zero-owner case has native pose51 but stored live Zero pose0.
+Rendering therefore uses the verified original6C native pose keys for that
+death sequence, retaining the imported original X3 pixels/placement. No new
+asset, animation graph, timer, control path, state/cache or ABI is added.
+ABI stays13; native controls and retry authority remain suspended/original.
+
+team-death-final-windows-result.json and
+team-death-final-linux-result.json both exit0, with fresh/reset/plugin
+completion. In each OS the original single-victim cases retain16 exact
+samples per Zero seat. The full-team cases retain31 when Zero is the extra
+fallen actor and30 when Zero owns the native death: no missing/wrong source
+pixels or latched placement. Across both OSes,186 samples cover the two
+single-victim and two team roles. Actual visible-state rollback and native
+one-life retry/safe reenrollment pass in each role.
+
+One interim30/31 result was a probe artifact at its rollback boundary: state
+restore intentionally clears host overlays. Re-rendering the restored frame
+before inspecting it resolves that sample. No native phase/visibility rule
+was weakened to improve the count. The production predicate still requires
+native action0C, phase0/2 and its real visibility flag.
+
+The composed extra-Zero before/after frame changes388 pixels, confined to
+x214..245/y84..127. Its overlap with the original X body is the actual shared
+fatal contact. The final Zero-owner frame visibly retains original red Zero;
+frames were inspected. Both team-role frames match Windows/Linux byte-for-byte:
+P1 SHA256 aa905ee78b8b48d93fb7f7ae1a0e8d4518287191dba86822a3ead01643e7b377;
+P2 6849e19c8eecb8367ca05664db8e2f40e23540621e10f55795324b58c7fa574d.
+
+QA binaries, TRACE ON/REVERSE OFF, older labelx2-coop-f08d90c:
+Windows SHA256 368f8832ef607bfd8f8a02bc3543e0d09e794fceeabc147c0721b939a06fbec8;
+Linux 5a7e491ee2c3c853041488a3d1b28bc5bbd9c6d4efc2b9c4a3d6964112e536d1.
+Current standalone titles remain qualifiedf08d90c pending a consolidated
+rendering-batch refresh. No owner launch, actual peer match, delivery or release
+was made. Owner saves/settings, source ROMs and dependencies are unchanged;
+existing raw evidence is retained and disposable QA profiles auto-clean.
+
+Ledger remains348 total:122 passed/226 open (27I,199U). Native X's extra/fallen
+body, original rendered death-circle art/emitter colors and other fatal/lock
+variants remain LIF-013/VIS-013/RES-016. E25 closes these measured Zero body
+defects without claiming those broader acceptance items. The X1 G052 reference
+uses per-orb emitter tagging and a tint in its custom renderer; X2 must reuse
+its existing native renderer/extra-object facilities rather than port an
+entire custom renderer merely to copy that detail.
