@@ -2733,6 +2733,7 @@ static void coop_armor_damage_probe(unsigned seat) {
   /* Injury and positions prepare a real hostile contact. Native $03:899A
    * counts the complete decreasing blink delays before destruction;120
    * updates observe damage only. Never supply hit/eject/destruction results. */
+  unsigned expected_other=coop_context.players[seat^1].status;
   unsigned enemy=0,approach=0;
   for(;approach<180 && !enemy;++approach) {
     for(unsigned d=0xd18;d<0x10d8;d+=64)
@@ -2750,6 +2751,7 @@ static void coop_armor_damage_probe(unsigned seat) {
   for(unsigned player=0;player<2;++player) {
     uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
     uint8_t *energy=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
+    if(coop_context.players[player].status!=X2_COOP_ALIVE)continue;
     coop_place(b,ex-(player==seat?0:96),ey-(player==seat?0:13));
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
     b[0x27]=(uint8_t)(128|(player==seat?5:9));b[0x28]=player==seat?0:128;
@@ -2809,13 +2811,14 @@ static void coop_armor_damage_probe(unsigned seat) {
     check(g_ram[0x1fb3]==lives,"native Rabbit destruction preserves team lives");
     if(!lane)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"armor destruction restores co-op attachment");
     else {
-      check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
-          "armor destruction retains both living actors");
+      check(coop_context.players[seat].status==X2_COOP_ALIVE && coop_context.players[seat^1].status==expected_other,
+          "armor destruction retains the living pilot and the counterpart's original membership");
       for(unsigned player=0;player<2;++player) {
         const uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
         const uint8_t *energy=player==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[player].energy;
         check((b[0x27]&127)==(player==seat?5u:9u) && (energy[1]&63)==(player==seat?7u:10u),
             "completed native armor destruction retains each actor's distinct HP and weapon energy");
+        if(coop_context.players[player].status!=X2_COOP_ALIVE)continue;
         unsigned before=coop_word(b+5);
         for(unsigned update=0;update<8;++update)frame(SNES_PAD_LEFT<<(player*12));
         b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
@@ -2828,6 +2831,7 @@ static void coop_armor_damage_probe(unsigned seat) {
 }
 static void coop_armor_pit_probe(unsigned seat) {
   unsigned bottom=coop_word(g_ram+0x1e6c)+256,drop=616,x=1392,other=seat^1;
+  bool solo=coop_context.players[other].status!=X2_COOP_ALIVE;
   uint8_t *partner=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
   check(g_ram[0x1fad]==8 && !X2CoopHasFloorBelow(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1392,616) &&
       X2CoopHasFloorBelow(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1439,616),
@@ -2853,7 +2857,8 @@ static void coop_armor_pit_probe(unsigned seat) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"mounted fatality comparison allocates");size_t n=RtlSaveSnapshotToMemory(ready,cap);
   check(n>0,"mounted native fall prerequisite saves");
-  unsigned fatal[2]={0},height[2]={0},lives=g_ram[0x1fb3];
+  unsigned fatal[2]={0},height[2]={0},lives=g_ram[0x1fb3],native_energy=0;
+
   for(unsigned lane=0;lane<2;++lane) {
     check(RtlLoadSnapshotFromMemory(ready,n),"mounted native fall restores its actual pilot and chassis");
     if(!lane)check(X2CoopRuntimeDetach(),"mounted fatality reference uses original X");
@@ -2868,7 +2873,30 @@ static void coop_armor_pit_probe(unsigned seat) {
         !lane,coop_context.players[0].character,seat,fatal[lane],height[lane],b[0x27]&127,b[2],b[3],
         g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],(g_ram[0xcd8]&64)!=0,coop_context.players[0].status,coop_context.players[1].status,g_ram[0x1fb3],lives);
     check(fatal[lane]!=0,"actual mounted fall reaches the original native fatal boundary");
+    if(solo || lane)check(lane==0 || (fatal[0]==fatal[1] && height[0]==height[1]),
+        "both native pilots retain the original mounted fatal update and height");
+    if(solo) {
+      if(lane)coop_combat_replay("last mounted pilot death and native team retry survive actual rollback");
+      unsigned elapsed=0;
+      for(;elapsed<1800;++elapsed) {
+        frame(0);
+        bool alive=lane?coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE:
+            (g_ram[X2_COOP_BODY+0x27]&127)==g_ram[0x1fd1];
+        if(g_ram[0x1fb3]+1==lives && g_ram[0xd1]==4 && g_ram[0xd2]==4 && alive)break;
+      }
+      printf("native last mounted retry: stock=%u roster=%u seat=%u elapsed=%u lives=%u/%u energy=%u/%u status=%u/%u mode=%u/%u\n",
+          !lane,coop_context.players[0].character,seat,elapsed,g_ram[0x1fb3],lives,g_ram[X2_COOP_ENERGY+1]&63,
+          coop_context.players[1].energy[1]&63,coop_context.players[0].status,coop_context.players[1].status,g_ram[0xd1],g_ram[0xd2]);
+      check(elapsed<1800 && g_ram[0x1fb3]+1==lives,"last native mounted death spends one life and completes its actual checkpoint retry");
+      if(!lane)native_energy=g_ram[X2_COOP_ENERGY+1]&63;
+      else {
+        X2CoopContextCapture(&coop_context,g_ram);
+        check((coop_context.players[seat].energy[1]&63)==native_energy,
+            "last mounted pilot's retry inventory matches original single-player");
+      }
+    }
     if(!lane) {check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"mounted fall reference restores co-op attachment");continue;}
+    if(solo)continue;
     check(fatal[0]==fatal[1] && height[0]==height[1],"both native pilots retain the original mounted fatal update and height");
     coop_combat_replay("actual mounted fatality and survivor ownership survive rollback");
     const uint8_t *survivor=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
@@ -2984,10 +3012,20 @@ static void coop_rabbit_check(void) {
   check(g_ram[0xcc8] && g_ram[0xcc9]==2 && !(g_ram[0xcd8]&64),
       "native Rabbit initializes and settles with an empty cockpit");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"native empty Ride Armor saves");
-  for(unsigned vehicle_case=0;vehicle_case<((getenv("MMX2_ARMOR_DAMAGE_PROBE") || getenv("MMX2_ARMOR_PIT_PROBE"))?2u:4u);++vehicle_case) {
-    unsigned seat=vehicle_case==2?0:vehicle_case==3?1:vehicle_case;
+  bool hazard=getenv("MMX2_ARMOR_DAMAGE_PROBE") || getenv("MMX2_ARMOR_PIT_PROBE");
+  for(unsigned vehicle_case=0;vehicle_case<4;++vehicle_case) {
+    unsigned seat=hazard?(vehicle_case&1):vehicle_case==2?0:vehicle_case==3?1:vehicle_case;
     check(RtlLoadSnapshotFromMemory(ready,rn),"native Ride Armor seat case restores");
-    if(vehicle_case==3) {
+    if(hazard && vehicle_case>=2) {
+      unsigned absent=seat^1;
+      uint8_t *ab=absent==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[absent].body;
+      uint8_t *ae=absent==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[absent].energy;
+      ab[0x27]=137;ae[1]=(uint8_t)((absent==coop_context.current?0xc0:0)|10);
+      for(unsigned i=0;i<90;++i) {coop_armor_hold_outside();frame(SNES_PAD_SELECT<<(absent*12));}
+      for(unsigned i=0;i<40;++i) {coop_armor_hold_outside();frame(0);}
+      check(coop_context.players[absent].status==X2_COOP_ABSENT && coop_context.anchor==seat && !(g_ram[0xcd8]&64),
+          "either counterpart actually withdraws before sole-pilot native boarding");
+    } else if(!hazard && vehicle_case==3) {
       g_ram[X2_COOP_BODY+0x27]=133;g_ram[X2_COOP_ENERGY+1]=0xc7;
       for(unsigned i=0;i<90;++i) {
         if(getenv("MMX2_AUTHORED_ARMOR_CHECK"))coop_armor_hold_outside();
@@ -3003,7 +3041,8 @@ static void coop_rabbit_check(void) {
     unsigned ax=coop_word(g_ram+0xccd),ay=coop_word(g_ram+0xcd0);
     for(unsigned player=0;player<2;++player) {
       uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
-      bool boarding=player==seat || vehicle_case==2;
+      if(hazard && coop_context.players[player].status!=X2_COOP_ALIVE)continue;
+      bool boarding=player==seat || (!hazard && vehicle_case==2);
       coop_place(b,ax+(boarding?0:-80),ay-(boarding?90:13));
       memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
     }
@@ -3042,7 +3081,7 @@ static void coop_rabbit_check(void) {
       }
       fclose(f);
     }
-    if(vehicle_case==2)check(coop_context.anchor==0 && coop_context.players[1].body[2]!=0x2c,
+    if(!hazard && vehicle_case==2)check(coop_context.anchor==0 && coop_context.players[1].body[2]!=0x2c,
         "simultaneous native boarding retains the original first-seat priority");
     if(getenv("MMX2_AUTHORED_ARMOR_CHECK")) {
       check(coop_context.anchor==seat,"the actual authored Rabbit pilot owns the native projection");
