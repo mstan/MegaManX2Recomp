@@ -1794,9 +1794,18 @@ used, and owner saves/settings/source ROMs remain untouched.
 QA binaries, TRACE ON/REVERSE OFF, labelx2-coop-b21b662:
 Windows SHA256 b817a0e5a59ebad1b6278979b2bb6905bef41386bc4397162e3c3323c16d0a3e;
 Linux 337f68f0fca7543511741ee005b47966bf496197310aaec939ccc8fb31fb47dc.
-Standalone refresh from this presentation fix is pending. The unchanged E23
-pit/core/capsule/state gates are reused; this change affects only the stated
+Production fix f08d90cce19ecf6dde5a4494a507fb0841ec3ef4 is committed.
+Both current standalone titles are rebuilt fromf08d90c with labelx2-coop-f08d90c,
+TRACE ON/REVERSE OFF; both zero-death-title configure/build result pairs exit0.
+Windows SHA256 8587f14890af1955abd7c97d3c0f0374ec5704e28cd814de4a70e32cddee7a4f;
+Linux 236836997159f8e368b67d069e0b898633031a01f94bfaa944b3487562ab014d.
+No visible owner launch, delivery replacement or release was made. The unchanged
+E23 pit/core/capsule/state gates are reused; this change affects only the stated
 fallen Zero presentation predicate, exercised by the new visible check.
+
+Composed fixed frames match Windows/Linux byte-for-byte per seat. SHA256:
+P1 a786b2321906b9f28b18eb67a5a4bf2a316f042e6a54d4a8591d1b074abf3129;
+P2 b06187c0f31c55b80b43a001faecdbfade47c9b04ade99fa0f159d5337c3d48f.
 
 Ledger stays348 total:122 passed/226 open (27I,199U). This fixes a measured
 visible single-victim Zero body case. Full team-death owner/body presentation,
@@ -1804,3 +1813,13 @@ native X's fallen body, rendered orb source pixels/emitter colors and other
 fatal causes remain LIF-013/VIS-013. Do not count this bounded visual fix as
 their full acceptance. Next use the same visible contact setup to evaluate
 those original body/orb contracts; no new fixture search or pit-count matrix.
+
+
+E24 follow-up preparation: the same visible-hit helper now also targets full
+team death in the working test-only change. The first team-death-windows run
+has zero on-screen samples and is rejected as a visual prerequisite, not a
+measured rendering defect. The updated prerequisite lets the native camera
+settle for32 neutral updates with both actors safely alive before the same
+actual fatal hit. team-death-framed-windows is being evaluated; no new visual
+pass or source fix is claimed from that pending run. Current standalone titles
+still contain qualifiedf08d90c. No new fixture location or count inventory.
