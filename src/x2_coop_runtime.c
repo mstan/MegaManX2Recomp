@@ -56,7 +56,9 @@ static bool zero_death_owner(void) {
       context->players[context->current].status==X2_COOP_FALLEN &&
       g_ram[X2_COOP_BODY+1]==2 && g_ram[X2_COOP_BODY+2]==0x0c;
 }
-static bool partner_enabled(void) {return !life.scene && context->players[context->anchor^1].status==X2_COOP_ALIVE;}
+/* Native refill/upgrade locks freeze ordinary secondary physics and owned
+ * actors too. Fallen presentations use their separate controller mode. */
+static bool partner_enabled(void) {return !life.scene && !g_ram[0x1f2b] && context->players[context->anchor^1].status==X2_COOP_ALIVE;}
 static bool select_player(unsigned seat);
 static void place_player(unsigned seat,unsigned x,unsigned y);
 static void begin_door_scene(void) {
@@ -240,7 +242,7 @@ static void menu_boundary(CpuState *cpu,uint32_t pc) {
 }
 static bool pickup_slot(unsigned d) {return d>=0x1518 && d<0x1818 && !((d-0x1518)%48);}
 static bool pickup_kind(unsigned d) {
-  unsigned kind=g_ram[d+10];return kind==1 || kind==2 || kind==4 || kind==5;
+  unsigned kind=g_ram[d+10];return kind==1 || kind==2 || kind==4 || kind==5 || kind==0x0b;
 }
 static void pickup_boundary(CpuState *cpu,uint32_t pc) {
   if(!running() || life.menu_owner)return;
@@ -652,12 +654,19 @@ static void boundary(CpuState *cpu,uint32_t pc) {
   unsigned other=context->anchor^1,at=pc&65535;
   bool corpse=(life.deaths&(1u<<other)) && context->players[other].status==X2_COOP_FALLEN;
   if(!running() && !(life.wipe && (corpse || controller.pass)))return;
-  unsigned mode=corpse?X2_COOP_PARTNER_DEATH:life.scene?X2_COOP_PARTNER_PARKED:X2_COOP_PARTNER_LIVE;
+  bool frozen=g_ram[0x1f2b]!=0;
+  bool paused=frozen && context->current==context->anchor &&
+      context->players[context->current].status==X2_COOP_ALIVE && !g_ram[X2_COOP_BODY+0x6e];
+  /* The collector retains its native forced hold/restore animation. An
+   * ordinary world owner must pause too when the other seat collects. */
+  bool held_partner=frozen && !context->players[other].body[0x6e];
+  unsigned mode=corpse?X2_COOP_PARTNER_DEATH:life.scene || held_partner?X2_COOP_PARTNER_PARKED:X2_COOP_PARTNER_LIVE;
+  if(paused)mode|=X2_COOP_PRIMARY_PAUSED;
   if(at==0x9430 && !controller.pass) {
     context->players[0].input=RtlGetPadState(0);context->players[1].input=RtlGetPadState(1);
   }
   bool live=context->players[context->current].status==X2_COOP_ALIVE;
-  if(at==0x94c3 && controller.pass && live && context->players[context->current].character==X2_COOP_ZERO)
+  if(at==0x94c3 && controller.pass && !paused && live && context->players[context->current].character==X2_COOP_ZERO)
     X2ZeroCombatEnd(&context->players[context->current].zero_combat,g_ram);
   if(at==0x94c3 && controller.pass && live)constrain_player();
   if(at==0x94c3 && controller.pass==1 && corpse)memcpy(life.death_flags,g_ram+0x1f25,7);
@@ -675,7 +684,7 @@ static void boundary(CpuState *cpu,uint32_t pc) {
     unsigned weapon=g_ram[X2_COOP_BODY+0x33];if(weapon>16 || (weapon&1))weapon=0;
     if(cached_weapon[context->current]!=weapon)reset_shot_art(context->current,weapon);
   }
-  if(at==0x9430 && context->players[context->current].status==X2_COOP_ALIVE &&
+  if(at==0x9430 && !paused && context->players[context->current].status==X2_COOP_ALIVE &&
       context->players[context->current].character==X2_COOP_ZERO)
     X2ZeroCombatBegin(&context->players[context->current].zero_combat,assets,g_ram);
   if(route)interp_bridge_pre_opcode_redirect((uint32_t)route);
@@ -722,6 +731,8 @@ static void terrain_boundary(CpuState *cpu,uint32_t pc) {
   if(!running())return;
   if((pc&65535)==0xc31d) {
     if(!terrain.pass) {terrain.entry=X2CoopRegistersCapture(cpu);terrain.pass=1;}
+    if(g_ram[0x1f2b] && !g_ram[X2_COOP_BODY+0x6e])
+      interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc325);
     return;
   }
   if(!terrain.pass || cpu->S!=terrain.entry.s || cpu->D!=X2_COOP_BODY) {

@@ -19,6 +19,9 @@ int X2CoopControllerBoundary(X2CoopController *p,X2CoopContext *s,
   if (pc!=0x089430 && pc!=0x0894c3) return 0;
   if (!p || !c || !ram || !X2CoopContextValid(s)) return -1;
   unsigned primary=s->anchor,secondary=primary^1;
+  bool paused=(partner_mode&X2_COOP_PRIMARY_PAUSED)!=0;
+  if(partner_mode>6)return -1;
+  partner_mode&=3;
   if (c->emulation || (c->PB&0x7f)!=8 || c->D!=X2_COOP_BODY || p->pass>3 || partner_mode>2) return -1;
   if (pc==0x089430) {
     if (p->pass>=2) return s->current==secondary ? 0 : -1;
@@ -27,6 +30,7 @@ int X2CoopControllerBoundary(X2CoopController *p,X2CoopContext *s,
     p->entry=X2CoopRegistersCapture(c);p->pass=1;
     X2CoopPlayer *player=&s->players[primary];
     if(player->status==X2_COOP_FALLEN)return 0;
+    if(paused)return ((unsigned)c->PB<<16)|0x94c3;
     if(ram[0x1f63]) {
       /* The original capsule/weapon demonstration owns all three native
        * action words. Preserve its edges and resume personal history at

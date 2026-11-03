@@ -17,6 +17,7 @@ typedef struct X2CoopController {
 bool X2CoopControllerRoutingEnabled(void);
 void X2CoopControllerSetRoutingEnabled(bool enabled);
 enum { X2_COOP_PARTNER_PARKED, X2_COOP_PARTNER_LIVE, X2_COOP_PARTNER_DEATH };
+enum { X2_COOP_PRIMARY_PAUSED = 4 };
 
 /* Native boundary adapter, used by the forthcoming hook/renderer integration.
  * $08:9430 is AFTER PHP/PHD/SEP/PEA/PLD; $08:94C3 precedes PLD/PLP/RTL.
@@ -29,7 +30,9 @@ enum { X2_COOP_PARTNER_PARKED, X2_COOP_PARTNER_LIVE, X2_COOP_PARTNER_DEATH };
  * alongside the context/CPU before allowing snapshots. This adapter alone
  * is not a playable co-op mode. PARKED retains scene ownership; DEATH runs
  * a fallen partner's original controller without applying live input. The
- * caller shadows its shared death flags and owns global retry completion. */
+ * caller shadows its shared death flags and owns global retry completion.
+ * PRIMARY_PAUSED preserves input history and returns through the original
+ * epilogue before considering the secondary mode. */
 int X2CoopControllerBoundary(X2CoopController *pass, X2CoopContext *context,
                               CpuState *cpu, uint8_t ram[0x20000], uint32_t pc,
                               unsigned partner_mode);

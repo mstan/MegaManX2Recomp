@@ -1227,6 +1227,101 @@ static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
   }
   (void)cpu;if(pc==0x01cddc)++capsule_grant_calls;else if(pc==0x299300)++capsule_npc_calls;else ++capsule_effect_calls;
 }
+static void coop_upgrade_lock_probe(bool tank) {
+  /* Original stage1 events29:D69A (heart0B/sub1 at1008/597) and
+   * 29:DBEF (subtank05/sub40 at2168/575, stage2). Reuse the
+   * supported checkpoint positioning prerequisite, leaving the event,
+   * collision, award, lock and native death results entirely original. */
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap);
+  check(saved && ready,"authored heart-lock setup allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"authored heart-lock source scene saves");
+  unsigned stage=tank?2:1,pickup_x=tank?2168:1008,pickup_y=tank?575:597;
+  unsigned arrival_x=pickup_x-80,camera_x=pickup_x-160;
+  uint8_t *table=g_snes->cart->rom+6u*32768u+(0xa4c5u&32767u);
+  unsigned record=coop_word(table+coop_word(table+stage*2));
+  uint8_t *cp=table+record,original[31];
+  memcpy(original,cp,sizeof(original));cp[4]=arrival_x&255;cp[5]=arrival_x>>8;
+  cp[6]=0x44;cp[7]=2;cp[8]=camera_x&255;cp[9]=camera_x>>8;
+  if(tank) {
+    /* Position the native loader in the authored upper Sub Tank room;
+     * bypass its camera traversal only, retaining native terrain/events. */
+    cp[10]=cp[20]=0;cp[11]=cp[21]=2;cp[22]=0xf8;cp[23]=2;
+  }
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
+  g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
+  check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"heart setup uses original stage/checkpoint loader");
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  unsigned elapsed=0;
+  for(;elapsed<3000;++elapsed) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
+  check(elapsed<3000,"heart setup reaches its original checkpoint");
+  coop_enemy=0;
+  for(unsigned tick=0;tick<120;++tick) {
+    for(unsigned seat=0;seat<2;++seat) {
+      uint8_t *p=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      p[0x27]=(uint8_t)(128|g_ram[0x1fd1]);p[0x28]=128;
+    }
+    frame(0);
+  }
+  memcpy(cp,original,sizeof(original));
+  unsigned heart=0;
+  for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d] && g_ram[d+10]==(tank?5:0xb) && g_ram[d+11]==(tank?0x40:1))heart=d;
+  printf("authored upgrade prerequisite: tank=%u roster=%u item=%04x enemy=%04x seats=%u/%u position=%u,%u camera=%u,%u max=%u hearts=%02x\n",
+      tank,coop_context.players[0].character,heart,coop_enemy,coop_context.players[0].status,coop_context.players[1].status,
+      coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1fd1],g_ram[0x1fd3]);
+  check(heart && coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+      "original authored upgrade spawns with both living roster seats");
+  size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"authored uncollected heart setup saves");
+  for(int dead=3;dead>=0;--dead) {
+    check(RtlLoadSnapshotFromMemory(ready,rn),"each heart-lock victim restores original uncollected event");
+    unsigned live=dead<2?dead^1:(unsigned)dead-2,lives=g_ram[0x1fb3],maximum=g_ram[0x1fd1],reserve=g_ram[0x1fb6];
+    /* Position below the native pit plane, bypassing descent/terrain only.
+     * The real fatal hit must produce HP0/FALLEN; no death/result flag is set. */
+    uint8_t *b;
+    if(dead<2) {
+      coop_pit_position((unsigned)dead,pickup_x-48,coop_word(g_ram+0x1e6c)+288);
+      for(unsigned tick=0;tick<16 && coop_context.players[dead].status==X2_COOP_ALIVE;++tick)frame(0);
+      b=dead==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[dead].body;
+      printf("upgrade fatal prerequisite: tank=%u dead=%d status=%u anchor=%u HP=%u inv=%u action=%02x/%02x xy=%u,%u enemy=%04x xy=%u,%u damage=%u locks=%u/%u lives=%u/%u\n",
+          tank,dead,coop_context.players[dead].status,coop_context.anchor,b[0x27]&127,b[0x28],b[2],b[3],coop_word(b+5),coop_word(b+8),coop_enemy,
+          coop_word(g_ram+coop_enemy+5),coop_word(g_ram+coop_enemy+8),g_ram[coop_enemy+0x26],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1fb3],lives);
+      check(coop_context.players[dead].status==X2_COOP_FALLEN && coop_context.anchor==live && g_ram[0x1fb3]==lives,
+          "actual native fatality leaves a living collector without spending a life");
+    } else {
+      b=(live^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[live^1].body;coop_place(b,pickup_x-48,pickup_y-32);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
+    }
+    b=live==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[live].body;coop_place(b,coop_word(g_ram+heart+5),coop_word(g_ram+heart+8));
+    memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
+    unsigned locks=0,changed=0,moved=0,before=0,after=0,freeze_x=0,freeze_y=0;
+    unsigned partner_x=0,partner_y=0;
+    bool replayed=false,was_locked=false;
+    for(unsigned tick=0;tick<600;++tick) {
+      bool locked=g_ram[0x1f2b]!=0;
+      const uint8_t *other=(live^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[live^1].body;
+      const uint8_t *collector=live==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[live].body;
+      unsigned timer=dead<2?(other[3]|other[0x4f]<<8|other[0x8b]<<16):0;
+      if(locked) {
+        if(!locks) {before=timer;freeze_x=coop_word(collector+5);freeze_y=coop_word(collector+8);partner_x=coop_word(other+5);partner_y=coop_word(other+8);}
+        ++locks;after=timer;changed+=timer!=before;
+        if(was_locked && (coop_word(collector+5)!=freeze_x || coop_word(collector+8)!=freeze_y ||
+            (dead>=2 && (coop_word(other+5)!=partner_x || coop_word(other+8)!=partner_y))))++moved;
+        if(!replayed && locks==8) {coop_combat_replay("real upgrade lock and any corpse countdown survive actual rollback");replayed=true;}
+      }
+      if(locks && !locked)break;
+      was_locked=locked;frame(dead>=2?(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12)):SNES_PAD_RIGHT<<(live*12));
+    }
+    printf("authored upgrade/death lock: tank=%u roster=%u dead=%d lock_updates=%u timer=%06x->%06x changed=%u moved=%u max=%u->%u heart=%02x lives=%u/%u mode=%u/%u fallen=%u action=%02x/%02x\n",
+        tank,coop_context.players[0].character,dead,locks,before,after,changed,moved,maximum,g_ram[0x1fd1],g_ram[0x1fd3],g_ram[0x1fb3],lives,
+        g_ram[0xd1],g_ram[0xd2],coop_context.players[live^1].status,coop_context.players[live^1].body[2],coop_context.players[live^1].body[3]);
+    check(locks>=8 && !g_ram[0x1f2b] && (tank?(g_ram[0x1fd1]==maximum && reserve==0 && g_ram[0x1fb6]==128):
+        (g_ram[0x1fd1]==maximum+2 && (g_ram[0x1fd3]&1))),
+        "actual authored upgrade grants shared inventory through its complete native special lock");
+    check((dead>=2 || changed) && !moved,"native upgrade lock pauses all living movement while any fallen death countdown advances");
+    check(coop_context.players[live^1].status==(dead>=2?X2_COOP_ALIVE:X2_COOP_FALLEN) && g_ram[0x1fb3]==lives &&
+        g_ram[0xd1]==4 && g_ram[0xd2]==4,"upgrade lock retains roster status without false scene transport or team retry");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"heart qualification restores original scene and native inventory");free(saved);free(ready);
+}
 static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
   const char *selected_stage=getenv("MMX2_CAPSULE_STAGE");
@@ -2630,7 +2725,8 @@ static void coop_native_check(unsigned roster) {
     }
     bool boss_focus=getenv("MMX2_BOSS_FOCUS")!=NULL,vehicle_focus=getenv("MMX2_VEHICLE_FOCUS")!=NULL;
     bool death_focus=getenv("MMX2_DEATH_ART_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus;
+    bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
+    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -2659,6 +2755,7 @@ static void coop_native_check(unsigned roster) {
     }
     if(vehicle_focus)coop_vehicle_check();
     if(death_focus)coop_contact_check();
+    if(heart_focus) {coop_upgrade_lock_probe(false);coop_upgrade_lock_probe(true);}
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     if(!focused) {
       frame(SNES_PAD_Y<<12);

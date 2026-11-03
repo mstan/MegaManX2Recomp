@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-122 bounded passes, 226 open** (27 known implementation gaps and 199 partial/
+123 bounded passes, 225 open** (27 known implementation gaps and 198 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -1954,3 +1954,79 @@ pause, continued corpse countdown, correct lives and actual rollback. Do not
 add more body-cache probes, general instrumentation or broader flag shadowing
 without demonstrating a failure. Native event tables and the existing
 checkpoint/visible-enemy setups are sufficient prerequisites to reuse.
+
+
+## Freeze both players during authored Heart/Sub Tank locks (2026-11-02, E27)
+
+Apply the bounded focus review's concrete next action using existing native
+checkpoint positioning and current-build rollback checks. Original stage1
+29:D69A is item0B/sub1 at1008/597; stage2 29:DBEF is item05/sub40 at2168/575.
+The original loader, event allocator, terrain, contact, awards and lock cleanup
+run normally. Only private checkpoint player/camera fields/bounds bypass route
+traversal, and the original ROM bytes are restored before qualification.
+Fatal subcases position one victim below its actual native pit plane, bypassing
+descent/terrain only; the original fatal hit creates HP0/FALLEN. These are lock
+checks, not new pit-route acceptance. Source ROM files are unchanged.
+
+A real Heart Tank lock initially leaves its living partner moving in88/89
+locked observations (upgrade-lock-windows). Applying the native global1F2B
+freeze to secondary controller/terrain/owned-actor eligibility fixes that case.
+Expanding to the other collector reveals two further concrete defects:
+upgrade-lock-seats-windows has no grant/lock when only P2 touches the heart;
+Heart item0B was omitted from existing collector ownership. Include it in the
+same native overlap/owner projection used by other pickups. That gives the
+real16->18 grant, but upgrade-lock-collector-windows exposes88 moving updates
+in the ordinary primary when P2 collects. A global freeze must pause that world
+owner too, while retaining the collector's native forced hold/restore animation.
+
+Add a primary-paused controller mode bit: retain caller/input history and use
+its existing balanced native epilogue before handling the secondary. Skip
+ordinary primary terrain during that same native lock; allow the actual forced
+collector's native controller. Park other live actors and owned loops through
+the existing freeze eligibility. The extra fallen controller keeps priority,
+so its death timer still runs and its existing seven flag shadows restore the
+ongoing acquisition lock. No synthetic return frame, timer, grant, life/status
+write, new state field or generic scene classification is introduced. ABI14
+and payload size stay unchanged. The component check covers unchanged primary
+actions/history and a balanced paused return for both rosters/world owners.
+
+upgrade-lock-both-windows-result.json and upgrade-lock-linux-result.json exit0,
+including fresh-process/reset/plugin tails. Each OS runs16 cases: actual Heart
+and Sub Tank, both rosters, either live collector with a living counterpart,
+and either teammate fallen. Across32 cases, every living position stays fixed
+through the lock despite held Right. Heart locks last89/90 observations and
+raise shared maximum16->18 with original heart bit1; Sub Tank locks last81 and
+unlock the real shared reserve80 while keeping maximum16. Each fallen timer
+changes through the actual lock; lives stay2/2, fallen stays fallen and native
+mode remains4/4. Actual rollback inside each real lock matches canonical state.
+Both upgrade core/capsule result JSONs exit0: original menu/combat/refill/state,
+X-only capsule grant/demo/withdrawn-X wait/rejoin and active-demo rollback retain
+their prior acceptance. Context/controller ctest passes2/2.
+
+Qualification setup corrections are retained honestly in raw logs. Restoring
+checkpoint bytes before delayed player initialization first produced no heart;
+keeping the private position prerequisite through arrival resolves that. The
+upper heart room contains no loaded damaging enemy. An early purported Sub
+Tank selection (item11) was rejected by source inspection: that item uses the
+door controller, whereas actual Sub Tanks use item05/01:DA9E and01:DBF6's
+reserve grant. An above-plane pit position can land on stage2's lower floor,
+and that room's enemy contact did not kill both seat cases. The final native
+pit-plane placement bypasses those prerequisites without writing any fatal
+result. None of those rejected setups is credited as a gameplay defect/pass.
+
+Qualified QA binaries, TRACE ON/REVERSE OFF, older labelx2-coop-9a65660:
+Windows SHA256e91762f597649fbc4b2868a47d823620157f3bd2dc6e46dcddd60317c05e7a7f;
+Linux 9dda55eac66fed47ac1d5fccbcfcdd6e2b06727a852073bfb81c94764379b95d.
+The current standalone titles still contain qualified9a65660 pending the
+consolidated E26/E27 refresh. Automation uses dummy video/audio and isolated
+profiles; raw evidence stays in existing build-coop-checks, disposable profiles
+auto-clean. Owner saves/settings, source ROMs and pinned dependencies are
+unchanged. No owner launch, release, delivery replacement or new peer match.
+
+RES-016 passes its authored special-lock contract. Ledger348:123 passed/225
+open (27I,198U). RES-015 ordinary airborne refill/floor/landing remains open;
+RES-008 still needs the full shared actor/HUD acquisition contract, and RES-009
+still needs each Sub Tank's persistence/menu use. LIF-013/VIS-013 rendered
+circle art/emitter colors and other fatalities remain open. Next resolve the
+ordinary airborne refill contract with the existing native pickup check, then
+return to original rendered orb/emitter colors. No extra inventory or harness.

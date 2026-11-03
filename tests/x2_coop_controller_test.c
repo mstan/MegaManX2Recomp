@@ -64,6 +64,15 @@ int main(void) {
     }
     CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,X2_COOP_PARTNER_PARKED)==-1);
     s.players[primary].status=s.players[secondary].status=X2_COOP_ALIVE;ram[0x1f63]=0;
+    /* A secondary collector freezes the ordinary primary without mapping
+     * held controls or disturbing the balanced original return frame. */
+    unsigned held=s.players[primary].previous_actions;
+    uint8_t actions[6];memcpy(actions,ram+X2_COOP_BODY+0x36,6);
+    CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,X2_COOP_PRIMARY_PAUSED)==((int)c.PB<<16|0x94c3));
+    CHECK(p.pass==1 && s.current==primary && held==s.players[primary].previous_actions &&
+          !memcmp(actions,ram+X2_COOP_BODY+0x36,6));
+    CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3,X2_COOP_PRIMARY_PAUSED));
+    CHECK(!p.pass && s.current==primary);
     /* Reject an unbalanced guest frame without hiding it by restoring S. */
     CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,true));
     c.S--;

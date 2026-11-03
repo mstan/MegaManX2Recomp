@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-02.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 122 passed, 226 open**
-(27 known implementation gaps; 199 partial/unverified).
+**348 acceptance items: 123 passed, 225 open**
+(27 known implementation gaps; 198 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -26,7 +26,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | IMP: X3 import and activation | 12 | 10 | 2 | 0 | 2 |
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 10 | 7 | 1 | 6 |
-| RES: Pickups, progression and personal menus | 16 | 11 | 5 | 0 | 5 |
+| RES: Pickups, progression and personal menus | 16 | 12 | 4 | 0 | 4 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 9 | 9 | 0 | 9 |
 | ZER: Original X3 Zero combat and animations | 28 | 9 | 19 | 12 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 9 | 24 | 0 | 24 |
@@ -39,7 +39,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **122** | **226** | **27** | **199** |
+| **Total** | **348** | **123** | **225** | **27** | **198** |
 
 ## Next implementation/evaluation queue
 
@@ -123,7 +123,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **RES-013** (PASS) Menu close restores the original world anchor and resumes both controllers. Evidence/gap: E02 X1: G056.
 - [x] **RES-014** (PASS) Start during original Zero saber opens/closes the native menu and the real attack resumes. Evidence/gap: E02,E07 X1: G003,G082.
 - [ ] **RES-015** (U) An airborne partner stops physics during native refill's collision freeze, then lands normally. Evidence/gap: Basic pickup/replay is not this floor-penetration regression. X1: G043.
-- [ ] **RES-016** (U) Heart/Sub Tank special locks pause both players without false scene transport or stopped death countdowns. Evidence/gap: Authored special-lock cases remain. X1: G043,G044.
+- [x] **RES-016** (PASS) Heart/Sub Tank special locks pause both players without false scene transport or stopped death countdowns. Evidence/gap: E27 actual stage1 Heart/stage2 Sub Tank, either living collector seat and either fallen seat, both rosters/OSes (32 cases). All living positions freeze, corpse timers advance through81/89/90 locked updates, native grants complete, lives/status/mode stay correct, actual lock rollback matches. Assisted native loader positions and pit placement bypass traversal/descent only. Ordinary airborne refill/landing and all acquisitions/HUDs remain RES-015/008/009. X1: G043,G044.
 
 ### VIS — Bodies, native art, HUD and raster behavior
 
@@ -500,3 +500,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E25:** The framed full-team native death baseline loses Zero in31/31 visible samples. Both OSes now retain all31 extra-Zero/30 native-owner Zero source-pixel/placement samples plus the16/seat single-victim cases, actual rollback and one-life retry. Native X substitution is suppressed for the actual Zero death owner; composed team frames match across OSes. LIF-013/VIS-013 remain open, counts unchanged.
 
 - **E26:** Full native corpse controller fixes16/16 stale X death uploads. Both X seats now17 samples/cache-correct per OS; composed frames match across OSes, Zero body regressions hold, context/controller2/2 and both-OS pit/core/capsule/fresh/reset/plugin gates pass. ABI14 has unchanged size. Broader LIF-013/VIS-013/RES-016 remain open; counts unchanged.
+
+- **E27:** Fix actual special-lock drift (88 moving updates), P2 Heart Tank collection and ordinary-primary drift when P2 collects. Native forced collector animation remains active; ordinary controller/terrain and secondary owned actors pause while extra corpses continue. Both OSes pass32 authored Heart/Sub Tank lock cases total, active rollback and native grants/status/lives. Context/controller2/2 and both-OS core/capsule/fresh/reset/plugin gates pass. RES-016 accepted; ledger123 passed/225 open.
