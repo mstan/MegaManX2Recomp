@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-129 bounded passes, 219 open** (26 known implementation gaps and 193 partial/
+131 bounded passes, 217 open** (24 known implementation gaps and 193 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2436,3 +2436,58 @@ since the goal baseline. Next address the known unmapped original Zero Giga
 presentation in ZER-013/014 and WPN-032, using the existing X1 adaptation
 reference and imported original X3 assets; do not fabricate graph aliases or
 count mapping alone as rendered acceptance.
+
+## E34: Original Zero Giga burst and recovery presentation
+
+SourceHEAD closes ZER-013/014. The native graph requests79 (08:9E6A) and7A
+(08:A06C) have no exact X3-X graph equivalent. Follow frozen X1 7592a20's
+Hadouken adaptation precedent, documented in zero-port.md: use original X3
+Zero30 forward burst and34 recovery. These are explicit visual adaptations,
+not exact aliases. Native X2 Giga events/timing and original MMXZERO7 imported
+records remain untouched. The strict map now resolves123/133:100 exact,
+20 X3-X keyed bridges,1 landing adaptation and2 Giga adaptations. The explicit
+vehicle presenter for7B remains separate; other unmapped contracts stay open.
+
+The existing native Giga gate now checks Zero in both seats and both native
+facings through ordinary direction/fire inputs. Before the mapping fix,
+giga-art-native-baseline-windows fails because the native cast has no valid
+Zero animation and the body disappears. The earlier zero-sample probe used
+body6F as a graph ID; that is the animation base, so it is a rejected test
+prerequisite. The corrected probe reads the latched presentation context and
+original Giga state, without overwriting native animation/facing fields.
+
+Both OSes pass938 visible body samples each, including all original burst
+poses82..85. Every128x128 RGB15 body plane matches the imported pose at the
+latched position/facing. Each OS captures8 original composed frames: both
+seats, facings and phases. All8 Windows/Linux PPM pairs are byte-identical.
+Actual eight-update rollback at each capture retains the whole composed
+buffer exactly (16 graph-capture replay comparisons across both OSes).
+Visual review of giga-original-art-review.png confirms original Zero remains
+visible in the native effect, with correct facing and no substituted X body.
+This does not establish full native screen-effect/audio fidelity; WPN-032
+remains open with that limitation.
+
+All giga-original-art-{windows,linux}, giga-original-art-core-{windows,linux}
+and giga-adapter-import-check result JSONs exit0. Six ROM-backed importer
+checks retain independent frozen X1 byte parity, malformed/source/cache
+protection and a direct original-X3-directory oracle for adaptations30/34.
+Existing core/capsule/vehicle/menu/weapon/lifecycle checks and fresh/reset/
+plugin tails pass. Tagged QA retains the previous display labelad18395 but
+executes source7f1f8f41390f5dfe4bbe87044035597b35dad7ff: Windows SHA256
+25ea406b7906a326816c8e048e69a34de7535f285b26fde0d887b04dc333b866;
+Linux03ccf76a52cd61886d947559dba248d912a6a1207f3712450a3101adffa093f4.
+No runtime/context fields or ABI16/context8 sizes change.
+
+Both standalone titles refresh to labelx2-coop-7f1f8f4, TRACE ON/REVERSE OFF;
+giga-adapter-{configure,title}-{windows,linux} result JSONs all exit0.
+Windows executable SHA256
+5e88d55721b8db5ef8a1fd9eae065a8864b946cd1eeeb5ccf60ba53de03f7061;
+Linuxf332a122fd131385e8dc106bd716861d21370a7f2b17b17a8f2695e7122a8d4c.
+Necessary raw evidence remains in build-coop-checks; disposable profiles
+clean automatically. No owner-facing launch, release, delivery or new peer
+session. Owner ROMs, saves/settings and dependency pins remain untouched.
+
+Ledger348:131 passed/217 open (24I,193U), twenty items closed since the goal
+baseline. WPN-032 full native effect/audio and the remaining individual Zero
+contracts require their own evidence; do not treat these two graph passes as
+campaign, release or online acceptance.

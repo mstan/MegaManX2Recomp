@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-03.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 129 passed, 219 open**
-(26 known implementation gaps; 193 partial/unverified).
+**348 acceptance items: 131 passed, 217 open**
+(24 known implementation gaps; 193 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -28,7 +28,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | LIF: Enrollment, withdrawal and restart | 17 | 10 | 7 | 1 | 6 |
 | RES: Pickups, progression and personal menus | 16 | 13 | 3 | 0 | 3 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
-| ZER: Original X3 Zero combat and animations | 28 | 10 | 18 | 11 | 7 |
+| ZER: Original X3 Zero combat and animations | 28 | 12 | 16 | 9 | 7 |
 | WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
 | DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
@@ -39,7 +39,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **129** | **219** | **26** | **193** |
+| **Total** | **348** | **131** | **217** | **24** | **193** |
 
 ## Next implementation/evaluation queue
 
@@ -160,8 +160,8 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **ZER-010** (U) Keep held charge through eligible native jump/landing recovery. Evidence/gap: A valid landing pose alone is insufficient. X1: G030.
 - [ ] **ZER-011** (U) Dash through a real low passage without forcing an invalid standing shape. Evidence/gap: Both stage1 corridor searches were rejected prerequisites. X1: G029.
 - [ ] **ZER-012** (U) Original charge/beam/saber/movement sounds have correct owner, phase and spatial position. Evidence/gap: Audio fidelity remains. X1: G034,G082.
-- [ ] **ZER-013** (I) Identify native player sequence79 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E31 identifies original Giga Crush action58 request08:9E6A. Its original Zero adaptation remains unmapped; no guessed pose accepted. X1: G029,G030,G035.
-- [ ] **ZER-014** (I) Identify native player sequence7A and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E31 identifies the Giga Crush cast request08:A06C. Its original Zero adaptation remains unmapped; no guessed pose accepted. X1: G029,G030,G035.
+- [x] **ZER-013** (PASS) Identify native player sequence79 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E34 explicitly adapts original Zero30 forward burst, following X1 Hadouken presentation precedent. Native X2 events/timing and imported X3 records remain original. Both seats/facings/OSes pass original pose pixels and actual composed rollback. X1: G029,G030,G035.
+- [x] **ZER-014** (PASS) Identify native player sequence7A and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E34 explicitly adapts original Zero34 recovery, following X1 Hadouken presentation precedent. Native X2 events/timing and imported X3 records remain original. Both seats/facings/OSes pass original pose pixels and actual composed rollback. X1: G029,G030,G035.
 - [x] **ZER-015** (PASS) Identify native player sequence7B and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E30 identifies the native bike graph (intro request08:A8E1). Its original X2 animation drives the bike; the existing vehicle presenter uses original imported Zero idle helmet/shoulders because X3 has no authored bike graph. Both OSes pass523 native rider references,523 Zero rider/150 original jump samples, restored OAM, actual composed rollback and identical691-frame native arrival. E15 plus current both-seat/roster Chaser regressions retain original pilot pixels with zero alignment error. The strict generic graph map remains121; this explicit vehicle path is handled without inventing an unrelated graph alias. X1: G029,G030,G035.
 - [ ] **ZER-016** (I) Identify native player sequence7C and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: Explicit unmapped X2 animation; no guessed pose accepted. X1: G029,G030,G035.
 - [ ] **ZER-017** (I) Identify native player sequence7D and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: Explicit unmapped X2 animation; no guessed pose accepted. X1: G029,G030,G035.
@@ -210,7 +210,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **WPN-029** (PASS) Giga Crush energy/availability obeys the personal/shared-upgrade contract. Evidence/gap: E31 captures the ninth native word1FCA/1FCB with private charge/shared high inventory bits. Baseline one native grenade charges both actors; fixed both seats/rosters/OSes (8 cases) gain exactly0400 only in the recipient while both retainC000 availability bits. Original projectile initialization/contact/charge, active rollback and current-state/core/orb/component gates pass. Body-armor/unlock/spawn descriptor are assisted prerequisites; casting, input, world damage, art/audio remain WPN-030..032. X1: G005.
 - [x] **WPN-030** (PASS) Giga Crush consumes energy and blocks only the appropriate native input. Evidence/gap: E32 fixes the caster being parked by its own world hold and reserves an already-queued Giga request before another seat can spend charge. Both OSes pass24 co-op casts (both rosters/seats,04/05 cost branches and simultaneous requests) plus4 original single-player cost references. Only the caster empties its full meter; the waiting seat retains its full charge and can cast with fresh Fire afterward. Native hold blocks counterpart movement/fire, both controls return, insufficient charge cannot borrow, and active/returned rollback plus core/pickup-lock regressions pass. Damage/boss response and presentation remain WPN-031/032. X1: G004,G082.
 - [x] **WPN-031** (PASS) Giga Crush damages the shared world once and retains native boss response. Evidence/gap: E33 compares144 actual casts (36 original references,108 co-op) across a native enemy and all eight normal bosses, both rosters/casters, simultaneous requests and Windows/Linux. Terminal HP, sampled HP decreases and retirement match each original prerequisite; native1/2/0-HP boss responses are retained. One effect runs and active/result rollback passes. Shared AI/scheduler loops are unchanged and never replayed; only the original class45 floor lookup is additionally applied to the counterpart. Full campaign/fortress/other boss-phase coverage remains in MAP/BOS/STY. X1: G002,G008.
-- [ ] **WPN-032** (U) Giga Crush presentation/audio/current-state replay works in both roster assignments. Evidence/gap: Native full-screen effect remains. X1: G031,G071.
+- [ ] **WPN-032** (U) Giga Crush presentation/audio/current-state replay works in both roster assignments. Evidence/gap: E34 qualifies original Zero body art and actual composed rollback in both seats/facings/OSes; native full-screen effect fidelity and audio remain unverified. X1: G031,G071.
 
 - [ ] **WPN-033** (U) Applicable native X2 friendly projectiles that test/move a player retain their creator/actual riders, support flags and standing pose without replaying the projectile world update. Evidence/gap: Resolve native callers; if none exist, record source-backed non-applicability rather than porting an X1 ice sled. X1: G002,G023.
 
@@ -514,3 +514,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E32:** 7e82c5b: retain the original Giga controller during its world hold and reserve the native queued request before a second player can spend charge. Windows/Linux pass24 co-op casts,4 original cost references, both cost branches, simultaneous requests, movement/fire blocking/release and actual rollback. Core/capsule/pickup-lock gates pass. WPN-030 accepted; native damage/boss response and original Zero presentation remain open. Ledger128 passed/220 open.
 
 - **E33:** ad18395: original Giga world damage matches the native enemy and all eight normal boss references, both casters/rosters/simultaneous requests on Windows/Linux (144 casts). Found and fixed stage8 counterpart falling after return: replay only the original height-map floor lookup for that player, keeping shared floor generation/AI once and serialized native continuations valid. Core/capsule and full stage8 fight/reward/transfer regressions pass. WPN-031 accepted; original Zero Giga presentation remains open. Ledger129 passed/219 open.
+
+- **E34:** 7f1f8f4: original Zero forward-burst30/recovery34 explicitly present native Giga graphs79/7A, following X1 adaptation precedent without changing imported records or native X2 events/timing. Both OSes pass938 visible original-body samples, all four burst poses, both seats/facings, eight captured frames and actual composed rollback; all eight cross-OS frame pairs are byte-identical. Import oracle and core/capsule/vehicle/fresh/reset/plugin regressions pass. ZER-013/014 accepted; WPN-032 retains native effect/audio gap. Ledger131 passed/217 open (24I/193U).
