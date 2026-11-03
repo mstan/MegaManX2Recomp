@@ -23,6 +23,7 @@ static unsigned coop_zero_geometry;
 static unsigned coop_partner_objects,coop_partner_shots;
 static unsigned coop_partner_contact,coop_enemy;
 static unsigned coop_native_terrain_queries;
+static unsigned coop_boss_contact_slot,coop_boss_contact_calls[2];
 static unsigned coop_item_probe_slot,coop_item_side[2],coop_item_updates,coop_world_updates;
 static uint8_t coop_unmapped_sequences[32];
 static X2ZeroAssets *coop_zero_assets;
@@ -58,6 +59,7 @@ static void coop_terrain_query(CpuState *cpu,uint32_t pc) {
 static void coop_contact_observe(CpuState *cpu,uint32_t pc) {
   if(coop_context.current==1)++coop_partner_contact;
   unsigned d=cpu->D;
+  if((pc&65535)==0xd752 && d==coop_boss_contact_slot)++coop_boss_contact_calls[coop_context.current];
   if((pc&65535)==0xd752 && d>=0xd18 && d<0x10d8 && !((d-0xd18)%64) &&
       g_ram[d] && (g_ram[d+0x27]&127) && g_ram[d+0x26] && !(g_ram[d+0x26]&128))
     coop_enemy=d;
@@ -3709,6 +3711,7 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
     X2CoopContextCapture(&coop_context,g_ram);
     uint8_t energy[2][X2_COOP_ENERGY_BYTES];
     for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,sizeof(energy[seat]));
+    coop_boss_contact_slot=boss;memset(coop_boss_contact_calls,0,sizeof(coop_boss_contact_calls));
     unsigned contact=0;
     for(;contact<240 && coop_context.players[victim].status==X2_COOP_ALIVE;++contact) {
       unsigned x=coop_word(g_ram+boss+5),y=coop_word(g_ram+boss+8);
@@ -3735,6 +3738,27 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
     if(contact==240)printf("native boss contact guards: roster=%u victim=%u global=%02x body_88=%02x body_8a=%02x body_28=%02x body_30=%02x body_6b=%02x body_box=%04x boss_box=%04x boss_visible=%u player_xy=%u,%u\n",
         coop_context.players[0].character,victim,g_ram[0x1f1d],dead[0x88],dead[0x8a],dead[0x28],dead[0x30],dead[0x6b],
         coop_word(dead+0x20),coop_word(g_ram+boss+0x20),g_ram[boss+0xe],coop_word(dead+5),coop_word(dead+8));
+    if(contact==240 && getenv("MMX2_BOSS_PARENT_REFERENCE")) {
+      printf("native parent contact execution: stock=0 roster=%u victim=%u calls=%u/%u HP=%u\n",
+          coop_context.players[0].character,victim,coop_boss_contact_calls[0],coop_boss_contact_calls[1],dead[0x27]&127);
+      check(victim==coop_context.anchor,"failed parent-contact reference projects the same native world actor");
+      check(RtlLoadSnapshotFromMemory(ready,n) && X2CoopRuntimeDetach(),"failed parent-contact reference restores and detaches the same boss phase");
+      g_ram[X2_COOP_BODY+0x27]=129;g_ram[X2_COOP_BODY+0x28]=0;coop_vehicle_energy(victim,7);
+      memset(coop_boss_contact_calls,0,sizeof(coop_boss_contact_calls));
+      unsigned elapsed=0;
+      for(;elapsed<240 && (g_ram[X2_COOP_BODY+0x27]&127);++elapsed) {
+        uint8_t *b=g_ram+X2_COOP_BODY;
+        coop_place(b,coop_word(g_ram+boss+5),coop_word(g_ram+boss+8)+14);
+        memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);frame(0);
+      }
+      printf("native parent contact execution: stock=1 roster=%u victim=%u calls=%u/%u HP=%u frames=%u boss_phase=%u/%u/%u player=%u,%u boss=%u,%u\n",
+          coop_context.players[0].character,victim,coop_boss_contact_calls[0],coop_boss_contact_calls[1],g_ram[X2_COOP_BODY+0x27]&127,
+          elapsed,g_ram[boss+1],g_ram[boss+2],g_ram[boss+3],coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),
+          coop_word(g_ram+boss+5),coop_word(g_ram+boss+8));
+      check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(ready,n),
+          "failed native parent reference returns to its original co-op prerequisite");
+    }
+    coop_boss_contact_slot=0;
     check(contact<240 && !(dead[0x27]&127) && dead[2]==0x0c &&
         coop_word(dead+8)<coop_word(g_ram+0x1e6c)+240 &&
         coop_context.players[victim].status==X2_COOP_FALLEN &&
