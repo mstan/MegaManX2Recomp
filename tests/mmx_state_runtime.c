@@ -76,7 +76,8 @@ static void coop_item_update_observe(CpuState *cpu,uint32_t pc) {
   else if(cpu->D==coop_item_probe_slot)++coop_item_updates;
 }
 static void coop_combat_replay(const char *name);
-static void coop_giga_art_sample(unsigned seat,unsigned stats[5]);
+static void coop_special_art_sample(unsigned seat,unsigned stats[5],bool uppercut);
+static void coop_shoryuken_check(const void *ready,size_t n);
 static void coop_giga_target_check(const void *ready,size_t n,unsigned target);
 static void coop_vehicle_picture(const char *path);
 static void coop_visible_death_art(unsigned victim,bool team);
@@ -103,6 +104,7 @@ static void coop_contact_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
+  if(getenv("MMX2_SHORYUKEN_PROBE")) {coop_shoryuken_check(ready,n);free(ready);return;}
   if(getenv("MMX2_GIGA_WORLD_PROBE")) {
     coop_giga_target_check(ready,n,coop_enemy);free(ready);return;
   }
@@ -145,7 +147,7 @@ static void coop_contact_check(void) {
         }
         active+=b[2]==0x58;
         if(active && b[2]!=0x58)break;
-        if(getenv("MMX2_GIGA_ART_PROBE"))coop_giga_art_sample(caster,art);
+        if(getenv("MMX2_GIGA_ART_PROBE"))coop_special_art_sample(caster,art,false);
         if(stock) {frame(0);continue;}
         if(g_ram[0x1f2b] && !replayed) {
           coop_combat_replay("native active Giga effect survives actual rollback");replayed=1;
@@ -481,6 +483,46 @@ static void coop_combat_replay(const char *name) {
   same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),name);
   check(RtlRollbackLoadFromMemory(saved,n),"combat fixture returns to its exact checkpoint");
   free(saved);free(expected);free(actual);
+}
+static void coop_shoryuken_check(const void *ready,size_t n) {
+  for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].character==X2_COOP_ZERO)
+  for(unsigned facing=0;facing<2;++facing) {
+    check(RtlLoadSnapshotFromMemory(ready,n),"Shoryuken restores the same original stage");
+    /* Secret acquisition, full HP and protection are prerequisites only.
+     * Native motion history, action, animation, effect and return flags
+     * must be produced by the original directional/Fire inputs. */
+    g_ram[0x1fb1]|=128;g_ram[0x1fd1]=32;
+    unsigned original=coop_context.current;
+    for(unsigned player=0;player<2;++player) {
+      check(X2CoopContextSelect(&coop_context,g_ram,player),"Shoryuken prerequisite projects each personal actor");
+      g_ram[X2_COOP_BODY+0x27]=32;g_ram[X2_COOP_BODY+0x28]=128;
+      coop_place(g_ram+X2_COOP_BODY,coop_word(g_ram+coop_enemy+5)-160-player*48,
+          coop_word(g_ram+coop_enemy+8));
+      check(!g_ram[X2_COOP_BODY+0x33],"native Shoryuken prerequisite retains the ordinary buster");
+      X2CoopContextCapture(&coop_context,g_ram);
+    }
+    check(X2CoopContextSelect(&coop_context,g_ram,original),"Shoryuken prerequisite restores original ownership");
+    for(unsigned i=0;i<48;++i)frame(0);
+    unsigned forward=facing?SNES_PAD_LEFT:SNES_PAD_RIGHT;
+    for(unsigned i=0;i<3;++i)frame(forward<<(seat*12));
+    for(unsigned i=0;i<3;++i)frame(SNES_PAD_DOWN<<(seat*12));
+    for(unsigned i=0;i<3;++i)frame((SNES_PAD_DOWN|forward)<<(seat*12));
+    frame((SNES_PAD_DOWN|forward|SNES_PAD_Y)<<(seat*12));
+    unsigned active=0,last=~0u,art[5]={0};
+    for(unsigned update=0;update<240;++update) {
+      const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      unsigned state=b[2]|(unsigned)b[3]<<8;
+      if(state!=last) {printf("native Shoryuken: seat=%u facing=%u update=%u state=%04x motion=%u HP=%u learned=%02x\n",
+          seat,facing,update,state,b[0x7f],b[0x27],g_ram[0x1fb1]);last=state;}
+      active+=b[2]==0x42;if(active && b[2]!=0x42)break;
+      coop_special_art_sample(seat,art,true);frame(0);
+    }
+    printf("original Zero Shoryuken art: seat=%u facing=%u active=%u samples=%u phases=%x poses=%x captures=%x native_facing=%x\n",
+        seat,facing,active,art[0],art[1],art[2],art[3],art[4]);
+    check(active && art[1]==15 && art[2]==255 && art[3]==15 && art[4]==(1u<<(facing^1)),
+        "native Shoryuken reaches all four original Zero adapters and their visible poses/replay");
+  }
+  check(RtlLoadSnapshotFromMemory(ready,n),"native Shoryuken qualification restores the original stage");
 }
 static void coop_giga_target_check(const void *ready,size_t n,unsigned target) {
   unsigned reference_hp=0,reference_hits=0,reference_retired=0;
@@ -1401,21 +1443,24 @@ static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
   check(exact,"native Zero departure uses exact original X3 pose pixels");
   ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
 }
-static void coop_giga_art_sample(unsigned seat,unsigned stats[5]) {
+static void coop_special_art_sample(unsigned seat,unsigned stats[5],bool uppercut) {
   if(coop_context.players[seat].character!=X2_COOP_ZERO)return;
   CaptureSimulationFrame(1);
   size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
   X2CoopContext shown;
   if(!state || X2CoopRuntimeStateSave(state,size)!=size ||
-      !X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc))check(0,"Giga original presentation state decodes");
+      !X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc))check(0,"native special original presentation state decodes");
   const X2CoopPlayer *p=&shown.players[seat];const uint8_t *body=p->body;
-  if(body[2]!=0x58) {free(state);return;}
+  if(body[2]!=(uppercut?0x42:0x58) || (uppercut && !body[3])) {free(state);return;}
   /* Native9E6A starts79 in state18; A06C starts7A in state0C.
+   * Action42 starts81/82/83/84 in states02/04/08/0A.
    * Body6F is the movement/weapon animation base, not the requested graph. */
-  unsigned phase=body[3]>=0x0c && body[3]<0x18,seq=phase?0x7a:0x79;
+  unsigned phase=uppercut?(body[3]==2?0:body[3]<=6?1:body[3]==8?2:3):
+      body[3]>=0x0c && body[3]<0x18;
+  unsigned seq=uppercut?0x81+phase:(phase?0x7a:0x79);
   const X2ZeroAnimation *a=&p->zero_animation;
-  if(!a->valid)check(0,"native Giga keeps an original Zero animation instead of disappearing");
-  if(!phase && a->pose>=82 && a->pose<=85)stats[2]|=1u<<(a->pose-82);
+  if(!a->valid)check(0,"native special keeps an original Zero animation instead of disappearing");
+  if(!uppercut && !phase && a->pose>=82 && a->pose<=85)stats[2]|=1u<<(a->pose-82);
   if(!body[0xe]) {free(state);return;}
   const PpuExtraObject *plane=NULL;
   for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
@@ -1426,18 +1471,23 @@ static void coop_giga_art_sample(unsigned seat,unsigned stats[5]) {
   if(!plane || plane->x!=(int)coop_word(body+5)-(int)coop_word(state+size-6)-64 ||
       plane->y!=(int)coop_word(body+8)-(int)coop_word(state+size-4)-72 ||
       !X2ZeroAssetsRenderPose(coop_zero_assets,a->pose,(body[0x11]&64)!=0,expected,128))
-    check(0,"native Giga submits original Zero at its latched position and facing");
+    check(0,"native special submits original Zero at its latched position and facing");
   for(unsigned y=0;y<128;++y)if(memcmp(plane->pixels+y*plane->stride,expected+y*128,128*sizeof(uint16_t)))exact=false;
-  if(!exact)check(0,"Giga body pixels match the original imported X3 pose");
-  ++stats[phase];stats[4]|=1u<<((body[0x11]>>6)&1);
-  if(a->pose==85 && !(stats[3]&(1u<<phase))) {
+  if(!exact)check(0,"native special body pixels match the original imported X3 pose");
+  if(uppercut) {
+    ++stats[0];stats[1]|=1u<<phase;
+    if(a->pose>=24 && a->pose<=29)stats[2]|=1u<<(a->pose-24);
+    if(a->pose>=100 && a->pose<=101)stats[2]|=1u<<(a->pose-100+6);
+  } else ++stats[phase];
+  stats[4]|=1u<<((body[0x11]>>6)&1);
+  if((uppercut || a->pose==85) && !(stats[3]&(1u<<phase))) {
     stats[3]|=1u<<phase;
     const char *prefix=getenv("MMX2_COOP_SCREENSHOT");
-    if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.giga-p%u-f%u-s%02x.ppm",prefix,seat+1,(body[0x11]>>6)&1,seq);coop_vehicle_picture(path);}
+    if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.%s-p%u-f%u-s%02x.ppm",prefix,uppercut?"shoryuken":"giga",seat+1,(body[0x11]>>6)&1,seq);coop_vehicle_picture(path);}
     size_t bytes=g_ppu->renderPitch*224u;uint8_t *before=malloc(bytes);
-    check(before!=NULL,"Giga composed rollback reference allocates");memcpy(before,g_ppu->renderBuffer,bytes);
-    coop_combat_replay("adapted original Zero Giga survives actual rollback");CaptureSimulationFrame(1);
-    check(!memcmp(before,g_ppu->renderBuffer,bytes),"Giga whole composed frame is exact after actual rollback");free(before);
+    check(before!=NULL,"native special composed rollback reference allocates");memcpy(before,g_ppu->renderBuffer,bytes);
+    coop_combat_replay("adapted original Zero special survives actual rollback");CaptureSimulationFrame(1);
+    check(!memcmp(before,g_ppu->renderBuffer,bytes),"native special whole composed frame is exact after actual rollback");free(before);
   }
   free(state);
 }
@@ -3363,7 +3413,7 @@ static void coop_native_check(unsigned roster) {
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
-    bool giga_focus=getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
+    bool giga_focus=getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");

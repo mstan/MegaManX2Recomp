@@ -96,11 +96,15 @@ bool X2ZeroAnimationMapBuild(X2ZeroAnimationMap *out,const uint8_t *rom,
   result.offsets[0x70]=(uint16_t)word(zero+0x7e*2);++result.matched;
   /* Follow X1's Hadouken adapter: Zero's original forward-burst30 and
    * recovery34 present this X2-specific attack. This is an explicit visual
-   * adaptation, not an exact graph alias. Native X2 Giga events/timing and
-   * the imported X3 records remain untouched. */
-  static const uint8_t giga[][2]={{0x79,0x30},{0x7a,0x34}};
-  for(unsigned i=0;i<sizeof(giga)/sizeof(giga[0]);++i) {
-    unsigned id=giga[i][0],source=giga[i][1];
+   * adaptation, not an exact graph alias. Shoryuken uses Zero's original
+   * brace5B, rising52, falling55 and landing5A graphs. The original native
+   * action42 requests these phases at $08:B455/B48D/B4C2/B4D2. Native X2
+   * events/timing and the imported X3 records remain untouched. */
+  static const uint8_t adaptations[][2]={
+    {0x79,0x30},{0x7a,0x34},{0x81,0x5b},{0x82,0x52},{0x83,0x55},{0x84,0x5a}
+  };
+  for(unsigned i=0;i<sizeof(adaptations)/sizeof(adaptations[0]);++i) {
+    unsigned id=adaptations[i][0],source=adaptations[i][1];
     if(id>=result.native_sequences || result.offsets[id] || !valid[source]) {free(sources);return false;}
     result.offsets[id]=(uint16_t)word(zero+source*2);++result.matched;
   }

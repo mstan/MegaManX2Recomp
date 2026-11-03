@@ -786,8 +786,16 @@ static void boundary(CpuState *cpu,uint32_t pc) {
     if(cached_weapon[context->current]!=weapon)reset_shot_art(context->current,weapon);
   }
   if(at==0x9430 && !paused && context->players[context->current].status==X2_COOP_ALIVE &&
-      context->players[context->current].character==X2_COOP_ZERO)
-    X2ZeroCombatBegin(&context->players[context->current].zero_combat,assets,g_ram);
+      context->players[context->current].character==X2_COOP_ZERO) {
+    X2CoopPlayer *p=&context->players[context->current];
+    /* Shoryuken's native rise/fall handlers hold single X poses and never
+     * call C673. Advance only Zero's original multi-record jump graphs once
+     * per actual personal controller update, retaining native X2 physics,
+     * phase changes and all events. Existing serialized animation owns time. */
+    if(g_ram[X2_COOP_BODY+2]==0x42 && g_ram[X2_COOP_BODY+3]>=4 && g_ram[X2_COOP_BODY+3]<=8)
+      X2ZeroAnimationAdvance(assets,&p->zero_animation);
+    X2ZeroCombatBegin(&p->zero_combat,assets,g_ram);
+  }
   if(route)interp_bridge_pre_opcode_redirect((uint32_t)route);
   else if(!controller.pass)settle_deaths();
 }

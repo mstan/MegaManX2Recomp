@@ -54,7 +54,7 @@ int main(int argc,char **argv) {
     printf("native_sequences=%u exact_zero_graphs=%u resolved_zero_graphs=%u\n",map.native_sequences,map.exact,map.matched);
     printf("animation_offsets=");for(unsigned i=0;i<map.native_sequences;++i)printf("%s%04x",i?",":"",map.offsets[i]);puts("");
     X2ZeroAnimation animation={0};
-    ok=map.native_sequences==133 && map.exact==100 && map.matched==123 &&
+    ok=map.native_sequences==133 && map.exact==100 && map.matched==127 &&
        X2ZeroAnimationStart(&map,a,0x52,&animation) && animation.pose==3 && animation.timer==2;
     for(unsigned i=0;i<200 && ok;++i)ok=X2ZeroAnimationAdvance(a,&animation) && X2ZeroAnimationValid(&animation);
     ok=ok && X2ZeroAnimationStart(&map,a,0x66,&animation) && animation.pose==81 &&
@@ -64,6 +64,10 @@ int main(int argc,char **argv) {
     ok=ok && animation.pose==0 && animation.timer==255 && animation.flags==128;
     ok=ok && X2ZeroAnimationStart(&map,a,0x79,&animation) && animation.pose==82 && animation.timer==2 &&
         X2ZeroAnimationStart(&map,a,0x7a,&animation) && animation.pose==85 && animation.timer==7;
+    ok=ok && X2ZeroAnimationStart(&map,a,0x81,&animation) && animation.pose==29 && animation.timer==3 &&
+        X2ZeroAnimationStart(&map,a,0x82,&animation) && animation.pose==24 && animation.timer==4 &&
+        X2ZeroAnimationStart(&map,a,0x83,&animation) && animation.pose==25 && animation.timer==4 &&
+        X2ZeroAnimationStart(&map,a,0x84,&animation) && animation.pose==28 && animation.timer==3;
     static uint8_t ram[0x20000];ram[0xd1]=ram[0xd2]=4;ram[0x9d9]=2;
     ram[0x9ff]=16;ram[0xa03]=4;ram[0xa0f]=64;
     X2ZeroCombat combat={0};
