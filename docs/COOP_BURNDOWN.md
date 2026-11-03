@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-157 bounded passes, 191 open** (14 known implementation gaps and 177 partial/
+158 bounded passes, 190 open** (14 known implementation gaps and 176 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3565,3 +3565,78 @@ owner settings/focus, delivery directories and owner F: checkouts are untouched.
 No complete gameplay area, public package, owner playtest or peer-session
 qualification is claimed. The bounded focus audit selected allocator
 attribution as the corrective next action; that measurement is now complete.
+
+
+## E56: Qualified visible sequential/contact deaths with charge and Giga
+
+LIF-013 passes:158 accepted/190 open (14I/176U),47 closures from the
+237-open goal baseline. This is one acceptance decision, not56 new items.
+The runtime remains9929f22 (X2RS19/X2CC10); all changes in this batch are
+checks and evidence. Original E23-E29 pit/body/orb evidence stays accepted.
+
+Actual native hostile contact, both rosters/first victims and both OSes:
+
+| Lane | Actual cases per OS | Tested source | Passing result JSONs |
+| --- | ---: | --- | --- |
+| Plain0/10/100-frame sequential/simultaneous contact | 12 | c0d74c7 | death-plain-{server,deck}-result.json |
+| Actual held-Fire pending charge, same delays | 12 | c62a385 | native-qa-charge-{server,deck}-result.json |
+| Original survivor Giga cast/hold/release, then actual hostile death | 4 | c62a385 | native-qa-giga-{server,deck}-result.json |
+
+All six results exit0, including the common fresh-process/reset/plugin tails.
+Each actual corpse contributes original body pixels to the composed frame,
+with native X upload and exact imported Zero body/placement. Plain/charge
+simultaneous body windows are19-30 frames;100-frame deaths have separate
+native body windows. Both deaths emit one original sound and all six burst
+calls. Every candidate orb is accounted for by actual native allocation or
+the original full40-slot pool exit; runtime allocation/presentation and OAM
+limits are preserved, without extra storage or fabricated orbs. Both actual
+deaths finish exactly one shared native life/retry, and composed death/hold
+states pass real rollback.
+
+The corrected Giga cases measure first-body end32/33 and original global-hold
+start36/37, with137-139 hold frames retaining native death-orb OAM pieces.
+The first body cannot be required to reappear after its original end. Giga
+casts and releases naturally; its original damage can remove the initial
+enemy, so E31's initialized class0 hostile supplies the second actual death.
+That is an explicit hostile prerequisite, not a supplied death/result flag.
+No authored campaign route or all possible scene interruption is accepted.
+
+Two rejected oracle assumptions were resolved against original data.
+A living charged X's CGRAM pulse is not Zero's own orb palette: independent
+native buster ramp index148 is0x7B6F, yielding the observed red247/123/123;
+neutral buster highlights remain247 rather than the charge ramp's255.
+In the other Giga case16 actor-visible orbs yield12 native OAM entries with
+the sprite table full through slot127. The final test requires the actual
+original native sprite geometry/opacity, unique OAM slots and first-slot
+exclusion, plus exact source tint/highlights and composed restoration.
+The failedc0d74c7/82c2f32 charge/Giga runs are rejected oracle prerequisites,
+not accepted gameplay runs or demonstrated production defects.
+
+Current accepted QA identities:
+- Plain Windows23d4c3f485bf1391c0a9b39fbf9d251dff7a5cf32c29d5e9a9a0fe8b48e0f73e;
+  Linux5b5ce8640e30b8ea456d3f7f3974872c5974657ce7daae38877cb2c5f869c636.
+- Charge/Giga Windowscc21ac9042058711186eda8cfa0bdaa741cdf57684c652fe33e11ff37df51077;
+  Linux813c019c250a5175a778bb115948bac7a32f8411785893e178f0a9ec0e8fd279.
+
+DMG-005 stays open. Actual X seat0 hurt, both directions and both living/
+actually-fallen counterpart cases, matches144 original completed controller
+updates on both OSes, including two real hits, expired/rearmed immunity,
+97 visible/36 hidden protected samples,62 moving samples, resources/lives
+and rollback. After teammate death those144 native updates take162 display
+frames versus stock144; the earlier frame91 mismatch is exactly91 versus92
+completed updates (hurt timer2 versus1). This guest lag is recorded, not
+hidden as a performance win; broader runtime/guest pacing remains open.
+Original08:95DF..95F7 derives visibility from6B parity and decrements that
+native timer. Zero seat1 enters hurt at completed update2 while the detached
+X reference is still in native action08; onset-aligned2732e5f comparison is
+being built before deciding its response. No hurt defect or pass is claimed
+from the different contact onset. Bounded focus audits selected completed
+native-response comparison and no speculative presentation changes; applied.
+
+Central issue notes through these findings pushed successfully using the
+required process-local30835 port: `e55-beads-push-port30835.log` completes
+in142.0s, exit0. An earlier command omitted that override and failed promptly
+on unused3307; no database server was restarted. Portable owned SERVER/Deck
+QA roots remain for current hurt work with the prepared ownership-checked
+cleanup jobs. The local SDL3 transfer-only copy was removed. No release,
+owner-facing launch, peer session, save/profile or dependency-pin change.
