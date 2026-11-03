@@ -78,6 +78,7 @@ static void coop_item_update_observe(CpuState *cpu,uint32_t pc) {
 static void coop_combat_replay(const char *name);
 static void coop_giga_art_sample(unsigned seat,unsigned stats[5]);
 static void coop_giga_target_check(const void *ready,size_t n,unsigned target);
+static void coop_vehicle_picture(const char *path);
 static void coop_visible_death_art(unsigned victim,bool team);
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
@@ -392,6 +393,30 @@ static void coop_snapshot_check(void) {
        "co-op rollback replay preserves canonical netplay state");
   free(start);free(expected);free(actual);
 }
+static void coop_absent_start_check(unsigned absent) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"absent Start fixture allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"absent Start fixture saves");
+  unsigned survivor=absent^1;const X2CoopPlayer *p=&coop_context.players[absent];
+  unsigned hp=p->body[0x27],weapon=p->body[0x33];uint8_t energy[X2_COOP_ENERGY_BYTES];memcpy(energy,p->energy,sizeof(energy));
+  frame(0);for(unsigned i=0;i<32;++i)frame(SNES_PAD_START<<(absent*12));
+  check(p->status==X2_COOP_ABSENT && !X2CoopRuntimeMenuOwner() && coop_context.anchor==survivor &&
+      coop_context.current==survivor && g_ram[0xd1]==4 && g_ram[0xd2]==4,
+      "absent seat's new and held Start cannot rejoin or open a native menu");
+  frame(0);frame(SNES_PAD_START<<(survivor*12));
+  for(unsigned i=0;i<180 && (g_ram[0x1ed9]!=2 || X2CoopRuntimeMenuOwner()!=survivor+1);++i)frame(0);
+  check(g_ram[0x1ed9]==2 && X2CoopRuntimeMenuOwner()==survivor+1,"sole survivor opens its own native menu");
+  frame(0);for(unsigned i=0;i<32;++i)frame(SNES_PAD_START<<(absent*12));
+  check(p->status==X2_COOP_ABSENT && g_ram[0x1ed9]==2 && X2CoopRuntimeMenuOwner()==survivor+1,
+      "absent Start cannot take or close the survivor's native menu");
+  frame(0);frame(SNES_PAD_START<<(survivor*12));
+  for(unsigned i=0;i<240 && X2CoopRuntimeMenuOwner();++i)frame(0);
+  check(!X2CoopRuntimeMenuOwner() && p->status==X2_COOP_ABSENT &&
+      p->body[0x27]==hp && p->body[0x33]==weapon && !memcmp(energy,p->energy,sizeof(energy)),
+      "survivor alone closes its menu while absent inventory and enrollment stay unchanged");
+  printf("absent Start native gate: roster=%u absent=%u survivor=%u passed\n",coop_context.players[0].character,absent,survivor);
+  check(RtlLoadSnapshotFromMemory(saved,n),"absent Start fixture restores the original withdrawal");free(saved);
+}
 static void coop_withdraw_check(void) {
   uint8_t energy[X2_COOP_ENERGY_BYTES];
   memcpy(energy,coop_context.players[1].energy,sizeof(energy));
@@ -400,6 +425,7 @@ static void coop_withdraw_check(void) {
   check(coop_context.players[1].status==X2_COOP_ALIVE,"partner remains enrolled before 90 Select frames");
   frame(SNES_PAD_SELECT<<12);
   check(coop_context.players[1].status==X2_COOP_ABSENT,"90 Select frames withdraw partner");
+  coop_absent_start_check(1);
   frame(0);frame(SNES_PAD_SELECT<<12);
   check(coop_context.players[1].status==X2_COOP_ALIVE &&
       (coop_context.players[1].body[0x27]&127)==hp &&
@@ -410,6 +436,7 @@ static void coop_withdraw_check(void) {
   frame(SNES_PAD_SELECT);
   check(coop_context.players[0].status==X2_COOP_ABSENT && coop_context.anchor==1 && coop_context.current==1,
         "P1 withdrawal hands the native world actor to P2");
+  coop_absent_start_check(0);
   unsigned x=coop_word(g_ram+X2_COOP_BODY+5);
   for(unsigned i=0;i<10;++i)frame(SNES_PAD_RIGHT<<12);
   check(coop_word(g_ram+X2_COOP_BODY+5)>x,"sole P2 world actor retains seat 2 input");
@@ -457,7 +484,9 @@ static void coop_combat_replay(const char *name) {
 }
 static void coop_giga_target_check(const void *ready,size_t n,unsigned target) {
   unsigned reference_hp=0,reference_hits=0,reference_retired=0;
-  for(unsigned step=0;step<4;++step) {
+  bool trace=getenv("MMX2_GIGA_TRACE")!=NULL;
+  if(trace && coop_context.players[0].character!=X2_COOP_X)return;
+  for(unsigned step=0;step<(trace?2u:4u);++step) {
     bool stock=step==0,dual=step==3;unsigned seat=step==2?1:0;
     if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Giga target reference restores co-op attachment");
     check(RtlLoadSnapshotFromMemory(ready,n),"Giga target case restores the same native encounter");
@@ -489,8 +518,10 @@ static void coop_giga_target_check(const void *ready,size_t n,unsigned target) {
     printf("native Giga target selection: stage=%u stock=%u seat=%u cycles=%u weapon=%u action=%02x/%02x locks=%02x/%02x/%02x/%02x\n",
         g_ram[0x1fad],stock,seat,cycles+1,body[0x33],body[2],body[3],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f63]);
     check(body[0x33]==18,"native weapon cycling selects Giga for the target check");
+    AudioTraceStats audio_start={0};uint64_t port_start=0;
+    if(trace) {audio_trace_get_stats(&audio_start);audio_trace_copy_port_events(0,0,NULL,NULL,&port_start);}
     frame(dual?SNES_PAD_Y|(SNES_PAD_Y<<12):SNES_PAD_Y<<(seat*12));
-    unsigned hp=before,hits=0,retired=0,active=0,max_effects=0;bool replayed=false;
+    unsigned hp=before,hits=0,retired=0,active=0,max_effects=0,last=~0u;bool replayed=false;
     for(unsigned update=0;update<360;++update) {
       if(!g_ram[target] || g_ram[target+10]!=kind)retired=1;
       unsigned next=retired?0:g_ram[target+0x27]&127;
@@ -499,10 +530,36 @@ static void coop_giga_target_check(const void *ready,size_t n,unsigned target) {
       body=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
       if(active && body[2]!=0x58)break;
       active+=body[2]==0x58;
-      if(!stock && !replayed && g_ram[0x1f2b]) {
+      unsigned state=body[2]|(unsigned)body[3]<<8;
+      if(trace && state==0x0258)printf("Giga native sphere radius: stock=%u update=%u radius=%u intensity=%u\n",stock,update,body[0x4e],body[0x8b]);
+      if(trace && state!=last) {
+        const char *prefix=getenv("MMX2_COOP_SCREENSHOT");char path[1024];
+        printf("Giga presentation transition: stock=%u update=%u state=%04x\n",stock,update,state);
+        if(prefix) {snprintf(path,sizeof(path),"%s.stock%u-state%04x.ppm",prefix,stock,state);coop_vehicle_picture(path);}
+        last=state;
+      }
+      if(!trace && !stock && !replayed && g_ram[0x1f2b]) {
         coop_combat_replay("native Giga target damage survives active-effect rollback");replayed=true;
       }
       frame(0);
+    }
+    if(trace) {
+      const char *prefix=getenv("MMX2_COOP_SCREENSHOT");AudioTraceStats end;audio_trace_get_stats(&end);
+      char path[1024];uint64_t start=0,count=0;
+      check(prefix!=NULL,"Giga audio capture has an existing evidence prefix");
+      snprintf(path,sizeof(path),"%s.stock%u.wav",prefix,stock);
+      check(!audio_trace_dump_wav(path,(int64_t)audio_start.produced,end.produced-audio_start.produced,&start,&count) &&
+          start==audio_start.produced && count==end.produced-start,"Giga captures its entire actual native PCM interval");
+      AudioTracePortEvent *events=malloc(AUDIO_TRACE_PORT_RING*sizeof(*events));uint64_t oldest,total;
+      check(events!=NULL,"Giga native event capture allocates");
+      unsigned copied=audio_trace_copy_port_events(port_start,AUDIO_TRACE_PORT_RING,events,&oldest,&total);
+      check(oldest<=port_start && total-port_start==copied,"Giga native sound command history retains every event");
+      snprintf(path,sizeof(path),"%s.stock%u-ports.csv",prefix,stock);FILE *f=fopen(path,"w");check(f!=NULL,"Giga native sound commands open");
+      fputs("sample,frame,type,port,value\n",f);
+      for(unsigned i=0;i<copied;++i)fprintf(f,"%llu,%u,%u,%u,%u\n",(unsigned long long)(events[i].sample_idx-start),events[i].frame,events[i].type,events[i].port,events[i].val);
+      fclose(f);free(events);
+      printf("Giga native audio: stock=%u samples=%llu events=%u\n",stock,(unsigned long long)count,copied);
+      if(!stock) {coop_combat_replay("native Giga presentation result survives actual rollback");replayed=true;}
     }
     printf("native Giga target: stage=%u kind=%02x roster=%u stock=%u seat=%u dual=%u owner=%u HP=%u->%u drops=%u retired=%u active=%u effects=%u\n",
         g_ram[0x1fad],kind,coop_context.players[0].character,stock,seat,dual,owner,before,hp,hits,retired,active,max_effects);
@@ -3428,7 +3485,22 @@ static void coop_mod_startup_check(const char *x2_rom) {
   check(p->feature_enable(p->ctx,package,feature,1) && !p->commit(p->ctx,x2_rom),"launcher blocks enabled co-op with no X3 ROM");
   check(p->feature_resource_set_path(p->ctx,package,feature,"x3-rom",x2_rom) &&
         !p->commit(p->ctx,x2_rom),"launcher blocks a wrong donor ROM before activation");
-  check(p->feature_resource_set_path(p->ctx,package,feature,"x3-rom",getenv("MMX2_COOP_ZERO_ROM")),"launcher accepts the owner's local X3 path");
+  /* Keep the copied source inside this wrapper's disposable profile. The
+   * filename exercises UTF-8 and a non-BMP character through the real
+   * resource provider, importer and repeated plugin activation. */
+  const char *donor="Zero-\xe9\x9b\xaa-\xf0\x9f\x9a\x80.sfc";
+  FILE *input=fopen(getenv("MMX2_COOP_ZERO_ROM"),"rb");
+#ifdef _WIN32
+  FILE *output=_wfopen(L"Zero-\u96ea-\U0001f680.sfc",L"wb");
+#else
+  FILE *output=fopen(donor,"wb");
+#endif
+  check(input && output,"non-ASCII donor copy opens inside the disposable profile");
+  uint8_t chunk[16384];size_t length;bool copied=true;
+  while((length=fread(chunk,1,sizeof(chunk),input)))if(fwrite(chunk,1,length,output)!=length)copied=false;
+  copied=copied && !ferror(input) && !ferror(output);fclose(input);copied=fclose(output)==0 && copied;
+  check(copied,"non-ASCII source copy preserves the original ROM bytes");
+  check(p->feature_resource_set_path(p->ctx,package,feature,"x3-rom",donor),"launcher accepts the non-ASCII local X3 path");
   RecompLauncherCModResource resource;
   check(p->feature_resource_count(p->ctx,package,feature)==1 &&
         p->feature_resource_get(p->ctx,package,feature,0,&resource) && resource.required && resource.verified,
@@ -3438,6 +3510,9 @@ static void coop_mod_startup_check(const char *x2_rom) {
   for(unsigned role=0;role<2;++role) {
     check(p->feature_set_option(p->ctx,package,feature,"player1",role?"zero":"x") &&
           p->commit(p->ctx,x2_rom),"launcher commits the selected original X/Zero roster");
+    char verified_path[4096];
+    check(snes_mod_runtime_resource_path_c(package,feature,"x3-rom",verified_path,sizeof(verified_path)) && strstr(verified_path,donor),
+        "committed resource provider retains the non-ASCII UTF-8 source path");
     RtlReset(1);snes_mod_runtime_activate_plugins_c();
     check(X2CoopSessionReady() && !X2CoopRuntimeActive(),"trusted plugin attaches before the first boot frame");
     for(unsigned i=0;i<160;++i)frame(0);
