@@ -701,13 +701,32 @@ static void coop_weapon_hud_check(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"weapon HUD comparison restores original inventory");free(saved);
 }
 static void coop_pickup_check(void) {
+  bool airborne=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native pickup fixture allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n>0,"native pickup fixture saves");
   /* Initialize only a normal item descriptor in an empty shared slot. Its
    * initialization, movement, overlap, refill and removal all run natively. */
   for(unsigned seat=0;seat<2;++seat)for(unsigned kind=0;kind<6;++kind) {
+    if(airborne && kind)continue;
     check(RtlLoadSnapshotFromMemory(saved,n),"native pickup fixture restores");
+    if(airborne) {
+      /* Reuse the visible enemy-floor area from the death checks. The
+       * original spawn corridor ends a jump before the item lock starts. */
+      for(unsigned player=0;player<2;++player) {
+        uint8_t *p=player?coop_context.players[player].body:g_ram+X2_COOP_BODY;
+        coop_place(p,293-player*32,872);memcpy(p+0x22,p+5,2);memcpy(p+0x24,p+8,2);
+        memset(p+0x1a,0,4);p[4]=p[7]=0;p[0x28]=128;
+      }
+      for(unsigned tick=0;tick<16;++tick)frame(0);
+      unsigned settled=0;
+      for(;settled<180;++settled) {
+        const uint8_t *a=g_ram+X2_COOP_BODY,*b=coop_context.players[1].body;
+        if((a[0x2b]&4) && (b[0x2b]&4) && !a[2] && !b[2])break;
+        g_ram[X2_COOP_BODY+0x28]=coop_context.players[1].body[0x28]=128;frame(0);
+      }
+      check(settled<180,"airborne refill starts both actors in original grounded idle");
+    }
     g_ram[X2_COOP_BODY+0x27]=136;coop_context.players[1].body[0x27]=132;
     g_ram[0x1fb6]=128;
     g_ram[X2_COOP_ENERGY]=0;g_ram[X2_COOP_ENERGY+1]=(uint8_t)(192|(seat?10:4));
@@ -717,14 +736,29 @@ static void coop_pickup_check(void) {
     if(kind==2)collector[0x27]=(uint8_t)(128|g_ram[0x1fd1]);
     if(kind==5)coop_place(coop_context.players[1].body,coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8));
     unsigned hp_other=(seat?g_ram[X2_COOP_BODY+0x27]:coop_context.players[1].body[0x27])&127;
+    uint8_t *partner=seat?g_ram+X2_COOP_BODY:coop_context.players[1].body;
+    unsigned floor_y=coop_word(partner+8),frozen_x=0,frozen_y=0,locked=0,moved=0;
+    if(airborne) {
+      for(unsigned tick=0;tick<4;++tick)frame(SNES_PAD_B<<((seat^1)*12));
+      /* Original00:D9C8 subtracts vertical speed: positive is upward. */
+      check(!(partner[0x2b]&4) && coop_word(partner+8)<floor_y && (int16_t)coop_word(partner+0x1c)>0,
+          "the noncollector actually jumps through native controls before refill");
+    }
     unsigned hp_before=collector[0x27]&127,lives=g_ram[0x1fb3],d=0x1518;
     while(d<0x1818 && g_ram[d])d+=48;
     check(d<0x1818,"native pickup fixture finds an empty shared item slot");
     memset(g_ram+d,0,48);g_ram[d]=1;g_ram[d+10]=(uint8_t)(kind==1 || kind==3?1:kind>=4?4:2);g_ram[d+11]=128;
     coop_place(g_ram+d,coop_word(collector+5),coop_word(collector+8)-12);
-    unsigned frames=0,replayed=0;
+    unsigned frames=0,replayed=0,freeze_mask=0;
     for(;frames<240 && g_ram[d];++frames) {
       frame(0);
+      if(airborne)for(unsigned i=0;i<8;++i)if(g_ram[0x1f24+i])freeze_mask|=1u<<i;
+      if(airborne && g_ram[0x1f2b]) {
+        unsigned x=coop_word(partner+5),y=coop_word(partner+8);
+        if(!locked) {frozen_x=x;frozen_y=y;}
+        else if(x!=frozen_x || y!=frozen_y)++moved;
+        ++locked;
+      }
       if(!replayed && kind<2 && g_ram[d+2]==6 && g_ram[d+3]==2) {
         coop_combat_replay("active collector refill rollback matches");replayed=1;
       }
@@ -742,6 +776,21 @@ static void coop_pickup_check(void) {
         "selected or automatic native weapon refill belongs only to its collector");
     if(kind==2)check(hp==g_ram[0x1fd1] && g_ram[0x1fb6]>128,"full collector HP overflows into the shared subtank");
     if(kind>=4)check(g_ram[0x1fb3]==lives+1,"one native item grants exactly one shared life, including overlapping seats");
+    if(airborne) {
+      printf("airborne refill freeze: collector=%u locked=%u moved=%u floor=%u frozen=%u mask=%02x forced=%02x/%02x action=%02x/%02x\n",
+          seat,locked,moved,floor_y,frozen_y,freeze_mask,partner[0x6e],partner[0xa3],partner[2],partner[3]);
+      check(locked>=2 && frozen_y<floor_y && !moved,"ordinary native refill stops airborne noncollector physics for its entire collision freeze");
+      coop_combat_replay("airborne refill release and resumed physics survive actual rollback");
+      unsigned below=0,elapsed=0;
+      for(;elapsed<120;++elapsed) {
+        frame(0);unsigned y=coop_word(partner+8);below+=y>floor_y;
+        if(y==floor_y)break;
+      }
+      printf("airborne native refill: roster=%u collector=%u lock_updates=%u moved=%u floor=%u frozen=%u landed=%u updates=%u below=%u\n",
+          coop_context.players[0].character,seat,locked,moved,floor_y,frozen_y,coop_word(partner+8),elapsed,below);
+      check(elapsed<120 && !below && coop_context.players[seat^1].status==X2_COOP_ALIVE,
+          "airborne noncollector resumes native physics and lands on the original floor without penetration");
+    }
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native pickup fixture restores original inventory");free(saved);
 }
@@ -2726,7 +2775,8 @@ static void coop_native_check(unsigned roster) {
     bool boss_focus=getenv("MMX2_BOSS_FOCUS")!=NULL,vehicle_focus=getenv("MMX2_VEHICLE_FOCUS")!=NULL;
     bool death_focus=getenv("MMX2_DEATH_ART_PROBE")!=NULL;
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus;
+    bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
+    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -2756,6 +2806,7 @@ static void coop_native_check(unsigned roster) {
     if(vehicle_focus)coop_vehicle_check();
     if(death_focus)coop_contact_check();
     if(heart_focus) {coop_upgrade_lock_probe(false);coop_upgrade_lock_probe(true);}
+    if(refill_focus)coop_pickup_check();
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     if(!focused) {
       frame(SNES_PAD_Y<<12);

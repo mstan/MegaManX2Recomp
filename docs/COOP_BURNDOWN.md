@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-123 bounded passes, 225 open** (27 known implementation gaps and 198 partial/
+124 bounded passes, 224 open** (27 known implementation gaps and 197 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2017,8 +2017,12 @@ result. None of those rejected setups is credited as a gameplay defect/pass.
 Qualified QA binaries, TRACE ON/REVERSE OFF, older labelx2-coop-9a65660:
 Windows SHA256e91762f597649fbc4b2868a47d823620157f3bd2dc6e46dcddd60317c05e7a7f;
 Linux 9dda55eac66fed47ac1d5fccbcfcdd6e2b06727a852073bfb81c94764379b95d.
-The current standalone titles still contain qualified9a65660 pending the
-consolidated E26/E27 refresh. Automation uses dummy video/audio and isolated
+The consolidated E26/E27 standalone refresh is complete from production
+075b06c02e825d222230414bb6aeb547af6279f0, labelx2-coop-075b06c,
+TRACE ON/REVERSE OFF. All four upgrade-title configure/build results exit0.
+Windows SHA25636783d013290d790a054ff976acc6eae24ad13dddf6ee2d904102470eb879654;
+Linux 362b822c23735fa7bbdc34c65a5ca901eba1016485c86ff11c72691979cb59a0.
+These are workspace titles, with no owner launch or delivery/release change. Automation uses dummy video/audio and isolated
 profiles; raw evidence stays in existing build-coop-checks, disposable profiles
 auto-clean. Owner saves/settings, source ROMs and pinned dependencies are
 unchanged. No owner launch, release, delivery replacement or new peer match.
@@ -2030,3 +2034,54 @@ still needs each Sub Tank's persistence/menu use. LIF-013/VIS-013 rendered
 circle art/emitter colors and other fatalities remain open. Next resolve the
 ordinary airborne refill contract with the existing native pickup check, then
 return to original rendered orb/emitter colors. No extra inventory or harness.
+
+
+## Qualify ordinary airborne refill freeze and native landing (2026-11-02, E28)
+
+Extend the existing native pickup check only under
+MMX2_REFILL_AIRBORNE_PROBE=1. Reuse the established stage1 visible enemy-floor
+area (293/872 and261/872), let original terrain settle both actors into grounded
+idle, then hold the noncollector's actual native Jump for four updates. Require
+its real airborne flag, smaller worldY and upward velocity before initializing
+the same original large-health descriptor already used by E02. Original item
+initialization, contact, +8HP refill, lock, cleanup, gravity and landing run
+natively. Positions, initial HP/inventory/protection and the item descriptor
+are preparation; no lock, refill, landing or success result is written.
+
+The first spawn-corridor setup ends its short jump before refill begins, so
+its frozenY equals floorY despite zero locked movement. That is rejected as an
+airborne prerequisite, not a runtime freeze failure. A subsequent check also
+had the vertical-speed sign wrong. Original00:D9C8 subtracts speed fromY,
+so upward speed is positive. The final check uses that source-backed predicate,
+the original grounded-idle/held-jump setup already used by air combat and the
+existing visible area, without weakening the actual freeze/landing criteria.
+No further production change is needed beyond E27's qualified075b06c.
+
+refill-final-{windows,linux} result JSONs both exit0 with fresh-process/reset/
+plugin completion. Both collector seats and rosters pass on each OS (8 cases).
+Each noncollector stays12 pixels above its original floor for all33 native
+locked updates, with zero X/Y movement. Collector0's partner freezes899 above
+floor911 and returns911; collector1's partner freezes867 above floor879 and
+returns879. Both then resume native physics, land without any below-floor
+sample and remain alive. Active native-refill rollback and release/resumed-
+physics rollback match. The actual original pickup still heals only its
+collector by8 HP, with the other HP/inventory and shared lives unchanged.
+The noninstrumented core/capsule/upgrade gates from E27 are reused because
+production and ordinary existing test paths are unchanged.
+
+Qualified QA binaries, TRACE ON/REVERSE OFF, labelx2-coop-075b06c:
+Windows SHA256189a6c723916b29e877c8dcd9198464ef8b070495204bc1d002deac1e8e4ed2e;
+Linux e4d9eb36dbbb7783eac127c70a6e459c8e932698e0a2d64e9ba0460dd3bb2dd7.
+Current standalone titles are the above E27 production075b06c pair; this
+check-only extension does not justify another title rebuild. Muted automation
+uses disposable isolated profiles, which auto-clean. Necessary raw logs and
+selected existing states/images stay in build-coop-checks. Source ROMs, owner
+saves/settings and dependencies remain unchanged. No owner launch, new active
+peer match, release or delivery replacement.
+
+RES-015 passes. Ledger348:124 passed/224 open (27I,197U). Keep RES-007/008/009,
+LIF-013/VIS-013 circle art/emitter colors, campaign/online/owner/release gaps
+open under their actual contracts. Next make the smallest rendered orb/emitter
+comparison in the existing visible fatality helper, then implement/qualify its
+concrete result using native/extra-object facilities. Do not add another
+location inventory, count-only pit matrix or general renderer/harness.
