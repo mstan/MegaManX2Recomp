@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-149 bounded passes, 199 open** (17 known implementation gaps and 182 partial/
+151 bounded passes, 197 open** (16 known implementation gaps and 181 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2785,3 +2785,68 @@ catch-up and real-pit distinction (CAM-004/005), reusing X1's floor_below and
 both-seat world-owner handoff at frozen7592a20; original corrective commits
 includea07e0e3/64bd6cd. Keep scripted transport visuals SCN-004 separate and
 retain the existing actual authored-pit negative checks.
+
+## E40: Ordinary vertical catch-up versus actual pits
+
+Product/test842b1d5d192221fab9fd46c54126f52f10b70396 qualifies CAM-004/005.
+The pre-fix129c00d baseline leaves the low actor at943 for24 updates with no
+handoff/transport despite a clear higher return position; vertical-baseline-
+windows exit1, QA SHA256c9ca41d6b3dc685b6bc44ee122a57b58bbe808f47248645c6f6c2c1ec0326d36.
+The case supplies body/camera positions and an upward minimum-camera bound,
+bypassing the pan only. Actual level terrain and Ymax+256 death bound remain
+native; no transport, support, death, ownership-result or completion flag is
+supplied. It does not qualify an authored shaft or forced-scroll route.
+
+Reuse X1's floor_below/world-owner handoff at frozen7592a20/a07e0e3. A low
+living body needs original walkable floor below it before the native death
+boundary. Unknown/out-of-map/hazard cells do not count. The same terrain module
+retains its existing live class45 height-map lookup and native support witness;
+only the queried player's projection changes, never shared floor AI or timers.
+When one eligible ordinary actor is low, hand the world to the higher actor,
+then reuse existing serialized living-partner transport and clear return-space
+checks. Both-low, dead/absent, menu, script and vehicle eligibility guards stay
+in place. No new state fields or ABI; X2RS16/context8 is unchanged. On-screen
+frames avoid extra context projections. This is not a performance claim.
+
+Windows/Linux each pass eight ordinary returns: both rosters, either low seat,
+and both actual world owners, including naturally acquired P2 ownership reused
+for the opposite case. Every return is immediate943->608, with HP5/9, distinct
+private weapon energy7/10 and lives2/2 retained. Post-return actual rollback and
+eight-update native falling physics match. After150 native updates both actors
+are grounded on original terrain, y939/943 depending on X position/slope. The
+initial exact-Y943 landing assertion is rejected: the transported actor's new
+X167 has an actual4px higher slope. Do not force a flat floor or move it back.
+All observed returns are immediate (hidden0); no new pending-rescue or beam
+presentation qualification is claimed.
+
+The existing authored arm-room pit is the negative gate: original stock dies
+at update44/Y800; both seats/rosters match on each OS, with the surviving actor
+moving1439->1432, no life charge and no Select revival. Actual fatal/returned
+rollback passes. vertical-qualified-{windows,linux} and vertical-regression-
+{pit,core,stage8}-{windows,linux} result JSONs all exit0. Core covers actual
+native mechanics and leg-capsule withdrawal/rejoin/demo; its capsule flags
+preempt Ride Armor. Stage8 covers real airborne door return, native height-map
+floor, both-seat boss damage/actual kill/reward/next stage, private resources
+and rollback. Fresh-process/reset/plugin tails pass. This height-map regression
+does not establish a measured height-map catch-up case. Script/vehicle catch-up,
+actual shafts/forced scrolls, other hazards/routes and peer sessions retain
+separate gaps. SCN-004 still requires original departure/arrival beam visuals.
+
+Tested QA label129c00d, exact source842b1d5. Windows SHA256
+422f6d775cc39c3bbbd968f3abab648d7e9e69c8d71a45b0cce5744613e06af8;
+Linux93d171f0de515bfc3d384eac36cf2407b7c4491a241253db259e243306b826e8.
+Both standalone titles refresh to x2-coop-842b1d5, TRACE ON/REVERSE OFF;
+vertical-configure/title result JSONs exit0. Windows executable SHA256
+9b53312cffde2c255f72d7310b0c137bedaf006414b7adf32833290a106dd05b;
+Linux012d932c4d83858d2a345350d00c1526e3dc39d65f7d4ef0987ab8eddd8bc8ee.
+Required ROMs, native saves/settings, dependencies and original import format
+remain unchanged. Necessary logs/current builds remain ignored; disposable
+profiles auto-clean. No owner-facing launch, release/delivery or new peer test.
+
+Ledger348:151 passed/197 open (16I,181U), forty closures since the goal baseline.
+A bounded independent focus check confirmed direct evidence for these ordinary
+contracts and the scope caveats; its concrete next action (finish the existing
+affected regression batch before disposition, without a new fixture matrix) is
+complete. Next implement original counterpart departure/arrival beams using
+X1's existing teleport presentation precedent, preserving current transport,
+clearance, resources and pit guards; retain the full remaining checklist.

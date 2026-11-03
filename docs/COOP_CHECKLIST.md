@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-03.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 149 passed, 199 open**
-(17 known implementation gaps; 182 partial/unverified).
+**348 acceptance items: 151 passed, 197 open**
+(16 known implementation gaps; 181 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -32,23 +32,23 @@ No complete campaign acceptance or release-ready package is claimed.
 | WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
 | DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
-| CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
+| CAM: Shared and independent camera policy | 16 | 5 | 11 | 4 | 7 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 10 | 6 | 1 | 5 |
 | BOS: Normal boss rewards, mechanics and native rematches | 24 | 16 | 8 | 0 | 8 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 2 | 12 | 0 | 12 |
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **149** | **199** | **17** | **182** |
+| **Total** | **348** | **151** | **197** | **16** | **181** |
 
 ## Next implementation/evaluation queue
 
-VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts; normal boss pattern coverage and authored routes remain open. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. Next implement general vertical catch-up with real-pit distinction (CAM-004/005), using the current X1 reference.
+VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts; normal boss pattern coverage and authored routes remain open. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. E40 qualifies ordinary shared-screen catch-up and the real-pit distinction. Next implement original counterpart departure/arrival beams (SCN-004), retaining the existing transport/clearance and actual pit guards.
 
 1. OBJ-013/017/020: finish authored Ride Armor admission, vehicle destruction/pilot death and Chaser terrain/crush/fall/exit. E15 qualifies authored Chaser admission and rider-only brake/dash/fire; E12/E13 Rabbit pilot contracts remain qualified.
 2. OBJ-003: authored intro-claw top support/carry remains open. The rejected top-contact prerequisites and detached-stock phase comparison do not establish a co-op carry defect; stop passive waiting/query expansion.
 3. SCN-005/016: E16-E19/E39 qualify all five native capsules/demos with X-only contact/grant and preserved counterpart. Leg withdrawal/safe rejoin and secret unavailable-X refusal pass. Secret ledge blocked rejoin is not a safe-rejoin pass. Native fatal/fallen/interruption variants and broader character-correct story remain open. E20 resolves ordinary weapon-get recorded demos as source-backed non-applicable to X2.
-4. DMG-008/012..016 and CAM-004..007: survivor boss immunity, capture/forces/stun, vertical catch-up and real pits.
+4. SCN-004, DMG-008/012..016 and CAM-002/006/007: original transport beams, survivor boss immunity, capture/forces/stun, explicit odd midpoints, actual shafts/forced scrolls and retry rearming. E40 ordinary catch-up/pit acceptance does not qualify those remaining variants.
 5. MAP/BOS/STY: authored routes, remaining bosses/refights, actual X-Hunter parts and endings. Independent online world/camera items require implementation and real peers.
 
 ## Acceptance items
@@ -262,8 +262,8 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **CAM-001** (PASS) Checked unified horizontal tether/camera keeps both visible and scrolls when both advance. Evidence/gap: E02 X1: G057.
 - [ ] **CAM-002** (U) Odd midpoints round toward the world actor without direction-dependent pixel jitter. Evidence/gap: Formula exists; explicit odd-coordinate behavior remains. X1: G057.
 - [x] **CAM-003** (PASS) Viewport-margin restore reproduces the checked native future across a stage change. Evidence/gap: E09 X1: G068.
-- [ ] **CAM-004** (I) Either living actor left below the shared camera over real floor catches up safely, without healing/death. Evidence/gap: General vertical catch-up remains. X1: G057.
-- [ ] **CAM-005** (U) True pits remain lethal; offscreen position alone must not cause rescue. Evidence/gap: Native level-bottom/floor distinction remains. X1: G051,G057.
+- [x] **CAM-004** (PASS) Either living actor left below the shared camera over real floor catches up safely, without healing/death. Evidence/gap: E40 product842b1d5: ordinary shared-screen catch-up uses native walkable terrain/live-support height-map lookup before the level-bottom death boundary, hands the world to the higher actor and reuses living-partner transport/clearance. Both rosters/low seats/world owners on Windows/Linux pass eight returns per OS943->608, HP5/9 and private energy7/10, post-return actual rollback and native gravity/landing/lives. Camera/body positioning bypasses the pan only; script/vehicle/actual shaft and measured height-map catch-up remain in their separate contracts. X1: G057.
+- [x] **CAM-005** (PASS) True pits remain lethal; offscreen position alone must not cause rescue. Evidence/gap: E40 actual authored arm-room pit stays lethal at the detached-original update44/Y800 for both seats/rosters on Windows/Linux, with living-survivor control, unchanged lives and no Select revival. The same build rescues the ordinary offscreen-over-floor cases, so offscreen position alone is insufficient. Actual fatal/returned rollback passes; broader route/shaft/hazard coverage stays in MAP/CAM-006/DMG. X1: G051,G057.
 - [ ] **CAM-006** (U) Shafts/forced scrolls/mixed upper-lower routes retain native limits and both actors' eligibility. Evidence/gap: Actual vertical campaign cases remain. X1: G055,G068.
 - [ ] **CAM-007** (U) Same-stage checkpoint retry rearms native/wide scans and required encounter records. Evidence/gap: X1 stale wide-cursor regression target. X1: G061.
 - [ ] **CAM-008** (U) Widened activation/culling retains native mechanisms/collected flags and finite pools across stages. Evidence/gap: Broader authored cases remain. X1: G060,G063,G065.
@@ -526,3 +526,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E38:** product129c00d fixes original Zero disappearing during native Shoryuken81..84 and the initially frozen rise/fall adaptation. Original X3 brace5B/rise52/fall55/landing5A graphs retain native X2 action42 timing/events; only Zero's multi-record rise/fall cadence advances privately. Both seats/facings/OSes pass319 visible samples, all eight original poses,16 captures/OS and composed rollback at every phase; all16 Windows/Linux capture pairs match. Importer and affected Giga/core/capsule/fresh/reset/plugin regressions pass. ZER-021..024 accepted; actual secret acquisition/demo remains open. Ledger147 passed/201 open (17I/184U).
 
 - **E39:** testb319bc3, unchanged product129c00d: actual native secret capsule grants learned1FB1:80 only through X, executes Shoryuken and matches detached stock85 command entries/hashb08208a7fe83003e,608 movie updates and1574/2991 endpoint on Windows/Linux. Both rosters retain X ownership, Zero1587/2991 HP5/energy7, real movie-onset rollback, released native pools and restored action mapping. Unavailable X stays withdrawn; Zero-only contact cannot grant and blocked Select cannot force X back. Reject the earlier assumption that the narrow solid-stair ledge provides a safe join; no safety guard is relaxed and no successful secret rejoin is claimed. SCN-014/015 accepted; SCN-016 remains open. Ledger149 passed/199 open (17I/182U).
+
+- **E40:** product/test842b1d5 implements X1-style ordinary vertical catch-up using existing original terrain/live-support height-map lookup and serialized living-partner transport. Both rosters, either low seat and either actual world owner pass eight rescues/OS, HP5/9 and energy7/10, actual rollback and native slope landing without life loss. Original authored pit still kills at update44/Y800 with survivor control and no Select revival. Both-OS core/capsule/stage8 height-map and fresh/reset/plugin regressions pass. No new serialized fields/ABI or weakened pit/placement checks. CAM-004/005 accepted; scripted/vehicle/actual shaft/height-map catch-up and beam visuals remain separately unqualified. Ledger151 passed/197 open (16I/181U).
