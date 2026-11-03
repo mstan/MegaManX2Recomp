@@ -3711,6 +3711,7 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
     X2CoopContextCapture(&coop_context,g_ram);
     uint8_t energy[2][X2_COOP_ENERGY_BYTES];
     for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,sizeof(energy[seat]));
+    uint8_t reference_body[X2_COOP_BODY_BYTES];memcpy(reference_body,coop_context.players[victim].body,sizeof(reference_body));
     coop_boss_contact_slot=boss;memset(coop_boss_contact_calls,0,sizeof(coop_boss_contact_calls));
     unsigned contact=0;
     for(;contact<240 && coop_context.players[victim].status==X2_COOP_ALIVE;++contact) {
@@ -3741,9 +3742,12 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
     if(contact==240 && getenv("MMX2_BOSS_PARENT_REFERENCE")) {
       printf("native parent contact execution: stock=0 roster=%u victim=%u calls=%u/%u HP=%u\n",
           coop_context.players[0].character,victim,coop_boss_contact_calls[0],coop_boss_contact_calls[1],dead[0x27]&127);
-      check(victim==coop_context.anchor,"failed parent-contact reference projects the same native world actor");
       check(RtlLoadSnapshotFromMemory(ready,n) && X2CoopRuntimeDetach(),"failed parent-contact reference restores and detaches the same boss phase");
-      g_ram[X2_COOP_BODY+0x27]=129;g_ram[X2_COOP_BODY+0x28]=0;coop_vehicle_energy(victim,7);
+      /* Native stock has one body. Project the actual failed victim's
+       * prepared body, even when the teammate owned the co-op world. */
+      memcpy(g_ram+X2_COOP_BODY,reference_body,sizeof(reference_body));
+      g_ram[X2_COOP_BODY+0x27]=129;g_ram[X2_COOP_BODY+0x28]=0;
+      for(unsigned i=0;i<X2_COOP_ENERGY_BYTES;++i)g_ram[X2_COOP_ENERGY+i]=(uint8_t)(energy[victim][i]|((i&1)?0xc0:0));
       memset(coop_boss_contact_calls,0,sizeof(coop_boss_contact_calls));
       unsigned elapsed=0;
       for(;elapsed<240 && (g_ram[X2_COOP_BODY+0x27]&127);++elapsed) {
