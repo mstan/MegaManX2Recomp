@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-151 bounded passes, 197 open** (16 known implementation gaps and 181 partial/
+152 bounded passes, 196 open** (15 known implementation gaps and 181 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -70,8 +70,9 @@ the owner after the original release01:E176. Private HP, energy and selection
 are retained; absent/fallen seats are never enrolled by this scene. The native
 closing phaseE126 must route through the interpreter for its release hook;
 the first scene prototype omitted that route and is rejected as incomplete.
-Transport currently parks/returns the body without X1's animated beam effect;
-that visual transition remains open, alongside other door/script variants.
+E05 initially parked/returned the body without the animated beam effect.
+E41 below qualifies original departure/arrival presentation; broader door/script
+variants and voluntary withdrawal/rejoin beams remain separately tracked.
 
 `door-release.log` and `door-release-linux.log` both exit0: twelve cases per OS
 cover both rosters, either entrant with both alive, either sole survivor after
@@ -2850,3 +2851,88 @@ affected regression batch before disposition, without a new fixture matrix) is
 complete. Next implement original counterpart departure/arrival beams using
 X1's existing teleport presentation precedent, preserving current transport,
 clearance, resources and pit guards; retain the full remaining checklist.
+
+
+## E41: Original scripted counterpart departure/arrival beams
+
+Production5de7949fa22c9c2a9ff808005a52ae4780d634f6 and test-only follow-up
+431dc7c378acf7418400a778aa95370ed6e572ce qualify SCN-004. Reuse the frozen
+X1 transport precedent7592a20: seven formation updates, original$0AA6 fixed
+rise until above camera-40, hidden wait, eight-pixel descent and seven arrival
+formation updates. Original X2 graphs71/70 and column6F encode poses3C..42;
+08:B210/B224 and08:A5E7 establish flight speeds, commands11/10 and formation
+ordering. Native door/capsule/story release and existing safe-space search
+remain authoritative. Transported bodies run no controller, collisions, owned
+shots or shared AI. The owner continues its original gameplay/script.
+
+X uses original native descriptor9609/group0/blue palette100 and original
+ROM CHR/arrangements through the existing qualified DMA reader. Its cleared
+first private shot cache already has current-build serialization; no new art
+pipeline or shared VRAM upload is added. Zero renders original imported X3
+poses3C..42. A visual Y offset keeps parked physics separate. Sound uses the
+original SPC ring and departure/arrival commands11/10. X2CC9/X2RS17 retain
+phase, formation tick, signed Y offset and fractional rise. Invalid ranges,
+nonliving transport and mismatched scene ownership reject transactionally.
+Current-build component save/load/controller checks pass. Old snapshots are
+intentionally unsupported; native saves and import format remain unchanged.
+
+beam-art-{windows,linux} result JSONs both exit0: actual stage2 door with
+both rosters/either entering seat, plus genuinely withdrawn/fallen variants.
+Each living case submits59 sampled beam updates:7 departure formation,
+18 rise,27 descent and7 arrival formation updates. All seven source poses
+and four visible animation phases are present. Original source CHR is rebuilt
+without the private cache for comparison through the already qualified ROM
+reader; this is not a new independent Cx4 body-art oracle. Zero compares exact
+imported source poses. Pixels, dimensions, latched camera/body position and
+flight offset match. Every visible phase survives real eight-update rollback,
+including exact whole composed frame restoration. Actual arrival captures
+were inspected. Private HP5/energy7 survive all animation and return stages;
+status, lives, owner and real boss streaming remain correct. Only facing64 was
+observed, so no broader mirror qualification is added.
+
+The first720-update door oracle ended before the animation: native release
+allows arrival at701, and original timing completes at735 (other entrant679
+and713). Extend the existing co-op observation to840 rather than shorten the
+animation or modify the native release. The original single-player reference
+retains720. Initial art QA SHA256 Windows754191362f8ef3638a41951c93881861b7050439aa9b378a7d1f7ea561f2a2a7,
+Linux44e2d14f0ecdc0f78a426530b2646025a9c527dc2c9036e6887069d33b9be1bf.
+These art runs precede only the final fatal-state ordering cleanup: clear
+transport metadata at the transition to FALLEN before selecting a survivor.
+The living transport/art path is unchanged. Specific interrupted-scene death
+variants remain open, rather than inferred from ordinary death coverage.
+
+Refreshed current-head beam-431-{native,regression-core,regression-pit,
+regression-stage8}-{windows,linux} result JSONs all exit0. Ordinary vertical
+cases retain the actual floor/pit distinction and higher world ownership:
+eight rescues/OS, animation completes at update68,943->763, private HP5/9,
+energy7/10 and lives retained, exact returned rollback and eventual original
+slope landing. The owner keeps falling during the beam. Check the safe return
+position at arrival onset, then native eventual landing; requiring the parked
+body to follow every subsequent falling-owner position was an incorrect oracle.
+Hidden0 remains an observation, not a new pending-rescue qualification.
+The authored arm-room pit still kills at original update44/Y800, with survivor
+control, no life charge/Select revival and actual rollback. Core includes actual
+leg capsule withdrawal/safe rejoin/demo and native mechanics; its capsule flags
+preempt Ride Armor. Stage8 retains actual airborne return, class45 height-map
+support, both-seat boss damage/kill, reward/next stage and private inventory.
+Fresh-process/reset/plugin tails pass on both OSes. No repeated new route,
+vehicle, height-map catch-up or peer qualification is claimed.
+
+Current QA source431dc7c, production labelx2-coop-5de7949, SHA256:
+Windows791c0c13ec6a9808db84fc37e3ed2b3a3c788911dbb421ea70748eaa07462d15;
+Linuxe3612c3763f5f296cfcc5382690b1052602a11710b12ad1ea6659cda4048b2de.
+Both standalone titles refresh to x2-coop-5de7949, TRACE ON/REVERSE OFF.
+Configure/state/title result JSONs exit0. Standalone Windows SHA256
+e7bd84b4f47f150e9b7808c34548295dc0f3a613d40056b6f38ff055875ce363;
+Linux44e719ac8d932e52eca8c33d432cbbad74028ec3f0edc4f7a96302c730dce21b.
+Required ROMs, dependency pins and owner saves/settings are preserved. Existing
+ignored build/log/image evidence is retained for ongoing work; disposable
+profiles auto-clean. No owner-facing launch, release/delivery or new peer test.
+
+The bounded independent focus check supported the visual contract and directed
+finishing the existing affected gates without new readers/caches or a transport
+matrix; that next action is complete. Ledger348:152 passed/196 open
+(15 implementation gaps,181 partial/unverified),41 closures from the goal
+baseline. Full campaign/online acceptance remains outstanding. Next implement
+voluntary departure/rejoin beams (LIF-016), retaining the existing89/90-frame
+Select behavior, safe enrollment, resources and no fallen-player revival.
