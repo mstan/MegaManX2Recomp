@@ -2723,6 +2723,41 @@ static void coop_armor_hold_outside(void) {
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
   }
 }
+static void coop_armor_damage_probe(unsigned seat) {
+  /* Injury and position cheats prepare an actual damaging native contact.
+   * Never write zero HP, hit flags, destruction, eject or life results. */
+  unsigned enemy=0;
+  for(unsigned d=0xd18;d<0x10d8;d+=64) {
+    if(g_ram[d] && (g_ram[d+0x27]&127) && g_ram[d+0x26] && !(g_ram[d+0x26]&128)) {enemy=d;break;}
+  }
+  printf("native armor damage prerequisite: roster=%u seat=%u enemy=%04x class=%02x hp=%u damage=%u xy=%u,%u armor_HP=%u\n",
+      coop_context.players[0].character,seat,enemy,g_ram[enemy+10],g_ram[enemy+0x27]&127,g_ram[enemy+0x26],
+      coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8),g_ram[0xcef]&127);
+  check(enemy!=0,"authored Rabbit damage probe has a real initialized hostile NPC");
+  unsigned ex=coop_word(g_ram+enemy+5),ey=coop_word(g_ram+enemy+8),lives=g_ram[0x1fb3];
+  coop_place(g_ram+0xcc8,ex,ey);g_ram[0xcef]=1;
+  for(unsigned player=0;player<2;++player) {
+    uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+    coop_place(b,ex-(player==seat?0:96),ey-(player==seat?0:13));
+    memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
+    b[0x27]=(uint8_t)(128|(player==seat?5:9));b[0x28]=player==seat?0:128;
+  }
+  unsigned previous=~0u,destroyed=0;
+  for(unsigned tick=0;tick<120;++tick) {
+    frame(0);
+    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    unsigned signature=g_ram[0xcef]|(unsigned)g_ram[0xcd8]<<8|(unsigned)b[2]<<16;
+    if(signature!=previous || tick==119) {
+      printf("native armor damage outcome: roster=%u seat=%u tick=%u armor=%u/%u/%u HP=%u occupied=%u mode=%02x pilot=%02x/%02x HP=%u status=%u/%u anchor=%u lives=%u/%u xy=%u,%u\n",
+          coop_context.players[0].character,seat,tick+1,g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],g_ram[0xcef]&127,
+          (g_ram[0xcd8]&64)!=0,g_ram[0xcd8],b[2],b[3],b[0x27]&127,coop_context.players[0].status,
+          coop_context.players[1].status,coop_context.anchor,g_ram[0x1fb3],lives,coop_word(b+5),coop_word(b+8));
+      previous=signature;
+    }
+    if(!(g_ram[0xcef]&127))destroyed=1;
+  }
+  check(destroyed,"real hostile contact depletes injured native Rabbit HP");
+}
 static void coop_authored_armor_prerequisite(void) {
   /* Read the native column index ($00:DCE9), not an invented stage list.
    * Locate one original class2F/subtype1 empty-Rabbit event. The supported
@@ -2815,7 +2850,7 @@ static void coop_vehicle_check(void) {
   check(g_ram[0xcc8] && g_ram[0xcc9]==2 && !(g_ram[0xcd8]&64),
       "native Rabbit initializes and settles with an empty cockpit");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"native empty Ride Armor saves");
-  for(unsigned vehicle_case=0;vehicle_case<4;++vehicle_case) {
+  for(unsigned vehicle_case=0;vehicle_case<(getenv("MMX2_ARMOR_DAMAGE_PROBE")?2u:4u);++vehicle_case) {
     unsigned seat=vehicle_case==2?0:vehicle_case==3?1:vehicle_case;
     check(RtlLoadSnapshotFromMemory(ready,rn),"native Ride Armor seat case restores");
     if(vehicle_case==3) {
@@ -2851,6 +2886,7 @@ static void coop_vehicle_check(void) {
     check(b[2]==0x2c && (g_ram[0xcd8]&64),
         "either seat boards the native empty Ride Armor through native landing");
     for(unsigned i=0;i<30;++i)frame(0);
+    if(getenv("MMX2_ARMOR_DAMAGE_PROBE")) {coop_armor_damage_probe(seat);continue;}
     coop_vehicle_art_sample(seat,0,0);
     if(coop_context.players[seat].character==X2_COOP_ZERO) {
       const uint8_t *zb=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
