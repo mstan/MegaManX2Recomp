@@ -78,7 +78,7 @@ size_t X2CoopContextSize(void) { return STATE_BYTES; }
 size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
   if (!out || capacity<STATE_BYTES || !X2CoopContextValid(s)) return 0;
   uint8_t *b=out;
-  memcpy(b,"X2CC",4);b[4]=7;b[5]=s->initialized;b[6]=s->current;b[7]=s->anchor;b+=8;
+  memcpy(b,"X2CC",4);b[4]=8;b[5]=s->initialized;b[6]=s->current;b[7]=s->anchor;b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&s->players[seat];
     memcpy(b,p->body,sizeof(p->body));b+=sizeof(p->body);
@@ -102,7 +102,7 @@ size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
 bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
   if (!s || !data || size!=STATE_BYTES) return false;
   const uint8_t *b=data;
-  if(memcmp(b,"X2CC",4) || b[4]!=7) return false;
+  if(memcmp(b,"X2CC",4) || b[4]!=8) return false;
   X2CoopContext next={0};next.initialized=b[5];next.current=b[6];next.anchor=b[7];b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     X2CoopPlayer *p=&next.players[seat];

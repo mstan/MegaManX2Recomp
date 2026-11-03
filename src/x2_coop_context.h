@@ -12,7 +12,9 @@ enum {
   X2_COOP_BODY = 0x09d8, X2_COOP_BODY_BYTES = 0x110,
   X2_COOP_AUX = 0x0ae8, X2_COOP_AUX_BYTES = 0x1e0,
   X2_COOP_SHOTS = 0x10d8, X2_COOP_SHOT_BYTES = 0x240,
-  X2_COOP_ENERGY = 0x1fba, X2_COOP_ENERGY_BYTES = 16,
+  /* Eight special weapons plus native Giga Crush at1FCA/1FCB. The high
+   * inventory bits remain shared; all nine charge amounts are personal. */
+  X2_COOP_ENERGY = 0x1fba, X2_COOP_ENERGY_BYTES = 18,
   X2_COOP_X = 0, X2_COOP_ZERO = 1,
   X2_COOP_ABSENT = 0, X2_COOP_ALIVE = 1, X2_COOP_FALLEN = 2
 };

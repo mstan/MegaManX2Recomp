@@ -100,6 +100,50 @@ static void coop_contact_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
+  if(getenv("MMX2_GIGA_ENERGY_PROBE")) {
+    for(unsigned victim=0;victim<2;++victim) {
+      check(RtlLoadSnapshotFromMemory(ready,n),"native Giga charge contact restores");
+      g_ram[0x1fd0]|=4; /* Original body armor/availability is a prerequisite. */
+      unsigned original=coop_context.current;
+      for(unsigned seat=0;seat<2;++seat) {
+        check(X2CoopContextSelect(&coop_context,g_ram,seat),"Giga prerequisite selects its native personal body");
+        g_ram[0x1fca]=0;g_ram[0x1fcb]=0xc0;
+        g_ram[X2_COOP_BODY+0x28]=seat==victim?0:128;
+        coop_place(g_ram+X2_COOP_BODY,seat==victim?ex-80:ex-160,ey);
+        X2CoopContextCapture(&coop_context,g_ram);
+      }
+      check(X2CoopContextSelect(&coop_context,g_ram,original),"Giga prerequisite returns to the native world owner");
+      unsigned before=coop_context.players[victim].body[0x27]&127;
+      /* Original class0 enemy projectile:00:D15A ->00:FA37 ->02:D638.
+       * Seed its spawn descriptor only. Original init supplies collision,
+       * damage and animation; its native handler runs motion/contact.
+       * 08:D981 charges by06:B0E6's0400.
+       * Direct enemy contact is intentionally not an energy source. */
+      unsigned shot=0x1318;while(shot<0x1518 && g_ram[shot])shot+=64;
+      check(shot<0x1518,"native Giga projectile has an unused original slot");
+      memset(g_ram+shot,0,64);g_ram[shot]=1;coop_place(g_ram+shot,ex-80,ey);
+      for(unsigned update=0;update<8;++update) {
+        frame(0);original=coop_context.current;
+        check(X2CoopContextSelect(&coop_context,g_ram,victim),"native projectile charge observes its actual recipient");
+        bool charged=(coop_word(g_ram+0x1fca)&0x3fff)!=0;
+        check(X2CoopContextSelect(&coop_context,g_ram,original),"projectile observation preserves its interrupted native seat");
+        if(charged)break;
+      }
+      const uint8_t *hit=victim==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[victim].body;
+      unsigned charge[2];original=coop_context.current;
+      for(unsigned seat=0;seat<2;++seat) {
+        check(X2CoopContextSelect(&coop_context,g_ram,seat),"native Giga charge observes each projected seat");
+        charge[seat]=coop_word(g_ram+0x1fca);
+      }
+      check(X2CoopContextSelect(&coop_context,g_ram,original),"Giga charge observation preserves world ownership");
+      printf("native Giga projectile charge: roster=%u victim=%u energy=%04x/%04x HP=%u before=%u class=%u init=%u damage=%u\n",
+          coop_context.players[0].character,victim,charge[0],charge[1],hit[0x27]&127,before,g_ram[shot+10],g_ram[shot+1],g_ram[shot+0x26]);
+      check((charge[0]&0xc000)==0xc000 && (charge[1]&0xc000)==0xc000,"Giga availability bits remain shared across personal projections");
+      check((charge[victim]&0x3fff)==0x400 && !(charge[victim^1]&0x3fff),"actual native Giga projectile charge belongs only to its recipient");
+      coop_combat_replay("native personal Giga charge survives actual rollback");
+    }
+    check(RtlLoadSnapshotFromMemory(ready,n),"native Giga charge returns to its original stage");free(ready);return;
+  }
   for(unsigned i=0;i<4 && (coop_context.players[1].body[0x27]&127)==hp2;++i)frame(0);
   check(coop_partner_contact>0,"real enemies check partner contact");
   check((coop_context.players[1].body[0x27]&127)<hp2 && (g_ram[X2_COOP_BODY+0x27]&127)==hp1,
@@ -2964,7 +3008,8 @@ static void coop_native_check(unsigned roster) {
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus;
+    bool giga_focus=getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL;
+    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -2993,6 +3038,7 @@ static void coop_native_check(unsigned roster) {
     }
     if(vehicle_focus)coop_vehicle_check();
     if(intro_focus)coop_intro_arrival_check();
+    if(giga_focus)coop_contact_check();
     if(death_focus)coop_contact_check();
     if(heart_focus) {coop_upgrade_lock_probe(false);coop_upgrade_lock_probe(true);}
     if(refill_focus)coop_pickup_check();
