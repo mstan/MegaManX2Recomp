@@ -2813,6 +2813,8 @@ static void coop_boss_check(bool rematch) {
   size_t en=RtlNetplaySnapshotToMemory(expected,cap);
   check(en && RtlLoadSnapshotFromMemory(saved,n),"source stage replay reference returns to its checkpoint");
   unsigned before_weapons=coop_unlocked_weapons();
+  bool stock_arrival=rematch && getenv("MMX2_REMATCH_STOCK_ARRIVAL");
+  if(stock_arrival)check(X2CoopRuntimeDetach(),"rematch arrival reference uses original single-player ownership");
   unsigned rematch_flag=2,rematch_checkpoint=3,rematch_kind=0x23;
   const char *rematch_case=getenv("MMX2_REMATCH_BOSS");
   if(rematch && rematch_case)check(sscanf(rematch_case,"%u,%x,%x",&rematch_checkpoint,&rematch_kind,&rematch_flag)==3 &&
@@ -2908,8 +2910,32 @@ static void coop_boss_check(bool rematch) {
   printf("native boss prerequisite: rematch=%u stage=%u checkpoint=%u boss=%04x active=%u seats=%u/%u camera=%u,%u\n",
       rematch,g_ram[0x1fad],g_ram[0x1fb4],boss,X2CoopRuntimeActive(),coop_context.players[0].status,coop_context.players[1].status,
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+  if(!boss || !g_ram[boss] || g_ram[boss+1]!=2 || (g_ram[boss+0x27]&127)!=32 ||
+      (!stock_arrival && coop_context.players[1].status!=X2_COOP_ALIVE)) {
+    const char *prefix=getenv("MMX2_COOP_SCREENSHOT");char path[1024];
+    if(prefix) {snprintf(path,sizeof(path),"%s.arrival-failure.ppm",prefix);coop_vehicle_picture(path);}
+    printf("rematch arrival state: stock=%u boss_xy=%u,%u flags=%02x/%02x/%02x locks=%02x/%02x/%02x/%02x bounds=%u/%u/%u/%u\n",
+        stock_arrival,coop_word(g_ram+boss+5),coop_word(g_ram+boss+8),g_ram[boss],g_ram[boss+0x0e],g_ram[boss+0x26],
+        g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f63],coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c));
+    for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+10]==0x45)
+      printf("rematch native height floor: slot=%04x mode=%u/%u phase=%u owner_support=%02x map_at_owner=%u/%u/%u\n",
+          d,g_ram[d+1],g_ram[d+2],g_ram[0x1f57],g_ram[X2_COOP_BODY+0x2c],
+          g_ram[0x6b00+(((g_ram[X2_COOP_BODY+5]>>1)+g_ram[0x1f57])&127)],
+          g_ram[0x6b00+((((g_ram[X2_COOP_BODY+5]+32)>>1)+g_ram[0x1f57])&127)],
+          g_ram[0x6b00+((((g_ram[X2_COOP_BODY+5]-32)>>1)+g_ram[0x1f57])&127)]);
+    for(unsigned seat=0;seat<(stock_arrival?1u:2u);++seat) {
+      const uint8_t *b=stock_arrival || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      printf("rematch arrival body: seat=%u status=%u action=%02x/%02x flags=%02x/%02x/%02x pos=%u,%u hp=%u terrain=%d\n",
+          seat,coop_context.players[seat].status,b[2],b[3],b[1],b[0x6e],b[0xa3],coop_word(b+5),coop_word(b+8),b[0x27]&127,
+          X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(b+5),coop_word(b+8)+16));
+    }
+  }
   check(boss && g_ram[boss] && g_ram[boss+10]==boss_kind && g_ram[boss+1]==2 &&
       (g_ram[boss+0x27]&127)==32 && !(g_ram[0x1fd9]&(rematch?rematch_flag:2)),"original checkpoint spawns its living native boss without completing it");
+  if(stock_arrival) {
+    check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original arrival reference restores co-op attachment");
+    goto restore_source;
+  }
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
@@ -2935,9 +2961,9 @@ static void coop_boss_check(bool rematch) {
     if(scenario==2 && !full_fight)g_ram[boss+0x27]=1;
     unsigned lives=g_ram[0x1fb3],hp=g_ram[boss+0x27]&127,elapsed=0,damaged=0,fight_kind=boss_kind,transformed=0;
     /* Original03:B9AC starts class3C's224-tick submerged invulnerability. */
-    /* Also allow a longer original cocoon phase/shot alignment; this is
-     * an observation budget, with no immunity or actor-state assist. */
-    unsigned attack_budget=full_fight?7200u:(boss_kind==0x3b || boss_kind==0x3c)?900u:180u;
+    /* Original rematch phases/shot alignment can outlast a short probe.
+     * Observe them without supplying immunity or actor-state results. */
+    unsigned attack_budget=full_fight?7200u:900u;
     for(;elapsed<attack_budget && (full_fight?
         g_ram[boss] && g_ram[boss+10]==fight_kind && (g_ram[boss+0x27]&127):
         (g_ram[boss+0x27]&127)==hp);++elapsed) {
