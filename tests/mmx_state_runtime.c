@@ -83,6 +83,7 @@ static void coop_vehicle_picture(const char *path);
 static void coop_visible_death_art(unsigned victim,bool team);
 static void coop_scene_art_sample(unsigned seat,unsigned stats[7]);
 static void coop_midpoint_check(void);
+static void coop_rabbit_check(void);
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
@@ -2103,6 +2104,7 @@ static void coop_capsule_probe(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n && (cooperative || X2CoopRuntimeDetach()),"capsule comparison keeps the requested native/co-op lane");
+  if(cooperative && arms && getenv("MMX2_ARMOR_PIT_PROBE"))g_ram[0x1fd0]|=2;
   /* As in the existing detached pit reference, retain original guest code
    * while routing its compiled boundaries through the same observer. */
   if(secret && !cooperative)X2CoopControllerSetRoutingEnabled(true);
@@ -2166,6 +2168,10 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
+    if(getenv("MMX2_ARMOR_PIT_PROBE")) {
+      check(arms,"mounted fatality reuses the accepted authored arm-room pit");coop_rabbit_check();
+      check(RtlLoadSnapshotFromMemory(saved,n),"mounted pit qualification restores its original scene");free(saved);return;
+    }
     if(getenv("MMX2_CAPSULE_PIT_PROBE")) {
       check(arms,"pit probe uses the authored arm-room gap");coop_authored_pit_probe();
       check(RtlLoadSnapshotFromMemory(saved,n),"pit qualification restores the original co-op scene");free(saved);return;
@@ -2811,29 +2817,14 @@ static void coop_armor_damage_probe(unsigned seat) {
   check(RtlLoadSnapshotFromMemory(ready,n),"armor destruction returns to its original mounted prerequisite");free(ready);
 }
 static void coop_armor_pit_probe(unsigned seat) {
-  unsigned bottom=coop_word(g_ram+0x1e6c)+256,drop=bottom-64,x=0;
-  int original=(int)coop_word(g_ram+0xccd);
-  unsigned other=seat^1;uint8_t *partner=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
-  unsigned floor_reference=coop_word(partner+8);uint16_t landing_x=0,landing_y=0;
-  /* Choose one real void with adjacent safe support, using the existing
-   * terrain/landing helpers and the current original room bounds only. */
-  for(int distance=0;distance<8192 && !x;distance+=32)for(unsigned side=0;side<2 && !x;++side) {
-    int candidate=original+(side?-distance:distance);
-    if(candidate<(int)coop_word(g_ram+0x1e66)+32 || candidate>(int)coop_word(g_ram+0x1e68)+224 || candidate>=8160)continue;
-    bool clear=true;
-    for(unsigned y=drop-32;y<bottom+16 && clear;y+=16)for(int dx=-24;dx<=24;dx+=24)
-      if(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,candidate+dx,y)!=0)clear=false;
-    if(!clear)continue;
-    int cx=candidate-128;if(cx<(int)coop_word(g_ram+0x1e66))cx=(int)coop_word(g_ram+0x1e66);
-    if(cx>(int)coop_word(g_ram+0x1e68))cx=(int)coop_word(g_ram+0x1e68);
-    coop_place(g_ram+0x1e58,(unsigned)cx,bottom-256);
-    if(X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
-        coop_context.players[other].character,candidate,floor_reference,&landing_x,&landing_y))x=(unsigned)candidate;
-  }
-  printf("native mounted pit prerequisite: roster=%u seat=%u original=%u bottom=%u drop=%u clear_x=%u\n",
-      coop_context.players[0].character,seat,original,bottom,drop,x);
-  check(x!=0,"mounted fatality prerequisite uses an actual empty native column");
-  coop_place(partner,landing_x,landing_y);memcpy(partner+0x22,partner+5,2);memcpy(partner+0x24,partner+8,2);
+  unsigned bottom=coop_word(g_ram+0x1e6c)+256,drop=616,x=1392,other=seat^1;
+  uint8_t *partner=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+  check(g_ram[0x1fad]==8 && !X2CoopHasFloorBelow(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1392,616) &&
+      X2CoopHasFloorBelow(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1439,616),
+      "mounted fatality reuses the actual empty arm-room gap and its independently supported ledge");
+  printf("native mounted pit prerequisite: roster=%u seat=%u bottom=%u drop=%u clear_x=%u\n",
+      coop_context.players[0].character,seat,bottom,drop,x);
+  coop_place(partner,1439,687);memcpy(partner+0x22,partner+5,2);memcpy(partner+0x24,partner+8,2);
   memset(partner+0x1a,0,4);partner[4]=partner[7]=0;partner[0x28]=128;
   coop_place(g_ram+0xcc8,x,drop);
   uint8_t *pilot=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
@@ -2948,10 +2939,7 @@ static void coop_authored_armor_prerequisite(void) {
     frame(0);
   }
 }
-static void coop_vehicle_check(void) {
-  if(getenv("MMX2_CAPSULE_PROBE")) {coop_capsule_probe();return;}
-  if(!getenv("MMX2_VEHICLE_CHECK"))return;
-  if(getenv("MMX2_CHASER_CHECK")) {coop_chaser_check();return;}
+static void coop_rabbit_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap),*opposite=malloc(cap);
   check(saved && ready && mounted && opposite,"native Ride Armor comparison allocates");
   memset(armor_art_samples,0,sizeof(armor_art_samples));armor_art_dx=armor_art_dy=0;
@@ -3161,6 +3149,12 @@ static void coop_vehicle_check(void) {
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native Ride Armor comparison restores its original scene");
   free(saved);free(ready);free(mounted);free(opposite);
+}
+static void coop_vehicle_check(void) {
+  if(getenv("MMX2_CAPSULE_PROBE")) {coop_capsule_probe();return;}
+  if(!getenv("MMX2_VEHICLE_CHECK"))return;
+  if(getenv("MMX2_CHASER_CHECK")) {coop_chaser_check();return;}
+  coop_rabbit_check();
 }
 static void coop_platform_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
