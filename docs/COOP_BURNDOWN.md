@@ -3308,3 +3308,40 @@ No additional inventory instrumentation or guessed7C/7D mapping is added.
 Ledger remains155 passed/193 open (14I/179U),44 closures from goal baseline.
 Necessary ignored jobs/logs/current builds remain; disposable profiles clean
 themselves. No owner launch, release, peer session or dependency pin change.
+
+## E50: Unprotected Chaser terrain and side-contact crashes
+
+The four prepared chaser-damage-{neutral,dash}-{windows,linux} result JSONs
+all exit0. Test sourcec498ab7, product9929f22, labelx2-coop-d831c64.
+QA SHA256 Windows86547f49c33cd4f25d0c0a54213645d2989bba49ca752acacd1c6584de5e0ad9,
+Linux3dbd4c3b32aeb6c9fd200274d0795797d494abad72e934598ddf44fb273cc824.
+Their corresponding logs retain common fresh/reset/plugin completions. SDL
+dummy video/audio, isolated disposable profiles; no owner window or save use.
+
+Actual Select withdrawal and completed departure supply the sole-pilot
+prerequisite. Preparation protection is cleared before each measured lane,
+then never refreshed. Both rosters/either pilot compare detached original X2
+against co-op at corresponding native world updates. All nine sampled
+chassis/action fields match, along with actual rollback and absent-seat
+retention. This does not assert byte-identical full player trajectories.
+
+P1 blocks at world83 neutral and67 Dash, chassis1264/5529 or1264/5528.
+P2 neutral enters crash phase4 at432, ejects433 and ends523 at2531/5263;
+Dash enters phase4 at653, ejects654 and ends744 at5055/5009, chassis4931/4947.
+Both OSes retain pilot HP16 and lives2. Native prior-contact05/07, bike HP6/2,
+and blink0/0 identify02:A6A5 side-contact retirement;02:A810's depleted-HP
+countdown is not the observed cause. These are surviving terrain collisions
+and ejections, not actual fatal falls or a qualified dynamic crush trap.
+
+OBJ-017/020 remain open for Chaser fatal/resource/life behavior, including a
+living survivor and last-pilot retry. No whole acceptance item closes from
+these bounded outcomes:155 passed/193 open (14I/179U),44 closures from the
+237-open goal baseline. Next reuse the current native host and existing
+mounted-fatality checks to exercise an actual Chaser fatal event; do not add
+more inventory instrumentation or guessed7C/7D aliases. Necessary ignored
+jobs/logs/current builds remain, temporary profiles auto-clean. No dependency,
+delivery, release, owner playtest or peer-session change.
+
+Central issue notes remain local and durable; the latest push terminated
+with a Dolt upload failure after its own transfer deadline. No healthy sync
+was killed and no shared server/lock was forced.
