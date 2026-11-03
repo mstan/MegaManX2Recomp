@@ -3732,6 +3732,9 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
     printf("native boss contact fatality: roster=%u kind=%02x victim=%u updates=%u status=%u/%u HP=%u action=%02x/%02x y=%u bottom=%u lives=%u/%u damage=%u boss_xy=%u,%u\n",
         coop_context.players[0].character,kind,victim,contact,coop_context.players[0].status,coop_context.players[1].status,
         dead[0x27]&127,dead[2],dead[3],coop_word(dead+8),coop_word(g_ram+0x1e6c)+256,g_ram[0x1fb3],lives,g_ram[boss+0x26],coop_word(g_ram+boss+5),coop_word(g_ram+boss+8));
+    if(contact==240)printf("native boss contact guards: roster=%u victim=%u global=%02x body_88=%02x body_8a=%02x body_28=%02x body_30=%02x body_6b=%02x body_box=%04x boss_box=%04x boss_visible=%u player_xy=%u,%u\n",
+        coop_context.players[0].character,victim,g_ram[0x1f1d],dead[0x88],dead[0x8a],dead[0x28],dead[0x30],dead[0x6b],
+        coop_word(dead+0x20),coop_word(g_ram+boss+0x20),g_ram[boss+0xe],coop_word(dead+5),coop_word(dead+8));
     check(contact<240 && !(dead[0x27]&127) && dead[2]==0x0c &&
         coop_word(dead+8)<coop_word(g_ram+0x1e6c)+240 &&
         coop_context.players[victim].status==X2_COOP_FALLEN &&
