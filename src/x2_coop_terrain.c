@@ -29,24 +29,41 @@ static bool blocked(int type,int x,int y) {
 /* Common clearance for ground enrollment and an already living scene return.
  * Keep the whole body visible and clear of terrain, hazards and actors. */
 static bool clear_placement(const uint8_t *r,const uint8_t *rom,size_t size,
-                            int px,int py,int x,int floor,int height) {
+                            int px,int py,int x,int floor,int height,unsigned support) {
   int camera_x=(int)word(r+0x1e5d),camera_y=(int)word(r+0x1e60);
   if(x-12<camera_x || x+12>=camera_x+256 || floor-height<camera_y || floor>camera_y+224)return false;
   for(int cx=px;cx!=x;cx+=x>px?1:-1)
     if(blocked(X2CoopTerrainClass(r,rom,size,cx,py-8),cx,py-8))return false;
   for(int y=floor-height;y<floor;++y)for(int dx=-10;dx<=10;dx+=5)
     if(blocked(X2CoopTerrainClass(r,rom,size,x+dx,y),x+dx,y))return false;
-  for(unsigned d=0xcc8;d<0x10d8;d+=d==0xcc8?0x50:64)if(r[d]) {
+  for(unsigned d=0xcc8;d<0x10d8;d+=d==0xcc8?0x50:64)if(r[d] && d!=support) {
     int dx=(int)word(r+d+5)-x,dy=(int)word(r+d+8)-(floor-16);
     if(dx>-28 && dx<28 && dy>-40 && dy<32)return false;
   }
   return true;
+}
+/* Original class45's87CC lookup is the arena's collision floor, separate
+ * from ordinary tiles. Require a live native support witness before using
+ * its current map; stale/uninitialized maps and generic moving supports
+ * never become enrollment ground. No floor AI or shared timer runs here. */
+static unsigned height_floor_support(const uint8_t *r) {
+  if(!(r[0xa04]&4) || r[0x9d9]!=2 || !(r[0x9ff]&127))return 0;
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(r[d] && r[d+10]==0x45 && r[d+1])return d;
+  return 0;
+}
+static int height_floor_y(const uint8_t *r,int x,int reference) {
+  unsigned index=(((x&255)>>1)+r[0x1f57])&127;
+  int floor=(reference&~255)|((r[0x6b00+index]+0xd0)&255);
+  if(floor<reference-128)floor+=256;
+  if(floor>reference+128)floor-=256;
+  return floor;
 }
 bool X2CoopFindLandingNear(const uint8_t r[0x20000],const uint8_t *rom,size_t size,
                             unsigned character,int px,int py,uint16_t *out_x,uint16_t *out_y) {
   if(!r || !rom || !out_x || !out_y || character>1 || px<0 || px>=8192 || py<0 || py>=8192)return false;
   int camera_x=(int)word(r+0x1e5d),camera_y=(int)word(r+0x1e60);
   int height=character?44:36;
+  unsigned support=height_floor_support(r);
   const int gaps[]={32,-32,48,-48,64,-64};
   for(unsigned i=0;i<sizeof(gaps)/sizeof(gaps[0]);++i) {
     int x=px+gaps[i];if(x-12<camera_x || x+12>=camera_x+256)continue;
@@ -54,7 +71,17 @@ bool X2CoopFindLandingNear(const uint8_t r[0x20000],const uint8_t *rom,size_t si
       int floor=py+16+offset;
       int h=surface(X2CoopTerrainClass(r,rom,size,x,floor),x);
       if(h<0 || h!=(floor&15) || floor-height<camera_y || floor>=camera_y+224)continue;
-      if(clear_placement(r,rom,size,px,py,x,floor,height)) {
+      if(clear_placement(r,rom,size,px,py,x,floor,height,0)) {
+        *out_x=(uint16_t)x;*out_y=(uint16_t)(floor-16);return true;
+      }
+    }
+    if(support) {
+      int floor=height_floor_y(r,x,py+16);bool clear=true;
+      /* Use a clear crest/flat footprint, rather than embedding an edge
+       * of the taller imported body in the live height field. */
+      for(int dx=-10;dx<=10;dx+=5)if(height_floor_y(r,x+dx,floor)<floor)clear=false;
+      if(clear && floor>=py && floor<=py+40 &&
+          clear_placement(r,rom,size,px,py,x,floor,height,support)) {
         *out_x=(uint16_t)x;*out_y=(uint16_t)(floor-16);return true;
       }
     }
@@ -77,7 +104,7 @@ bool X2CoopFindSceneReturn(const uint8_t r[0x20000],const uint8_t *rom,size_t si
   const int gaps[]={32,-32,48,-48,64,-64,16,-16,0};
   for(unsigned i=0;i<sizeof(gaps)/sizeof(gaps[0]);++i) {
     int x=px+gaps[i];
-    if(clear_placement(r,rom,size,px,py,x,py+16,height)) {
+    if(clear_placement(r,rom,size,px,py,x,py+16,height,0)) {
       *out_x=(uint16_t)x;*out_y=(uint16_t)py;return true;
     }
   }
