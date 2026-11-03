@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-127 bounded passes, 221 open** (26 known implementation gaps and 195 partial/
+128 bounded passes, 220 open** (26 known implementation gaps and 194 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2293,3 +2293,60 @@ since the goal's111-pass baseline. WPN-030..032 remain open for native casting,
 consumption/input locks, shared-world/boss response and character-correct
 presentation/audio. ZER-013/014 identify native Giga graphs79/7A but still
 require their original Zero adaptations; no generic graph alias is fabricated.
+
+## E32: Complete native Giga casts and serialize competing requests
+
+Source7e82c5b833c205539ca28d472166fd33e48c6a0d fixes two actual defects.
+The original Giga controller raises1F2B during its full-screen effect, but the
+refill guard parked that same controller, leaving action58/state02 stuck after
+319 active updates. Keep the native action58 controller running while ordinary
+counterpart movement/owned objects remain held. The initial count-only return
+check was insufficient; the final check requires actual action exit and both
+native locks to clear. Pressing both weapon-cycle buttons was also a rejected
+selection prerequisite: normal native R cycling selects Giga.
+
+Simultaneous native Fire originally starts both controllers and raises1F4F to2.
+An active-effect-only guard prevents the second controller but is rejected
+because both meters have already been spent. Native08:B837/B8C6 spends charge,
+B915 queues body87:20, and C520 consumes that request on the following update.
+Reserve the existing queued request too, in original controller order. Filter
+only the waiting Giga user's mapped Fire held/edge action and pending request;
+retain its charge and other controls. A fresh Fire after release starts that
+player's own cast. No new owner field, serialization format or engine hook.
+
+giga-accepted-{stock,cast,dual}-{windows,linux}-result.json all exit0:4 original
+single-player cost references and24 co-op casts cover both rosters/seats,
+native04/05 cost branches and competing requests. Actual native06:AF3A costs
+3800; the optional08:B89D half-cost path still costs1C00, so both empty a full
+1C00 meter. The original controller confirms that result; an earlier inferred
+0E00 remainder is a rejected expectation, not a co-op regression. Co-op casts
+finish naturally after235..237 observed active updates. Only the caster's
+meter empties; its counterpart retains1C00. The native hold blocks counterpart
+movement and Fire with free original projectile slots, then independent movement
+and buster Fire resume. Insufficient charge cannot borrow the counterpart's
+meter. Active effect, returned control and waiting-player startup all pass the
+existing actual eight-update rollback comparison. Armor/energy/positions are
+assisted prerequisites; native selection, Fire, spend, locks and return are real.
+
+giga-accepted-{core,lock}-{windows,linux}-result.json all exit0, retaining the
+existing core/capsule/menu/weapon/lifecycle and actual Heart/Sub Tank lock cases,
+with fresh-process/reset/plugin tails. Unchanged E31 context/controller tests
+are reused. A brief existing-helper focus audit required the missing blocked-
+Fire check and stopped unnecessary walking/per-update success logging; the
+final native projectile-pool check and bounded control-return setup apply it.
+QA SHA256: Windows3d6f6bd641d1cdb12b44e5e899686e8710d6c37d9b5e8671549a05a5df6441d1;
+Linuxd0bb1b67cf9d4f1ae90789a85357034dba478c7f2520d7e56eb63fe578e347e1.
+QA retains label5fe1a37 with the actual source above. Both standalone titles
+are refreshed to labelx2-coop-7e82c5b, TRACE ON/REVERSE OFF; all
+giga-cast-title configure/build JSONs exit0. Windows executable
+SHA256c449266be732305e964423a2b82bc908226c6ea7dd6875db1d1de8ab912638f1;
+Linux83e96f80b45eb2a975c8ef6a3f29bdc6d713f91334ed87191794364a09ffdb91.
+ABI16/context8 and native persistent saves remain unchanged. Automation is
+muted; disposable profiles auto-clean, necessary raw evidence remains in
+build-coop-checks. No owner-facing launch, release or delivery replacement.
+
+WPN-030 passes. Ledger348:128 passed/220 open (26I,194U), seventeen items closed
+since the goal baseline. WPN-031 still needs actual world-damage/boss-response
+comparison; WPN-032 and ZER-013/014 still need original Zero Giga presentation
+and relevant audio/rendered replay. Single effect ownership alone does not
+qualify native damage, and this functional gate does not qualify the art.

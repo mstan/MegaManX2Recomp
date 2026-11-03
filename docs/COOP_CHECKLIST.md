@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-02.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 127 passed, 221 open**
-(26 known implementation gaps; 195 partial/unverified).
+**348 acceptance items: 128 passed, 220 open**
+(26 known implementation gaps; 194 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -29,7 +29,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 13 | 3 | 0 | 3 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 10 | 18 | 11 | 7 |
-| WPN: Native X2 weapons and special effects | 33 | 10 | 23 | 0 | 23 |
+| WPN: Native X2 weapons and special effects | 33 | 11 | 22 | 0 | 22 |
 | DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
@@ -39,7 +39,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **127** | **221** | **26** | **195** |
+| **Total** | **348** | **128** | **220** | **26** | **194** |
 
 ## Next implementation/evaluation queue
 
@@ -208,8 +208,8 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **WPN-027** (U) Magnet Mine: charged timing, damage, geometry, art/palette and cancellation match native. Evidence/gap: Charged/auxiliary fidelity remains. X1: G008,G031,G032.
 - [ ] **WPN-028** (U) Magnet Mine: Remote control/detonation and native terrain/enemy interactions use creator input/state. Evidence/gap: Authored special interaction/coexistence remains. X1: G008,G011,G023.
 - [x] **WPN-029** (PASS) Giga Crush energy/availability obeys the personal/shared-upgrade contract. Evidence/gap: E31 captures the ninth native word1FCA/1FCB with private charge/shared high inventory bits. Baseline one native grenade charges both actors; fixed both seats/rosters/OSes (8 cases) gain exactly0400 only in the recipient while both retainC000 availability bits. Original projectile initialization/contact/charge, active rollback and current-state/core/orb/component gates pass. Body-armor/unlock/spawn descriptor are assisted prerequisites; casting, input, world damage, art/audio remain WPN-030..032. X1: G005.
-- [ ] **WPN-030** (U) Giga Crush consumes energy and blocks only the appropriate native input. Evidence/gap: Armor-dependent ability remains. X1: G004,G082.
-- [ ] **WPN-031** (U) Giga Crush damages the shared world once and retains native boss response. Evidence/gap: No duplicate AI/damage pass allowed. X1: G002,G008.
+- [x] **WPN-030** (PASS) Giga Crush consumes energy and blocks only the appropriate native input. Evidence/gap: E32 fixes the caster being parked by its own world hold and reserves an already-queued Giga request before another seat can spend charge. Both OSes pass24 co-op casts (both rosters/seats,04/05 cost branches and simultaneous requests) plus4 original single-player cost references. Only the caster empties its full meter; the waiting seat retains its full charge and can cast with fresh Fire afterward. Native hold blocks counterpart movement/fire, both controls return, insufficient charge cannot borrow, and active/returned rollback plus core/pickup-lock regressions pass. Damage/boss response and presentation remain WPN-031/032. X1: G004,G082.
+- [ ] **WPN-031** (U) Giga Crush damages the shared world once and retains native boss response. Evidence/gap: E32 prevents simultaneous requests from running two full-screen effect controllers; actual native world damage and boss response still require comparison. No duplicate AI/damage pass allowed. X1: G002,G008.
 - [ ] **WPN-032** (U) Giga Crush presentation/audio/current-state replay works in both roster assignments. Evidence/gap: Native full-screen effect remains. X1: G031,G071.
 
 - [ ] **WPN-033** (U) Applicable native X2 friendly projectiles that test/move a player retain their creator/actual riders, support flags and standing pose without replaying the projectile world update. Evidence/gap: Resolve native callers; if none exist, record source-backed non-applicability rather than porting an X1 ice sled. X1: G002,G023.
@@ -510,3 +510,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E30:** 462d5b5: identify7B as native bike choreography and retain original Zero helmet/jump pixels through suspended intro and control release. Replace the occluding native X helmet only during scanout, restore OAM, retain configured HUD badges/columns, preserve stock691-frame end positions. Both OSes pass actual composed rollback, core/capsule and both-seat Chaser art/control regressions. ZER-015 accepted through the original vehicle presenter; eleven other sequence items remain open. Ledger126 passed/222 open.
 
 - **E31:** 5fe1a37: split native Giga charge into each actor's existing energy window (now nine words), preserving shared inventory bits. Both OSes/rosters/recipients pass native initialized projectile absorption, exact0400 ownership and actual rollback; core/capsule/orb and context/controller gates pass. ABI16/context8 reject old disposable states; current helper offsets updated. WPN-029 accepted, broader Giga cast/input/world damage/art/audio remain open. Ledger127 passed/221 open.
+
+- **E32:** 7e82c5b: retain the original Giga controller during its world hold and reserve the native queued request before a second player can spend charge. Windows/Linux pass24 co-op casts,4 original cost references, both cost branches, simultaneous requests, movement/fire blocking/release and actual rollback. Core/capsule/pickup-lock gates pass. WPN-030 accepted; native damage/boss response and original Zero presentation remain open. Ledger128 passed/220 open.
