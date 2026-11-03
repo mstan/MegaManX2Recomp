@@ -1692,7 +1692,7 @@ static void coop_death_orb_observe(unsigned victim,bool team,unsigned update) {
   if(update && !team && plane_count && survivor_x!=previous_x)++moving_frames;
   previous_x=survivor_x;
   uint8_t *orbs=state+size-6-18*sizeof(X2ShotArt)-X2CoopContextSize()-40*32,tags[40];
-  unsigned queued=0,shown_planes=0;
+  unsigned queued=0,shown_planes=0;bool native_orb_used[128]={0};
   for(size_t i=0;i<plane_count;++i)if(planes[i].x+planes[i].width>-g_ppu->extraLeftCur &&
       planes[i].x<256+g_ppu->extraRightCur && planes[i].y+planes[i].height>0 && planes[i].y<224)++shown_planes;
   X2ShotArt native_art;X2ShotArtInit(&native_art,g_ppu->vram);
@@ -1708,13 +1708,30 @@ static void coop_death_orb_observe(unsigned victim,bool team,unsigned update) {
       positions[i][1]=(int)coop_word(q+8)-(int)coop_word(orbs-2)+images[i].y;
       if(positions[i][0]+(int)images[i].width>-g_ppu->extraLeftCur && positions[i][0]<256+g_ppu->extraRightCur &&
           positions[i][1]+(int)images[i].height>0 && positions[i][1]<224) {
-        if(q[2]==0x5a)++queued;
-        /* Original group1D circles have one8/16px native OAM piece. */
+        /* Count actual native OAM availability, including Giga's finite
+         * sprite budget, rather than every actor's earlier visibility flag. */
         for(unsigned o=0;o<128;++o) {
           unsigned xy=g_ppu->oam[o*2],hi=g_ppu->highOam[o/4]>>((o&3)*2);
-          if(((xy&255)|((hi&1)<<8))==((unsigned)positions[i][0]&511) &&
-              (xy>>8)==((unsigned)positions[i][1]&255) && images[i].width==(hi&2?16u:8u) &&
-              images[i].height==images[i].width) {++coop_death_orb_oam_pieces;break;}
+          unsigned a=g_ppu->oam[o*2+1],flags=a>>8,side=hi&2?16:8;
+          if(native_orb_used[o] || ((xy&255)|((hi&1)<<8))!=((unsigned)positions[i][0]&511) ||
+              (xy>>8)!=((unsigned)positions[i][1]&255) || images[i].width!=side || images[i].height!=side ||
+              (flags&63)!=(q[0x11]&63))continue;
+          bool match=true;
+          for(unsigned y=0;match && y<side;++y)for(unsigned x=0;x<side;++x) {
+            unsigned tx=flags&64?side-1-x:x,ty=flags&128?side-1-y:y;
+            unsigned tile=((a&255)+(ty/8)*16+tx/8)&255;
+            unsigned base=(flags&1?PPU_objTileAdr2(g_ppu):PPU_objTileAdr1(g_ppu))+tile*16+(ty&7),bit=7-(tx&7);
+            unsigned lo=g_ppu->vram[base&32767],up=g_ppu->vram[(base+8)&32767];
+            unsigned c=((lo>>bit)&1)|(((lo>>(bit+8))&1)<<1)|(((up>>bit)&1)<<2)|(((up>>(bit+8))&1)<<3);
+            bool expected=(canvas[(y+images[i].y+128)*256+x+images[i].x+128]&32768)!=0;
+            if((c!=0)!=expected) {match=false;break;}
+          }
+          if(match) {
+            native_orb_used[o]=true;++coop_death_orb_oam_pieces;
+            unsigned first=PPU_objPriority(g_ppu)?(g_ppu->oamaddl&0xfe)>>1:0;
+            if(q[2]==0x5a && o!=first)++queued;
+            break;
+          }
         }
       }
       for(unsigned y=0;y<images[i].height;++y)memcpy(native_pixels[i]+y*16,
@@ -1758,9 +1775,9 @@ static void coop_death_orb_observe(unsigned victim,bool team,unsigned update) {
       int px=(int)x-g_ppu->extraLeftCur-positions[i][0],py=(int)y-positions[i][1];
       if(px<0 || py<0 || px>=(int)images[i].width || py>=(int)images[i].height)continue;
       unsigned c=native_pixels[i][py*16+px],r=c&31,g=(c>>5)&31,b=(c>>10)&31;
-      if(!(c&32768) || b<=r || b<=g)continue;
-      unsigned green=r<g?r:g;
-      if(actual[2]==((b<<3)|(b>>2)) && actual[1]==((green<<3)|(green>>2)) && actual[0]==((r<<3)|(r>>2)))exact_tint=true;
+      if(!(c&32768))continue;
+      if(b>r && b>g) {unsigned old_r=r;r=b;g=old_r<g?old_r:g;b=old_r;}
+      if(actual[2]==((r<<3)|(r>>2)) && actual[1]==((g<<3)|(g>>2)) && actual[0]==((b<<3)|(b>>2)))exact_tint=true;
     }
     if(!exact_tint) {
       if(bad<3)printf("orb tint mismatch: victim=%u team=%u update=%u xy=%u,%u inside=%u blue=%u,%u,%u actual=%u,%u,%u\n",
