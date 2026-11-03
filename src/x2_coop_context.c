@@ -10,6 +10,13 @@ bool X2CoopContextValid(const X2CoopContext *s) {
     if (p->status>X2_COOP_FALLEN || p->input>4095) return false;
     if (!X2ZeroAnimationValid(&p->zero_animation)) return false;
     if (!X2ZeroCombatValid(&p->zero_combat)) return false;
+    const X2CoopTransport *t=&p->transport;
+    if(t->phase>5 || t->tick>6 || t->y>0 || t->y < -8448 ||
+        (t->phase && p->status!=X2_COOP_ALIVE) ||
+        (!t->phase && (t->tick || t->y || t->fraction)) ||
+        (t->phase!=2 && t->fraction) ||
+        ((t->phase==1 || t->phase==3 || t->phase==5) && t->y) ||
+        ((t->phase==2 || t->phase==3 || t->phase==4) && t->tick))return false;
     /* Unlock bits belong to the shared native inventory, never the seat. */
     for (unsigned i=1;i<X2_COOP_ENERGY_BYTES;i+=2) if (p->energy[i]&192) return false;
   }
@@ -73,12 +80,12 @@ void X2CoopApplyActions(uint8_t body[X2_COOP_BODY_BYTES],uint16_t actions,uint16
   putword(body+0x3a,actions&~previous);
 }
 enum { PLAYER_BYTES=X2_COOP_BODY_BYTES+X2_COOP_AUX_BYTES+X2_COOP_SHOT_BYTES+X2_COOP_ENERGY_BYTES+4,
-       STATE_BYTES=8+(PLAYER_BYTES+35)*2 };
+       STATE_BYTES=8+(PLAYER_BYTES+40)*2 };
 size_t X2CoopContextSize(void) { return STATE_BYTES; }
 size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
   if (!out || capacity<STATE_BYTES || !X2CoopContextValid(s)) return 0;
   uint8_t *b=out;
-  memcpy(b,"X2CC",4);b[4]=8;b[5]=s->initialized;b[6]=s->current;b[7]=s->anchor;b+=8;
+  memcpy(b,"X2CC",4);b[4]=9;b[5]=s->initialized;b[6]=s->current;b[7]=s->anchor;b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&s->players[seat];
     memcpy(b,p->body,sizeof(p->body));b+=sizeof(p->body);
@@ -96,13 +103,15 @@ size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
     for(unsigned i=0;i<7;++i) {putword(b,words[i]);b+=2;}
     const uint8_t bytes[]={z->combo,z->phase,z->air,z->facing,z->burst_timer,z->burst,z->end,z->ready,z->gravity,z->transition,z->fired};
     memcpy(b,bytes,sizeof(bytes));b+=sizeof(bytes);
+    putword(b,(uint16_t)p->transport.y);b[2]=p->transport.phase;
+    b[3]=p->transport.tick;b[4]=p->transport.fraction;b+=5;
   }
   return STATE_BYTES;
 }
 bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
   if (!s || !data || size!=STATE_BYTES) return false;
   const uint8_t *b=data;
-  if(memcmp(b,"X2CC",4) || b[4]!=8) return false;
+  if(memcmp(b,"X2CC",4) || b[4]!=9) return false;
   X2CoopContext next={0};next.initialized=b[5];next.current=b[6];next.anchor=b[7];b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     X2CoopPlayer *p=&next.players[seat];
@@ -121,6 +130,8 @@ bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
     for(unsigned i=0;i<7;++i) {*words[i]=(uint16_t)(b[0]|b[1]<<8);b+=2;}
     z->combo=*b++;z->phase=*b++;z->air=*b++;z->facing=*b++;z->burst_timer=*b++;
     z->burst=*b++;z->end=*b++;z->ready=*b++;z->gravity=*b++;z->transition=*b++;z->fired=*b++;
+    p->transport.y=(int16_t)(b[0]|(unsigned)b[1]<<8);p->transport.phase=b[2];
+    p->transport.tick=b[3];p->transport.fraction=b[4];b+=5;
   }
   if(!X2CoopContextValid(&next)) return false;
   *s=next;return true;

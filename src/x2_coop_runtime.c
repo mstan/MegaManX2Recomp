@@ -29,6 +29,8 @@ static X2ZeroAnimationMap animations;
 static X2ZeroGeometry geometry;
 static uint16_t zero_pixels[128*128];
 static PpuExtraObject zero_object;
+static uint16_t transport_pixels[X2_SHOT_CANVAS*X2_SHOT_CANVAS];
+static PpuExtraObject transport_object;
 static X2ShotArt shot_art[2][9];
 static X2ShotArt visible_art[2][9];
 static uint8_t cached_weapon[2];
@@ -107,6 +109,47 @@ static bool native_pilot_pose(const uint8_t *body) {
 static bool partner_enabled(void) {return !life.scene && !g_ram[0x1f2b] && context->players[context->anchor^1].status==X2_COOP_ALIVE;}
 static bool select_player(unsigned seat);
 static void place_player(unsigned seat,unsigned x,unsigned y);
+static unsigned transport_pose(const X2CoopTransport *t) {
+  if(t->phase==2 || t->phase==4)return 0x3c;
+  if(t->phase==1)return t->tick<5?0x3e + t->tick:0x3d;
+  if(t->phase==5)return t->tick<2?0x3d:0x44-t->tick;
+  return 255;
+}
+static void transport_body(uint8_t *b,const X2CoopPlayer *p) {
+  memcpy(b,p->body,X2_COOP_BODY_BYTES);b[0x10]=255;b[0x16]=0;b[0x17]=(uint8_t)transport_pose(&p->transport);b[0x18]=0;
+  b[0x11]=(uint8_t)(0x22|(p->body[0x11]&64));b[0x31]=9;b[0x32]=0x96;
+}
+static void transport_art(unsigned seat,bool initialize) {
+  X2CoopPlayer *p=&context->players[seat];
+  if(p->character!=X2_COOP_X || transport_pose(&p->transport)==255)return;
+  /* A transported actor has no shots. Reuse its already serialized first
+   * private CHR cache for original X body uploads, leaving shared VRAM alone. */
+  if(initialize)X2ShotArtInit(&shot_art[seat][0],g_ppu->vram);
+  uint8_t b[X2_COOP_BODY_BYTES];transport_body(b,p);
+  if(!X2ShotArtUpload(&shot_art[seat][0],g_snes->cart->rom,g_snes->cart->romImageSize,g_ram,b))abort();
+}
+static void transport_sound(unsigned command) {
+  /* Original $00:8549 SPC ring; X2 departure/arrival commands11/10. */
+  unsigned i=g_ram[0x9d3]&30;g_ram[0x9a2+i]=(uint8_t)command;g_ram[0x9a3+i]=0;g_ram[0x9d3]=(uint8_t)((i+2)&30);
+}
+static bool transport_tick(unsigned seat) {
+  X2CoopPlayer *p=&context->players[seat];X2CoopTransport *t=&p->transport;
+  switch(t->phase) {
+    case 1:if(++t->tick==7) {t->phase=2;t->tick=0;transport_sound(0x11);}break;
+    case 2: {
+      int fixed=(int)t->y*256+t->fraction-0x0aa6;
+      t->y=(int16_t)((fixed-255)/256);t->fraction=(uint8_t)(fixed-(int)t->y*256);
+      if((int)word(p->body+8)-(int)word(g_ram+0x1e60)+t->y < -40) {
+        memset(t,0,sizeof(*t));t->phase=3;p->body[0xe]=0;
+      }
+      break;
+    }
+    case 4:t->y+=8;if(t->y>=0) {t->y=0;t->phase=5;t->tick=0;}break;
+    case 5:if(++t->tick==7) {memset(t,0,sizeof(*t));return true;}break;
+    default:break;
+  }
+  transport_art(seat,false);return false;
+}
 static void begin_door_scene(void) {
   if(life.scene || context->players[context->anchor^1].status!=X2_COOP_ALIVE)return;
   unsigned owner=context->anchor,other=owner^1;
@@ -115,7 +158,8 @@ static void begin_door_scene(void) {
   if(p->character==X2_COOP_ZERO)X2ZeroCombatCancel(&p->zero_combat,g_ram);
   memset(g_ram+X2_COOP_AUX,0,X2_COOP_AUX_BYTES);
   memset(g_ram+X2_COOP_SHOTS,0,X2_COOP_SHOT_BYTES);
-  g_ram[X2_COOP_BODY+0xe]=0;p->shot_command=p->weapon_lock=0;
+  g_ram[X2_COOP_BODY+0xe]=1;p->shot_command=p->weapon_lock=0;
+  memset(&p->transport,0,sizeof(p->transport));p->transport.phase=1;transport_art(other,true);
   if(!select_player(owner))abort();
   life.scene=(uint8_t)(owner+1);
 }
@@ -418,7 +462,10 @@ static void settle_deaths(void) {
     if(context->players[seat].body[0x27]&127)alive|=1u<<seat;else dead|=1u<<seat;
   }
   if(!dead)return;
-  for(unsigned seat=0;seat<2;++seat)if(dead&(1u<<seat))context->players[seat].status=X2_COOP_FALLEN;
+  for(unsigned seat=0;seat<2;++seat)if(dead&(1u<<seat)) {
+    context->players[seat].status=X2_COOP_FALLEN;
+    memset(&context->players[seat].transport,0,sizeof(context->players[seat].transport));
+  }
   if(alive) {
     unsigned survivor=alive&(1u<<context->anchor)?context->anchor:context->anchor^1;
     unsigned x=word(g_ram+X2_COOP_BODY+5),y=word(g_ram+X2_COOP_BODY+8);
@@ -430,6 +477,8 @@ static void settle_deaths(void) {
       putword(g_ram+X2_COOP_BODY+5,x);putword(g_ram+X2_COOP_BODY+8,y);
       putword(g_ram+X2_COOP_BODY+0x22,x);putword(g_ram+X2_COOP_BODY+0x24,y);
       g_ram[X2_COOP_BODY+0xe]=1;life.scene=0;
+      memset(&context->players[survivor].transport,0,sizeof(context->players[survivor].transport));
+      reset_shot_art(survivor,g_ram[X2_COOP_BODY+0x33]);
     }
     if(life.scene && context->players[survivor^1].status!=X2_COOP_ALIVE)life.scene=0;
   } else {
@@ -660,6 +709,7 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
   }
   memset(&p->zero_animation,0,sizeof(p->zero_animation));
   memset(&p->zero_combat,0,sizeof(p->zero_combat));
+  memset(&p->transport,0,sizeof(p->transport));
   if(p->character==X2_COOP_ZERO)X2ZeroAnimationStart(&animations,assets,0x49,&p->zero_animation);
   p->previous_actions=0;p->shot_command=p->weapon_lock=0;p->status=X2_COOP_ALIVE;
   reset_shot_art(seat,weapon);
@@ -689,9 +739,11 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
   }
   for(unsigned seat=0;seat<2;++seat)context->players[seat].input=RtlGetPadState((int)seat);
   X2CoopContextCapture(context,g_ram);
-  vertical_catchup();
+  bool existing_scene=life.scene!=0;vertical_catchup();
   if(life.scene) {
     unsigned owner=(life.scene&3)-1,other=owner^1;
+    X2CoopTransport *t=&context->players[other].transport;
+    if(existing_scene && (t->phase==1 || t->phase==2))transport_tick(other);
     if((life.scene&32) && !(life.scene&128)) {
       bool capsule=false;
       for(unsigned d=0xd18;d<0x10d8;d+=64)if(capsule_actor(d))capsule=true;
@@ -704,13 +756,17 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
         if(g_ram[d] && g_ram[d+10]==0x68 && !g_ram[d+1])intro=true;
       if(!intro)life.scene|=128;
     }
-    if((life.scene&128) && !g_ram[0x1f63] && !g_ram[0x1f24] && !g_ram[0x1f2b] &&
+    if(t->phase==3 && (life.scene&128) && !g_ram[0x1f63] && !g_ram[0x1f24] && !g_ram[0x1f2b] &&
         !g_ram[X2_COOP_BODY+0x6e] && !g_ram[X2_COOP_BODY+0xa3]) {
       uint16_t x,y;
       if(X2CoopFindSceneReturn(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
                           context->players[other].character,&x,&y)) {
-        place_player(other,x,y);life.scene=0;
+        place_player(other,x,y);t=&context->players[other].transport;
+        t->phase=4;t->y=(int16_t)((int)word(g_ram+0x1e60)-(int)y-40);
+        transport_art(other,true);transport_sound(0x10);
       }
+    } else if(existing_scene && (t->phase==4 || t->phase==5) && transport_tick(other)) {
+      reset_shot_art(other,context->players[other].body[0x33]);life.scene=0;
     }
     if(life.scene) {life.hold[0]=life.hold[1]=0;return;}
   }
@@ -1235,6 +1291,13 @@ static bool prepare_zero(void) {
   unsigned zero=visible.players[0].character==X2_COOP_ZERO?0:1;
   const X2CoopPlayer *p=&visible.players[zero];
   const uint8_t *body=p->body;
+  if(p->transport.phase) {
+    unsigned pose=transport_pose(&p->transport);
+    if(pose==255 || !body[0xe] || !X2ZeroAssetsRenderPose(assets,pose,(body[0x11]&64)!=0,zero_pixels,128))return false;
+    zero_object=(PpuExtraObject){.x=(int)word(body+5)-(int)visible_camera[0]-64,
+      .y=(int)word(body+8)-(int)visible_camera[1]+p->transport.y-72,
+      .width=128,.height=128,.stride=128,.priority=2,.oamSlot=127,.order=1,.pixels=zero_pixels};return true;
+  }
   if(p->status==X2_COOP_ALIVE && (body[2]==0x2c || body[2]==0x5a) && body[0x0e] &&
       native_pilot_pose(body))return prepare_zero_pilot(body);
   bool dying=p->status==X2_COOP_FALLEN && body[2]==0x0c && body[3]<=2;
@@ -1349,6 +1412,19 @@ void X2CoopRuntimePrepareFrame(void) {
   }
   size_t count=0;
   if(prepare_zero())frame_objects[count++]=zero_object;
+  unsigned x=visible.players[0].character==X2_COOP_X?0:1;
+  const X2CoopPlayer *xp=&visible.players[x];
+  if(xp->transport.phase && transport_pose(&xp->transport)!=255 && xp->body[0xe]) {
+    uint8_t b[X2_COOP_BODY_BYTES];transport_body(b,xp);
+    uint16_t colors[256]={0};X2ShotImage image;
+    if(!X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x100,0,colors) ||
+        !X2ShotArtRender(&visible_art[x][0],g_snes->cart->rom,g_snes->cart->romImageSize,b,colors,transport_pixels,&image))abort();
+    transport_object=(PpuExtraObject){.x=(int)word(b+5)-(int)visible_camera[0]+image.x,
+      .y=(int)word(b+8)-(int)visible_camera[1]+xp->transport.y+image.y,
+      .width=(uint16_t)image.width,.height=(uint16_t)image.height,.stride=256,
+      .priority=2,.oamSlot=126,.order=1,.pixels=transport_pixels+(image.y+128)*256+image.x+128};
+    frame_objects[count++]=transport_object;
+  }
   count=prepare_death_orbs(count);
   for(unsigned seat=0;seat<2;++seat)if(visible.players[seat].status==X2_COOP_ALIVE) {
     uint16_t colors[256];memcpy(colors,g_ppu->cgram,sizeof(colors));
@@ -1401,7 +1477,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=16;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=17;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -1438,7 +1514,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,NativePass *platform,Lifecycle *l,uint8_t ride[LARGE_ACTORS]) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=16 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=17 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;
@@ -1470,6 +1546,8 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
       s->players[s->anchor].character!=X2_COOP_X))return false;
   if(l->scene && (l->menu_owner || l->wipe || l->suspended ||
       s->anchor!=(l->scene&3)-1 || s->players[s->anchor^1].status!=X2_COOP_ALIVE))return false;
+  for(unsigned seat=0;seat<2;++seat)
+    if((s->players[seat].transport.phase!=0)!=(l->scene!=0 && seat!=s->anchor))return false;
   if(l->menu_owner>2 || l->menu_anchor>1 || (!l->menu_owner && l->menu_anchor) ||
       (l->menu_owner && (s->anchor!=l->menu_owner-1 || l->wipe || l->suspended)))return false;
   NativePass pickup;pickup.entry=getregs(&p);pickup.result=getregs(&p);pickup.pc=(uint16_t)get16(&p);pickup.pass=*p++;

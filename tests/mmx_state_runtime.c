@@ -668,17 +668,24 @@ static void coop_vertical_check(void) {
     check(X2CoopFindSceneReturn(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
         coop_context.players[low].character,&px,&py),"native higher position has clear visible return space");
     check(X2CoopContextSelect(&coop_context,g_ram,original),"vertical prerequisite restores original world ownership");
-    unsigned elapsed=0;bool returned=false,hidden=false;
-    for(;elapsed<24;++elapsed) {
+    unsigned elapsed=0,phases=0;bool returned=false,hidden=false;
+    for(;elapsed<240;++elapsed) {
       frame(0);const uint8_t *b=low==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[low].body;
+      unsigned phase=coop_context.players[low].transport.phase;phases|=1u<<phase;
       if(!b[0xe] && !hidden) {hidden=true;coop_combat_replay("pending vertical catch-up survives actual rollback");}
-      if(b[0xe] && coop_word(b+8)+160<floor_y) {returned=true;break;}
+      if(phase==4) {
+        const uint8_t *h=high==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[high].body;
+        check(abs((int)coop_word(b+5)-(int)coop_word(h+5))<=64 &&
+            abs((int)coop_word(b+8)-(int)coop_word(h+8))<=64,
+            "catch-up arrival retains a clear position beside the current higher owner");
+      }
+      if(phases!=1 && !phase && b[0xe]) {returned=true;break;}
     }
     const uint8_t *b=low==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[low].body;
     printf("native vertical catch-up: roster=%u low=%u owner=%u->%u elapsed=%u returned=%u hidden=%u y=%u->%u camera=%u min=%u max=%u\n",
         coop_context.players[0].character,low,before_owner,coop_context.anchor,elapsed,returned,hidden,floor_y,coop_word(b+8),
         coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c));
-    check(returned && coop_context.anchor==high && g_ram[0x1fb3]==lives,
+    check(returned && (phases&0x36)==0x36 && coop_context.anchor==high && g_ram[0x1fb3]==lives,
         "either low actor catches up over real floor and the visible player owns the world");
     for(unsigned seat=0;seat<2;++seat) {
       const uint8_t *p=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
@@ -2856,6 +2863,63 @@ static void coop_intro_arrival_check(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"introduction comparison restores its original scene");
   coop_enemy=saved_enemy;free(saved);
 }
+static void coop_scene_art_sample(unsigned seat,unsigned stats[7]) {
+  CaptureSimulationFrame(1);
+  size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
+  X2CoopContext shown;
+  check(state && X2CoopRuntimeStateSave(state,size)==size &&
+      X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc),"scene beam presentation state decodes");
+  const X2CoopPlayer *p=&shown.players[seat];const X2CoopTransport *t=&p->transport;
+  stats[0]|=1u<<t->phase;
+  if(!t->phase || t->phase==3) {free(state);return;}
+  unsigned pose=t->phase==2 || t->phase==4?0x3c:t->phase==1?
+      (t->tick<5?0x3e + t->tick:0x3d):(t->tick<2?0x3d:0x44-t->tick);
+  const PpuExtraObject *plane=NULL;
+  for(size_t i=0;i<g_ppu->extraObjectCount;++i)
+    if(g_ppu->extraObjects[i].oamSlot==(p->character==X2_COOP_ZERO?127u:126u))plane=&g_ppu->extraObjects[i];
+  check(plane && plane->priority==2,"scene beam submits its original body plane");
+  uint16_t expected[256*256];unsigned width=128,height=128,stride=128;int left=-64,top=-72;
+  if(p->character==X2_COOP_ZERO) {
+    check(X2ZeroAssetsRenderPose(coop_zero_assets,pose,(p->body[0x11]&64)!=0,expected,128),
+        "scene beam reads the original imported X3 Zero pose");
+  } else {
+    /* Original body descriptor9609 has no new upload for3F..41. Native
+     * graph71 supplies3E first; graph70 supplies42 first. Both load the same
+     * source CHR. Rebuild the source independently of the private cache. */
+    uint8_t body[X2_COOP_BODY_BYTES];memcpy(body,p->body,sizeof(body));
+    body[0x10]=255;body[0x16]=0;body[0x17]=0x3e;body[0x18]=0;
+    body[0x11]=(uint8_t)(0x22|(body[0x11]&64));body[0x31]=9;body[0x32]=0x96;
+    X2ShotArt native={0};X2ShotImage image;uint16_t colors[256]={0};
+    check(X2ShotArtUpload(&native,g_snes->cart->rom,g_snes->cart->romImageSize,g_ram,body),"original X beam source CHR loads");
+    body[0x17]=(uint8_t)pose;
+    check(X2ShotArtUpload(&native,g_snes->cart->rom,g_snes->cart->romImageSize,g_ram,body) &&
+        X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x100,0,colors) &&
+        X2ShotArtRender(&native,g_snes->cart->rom,g_snes->cart->romImageSize,body,colors,expected,&image),
+        "original X beam uses native ROM arrangement, palette and CHR");
+    left=image.x;top=image.y;width=image.width;height=image.height;stride=256;
+  }
+  check(plane->width==width && plane->height==height &&
+      plane->x==(int)coop_word(p->body+5)-(int)coop_word(state+size-6)+left &&
+      plane->y==(int)coop_word(p->body+8)-(int)coop_word(state+size-4)+t->y+top,
+      "scene beam preserves latched native placement, facing and flight offset");
+  unsigned different=0,opaque=0;const uint16_t *source=expected+(stride==256?(top+128)*256+left+128:0);
+  for(unsigned y=0;y<height;++y)for(unsigned x=0;x<width;++x) {
+    unsigned v=source[y*stride+x];opaque+=(v&32768)!=0;different+=v!=plane->pixels[y*plane->stride+x];
+  }
+  check(opaque && !different,"scene beam pixels match original X2/X3 source art exactly");
+  ++stats[2];stats[1]|=1u<<(pose-0x3c);stats[3]+=opaque;stats[6]|=1u<<((p->body[0x11]>>6)&1);
+  if(!(stats[5]&(1u<<t->phase))) {
+    stats[5]|=1u<<t->phase;
+    size_t bytes=g_ppu->renderPitch*224u;uint8_t *picture=malloc(bytes);
+    check(picture!=NULL,"scene composed rollback reference allocates");memcpy(picture,g_ppu->renderBuffer,bytes);
+    coop_combat_replay("active scene beam phase and resources survive actual rollback");CaptureSimulationFrame(1);
+    check(!memcmp(picture,g_ppu->renderBuffer,bytes),"scene beam whole composed frame is exact after actual rollback");free(picture);
+    const char *prefix=getenv("MMX2_COOP_SCREENSHOT");
+    if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.beam-c%u-p%u-phase%u.ppm",prefix,p->character,seat,t->phase);coop_vehicle_picture(path);}
+    ++stats[4];
+  }
+  free(state);
+}
 static void coop_door_entry_check(unsigned boss_kind) {
   if(!getenv("MMX2_DOOR_ENTRY_CHECK") && !getenv("MMX2_DOOR_EXPORT"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
@@ -2888,7 +2952,9 @@ static void coop_door_entry_check(unsigned boss_kind) {
   }
   for(unsigned scenario=0;scenario<3;++scenario)for(unsigned seat=0;seat<2;++seat) {
     check(RtlLoadSnapshotFromMemory(saved,n),"door entry case restores the same authored checkpoint");
-    unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0;
+    unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0,last_phase=255,art[7]={0};
+    if(getenv("MMX2_SCENE_ART_PROBE"))coop_context.players[other].body[0x11]=
+        (uint8_t)((coop_context.players[other].body[0x11]&~64u)|(seat?0:64));
     if(scenario==1) {
       frame(0);
       for(unsigned i=0;i<180 && coop_context.players[other].status==X2_COOP_ALIVE;++i)
@@ -2904,9 +2970,15 @@ static void coop_door_entry_check(unsigned boss_kind) {
       check(coop_context.players[other].status==X2_COOP_FALLEN && coop_context.anchor==seat,
           "door fallen-partner prerequisite leaves the living seat in control");
     }
-    for(unsigned i=0;i<720;++i) {
+    for(unsigned i=0;i<840;++i) {
       X2CoopPlayer *partner=&coop_context.players[other];
-      if(!scenario && !transported && !partner->body[0xe]) {
+      if(!scenario && partner->transport.phase!=last_phase) {
+        last_phase=partner->transport.phase;
+        printf("native door beam: roster=%u entrant=%u frame=%u phase=%u tick=%u y=%d visible=%u current=%u\n",
+            coop_context.players[0].character,seat,i,last_phase,partner->transport.tick,
+            partner->transport.y,partner->body[0xe],coop_context.current);
+      }
+      if(!scenario && !transported && partner->transport.phase) {
         /* Distinct private resources are prerequisites during transport.
          * Returning must retain them rather than initialize a fresh player. */
         partner->body[0x27]=(uint8_t)((partner->body[0x27]&128)|5);
@@ -2914,10 +2986,12 @@ static void coop_door_entry_check(unsigned boss_kind) {
       }
       for(unsigned player=0;player<2;++player)if(coop_context.players[player].status==X2_COOP_ALIVE) {
         uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
-        if(b[0xe])b[0x27]=(uint8_t)((b[0x27]&128)|g_ram[0x1fd1]);
+        if(b[0xe] && !(transported && !returned && player==other))
+          b[0x27]=(uint8_t)((b[0x27]&128)|g_ram[0x1fd1]);
       }
       frame(i<360?SNES_PAD_RIGHT<<(seat*12):0);
-      if(transported && !returned && partner->body[0xe]) {
+      if(!scenario && getenv("MMX2_SCENE_ART_PROBE"))coop_scene_art_sample(other,art);
+      if(transported && !returned && !partner->transport.phase && partner->body[0xe]) {
         check((partner->body[0x27]&127)==5 && (partner->energy[1]&63)==7,
             "door transport preserves the living partner's private HP and energy");returned=1;
       }
@@ -2946,6 +3020,12 @@ static void coop_door_entry_check(unsigned boss_kind) {
     check(coop_context.players[other].status==(scenario==1?X2_COOP_ABSENT:scenario==2?X2_COOP_FALLEN:X2_COOP_ALIVE),
         "native doorway preserves the partner's living, withdrawn or fallen status");
     if(!scenario)check(transported && returned,"original doorway parks and safely returns its living partner");
+    if(!scenario && getenv("MMX2_SCENE_ART_PROBE")) {
+      printf("native door beam art: roster=%u entrant=%u character=%u phases=%02x poses=%02x samples=%u opaque=%u composed=%u replays=%02x facings=%u\n",
+          coop_context.players[0].character,seat,coop_context.players[other].character,art[0],art[1],art[2],art[3],art[4],art[5],art[6]);
+      check((art[0]&0x36)==0x36 && art[1]==127 && art[4]==4 && (art[5]&0x36)==0x36,
+          "actual doorway qualifies all seven original poses, four visible beam phases and composed rollback");
+    }
     if(!scenario)for(unsigned player=0;player<2;++player) {
       const uint8_t *body=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
       unsigned x=coop_word(body+5),left=coop_word(g_ram+0x1e5d);
@@ -3025,7 +3105,7 @@ static void coop_boss_check(bool rematch) {
       unsigned scene=ready[X2CoopContextSize()+180]; /* X2RSv10 lifecycle.scene */
       if(scene && !door_seeded) {
         door_seat=((scene&127)-1)^1;X2CoopPlayer *p=&coop_context.players[door_seat];
-        check(p->status==X2_COOP_ALIVE && !p->body[0xe],"authored stage8 door parks its living partner");
+        check(p->status==X2_COOP_ALIVE && p->transport.phase,"authored stage8 door transports its living partner");
         p->body[0x27]=(uint8_t)((p->body[0x27]&128)|5);
         p->energy[1]=(uint8_t)((p->energy[1]&192)|7);door_seeded=1;
         coop_combat_replay("authored stage8 parked ownership and private resources survive actual rollback");

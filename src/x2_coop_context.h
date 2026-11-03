@@ -18,6 +18,9 @@ enum {
   X2_COOP_X = 0, X2_COOP_ZERO = 1,
   X2_COOP_ABSENT = 0, X2_COOP_ALIVE = 1, X2_COOP_FALLEN = 2
 };
+/* Original X2 formation/flight timing, separate from the parked controller.
+ * Signed pixel offset and its fractional byte retain the native $0AA6 rise. */
+typedef struct X2CoopTransport {int16_t y;uint8_t phase,tick,fraction;} X2CoopTransport;
 typedef struct X2CoopPlayer {
   uint8_t body[X2_COOP_BODY_BYTES];
   uint8_t auxiliaries[X2_COOP_AUX_BYTES];
@@ -30,6 +33,7 @@ typedef struct X2CoopPlayer {
   X2ZeroCombat zero_combat;
   uint8_t shot_command;             /* $1F1E, native per-seat fire latch */
   uint8_t weapon_lock;              /* weapon-only INC/DEC of $1F45 */
+  X2CoopTransport transport;
 } X2CoopPlayer;
 typedef struct X2CoopContext {
   X2CoopPlayer players[2];

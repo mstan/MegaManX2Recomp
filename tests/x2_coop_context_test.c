@@ -51,6 +51,28 @@ int main(void) {
     CHECK(X2CoopContextLoad(&restored,payload,size));
     CHECK(X2CoopContextSave(&restored,again,sizeof(again))==size);
     CHECK(!memcmp(payload,again,size));
+    /* Active beams retain subpixel flight and phase through current-build
+     * snapshots; malformed transport must reject transactionally. */
+    for(unsigned phase=1;phase<=5;++phase) {
+      X2CoopContext beam=restored,loaded;
+      beam.players[1].transport=(X2CoopTransport){.phase=(uint8_t)phase,
+        .tick=phase==1 || phase==5?3:0,.y=phase==2 || phase==4?-217:0,.fraction=phase==2?90:0};
+      CHECK(X2CoopContextSave(&beam,again,sizeof(again))==size);
+      CHECK(X2CoopContextLoad(&loaded,again,size));
+      CHECK(loaded.players[1].transport.y==beam.players[1].transport.y && loaded.players[1].transport.phase==phase &&
+          loaded.players[1].transport.tick==beam.players[1].transport.tick && loaded.players[1].transport.fraction==(phase==2?90:0));
+      for(unsigned field=0;field<5;++field) {
+        size_t at=size-5+field;uint8_t old=again[at];again[at]=field==1?128:255;
+        /* FF is a legal negative Y byte and legal flight fraction. */
+        if(field==1 || field==2 || field==3 || (field==4 && phase!=2)) {
+          X2CoopContext prior=loaded;
+          CHECK(!X2CoopContextLoad(&loaded,again,size));
+          CHECK(!memcmp(&loaded,&prior,sizeof(loaded)));
+        }
+        again[at]=old;
+      }
+      beam.players[1].status=X2_COOP_FALLEN;CHECK(!X2CoopContextValid(&beam));
+    }
     X2CoopContext before=restored;
     CHECK(!X2CoopContextLoad(&restored,payload,size-1));
     CHECK(!X2CoopContextLoad(&restored,payload,size+1));
