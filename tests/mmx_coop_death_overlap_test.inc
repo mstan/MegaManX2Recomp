@@ -123,7 +123,7 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
       uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;b[0x27]=(uint8_t)(giga?129:130);b[0x28]=0;
     }
     unsigned anchor_x=coop_word(g_ram+enemy+5),anchor_y=coop_word(g_ram+enemy+8),projectile=0;
-    DeathOverlapArt stats={0};unsigned fatal[2]={0},elapsed=0,freeze_visible=0;bool returned=false,giga_seen=false,giga_done=false,freeze_replay=false;
+    DeathOverlapArt stats={0};unsigned fatal[2]={0},elapsed=0,freeze_visible=0,freeze_at=0,body_last=0;bool returned=false,giga_seen=false,giga_done=false,freeze_replay=false;
     memset(pit_sounds,0,sizeof(pit_sounds));memset(pit_orbs,0,sizeof(pit_orbs));
     memset(death_bursts,0,sizeof(death_bursts));memset(death_pool_failures,0,sizeof(death_pool_failures));
     memset(death_skipped,0,sizeof(death_skipped));pit_observing=true;
@@ -155,11 +155,14 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
       if((coop_context.players[first].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE) && g_ram[0x1fb3]!=lives)
         check(false,"the living second actor prevents a premature retry life charge");
       unsigned visible=0;if(elapsed<(giga?(fatal[other]?fatal[other]+256:512):delay+320))visible=death_overlap_art(&stats);
+      if(visible&(1u<<first))body_last=elapsed+1;
+      coop_death_orb_oam_pieces=0;
+      if(elapsed<256)coop_death_orb_observe(coop_context.players[0].character==X2_COOP_ZERO?0:1,true,elapsed);
       if(giga && g_ram[0x1f2b] && fatal[first]) {
-        freeze_visible+=(visible&(1u<<first))!=0;
+        if(!freeze_at)freeze_at=elapsed+1;
+        freeze_visible+=((visible&(1u<<first))!=0) || coop_death_orb_oam_pieces!=0;
         if(!freeze_replay) {coop_combat_replay("native Giga hold and the teammate's visible death survive rollback");freeze_replay=true;}
       }
-      if(elapsed<256)coop_death_orb_observe(coop_context.players[0].character==X2_COOP_ZERO?0:1,true,elapsed);
       pit_observing=true;
       if(fatal[first] && fatal[other] && g_ram[0x1fb3]+1==lives && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
           coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE) {returned=true;break;}
@@ -182,10 +185,10 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
     printf("native rendered death overlap: roster=%u first=%u delay=%u fatal=%u/%u bodies=%u/%u composed=%u/%u simultaneous=%u poses=%u/%u rollback=%u retry=%u frames=%u lives=%u/%u\n",
         coop_context.players[0].character,first,delay,fatal[0],fatal[1],stats.bodies[0],stats.bodies[1],stats.composed[0],stats.composed[1],
         stats.combined,stats.poses[0],stats.poses[1],stats.rollback,returned,elapsed,g_ram[0x1fb3],lives);
-    printf("native death lock: mode=%s roster=%u first=%u Giga=%u/%u freeze_visible=%u freeze_rollback=%u\n",
-        giga?"giga":charge?"charge":"plain",coop_context.players[0].character,first,giga_seen,giga_done,freeze_visible,freeze_replay);
+    printf("native death lock: mode=%s roster=%u first=%u Giga=%u/%u freeze_effects=%u freeze_rollback=%u body_last=%u hold_start=%u\n",
+        giga?"giga":charge?"charge":"plain",coop_context.players[0].character,first,giga_seen,giga_done,freeze_visible,freeze_replay,body_last,freeze_at);
     check(fatal[0] && fatal[1] && returned && g_ram[0x1fb3]+1==lives,"actual sequential/overlapping contact deaths complete one native retry");
-    if(giga)check(giga_seen && giga_done && freeze_visible && freeze_replay,"native Giga actually locks/releases while preserving its teammate's visible death");
+    if(giga)check(giga_seen && giga_done && freeze_visible && freeze_replay,"native Giga actually locks/releases while preserving its teammate's original death effects");
     check(stats.composed[0] && stats.composed[1] && (giga || delay==100 || stats.combined) && stats.rollback,
         "both native death bodies actually contribute to the composed sequential/overlapping presentation");
   }

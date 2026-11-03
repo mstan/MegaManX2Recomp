@@ -1653,7 +1653,9 @@ static void coop_special_art_sample(unsigned seat,unsigned stats[5],bool uppercu
   }
   free(state);
 }
+static unsigned coop_death_orb_oam_pieces;
 static void coop_death_orb_observe(unsigned victim,bool team,unsigned update) {
+  coop_death_orb_oam_pieces=0;
   if(!getenv("MMX2_ORB_ART_PROBE"))return;
   static unsigned frames,planes_total,changed_total,x_frames,moving_frames,previous_x;
   if(!update)frames=planes_total=changed_total=x_frames=moving_frames=0;
@@ -1699,13 +1701,22 @@ static void coop_death_orb_observe(unsigned victim,bool team,unsigned update) {
   check(X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x100,0,colors),"original blue death palette resolves independently");
   uint16_t *canvas=malloc(256*256*sizeof(uint16_t));check(canvas!=NULL,"existing native sprite oracle allocates");
   for(unsigned i=0;i<40;++i) {const uint8_t *q=orbs+i*32;
-    if(q[0] && q[10]==14 && (q[14]&128) && q[22]==0x1d && q[2]==0x5a) {
+    if(q[0] && q[10]==14 && (q[14]&128) && q[22]==0x1d) {
       check(X2ShotArtRender(&native_art,g_snes->cart->rom,g_snes->cart->romImageSize,q,colors,canvas,&images[i]) &&
           images[i].width<=16 && images[i].height<=16,"original native sprite oracle resolves the orb art");
       positions[i][0]=(int)coop_word(q+5)-(int)coop_word(orbs-4)+images[i].x;
       positions[i][1]=(int)coop_word(q+8)-(int)coop_word(orbs-2)+images[i].y;
       if(positions[i][0]+(int)images[i].width>-g_ppu->extraLeftCur && positions[i][0]<256+g_ppu->extraRightCur &&
-          positions[i][1]+(int)images[i].height>0 && positions[i][1]<224)++queued;
+          positions[i][1]+(int)images[i].height>0 && positions[i][1]<224) {
+        if(q[2]==0x5a)++queued;
+        /* Original group1D circles have one8/16px native OAM piece. */
+        for(unsigned o=0;o<128;++o) {
+          unsigned xy=g_ppu->oam[o*2],hi=g_ppu->highOam[o/4]>>((o&3)*2);
+          if(((xy&255)|((hi&1)<<8))==((unsigned)positions[i][0]&511) &&
+              (xy>>8)==((unsigned)positions[i][1]&255) && images[i].width==(hi&2?16u:8u) &&
+              images[i].height==images[i].width) {++coop_death_orb_oam_pieces;break;}
+        }
+      }
       for(unsigned y=0;y<images[i].height;++y)memcpy(native_pixels[i]+y*16,
           canvas+(y+images[i].y+128)*256+images[i].x+128,images[i].width*sizeof(uint16_t));
     }
@@ -1738,8 +1749,20 @@ static void coop_death_orb_observe(unsigned victim,bool team,unsigned update) {
       if(px>=0 && px<planes[i].width && py>=0 && py<planes[i].height &&
           (planes[i].pixels[py*planes[i].stride+px]&32768))inside=true;
     }
-    if(!inside || blue[0]<=blue[2] || blue[0]<=blue[1] || actual[2]!=blue[0] ||
-        actual[1]!=(blue[2]<blue[1]?blue[2]:blue[1]) || actual[0]!=blue[2]) {
+    bool exact_tint=inside && blue[0]>blue[2] && blue[0]>blue[1] && actual[2]==blue[0] &&
+        actual[1]==(blue[2]<blue[1]?blue[2]:blue[1]) && actual[0]==blue[2];
+    /* A living charged X changes the underlying native OAM palette. Zero's
+     * own orb ramp stays original buster blue -> red. Compare the independent
+     * ROM sprite/palette rather than tinting that unrelated charge ramp. */
+    if(!exact_tint && inside && g_ram[0xd1]==4 && g_ram[0xd2]==4)for(unsigned i=0;i<40;++i)if(tags[i]==0x5a) {
+      int px=(int)x-g_ppu->extraLeftCur-positions[i][0],py=(int)y-positions[i][1];
+      if(px<0 || py<0 || px>=(int)images[i].width || py>=(int)images[i].height)continue;
+      unsigned c=native_pixels[i][py*16+px],r=c&31,g=(c>>5)&31,b=(c>>10)&31;
+      if(!(c&32768) || b<=r || b<=g)continue;
+      unsigned green=r<g?r:g;
+      if(actual[2]==((b<<3)|(b>>2)) && actual[1]==((green<<3)|(green>>2)) && actual[0]==((r<<3)|(r>>2)))exact_tint=true;
+    }
+    if(!exact_tint) {
       if(bad<3)printf("orb tint mismatch: victim=%u team=%u update=%u xy=%u,%u inside=%u blue=%u,%u,%u actual=%u,%u,%u\n",
           victim,team,update,x,y,inside,blue[2],blue[1],blue[0],actual[2],actual[1],actual[0]);
       if(!bad) {printf("orb native palette: mode=%u/%u inidisp=%02x renderflags=%x colors=",g_ram[0xd1],g_ram[0xd2],g_ppu->inidisp,g_ppu->renderFlags);
