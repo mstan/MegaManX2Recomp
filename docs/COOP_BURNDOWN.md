@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-125 bounded passes, 223 open** (27 known implementation gaps and 196 partial/
+126 bounded passes, 222 open** (26 known implementation gaps and 196 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2087,7 +2087,7 @@ concrete result using native/extra-object facilities. Do not add another
 location inventory, count-only pit matrix or general renderer/harness.
 
 
-## E29 ? Native death-orb art and emitter colors
+## E29: Native death-orb art and emitter colors
 
 Production/test commit03e5b4d4621623762fe65ca91623210ed04a77b6 fixes the
 original blue Zero death circles using X2's original actors, OAM, VRAM art,
@@ -2160,3 +2160,84 @@ No owner-facing launch, release, delivery replacement or new peer match.
 VIS-013 passes. Ledger348:125 passed/223 open (27I,196U). LIF-013 and the
 remaining campaign, original animations/combat, online and release contracts
 stay open. Reuse these checks; do not grow another orb inventory or renderer.
+
+
+## E30: Native bike sequence7B and original Zero introduction
+
+Source462d5b5044a24b34ec6b7d27b4df264183cc2c6e identifies sequence7B at
+original08:A8E1 in action5A's native stage0 bike choreography. Its original
+X2 graph uses poses68/6A/69. These are vehicle presentation, not an invitation
+to alias an unrelated X3 full-body animation. X3 has no authored Zero bike
+graph: retain X2's original bike animation and use the existing X1-style
+original imported Zero idle helmet/shoulder crop. The strict generic map
+therefore remains121 resolved graphs; the explicit pilot presenter handles
+this case. Do not count an invented graph alias or source-only resemblance
+as a qualification of the eleven other sequence items.
+
+The existing original intro/vehicle-art comparison supplies the decision.
+intro-rider-baseline-windows records523 original X rider samples with stock
+and co-op arrival both691 updates, but Zero submits no helmet. Local control
+is intentionally suspended during the intro, which previously also suppressed
+Zero's art. The first broader rider check incorrectly included the script's
+jump-off-bike poses and is rejected as a prerequisite, not a vehicle failure.
+The candidate keeps original imported Zero animation active during this
+specific suspended script, uses the pilot crop for riding (including native
+pose6C), and draws the original full body for its jump and native action0
+release. Bike CHR remains native; full-body Zero cannot upload/draw a
+substitute X. Gameplay geometry, camera, native input script and results
+remain original.
+
+Plane-only checks are insufficient: an actual composed capture still shows
+X's native helmet over the added Zero helmet. The fix uniquely matches the
+native head slot/coordinates and temporarily hides that one OAM word during
+scanout, using the title's existing HUD save/restore pattern. It inserts the
+imported helmet at that native position/order and restores original OAM
+after drawing. No engine API, ROM arrangement rewrite, new renderer or state
+ABI is needed. It also retains the approved four co-op HUD columns/badges
+through the intro rather than showing an X badge on Zero's ride.
+
+intro-final-{windows,linux} build/result JSONs all exit0. Each OS checks523
+native X rider references and673 original Zero script samples (523 rider,
+150 full-body jump), plus the normal-body control release. Original source
+pixels/facing and native pilot alignment pass. Stock and co-op, both rosters,
+finish at691 updates: player4016/655, camera3936/512, action0/0. Every checked
+scanout restores all256 OAM words exactly. At update120 in both rosters,
+actual eight-update rollback futures and the entire host-composed restored
+frame match, including widescreen gutters. Both selected character PPMs are
+byte-identical across OSes; the final Zero frame was inspected with its
+visible red helmet/yellow hair, native bike and correct HUD badges. These
+current images use the existing intro-native-baseline-windows.intro-c0/c1
+capture prefix; Linux uses intro-native-linux.intro-c0/c1. The qualified
+source/result identities above distinguish them from the earlier baseline.
+
+intro-core- and intro-chaser-{windows,linux} result JSONs all exit0, reusing
+the existing core/capsule, real vehicle controls/art and fresh/reset/plugin
+paths. Both-seat/roster Chaser regression retains original rider pixels:
+72 native/72 Zero samples per roster per OS, max alignment error0/0. Together
+with E15 this qualifies both pilot roles. The new jobs omit obsolete netplay
+exports and keep their images separate from old fixtures. Unchanged component,
+pit/death-orb and native special-lock results are reused from E27/E29 under
+their exact scope; no new peer session, campaign route or broader story/dialogue
+acceptance is claimed.
+
+Qualified QA SHA256: Windows1ab5d4a35364058ebe8daf6a4ff9096948ef131581cedcd3e6cc24fa8ae03c84;
+Linux99dff4d5382757f9e0b90dceaa3b85c406e9181f749cc0f2c47eb94bd1e62ab7.
+Those QA binaries have the prior x2-coop-03e5b4d label with the actual tested
+source462d5b5. Both standalone titles are refreshed to source/label462d5b5,
+TRACE ON/REVERSE OFF; all intro-title-{windows,linux}-{configure,build} JSONs
+exit0. Windows executable SHA2566170c489d1f955e9d422771b38e387b742fb9415ca82dff0b5d49d27f78375e9;
+Linuxf3a3c8c77629328769cc54946597697b98360557b258c37bd9012141a1839f04.
+ABI15 stays304571 bytes. The helmet selection is rebuilt from current OAM
+for each draw and is never serialized as a guest mutation. Muted disposable
+profiles auto-clean; necessary raw logs/current images remain in
+build-coop-checks. Original ROMs, owner saves/settings and dependency pins
+are unchanged. No owner-facing launch, release or delivery replacement.
+
+ZER-015 passes through the original vehicle-specific presenter, not through
+a fictitious generic graph mapping. Ledger348:126 passed/222 open
+(26I,196U). Remaining vehicle/crash/exit graphs and all other individual
+sequence contracts stay open. Next resolve actual native Giga Crush and
+Shoryuken ownership/use and their original Zero adaptations using X1's
+existing source as reference; do not disable an ability merely to remove an
+unmapped graph. X1's committed zero-port.md explicitly adapts Zero's native
+Hadouken presentation from original forward-firing/recovery art.
