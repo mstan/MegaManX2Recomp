@@ -1932,24 +1932,34 @@ static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
   const char *selected_stage=getenv("MMX2_CAPSULE_STAGE");
   unsigned stage=selected_stage?(unsigned)atoi(selected_stage):(getenv("MMX2_CAPSULE_ARMS")?8:7);
-  check(stage==1 || stage==6 || stage==7 || stage==8,"capsule fixture selects an original normal capsule");
-  bool arms=stage==8,body_capsule=stage==1;
-  unsigned checkpoint_index=(arms || body_capsule)?0:2;
-  unsigned pod_x=arms?1480:body_capsule?1600:stage==6?3744:7112;
-  unsigned pod_y=arms?658:body_capsule?1154:stage==6?1426:4802;
-  unsigned grant=arms?2:body_capsule?4:stage==6?1:8;
-  unsigned floor_x=arms?1439:body_capsule?1551:stage==6?3842:7014,floor_y=pod_y+29;
+  check(stage==1 || stage==6 || stage==7 || stage==8 || stage==11,"capsule fixture selects an original capsule");
+  bool arms=stage==8,body_capsule=stage==1,secret=stage==11;
+  unsigned checkpoint_index=secret?1:(arms || body_capsule)?0:2;
+  unsigned pod_x=secret?1664:arms?1480:body_capsule?1600:stage==6?3744:7112;
+  unsigned pod_y=secret?2898:arms?658:body_capsule?1154:stage==6?1426:4802;
+  unsigned grant=secret?128:arms?2:body_capsule?4:stage==6?1:8;
+  unsigned grant_address=secret?0x1fb1:0x1fd0;
+  unsigned floor_x=secret?1574:arms?1439:body_capsule?1551:stage==6?3842:7014,floor_y=secret?2991:pod_y+29;
   unsigned endpoint_x=stage==6?3744:floor_x,endpoint_y=stage==6?1441:floor_y;
   unsigned native_updates=arms?814:body_capsule?765:stage==6?0:652;
-  unsigned checkpoint_record=arms?0x58f:body_capsule?0x1af:stage==6?0x497:0x532;
+  unsigned checkpoint_record=secret?0x6c5:arms?0x58f:body_capsule?0x1af:stage==6?0x497:0x532;
   if(!cooperative && coop_context.players[0].character!=X2_COOP_X)return;
   unsigned x=cooperative?(coop_context.players[0].character==X2_COOP_X?0:1):0,zero=x^1;
   bool absent_x=cooperative && getenv("MMX2_CAPSULE_ABSENT_X")!=NULL,contact_started=false;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n && (cooperative || X2CoopRuntimeDetach()),"capsule comparison keeps the requested native/co-op lane");
+  /* As in the existing detached pit reference, retain original guest code
+   * while routing its compiled boundaries through the same observer. */
+  if(secret && !cooperative)X2CoopControllerSetRoutingEnabled(true);
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
-  g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint_index;
+  g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=secret?2:0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint_index;
+  if(secret) {
+    /* Native29:9317 requires completed upgrades and full X HP. Supply those
+     * prerequisites only; the actual effect must set learned1FB1:80. */
+    check(!(g_ram[0x1fb1]&128),"secret capsule starts without learned Shoryuken");
+    g_ram[0x1fd0]=g_ram[0x1fd3]=255;g_ram[0x1fd1]=32;
+  }
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original capsule probe selects the native checkpoint");
   interp_bridge_add_pre_opcode_hook(0x299300,coop_capsule_observe);
   interp_bridge_add_pre_opcode_hook(0x299660,coop_capsule_observe);
@@ -1972,6 +1982,11 @@ static void coop_capsule_probe(void) {
   if(arms) {checkpoint[18]=0;checkpoint[19]=7;}
   if(body_capsule) {checkpoint[10]=0xf0;checkpoint[11]=3;checkpoint[22]=0;checkpoint[23]=4;}
   if(stage==6) {checkpoint[10]=0;checkpoint[11]=5;}
+  if(secret) {
+    unsigned camera_y=pod_y-160;
+    checkpoint[10]=(uint8_t)camera_y;checkpoint[11]=(uint8_t)(camera_y>>8);
+    checkpoint[18]=0;checkpoint[19]=7;
+  }
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   unsigned elapsed=0;
   for(;elapsed<3000;++elapsed) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
@@ -2026,7 +2041,7 @@ static void coop_capsule_probe(void) {
     if(zero==coop_context.current)g_ram[X2_COOP_ENERGY+1]=(uint8_t)((g_ram[X2_COOP_ENERGY+1]&192)|7);
     else coop_context.players[zero].energy[1]=7;
     coop_place(z,pod_x,pod_y);memcpy(z+0x22,z+5,2);memcpy(z+0x24,z+8,2);memset(z+0x1a,0,4);z[4]=z[7]=0;
-    unsigned initial=g_ram[0x1fd0];
+    unsigned initial=g_ram[grant_address];
     bool forced=false;
     for(unsigned wait=0;wait<120;++wait) {
       frame(0);if(absent_x && coop_context.players[x].status!=X2_COOP_ABSENT)forced=true;
@@ -2036,8 +2051,22 @@ static void coop_capsule_probe(void) {
     unsigned waiting=0;
     for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]==2)++waiting;
     printf("capsule Zero-only contact: roster=%u waiting=%u upgrades=%02x->%02x anchor=%u\n",
-        coop_context.players[0].character,waiting,initial,g_ram[0x1fd0],coop_context.anchor);
-    check(waiting==1 && g_ram[0x1fd0]==initial && !g_ram[0x1f63],"Zero cannot start X's capsule dialogue or grant while X stays away");
+        coop_context.players[0].character,waiting,initial,g_ram[grant_address],coop_context.anchor);
+    check(waiting==1 && g_ram[grant_address]==initial && !g_ram[0x1f63],"Zero cannot start X's capsule dialogue or grant while X stays away");
+    if(secret && absent_x) {
+      /* The actual pod/stair ledge has no clear adjacent enrollment footprint
+       * (the observed candidates intersect solid3B). Do not force admission
+       * to make the fixture pass. Qualify unavailable-X behavior here; the
+       * separate both-present lane qualifies actual acquisition/demo. */
+      unsigned hp=coop_context.players[x].body[0x27]&127;
+      for(unsigned wait=0;wait<16;++wait)frame(SNES_PAD_SELECT<<(x*12));
+      check(coop_context.players[x].status==X2_COOP_ABSENT &&
+          coop_context.players[zero].status==X2_COOP_ALIVE &&
+          (coop_context.players[x].body[0x27]&127)==hp &&
+          !(g_ram[0x1fb1]&128) && !g_ram[0x1f63],
+          "blocked secret-pod rejoin cannot force X into play or grant Zero the secret");
+      check(RtlLoadSnapshotFromMemory(saved,n),"unavailable-X secret case restores the original scene");free(saved);return;
+    }
     if(absent_x) {
       frame(0);unsigned rejoin=0;
       for(;rejoin<16 && coop_context.players[x].status==X2_COOP_ABSENT;++rejoin)frame(SNES_PAD_SELECT<<(x*12));
@@ -2061,16 +2090,17 @@ static void coop_capsule_probe(void) {
     coop_place(entrant,pod_x,pod_y);memcpy(entrant+0x22,entrant+5,2);memcpy(entrant+0x24,entrant+8,2);
     memset(entrant+0x1a,0,4);entrant[4]=entrant[7]=0;
   }
-  unsigned before=g_ram[0x1fd0];capsule_npc_calls=capsule_effect_calls=capsule_grant_calls=0;
+  unsigned before=g_ram[grant_address];capsule_npc_calls=capsule_effect_calls=capsule_grant_calls=0;
+  uint8_t native_mapping[6];memcpy(native_mapping,g_ram+0xffc0,sizeof(native_mapping));
   capsule_demo_calls=0;capsule_demo_hash=UINT64_C(14695981039346656037);
-  bool movie=false,jumped=false;unsigned jump_left=0,movie_updates=0;
+  bool movie=false,jumped=false;unsigned jump_left=0,movie_updates=0,shoryuken_updates=0;
   const char *prefix=getenv("MMX2_COOP_SCREENSHOT");char path[1024];
   if(prefix) {
     snprintf(path,sizeof(path),"%s.before.sav",prefix);check(RtlSaveSnapshot(path),"original capsule pre-entry state exports");
   }
   for(unsigned tick=0;tick<3000;++tick) {
     entrant=cooperative && x!=coop_context.current?coop_context.players[x].body:body;
-    entrant[0x27]=(uint8_t)(128|g_ram[0x1fd1]);entrant[0x28]=128;
+    entrant[0x27]=(uint8_t)((secret?0:128)|g_ram[0x1fd1]);entrant[0x28]=128;
     /* Dialogue returns X beside a raised pod base. Use one native jump
      * into its center once ordinary control resumes, then let it land. */
     bool pod_open=false;
@@ -2083,6 +2113,7 @@ static void coop_capsule_probe(void) {
     unsigned pads=pad<<(x*12);
     if(cooperative && g_ram[0x1f63])pads|=SNES_PAD_SELECT<<(zero*12);
     frame(pads);
+    if(secret && movie && body[2]==0x42)++shoryuken_updates;
     if(!movie && g_ram[0x1f63]) {
       movie=true;if(cooperative) {
         unsigned calls=capsule_demo_calls;uint64_t hash=capsule_demo_hash;
@@ -2093,7 +2124,7 @@ static void coop_capsule_probe(void) {
     }
     if(tick==40 || tick==499 || tick==1499 || tick==2999) {
       printf("original capsule-location probe: tick=%u body=%u,%u action=%02x/%02x upgrades=%02x->%02x npc=%u effects=%u grants=%u camera=%u,%u locks=%02x/%02x demo=%02x coop=%u X=%u\n",
-          tick,coop_word(body+5),coop_word(body+8),body[2],body[3],before,g_ram[0x1fd0],capsule_npc_calls,capsule_effect_calls,capsule_grant_calls,
+          tick,coop_word(body+5),coop_word(body+8),body[2],body[3],before,g_ram[grant_address],capsule_npc_calls,capsule_effect_calls,capsule_grant_calls,
           coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],cooperative,x);
       if(prefix) {snprintf(path,sizeof(path),"%s.%u.ppm",prefix,tick);coop_vehicle_picture(path);
         snprintf(path,sizeof(path),"%s.%u.sav",prefix,tick);check(RtlSaveSnapshot(path),"original capsule observation exports");}
@@ -2105,19 +2136,25 @@ static void coop_capsule_probe(void) {
     }
   }
   printf("capsule disposition: coop=%u X=%u upgrades=%02x->%02x movie=%u remaining=%02x effects=%u grants=%u\n",
-      cooperative,x,before,g_ram[0x1fd0],movie,g_ram[0x1f63],capsule_effect_calls,capsule_grant_calls);
-  check((g_ram[0x1fd0]&grant) && !(before&grant) && movie && !g_ram[0x1f63],
+      cooperative,x,before,g_ram[grant_address],movie,g_ram[0x1f63],capsule_effect_calls,capsule_grant_calls);
+  check((g_ram[grant_address]&grant) && !(before&grant) && movie && !g_ram[0x1f63],
       "the real native capsule grants its upgrade and reaches its recorded demonstration terminator");
   printf("capsule native command trace: entries=%u hash=%016llx\n",capsule_demo_calls,(unsigned long long)capsule_demo_hash);
   printf("native capsule movie endpoint: updates=%u position=%u,%u action=%02x/%02x\n",
       movie_updates,coop_word(body+5),coop_word(body+8),body[2],body[3]);
+  if(secret) {printf("native acquired Shoryuken: updates=%u\n",shoryuken_updates);
+    check(shoryuken_updates>0,"the acquired native secret demonstration actually executes Shoryuken");}
   /* Head display-frame totals vary between reference setups. Compare
    * every native command index/countdown/action entry and the endpoint;
    * keep displayed-frame timing as a separate observation. */
-  bool original_demo=stage==6?(capsule_demo_calls==54 && capsule_demo_hash==UINT64_C(0x75c4d49b3befd619)):
+  bool original_demo=secret?(capsule_demo_calls==85 && capsule_demo_hash==UINT64_C(0xb08208a7fe83003e)):
+      stage==6?(capsule_demo_calls==54 && capsule_demo_hash==UINT64_C(0x75c4d49b3befd619)):
       movie_updates==native_updates;
   check(original_demo && coop_word(body+5)==endpoint_x && coop_word(body+8)==endpoint_y && body[2]==0,
       "native command progression and final endpoint preserve the original demonstration");
+  if(secret)check(!g_ram[0x1f45] && !g_ram[0x1f4f] &&
+      !memcmp(native_mapping,g_ram+0xffc0,sizeof(native_mapping)),
+      "secret demonstration releases native pools and restores the original action mapping");
   if(cooperative) {
     const uint8_t *z=zero==coop_context.current?body:coop_context.players[zero].body;
     unsigned energy=zero==coop_context.current?g_ram[X2_COOP_ENERGY+1]&63:coop_context.players[zero].energy[1];
@@ -2125,7 +2162,7 @@ static void coop_capsule_probe(void) {
         coop_context.players[0].character,coop_context.anchor,coop_word(z+5),coop_word(z+8),z[0x27]&127,energy,z[0x0e]);
     check(coop_context.anchor==x && coop_context.players[zero].status==X2_COOP_ALIVE && z[0x0e] &&
         (z[0x27]&127)==5 && energy==7,"capsule keeps X ownership and returns its living partner with personal inventory");
-  } else check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
+  } else if(!secret)check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
   check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
       "original capsule-location probe restores the co-op scene");free(saved);
 }
