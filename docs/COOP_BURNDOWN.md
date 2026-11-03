@@ -3345,3 +3345,40 @@ delivery, release, owner playtest or peer-session change.
 Central issue notes remain local and durable; the latest push terminated
 with a Dolt upload failure after its own transfer deadline. No healthy sync
 was killed and no shared server/lock was forced.
+
+## E51: Contact-death boss survivor evaluation queued
+
+The first Chaser fall prerequisite failed before any death or product result.
+Its13 current-viewport columns691..883 contain no full-width air gap from
+drop5491 to native bottom5660. chaser-fall-windows-result.json exit1 and its
+log retain that rejected setup. The unsuccessful fixture and mounted-helper
+extraction were restored out of the source; stop column sweeps and further
+vehicle-fixture extraction for this batch. OBJ-017/020 remain open.
+
+The bounded focus review directed DMG-008 next. Testfb94930 adds one check to
+the existing qualified native boss host. Injured1HP and relative positions
+prepare actual original boss-contact death; no HP0, death, boss immunity or
+success flag is supplied. Either victim,0/10/100-update shooting delays,
+actual survivor projectiles, private inventory, unchanged lives/ownership and
+actual death/result rollback are the intended checks. Survivor protection and
+relative aiming isolate the boss-dead-immunity contract, not ordinary hurt
+or authored route acceptance. No result is claimed before execution.
+
+boss-survivor-build-{windows,linux}-result.json are pending. Their original
+capacity requests remain live and queued under measured100% local CPU load;
+no healthy job is restarted or displaced. The eight prepared encounter jobs
+per OS are boss-survivor{1..8}-{windows,linux}-job.json. Run stage2 first; if
+its native-contact prerequisite succeeds, evaluate the other existing setups
+serially and disposition each. Preserve pending/build/tested states separately.
+The read-only Deck check found headroom but no cmake/ninja/cc in PATH; no
+remote installation/workspace or source/ROM copy was created. Home free space
+was about1.42GiB. Existing SERVER compatibility findings remain unchanged.
+
+Prepared interaction source8710a60 is not included in the queued boss source.
+The small build-coop-checks/overlap-wire.patch passes git apply --check and
+wires it into the existing host after the current boss binaries are frozen.
+player-overlap-{windows,linux}-job.json supply exact subsequent focused jobs.
+This is prepared DMG-004 work, not a built/tested/accepted result. Necessary
+ignored jobs/logs/current binaries remain for continuing work; disposable
+profiles auto-clean. No owner launch, release, save/profile or dependency
+change. Ledger155 passed/193 open (14I/179U),44 closures from goal baseline.
