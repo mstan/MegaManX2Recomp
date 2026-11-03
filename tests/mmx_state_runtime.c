@@ -2810,6 +2810,64 @@ static void coop_armor_damage_probe(unsigned seat) {
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"armor destruction returns to its original mounted prerequisite");free(ready);
 }
+static void coop_armor_pit_probe(unsigned seat) {
+  unsigned bottom=coop_word(g_ram+0x1e6c)+256,drop=bottom-64,x=0;
+  const int gaps[]={0,32,-32,64,-64,96,-96,128,-128};
+  int original=(int)coop_word(g_ram+0xccd);
+  for(unsigned i=0;i<sizeof(gaps)/sizeof(gaps[0]) && !x;++i) {
+    int candidate=original+gaps[i];bool clear=candidate>=32 && candidate<8160;
+    for(unsigned y=drop-32;y<bottom+16 && clear;y+=16)for(int dx=-24;dx<=24;dx+=24)
+      if(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,candidate+dx,y)!=0)clear=false;
+    if(clear)x=(unsigned)candidate;
+  }
+  printf("native mounted pit prerequisite: roster=%u seat=%u original=%u bottom=%u drop=%u clear_x=%u\n",
+      coop_context.players[0].character,seat,original,bottom,drop,x);
+  check(x!=0,"mounted fatality prerequisite uses an actual empty native column");
+  coop_place(g_ram+0xcc8,x,drop);
+  uint8_t *pilot=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+  coop_place(pilot,x,drop);memcpy(pilot+0x22,pilot+5,2);memcpy(pilot+0x24,pilot+8,2);
+  memset(pilot+0x1a,0,4);pilot[4]=pilot[7]=0;pilot[0x27]=133;pilot[0x28]=0;
+  int cx=(int)x-128;if(cx<(int)coop_word(g_ram+0x1e66))cx=(int)coop_word(g_ram+0x1e66);
+  if(cx>(int)coop_word(g_ram+0x1e68))cx=(int)coop_word(g_ram+0x1e68);
+  coop_place(g_ram+0x1e58,(unsigned)cx,bottom-256);
+  memcpy(g_ram+0x1e7a,g_ram+0x1e5d,2);memcpy(g_ram+0x1e7c,g_ram+0x1e60,2);
+  const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
+  check(ready!=NULL,"mounted fatality comparison allocates");size_t n=RtlSaveSnapshotToMemory(ready,cap);
+  check(n>0,"mounted native fall prerequisite saves");
+  unsigned fatal[2]={0},height[2]={0},lives=g_ram[0x1fb3];
+  for(unsigned lane=0;lane<2;++lane) {
+    check(RtlLoadSnapshotFromMemory(ready,n),"mounted native fall restores its actual pilot and chassis");
+    if(!lane)check(X2CoopRuntimeDetach(),"mounted fatality reference uses original X");
+    coop_item_probe_slot=0xcc8;unsigned base=coop_world_updates;
+    for(unsigned tick=0;tick<180;++tick) {
+      frame(0);const uint8_t *b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      if(!(b[0x27]&127) || b[2]==0x0c) {fatal[lane]=coop_world_updates-base;height[lane]=coop_word(b+8);break;}
+    }
+    coop_item_probe_slot=0;
+    const uint8_t *b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    printf("native mounted fatality: stock=%u roster=%u seat=%u world=%u Y=%u HP=%u action=%02x/%02x vehicle=%u/%u/%u occupied=%u status=%u/%u lives=%u/%u\n",
+        !lane,coop_context.players[0].character,seat,fatal[lane],height[lane],b[0x27]&127,b[2],b[3],
+        g_ram[0xcc8],g_ram[0xcc9],g_ram[0xcca],(g_ram[0xcd8]&64)!=0,coop_context.players[0].status,coop_context.players[1].status,g_ram[0x1fb3],lives);
+    check(fatal[lane]!=0,"actual mounted fall reaches the original native fatal boundary");
+    if(!lane) {check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"mounted fall reference restores co-op attachment");continue;}
+    check(fatal[0]==fatal[1] && height[0]==height[1],"both native pilots retain the original mounted fatal update and height");
+    coop_combat_replay("actual mounted fatality and survivor ownership survive rollback");
+    unsigned other=seat^1;const uint8_t *survivor=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+    unsigned start=coop_word(survivor+5);
+    for(unsigned tick=0;tick<100;++tick) {
+      uint8_t *live=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;live[0x28]=128;
+      frame((SNES_PAD_SELECT<<(seat*12))|(tick<8?SNES_PAD_RIGHT<<(other*12):0));
+    }
+    survivor=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+    printf("native mounted survivor: roster=%u victim=%u status=%u/%u anchor=%u action=%02x/%02x xy=%u,%u start=%u vehicle=%u occupied=%u lives=%u/%u\n",
+        coop_context.players[0].character,seat,coop_context.players[0].status,coop_context.players[1].status,coop_context.anchor,
+        survivor[2],survivor[3],coop_word(survivor+5),coop_word(survivor+8),start,g_ram[0xcc8],(g_ram[0xcd8]&64)!=0,g_ram[0x1fb3],lives);
+    check(coop_context.players[seat].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE &&
+        coop_context.anchor==other && coop_word(survivor+5)>start && survivor[2]!=0x2c && g_ram[0x1fb3]==lives,
+        "native mounted death leaves the other seat controlling its own body without revival or a life charge");
+  }
+  check(RtlLoadSnapshotFromMemory(ready,n),"mounted fatality comparison restores its living source");free(ready);
+}
 static void coop_authored_armor_prerequisite(void) {
   /* Read the native column index ($00:DCE9), not an invented stage list.
    * Locate one original class2F/subtype1 empty-Rabbit event. The supported
@@ -2902,7 +2960,7 @@ static void coop_vehicle_check(void) {
   check(g_ram[0xcc8] && g_ram[0xcc9]==2 && !(g_ram[0xcd8]&64),
       "native Rabbit initializes and settles with an empty cockpit");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"native empty Ride Armor saves");
-  for(unsigned vehicle_case=0;vehicle_case<(getenv("MMX2_ARMOR_DAMAGE_PROBE")?2u:4u);++vehicle_case) {
+  for(unsigned vehicle_case=0;vehicle_case<((getenv("MMX2_ARMOR_DAMAGE_PROBE") || getenv("MMX2_ARMOR_PIT_PROBE"))?2u:4u);++vehicle_case) {
     unsigned seat=vehicle_case==2?0:vehicle_case==3?1:vehicle_case;
     check(RtlLoadSnapshotFromMemory(ready,rn),"native Ride Armor seat case restores");
     if(vehicle_case==3) {
@@ -2939,6 +2997,7 @@ static void coop_vehicle_check(void) {
         "either seat boards the native empty Ride Armor through native landing");
     for(unsigned i=0;i<30;++i)frame(0);
     if(getenv("MMX2_ARMOR_DAMAGE_PROBE")) {coop_armor_damage_probe(seat);continue;}
+    if(getenv("MMX2_ARMOR_PIT_PROBE")) {coop_armor_pit_probe(seat);continue;}
     coop_vehicle_art_sample(seat,0,0);
     if(coop_context.players[seat].character==X2_COOP_ZERO) {
       const uint8_t *zb=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
