@@ -82,6 +82,7 @@ static void coop_giga_target_check(const void *ready,size_t n,unsigned target);
 static void coop_vehicle_picture(const char *path);
 static void coop_visible_death_art(unsigned victim,bool team);
 static void coop_scene_art_sample(unsigned seat,unsigned stats[7]);
+static void coop_midpoint_check(void);
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
@@ -674,13 +675,64 @@ static void coop_camera_check(void) {
   coop_combat_replay("shared midpoint camera rollback matches");
   check(RtlLoadSnapshotFromMemory(saved,n),"shared camera fixture restores original world");free(saved);
 }
+static bool midpoint_observing;
+static unsigned midpoint_odd[2][2],midpoint_unit[2];
+static void coop_midpoint_observe(CpuState *cpu,uint32_t pc) {
+  if(!midpoint_observing || cpu->D!=0x1e58)return;
+  unsigned axis=(pc&65535)==0xdec1 || (pc&65535)==0xdecc;
+  int a=(int)coop_word(g_ram+X2_COOP_BODY+(axis?8:5));
+  int b=(int)coop_word(coop_context.players[coop_context.anchor^1].body+(axis?8:5));
+  int lower=a<b?a:b,upper=a>b?a:b;
+  unsigned expected=(unsigned)((lower+upper)/2+((upper-lower)&1 && a==upper));
+  check(cpu->A==expected && cpu->_flag_Z==(expected==0) && cpu->_flag_N==0,
+      "native camera receives the nearer integer midpoint with original N/Z flags");
+  if((upper-lower)&1)++midpoint_odd[axis][a>b];
+  if(upper-lower==1) {
+    check(cpu->A==a,"one-pixel phase differences never move the camera target off the world actor");
+    ++midpoint_unit[axis];
+  }
+}
+static void coop_midpoint_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"odd camera prerequisite allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"odd camera prerequisite saves");
+  static bool installed;
+  if(!installed) {
+    /* Observe after production's target hook and the original SEC. This
+     * consumes the actual A/N/Z fed into native camera subtraction. */
+    const unsigned sites[]={0xdea2,0xdead,0xdec1,0xdecc};
+    for(unsigned i=0;i<4;++i)check(interp_bridge_add_pre_opcode_hook(sites[i],coop_midpoint_observe),"native midpoint observation attaches");
+    installed=true;
+  }
+  memset(midpoint_odd,0,sizeof(midpoint_odd));memset(midpoint_unit,0,sizeof(midpoint_unit));
+  unsigned owner=coop_context.anchor;const int gaps[]={-3,-1,1,3};
+  for(unsigned axis=0;axis<2;++axis)for(unsigned gap=0;gap<4;++gap) {
+    unsigned x=coop_word(g_ram+0x1e5d)+96,y=coop_word(g_ram+0x1e60)+64;
+    for(unsigned seat=0;seat<2;++seat) {
+      check(X2CoopContextSelect(&coop_context,g_ram,seat),"odd-coordinate prerequisite projects each body");
+      uint8_t *b=g_ram+X2_COOP_BODY;
+      coop_place(b,(unsigned)((int)x+(seat!=owner && !axis?gaps[gap]:0)),
+          (unsigned)((int)y+(seat!=owner && axis?gaps[gap]:0)));
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
+    }
+    check(X2CoopContextSelect(&coop_context,g_ram,owner),"odd-coordinate prerequisite restores its actual world owner");
+    midpoint_observing=true;for(unsigned tick=0;tick<8;++tick)frame(0);midpoint_observing=false;
+  }
+  printf("native odd midpoint: roster=%u owner=%u oddX=%u/%u oddY=%u/%u unit=%u/%u\n",
+      coop_context.players[0].character,owner,midpoint_odd[0][0],midpoint_odd[0][1],midpoint_odd[1][0],midpoint_odd[1][1],midpoint_unit[0],midpoint_unit[1]);
+  for(unsigned axis=0;axis<2;++axis)check(midpoint_odd[axis][0] && midpoint_odd[axis][1] && midpoint_unit[axis],
+      "both native axes exercise odd coordinates on either side of the world actor");
+  check(coop_context.anchor==owner,"odd native camera targets retain simulation ownership");
+  coop_combat_replay("odd-coordinate native camera result survives actual rollback");
+  check(RtlLoadSnapshotFromMemory(saved,n),"odd camera observation restores its native scene");free(saved);
+}
 static void coop_vertical_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*owner1=malloc(cap);
   check(saved && owner1,"vertical camera fixtures allocate");
   size_t n=RtlSaveSnapshotToMemory(saved,cap),n1=0;check(n>0,"vertical camera fixture saves");
   unsigned floor_y=coop_word(g_ram+X2_COOP_BODY+8),xs[2]={coop_word(g_ram+X2_COOP_BODY+5),coop_word(coop_context.players[1].body+5)};
   unsigned camera_y=(floor_y-384)&~15u,high_y=camera_y+64;
-  for(unsigned lane=0;lane<4;++lane) {
+  for(unsigned lane=0;lane<(getenv("MMX2_MIDPOINT_PROBE")?1u:4u);++lane) {
     unsigned low=lane==0 || lane==3?0:1,high=low^1;
     if(lane!=1)check(RtlLoadSnapshotFromMemory(lane==3?owner1:saved,lane==3?n1:n),"vertical case restores its actual world owner");
     unsigned before_owner=coop_context.anchor,lives=g_ram[0x1fb3],original=coop_context.current;
@@ -737,6 +789,7 @@ static void coop_vertical_check(void) {
       check(coop_context.players[seat].status==X2_COOP_ALIVE && (p[0x2b]&4) &&
           coop_word(p+8)>high_y+64 && g_ram[0x1fb3]==lives,"both rescued actors fall and land on original terrain without a retry");
     }
+    if(getenv("MMX2_MIDPOINT_PROBE"))coop_midpoint_check();
     if(!lane) {n1=RtlSaveSnapshotToMemory(owner1,cap);check(n1>0,"actual P2 world ownership saves for the other low-seat case");}
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"vertical qualification restores the original native scene");free(saved);free(owner1);
@@ -3645,8 +3698,9 @@ static void coop_native_check(unsigned roster) {
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
     bool vertical_focus=getenv("MMX2_VERTICAL_PROBE")!=NULL;
     bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
+    bool midpoint_focus=getenv("MMX2_MIDPOINT_PROBE")!=NULL;
     bool giga_focus=getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
-    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus;
+    bool focused=boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -3682,6 +3736,7 @@ static void coop_native_check(unsigned roster) {
     if(giga_focus)coop_contact_check();
     if(vertical_focus)coop_vertical_check();
     if(voluntary_focus)coop_withdraw_check();
+    if(midpoint_focus) {coop_midpoint_check();coop_vertical_check();}
     if(death_focus)coop_contact_check();
     if(heart_focus) {coop_upgrade_lock_probe(false);coop_upgrade_lock_probe(true);}
     if(refill_focus)coop_pickup_check();
