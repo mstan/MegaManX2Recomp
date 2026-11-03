@@ -1,11 +1,20 @@
 /* DMG-005: compare actual native hurt with the same detached stock body. */
 typedef struct CoopHurtSample {
   uint8_t body[0x110];
+  unsigned completed;
 } CoopHurtSample;
+static bool coop_hurt_observing,coop_hurt_stock;
+static unsigned coop_hurt_victim,coop_hurt_completed;
+static void coop_hurt_complete(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(coop_hurt_observing && cpu->D==X2_COOP_BODY &&
+      (coop_hurt_stock || coop_context.current==coop_hurt_victim))++coop_hurt_completed;
+}
 static uint8_t *coop_hurt_body(unsigned seat) {
   return seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
 }
 static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
+  check(interp_bridge_add_pre_opcode_hook(0x0894c1,coop_hurt_complete),"native hurt completion observation registers");
   const size_t cap=2u*1024u*1024u;uint8_t *prepared=malloc(cap);
   check(prepared!=NULL,"native hurt comparison snapshot allocates");
   /* Start with opposite contact sides, both seats, and actual teammate death.
@@ -45,6 +54,7 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
         check(X2CoopRuntimeDetach(),"hurt reference uses the original single-player controller");
         memcpy(g_ram+X2_COOP_BODY,original_body,sizeof(original_body));X2CoopControllerSetRoutingEnabled(true);
       }
+      coop_hurt_stock=!lane;coop_hurt_victim=victim;coop_hurt_completed=0;coop_hurt_observing=true;
       unsigned previous_hp=start_hp;
       for(unsigned tick=0;tick<144;++tick) {
         b=lane?coop_hurt_body(victim):g_ram+X2_COOP_BODY;
@@ -53,12 +63,16 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
           memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
         }
         frame(0);b=lane?coop_hurt_body(victim):g_ram+X2_COOP_BODY;
-        if(!lane)memcpy(stock[tick].body,b,sizeof(stock[tick].body));
+        if(!lane) {memcpy(stock[tick].body,b,sizeof(stock[tick].body));stock[tick].completed=coop_hurt_completed;}
         else {
           static const unsigned fields[]={2,3,0x0e,0x27,0x28,0x30,0x6b,0x88,0x8a};
           for(unsigned i=0;i<sizeof(fields)/sizeof(*fields);++i)if(b[fields[i]]!=stock[tick].body[fields[i]]) {
             printf("native hurt mismatch: roster=%u victim=%u fallen=%u side=%u tick=%u field=%02x coop=%02x stock=%02x\n",
                 coop_context.players[0].character,victim,fallen,side,tick,fields[i],b[fields[i]],stock[tick].body[fields[i]]);
+            printf("native hurt mismatch detail: completed=%u/%u pass=%u actions=%u,%u/%u,%u HP=%u/%u protection=%u/%u hurt=%u/%u timer=%u/%u flags=%u,%u/%u,%u\n",
+                coop_hurt_completed,stock[tick].completed,X2CoopRuntimeController()->pass,b[2],b[3],stock[tick].body[2],stock[tick].body[3],
+                b[0x27],stock[tick].body[0x27],b[0x28],stock[tick].body[0x28],b[0x30],stock[tick].body[0x30],b[0x6b],stock[tick].body[0x6b],
+                b[0x88],b[0x8a],stock[tick].body[0x88],stock[tick].body[0x8a]);
             check(false,"co-op hurt actions, HP, immunity and flicker match native stock");
           }
           if(tick<12 && memcmp(b+0x1a,stock[tick].body+0x1a,4))check(false,"initial co-op hurt knockback velocity matches native stock");
@@ -68,8 +82,9 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
         if(hurt_at[lane] && (b[0x28] || b[0x30] || b[0x6b])) {
           visible[lane]+=b[0xe]!=0;hidden[lane]+=b[0xe]==0;motion[lane]+=coop_word(b+0x1a)!=0;
         }
-        if(lane && tick==8)coop_combat_replay("actual hurt immunity and knockback survive rollback");
+        if(lane && tick==8) {coop_hurt_observing=false;coop_combat_replay("actual hurt immunity and knockback survive rollback");coop_hurt_observing=true;}
       }
+      coop_hurt_observing=false;
       if(!lane) {
         memcpy(native_energy,g_ram+X2_COOP_ENERGY,sizeof(native_energy));
         check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"hurt reference restores co-op attachment");
