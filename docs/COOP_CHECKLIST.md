@@ -1,11 +1,11 @@
 # X2 co-op itemized acceptance burndown
 
-Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-02.
+Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-03.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 128 passed, 220 open**
-(26 known implementation gaps; 194 partial/unverified).
+**348 acceptance items: 129 passed, 219 open**
+(26 known implementation gaps; 193 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -29,7 +29,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 13 | 3 | 0 | 3 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 10 | 18 | 11 | 7 |
-| WPN: Native X2 weapons and special effects | 33 | 11 | 22 | 0 | 22 |
+| WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
 | DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
@@ -39,7 +39,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **128** | **220** | **26** | **194** |
+| **Total** | **348** | **129** | **219** | **26** | **193** |
 
 ## Next implementation/evaluation queue
 
@@ -83,7 +83,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **NAT-011** (PASS) Capture/restore both contexts transactionally with stable seat/character identity. Evidence/gap: E02 X1: G001,G071.
 - [x] **NAT-012** (PASS) Checked native enemy/body contact restores its caller and preserves successful results. Evidence/gap: E02 X1: G006,G016.
 - [ ] **NAT-013** (U) Save/load and rollback can interrupt every suspended native controller/object/contact continuation. Evidence/gap: Suspended-pass captures remain. X1: G001,G071.
-- [ ] **NAT-014** (U) Native AI/environment helpers apply personal forces without replaying shared AI/timers/allocators. Evidence/gap: Selected mechanisms only are qualified. X1: G002,G011,G064.
+- [ ] **NAT-014** (U) Native AI/environment helpers apply personal forces without replaying shared AI/timers/allocators. Evidence/gap: E33 adds original class45 height-map support05:87AF for both players while its shared floor actor/height-map generation runs once; actual stage8 return, boss fight/result and rollback pass both rosters/OSes. Other personal forces/mechanisms remain. X1: G002,G011,G064.
 - [ ] **NAT-015** (U) Exclude one-shot story/upgrade actors from inappropriate generic contact retries. Evidence/gap: E16 Dr. Light class4D eligibility/contact uses only living X and is excluded from generic retries; other one-shot/story actors remain. X1: G015,G058,G059.
 
 ### LIF — Enrollment, withdrawal and restart
@@ -209,7 +209,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **WPN-028** (U) Magnet Mine: Remote control/detonation and native terrain/enemy interactions use creator input/state. Evidence/gap: Authored special interaction/coexistence remains. X1: G008,G011,G023.
 - [x] **WPN-029** (PASS) Giga Crush energy/availability obeys the personal/shared-upgrade contract. Evidence/gap: E31 captures the ninth native word1FCA/1FCB with private charge/shared high inventory bits. Baseline one native grenade charges both actors; fixed both seats/rosters/OSes (8 cases) gain exactly0400 only in the recipient while both retainC000 availability bits. Original projectile initialization/contact/charge, active rollback and current-state/core/orb/component gates pass. Body-armor/unlock/spawn descriptor are assisted prerequisites; casting, input, world damage, art/audio remain WPN-030..032. X1: G005.
 - [x] **WPN-030** (PASS) Giga Crush consumes energy and blocks only the appropriate native input. Evidence/gap: E32 fixes the caster being parked by its own world hold and reserves an already-queued Giga request before another seat can spend charge. Both OSes pass24 co-op casts (both rosters/seats,04/05 cost branches and simultaneous requests) plus4 original single-player cost references. Only the caster empties its full meter; the waiting seat retains its full charge and can cast with fresh Fire afterward. Native hold blocks counterpart movement/fire, both controls return, insufficient charge cannot borrow, and active/returned rollback plus core/pickup-lock regressions pass. Damage/boss response and presentation remain WPN-031/032. X1: G004,G082.
-- [ ] **WPN-031** (U) Giga Crush damages the shared world once and retains native boss response. Evidence/gap: E32 prevents simultaneous requests from running two full-screen effect controllers; actual native world damage and boss response still require comparison. No duplicate AI/damage pass allowed. X1: G002,G008.
+- [x] **WPN-031** (PASS) Giga Crush damages the shared world once and retains native boss response. Evidence/gap: E33 compares144 actual casts (36 original references,108 co-op) across a native enemy and all eight normal bosses, both rosters/casters, simultaneous requests and Windows/Linux. Terminal HP, sampled HP decreases and retirement match each original prerequisite; native1/2/0-HP boss responses are retained. One effect runs and active/result rollback passes. Shared AI/scheduler loops are unchanged and never replayed; only the original class45 floor lookup is additionally applied to the counterpart. Full campaign/fortress/other boss-phase coverage remains in MAP/BOS/STY. X1: G002,G008.
 - [ ] **WPN-032** (U) Giga Crush presentation/audio/current-state replay works in both roster assignments. Evidence/gap: Native full-screen effect remains. X1: G031,G071.
 
 - [ ] **WPN-033** (U) Applicable native X2 friendly projectiles that test/move a player retain their creator/actual riders, support flags and standing pose without replaying the projectile world update. Evidence/gap: Resolve native callers; if none exist, record source-backed non-applicability rather than porting an X1 ice sled. X1: G002,G023.
@@ -279,7 +279,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 ### SCN — Doors, native scripts and X-specific upgrades
 
 - [x] **SCN-001** (PASS) Stage2 door accepts either entrant with both alive or either withdrawn/fallen teammate, both rosters. Evidence/gap: E05;12 native cases per OS. X1: G045,G055.
-- [x] **SCN-002** (PASS) Stage8 P2-owned door visibly returns the living airborne partner retaining HP5/energy7. Evidence/gap: E05 X1: G045,G056.
+- [x] **SCN-002** (PASS) Stage8 P2-owned door visibly returns the living airborne partner retaining HP5/energy7. Evidence/gap: E05 return/resource scope; E33 fixes the missing counterpart support on class45 height-map floor that otherwise kills the returned player24 frames later. Both rosters/OSes now survive arrival and complete real boss damage, defeat, original reward and next-stage checks. X1: G045,G056.
 - [x] **SCN-003** (PASS) Actual rollback preserves stage2 door and stage8 parked/returned ownership/resources/physics. Evidence/gap: E05 X1: G056,G071.
 - [ ] **SCN-004** (I) Scripted counterpart transport renders original departure/arrival beams rather than park/pop. Evidence/gap: Visible beam transition remains unfinished. X1: G045,G054.
 - [ ] **SCN-005** (U) X-specific story/capsule allocation and contact use eligible X, including when Zero owns the world/camera. Evidence/gap: E16 actual leg capsule follows eligible X under either world owner; broader X-specific story/final-Zero ownership remains. X1: G058,G059.
@@ -512,3 +512,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E31:** 5fe1a37: split native Giga charge into each actor's existing energy window (now nine words), preserving shared inventory bits. Both OSes/rosters/recipients pass native initialized projectile absorption, exact0400 ownership and actual rollback; core/capsule/orb and context/controller gates pass. ABI16/context8 reject old disposable states; current helper offsets updated. WPN-029 accepted, broader Giga cast/input/world damage/art/audio remain open. Ledger127 passed/221 open.
 
 - **E32:** 7e82c5b: retain the original Giga controller during its world hold and reserve the native queued request before a second player can spend charge. Windows/Linux pass24 co-op casts,4 original cost references, both cost branches, simultaneous requests, movement/fire blocking/release and actual rollback. Core/capsule/pickup-lock gates pass. WPN-030 accepted; native damage/boss response and original Zero presentation remain open. Ledger128 passed/220 open.
+
+- **E33:** ad18395: original Giga world damage matches the native enemy and all eight normal boss references, both casters/rosters/simultaneous requests on Windows/Linux (144 casts). Found and fixed stage8 counterpart falling after return: replay only the original height-map floor lookup for that player, keeping shared floor generation/AI once and serialized native continuations valid. Core/capsule and full stage8 fight/reward/transfer regressions pass. WPN-031 accepted; original Zero Giga presentation remains open. Ledger129 passed/219 open.

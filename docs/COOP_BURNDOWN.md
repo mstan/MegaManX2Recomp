@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-128 bounded passes, 220 open** (26 known implementation gaps and 194 partial/
+129 bounded passes, 219 open** (26 known implementation gaps and 193 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2350,3 +2350,89 @@ since the goal baseline. WPN-031 still needs actual world-damage/boss-response
 comparison; WPN-032 and ZER-013/014 still need original Zero Giga presentation
 and relevant audio/rendered replay. Single effect ownership alone does not
 qualify native damage, and this functional gate does not qualify the art.
+
+## E33: Native Giga world damage and counterpart height-map floor support
+
+Sourcead183955e4b32104b9e827fff03792050f8c9187 qualifies WPN-031 against
+actual native targets, not a damage simulator. The existing authored enemy
+and eight normal boss setups compare detached original single-player with
+each co-op caster and simultaneous requests, both rosters on Windows/Linux.
+All144 casts (36 original references,108 co-op) retain the original terminal
+HP, sampled HP decreases and retirement outcome. One native effect completes;
+actual active-effect/result eight-update rollback matches. Target HP, damage,
+immunity and victory flags are never supplied. Armor/charge and player
+positions are assisted prerequisites. Sampled HP decreases are observations,
+not an assertion that each sample names an individual native damage call.
+
+| Native target | Original HP loss: X-first prerequisite | Zero-first prerequisite |
+| --- | ---: | ---: |
+| Authored enemy11 (decimal17),1 HP | Retired | Retired |
+| Stage1 parent3B | 2 | 2 |
+| Stage2 parent23 | 2 | 2 |
+| Stage3 parent1E | 1 | 2 |
+| Stage4 parent38 | 1 | 1 |
+| Stage5 parent34 | 2 | 2 |
+| Stage6 parent1D | 2 | 2 |
+| Stage7 parent35 | 1 | 1 |
+| Stage8 parent3C, captured early phase | 0 | 0 |
+
+Both OSes match this table; every co-op case matches its own original
+prerequisite. Native phase/immunity differences are preserved, not forced
+to uniform damage. Unrun fortress/other-phase coverage remains explicit in
+MAP/BOS/STY; this is not full campaign acceptance. The shared enemy AI,
+timers, scheduler and allocations remain outside the repeated owned passes.
+E32's competing-request reservation keeps one full-screen effect owner.
+
+Stage8 initially blocks before Giga: the canonical door returns P1 alive at
+frame756,3899/1471,HP5/energy7, then P1 dies in the pit at frame780,3899/1540.
+Both OSes reproduce it. Static terrain is empty under the players; the owner
+receives native support2C:04 while its counterpart does not. Changing the
+return offset to the owner's position also fails and is reverted. The actual
+floor comes from class45's height map:05:87AF/87CC reads6B00 plus1F57 and
+applies player Y/support. Its actor builds/advances the shared floor once.
+Repeat only that pure original player helper for the living counterpart,
+preserving the original caller registers/return and native height response.
+The existing serialized solid continuation now recognizes87AF; ABI16/context8
+and state size stay unchanged. Regeneration routes the compiled05/85 helper
+through the existing native interpreter boundary. Single-player stays original.
+
+The fixed stage8 checkpoint retains both living players and resources, then
+matches original Giga immunity in all cases. height-floor-final-{core,stage8}-
+{windows,linux} result JSONs all exit0. Core/capsule/menu/weapon/lifecycle checks
+pass; the existing full stage8 gate completes actual boss damage, defeat,
+original award08/weapon10, zero life delta, result/next-stage selection and
+rollback with fresh/reset/plugin tails. The final tagged QA SHA256 is
+Windows804f69a64e86b88ebd4cb39248629ddb883a2e1b9c6aef058765a9dc891852d3;
+Linuxf32dfbf0e2e549f5d8309478ad4b8c926f696a68251c8a87fd702313b1c2be02.
+
+Exact matrix evidence: giga-target-{world,boss1..5}-{windows,linux} all exit0,
+QA Windows4456950be2fafa669f5c2bc9ec4b72618cb5219d55fd0ab6b5a95aae2e2f28fe,
+Linuxa0a62c05531d92cf98b9af57ec908570e3cf76ad2bb79dc4d36ccd9a01350889.
+giga-ready-boss{6,7}-{windows,linux} all exit0, QA
+Windows38044cdfc8482087addda05ee48c9ab07dfa01b968d8c037bb7052e8077fe1ec,
+Linux2c37b6eb640739e11a9602b060a742ffa8c1b4143ea309ad9ca250e964fcee2c.
+Those used product7e82c5b. The native damage paths are unchanged; the seven
+boss prerequisites contain no class45 floor actor, so its new helper is inactive. Stage6's native intro needs24/25 fresh R cycles;
+clearing its input locks is not used. giga-height-floor-{windows,linux} all
+exit0 on the actual candidate product, QA
+Windows4658a755b424d67d2fcdfd554d20911b759041dfca5d2ff7e9a4e5d05a48f69b,
+Linuxaed36f9c69884f1ac38a98a0bba78962cb93274aee898064844da8b07bd8142a.
+The only later test edit removes failure-only diagnostic dumps; successful
+comparison paths are unchanged. Earlier failed setup/position experiments are
+retained as rejected prerequisites/candidates, not passing gameplay evidence.
+
+Both current standalone titles are refreshed to labelx2-coop-ad18395,
+TRACE ON/REVERSE OFF; all height-floor-final configure/build JSONs exit0.
+Windows executable SHA256f45c1664a7b9079ab3e4d4593599762109e005c34ab6f43398fe4065e8b59fd2;
+Linux98f58e88908364765fd844ced3ccb06be468e275b3a92ce431b0d24e916bab91.
+Muted disposable profiles auto-clean. Necessary raw evidence remains in
+build-coop-checks; owner ROMs/settings/saves and dependency pins are unchanged.
+No owner window, release, delivery or new peer session. A bounded focus audit
+confirmed the finite damage comparison and directed disposition without an
+expanded matrix; the stage8 failure was fixed rather than bypassed.
+
+WPN-031 passes. Ledger348:129 passed/219 open (26I,193U), eighteen items closed
+since the goal baseline. Next address the known unmapped original Zero Giga
+presentation in ZER-013/014 and WPN-032, using the existing X1 adaptation
+reference and imported original X3 assets; do not fabricate graph aliases or
+count mapping alone as rendered acceptance.
