@@ -1022,7 +1022,30 @@ static void coop_zero_stage_departure_art(unsigned *samples,unsigned *poses) {
   ++*samples;if(pose>=0x3c && pose<=0x42)*poses|=1u<<(pose-0x3c);free(state);
 }
 static void coop_visible_death_art(unsigned victim,bool team) {
-  if(coop_context.players[victim].character!=X2_COOP_ZERO)return;
+  if(coop_context.players[victim].character!=X2_COOP_ZERO) {
+    if(!getenv("MMX2_X_DEATH_PROBE"))return;
+    size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
+    check(state!=NULL,"native X death graphics observation allocates");
+    unsigned samples=0,stale=0,other=victim^1;
+    for(unsigned update=0;update<64;++update) {
+      frame(!team && update<8?SNES_PAD_RIGHT<<(other*12):0);
+      X2CoopContext shown;
+      check(X2CoopRuntimeStateSave(state,size)==size &&
+          X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc),"native X death graphics context decodes");
+      const uint8_t *b=shown.players[victim].body;
+      int x=(int)coop_word(b+5)-(int)coop_word(state+size-6),y=(int)coop_word(b+8)-(int)coop_word(state+size-4);
+      if(shown.players[victim].status!=X2_COOP_FALLEN || b[2]!=0x0c || !b[0xe] || x<16 || x>240 || y<32 || y>216)continue;
+      ++samples;if(b[0xa4]!=(b[0x17]&127))++stale;
+      if(samples==1) {
+        printf("native X death first: victim=%u phase=%u screen=%d,%d pose=%u uploaded=%u\n",victim,b[3],x,y,b[0x17]&127,b[0xa4]);
+        const char *prefix=getenv("MMX2_COOP_SCREENSHOT");
+        if(prefix) {char path[1024];snprintf(path,sizeof(path),"%s.death-x-p%u.ppm",prefix,victim+1);coop_vehicle_picture(path);
+          snprintf(path,sizeof(path),"%s.death-x-p%u.sav",prefix,victim+1);check(RtlSaveSnapshot(path),"native X death snapshot saves");}
+      }
+    }
+    printf("native X death graphics: victim=%u samples=%u stale=%u\n",victim,samples,stale);free(state);
+    check(samples && !stale,"visible fallen X retains the retail pose upload before its native sprite draw");return;
+  }
   size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize();uint8_t *state=malloc(size);
   check(state!=NULL,"visible death presentation state allocates");
   unsigned samples=0,missing=0,wrong=0,other=victim^1;

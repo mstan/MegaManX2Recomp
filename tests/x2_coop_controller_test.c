@@ -46,6 +46,24 @@ int main(void) {
     CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3,false));
     CHECK(!p.pass && s.current==primary && s.players[secondary].status==X2_COOP_ALIVE &&
           s.players[secondary].body[5]==84 && s.players[secondary].body[0x27]==12);
+    /* A corpse keeps the full retail epilogue, not a live action mapper.
+     * The primary may itself be the canonical final victim during retry. */
+    for(unsigned wipe=0;wipe<2;++wipe) {
+      s.players[primary].status=wipe?X2_COOP_FALLEN:X2_COOP_ALIVE;
+      s.players[secondary].status=X2_COOP_FALLEN;
+      s.players[secondary].previous_actions=0x1234;
+      s.players[secondary].body[0x36]=0x78;s.players[secondary].body[0x37]=0x56;
+      ram[0x1f63]=1; /* A shared recorded-input flag cannot revive the corpse. */
+      CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,X2_COOP_PARTNER_DEATH));
+      CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3,X2_COOP_PARTNER_DEATH)==((int)c.PB<<16|0x9430));
+      CHECK(p.pass==3 && s.current==secondary && s.players[secondary].status==X2_COOP_FALLEN);
+      CHECK(ram[X2_COOP_BODY+0x36]==0x78 && ram[X2_COOP_BODY+0x37]==0x56 && s.players[secondary].previous_actions==0x1234);
+      CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,X2_COOP_PARTNER_DEATH));
+      CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x0894c3,X2_COOP_PARTNER_DEATH));
+      CHECK(!p.pass && s.current==primary && s.players[primary].status==(wipe?X2_COOP_FALLEN:X2_COOP_ALIVE));
+    }
+    CHECK(X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,X2_COOP_PARTNER_PARKED)==-1);
+    s.players[primary].status=s.players[secondary].status=X2_COOP_ALIVE;ram[0x1f63]=0;
     /* Reject an unbalanced guest frame without hiding it by restoring S. */
     CHECK(!X2CoopControllerBoundary(&p,&s,&c,ram,0x089430,true));
     c.S--;

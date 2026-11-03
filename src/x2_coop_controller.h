@@ -16,6 +16,7 @@ typedef struct X2CoopController {
  * The gameplay owner must meet the caller requirements below before enabling. */
 bool X2CoopControllerRoutingEnabled(void);
 void X2CoopControllerSetRoutingEnabled(bool enabled);
+enum { X2_COOP_PARTNER_PARKED, X2_COOP_PARTNER_LIVE, X2_COOP_PARTNER_DEATH };
 
 /* Native boundary adapter, used by the forthcoming hook/renderer integration.
  * $08:9430 is AFTER PHP/PHD/SEP/PEA/PLD; $08:94C3 precedes PLD/PLP/RTL.
@@ -26,8 +27,9 @@ void X2CoopControllerSetRoutingEnabled(bool enabled);
  * Caller requirements: route the native controller through the interpreter;
  * suppress the partner's duplicate native draw pointer; serialize this pass
  * alongside the context/CPU before allowing snapshots. This adapter alone
- * is not a playable co-op mode. partner_enabled=false parks a living partner
- * while an original scene owns the world actor; it does not change status. */
+ * is not a playable co-op mode. PARKED retains scene ownership; DEATH runs
+ * a fallen partner's original controller without applying live input. The
+ * caller shadows its shared death flags and owns global retry completion. */
 int X2CoopControllerBoundary(X2CoopController *pass, X2CoopContext *context,
                               CpuState *cpu, uint8_t ram[0x20000], uint32_t pc,
-                              bool partner_enabled);
+                              unsigned partner_mode);

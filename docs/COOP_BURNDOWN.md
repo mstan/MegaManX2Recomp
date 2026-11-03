@@ -1883,20 +1883,74 @@ its existing native renderer/extra-object facilities rather than port an
 entire custom renderer merely to copy that detail.
 
 
-E25 handoff/ready queue: production9a656601fa535d27206d1e781b5770f47e577413
-is qualified above. Its death-body-title Windows/Linux refresh is waiting in
-the existing measured-capacity queue under CPU/RAM/workspace-I/O pressure;
-retain the healthy job and currentf08d90c standalone artifacts until completion.
-No build completion is inferred from preparation.
+E25 title refresh completed: both death-body-title configure/build pairs exit0,
+from production9a656601fa535d27206d1e781b5770f47e577413, labelx2-coop-9a65660,
+TRACE ON/REVERSE OFF. Windows SHA256
+11300635a9438882ab4a6cfbad737eeadc293272472572650354c50faf235357;
+Linux 6a716d1afa857c5bc5a16132e8342adcfa3e1e2a0a9912394eb65aa4a32051e7.
+These standalone titles predate E26 below. No owner launch or delivery change.
 
-The working test-only Native X follow-up is ready to evaluate after that build
-releases the target: build-coop-checks/native-x-death-windows-job.json,
-MMX2_X_DEATH_PROBE=1 in the same visible-hit helper. It compares original
-X's uploaded-pose cache byteA4 against its actual native pose17 during a visible
-fallen action0C. This is the original08:9434 controller epilogue's C9B8 upload
-contract, not a new renderer. It has not been built, run or accepted. If it
-confirms the suspected skipped native graphics path, evaluate reuse of the
-existing full native controller/death path before adding a separate private
-CHR pipeline. The current native draw eligibility also excludes fallen X;
-a graphics-cache result alone cannot accept his composed body. Do not expand
-fixture locations or count-only matrices.
+## Keep native X death graphics through the full original controller (2026-11-02, E26)
+
+The existing stage1/class17 actual enemy fatality confirms stale native X
+CHR: native-x-death-windows-result.json exits1 with16/16 visible samples at
+pose51 but uploaded-pose cacheA4 still25. The native draw predicate also
+excluded every fallen X. Only HP2/position are prerequisites; original enemy
+contact causes death. The initial fixed run reused the baseline screenshot
+prefix, so the raw baseline log survives but no before-image is claimed.
+
+Replace E23's late action0C-only trampoline with the existing full08:9430
+player controller for an extra corpse, retaining its original CHR epilogue.
+The new explicit DEATH partner mode never maps live input or changes its
+previous input history. It supports a living survivor and a fallen final
+native owner during team retry. Shadow/restore the same seven shared freeze
+flags around the extra controller and bypass only its nativeA71C global
+completion/music stop. Remove the late trampoline and four now-unneeded hooks.
+The original final victim still owns the single retry/life cost. Draw visible
+fallen X through its native sprite path; skip Zero's native X CHR upload even
+while team-death suspends live co-op, preserving imported Zero presentation.
+
+ABI14 rejects old snapshots intentionally, with unchanged payload size.
+Decoder guards explicitly validate the suspended corpse controller/draw,
+fallen statuses and death mask, and reject the retired contact pass6/7.
+The controller component tests cover both rosters/owners, living/fallen primary,
+recorded-input flag, unchanged corpse actions and balanced caller restoration.
+Context/controller ctest passes2/2.
+
+native-x-controller-windows-result.json and native-x-death-linux-abi14-result.json
+both exit0 with fresh-process/reset/plugin completion. Each X seat has17
+visible samples at original pose51/cache51, stale0 (68 across both OSes).
+Zero retains17 exact imported-body samples per single-victim seat and31/30
+for its extra/native-owner team-death roles. Actual rollback and native one-life
+retry pass. Composed X frames were inspected and match byte-for-byte across OSes:
+P1 SHA256492678c341aad52a94d1912e5d15b336fd60ddc974163c90a12fa7c2d3f09cc8;
+P2 0e9cb0ee3563d2d8a3b02104212bcac24cd3753a2630349d256d2d43c5d839e2.
+These establish the observed X body/upload case, not rendered orb colors.
+
+Both authored-pit-effects-{windows,linux}-abi14 result JSONs exit0: all existing
+both-roster/first-victim/delay0/10/100 cases retain sounds1/1, orbs48/48,
+one team life, real return controls and overlapping-state rollback. Both
+death-core-capsule-{windows,linux}-abi14 result JSONs exit0, including core
+controls/menu/combat/current-build state and the original X-only capsule grant,
+recorded demo, withdrawn-X wait/rejoin and active-demo rollback. Unchanged
+vehicle/campaign matrices were not rerun. These are functional gates, not
+built-runtime performance evidence.
+
+Qualified QA binaries (TRACE ON/REVERSE OFF, labelx2-coop-9a65660):
+Windows SHA2563617d8ee3fc7435a71056a28b75a93c6bf3f33b68306824d785641b3273d4476;
+Linux fdff455223befd24222f5c7677d4654b6780582ecf83aaab6514de3b64eda9b6.
+Standalone titles still contain the above qualified9a65660 pending the next
+consolidated refresh. Source ROMs, owner saves/settings and dependencies are
+unchanged. Muted/dummy automation preserves desktop focus; existing raw logs,
+selected states and images remain in build-coop-checks, profiles auto-clean.
+No release, owner-facing launch, actual new peer match or delivery replacement.
+
+Ledger stays348 total:122 passed/226 open (27I,199U). LIF-013/VIS-013/RES-016
+remain open for rendered circle/emitter colors and other fatal/lock variants.
+The bounded focus review identifies a concrete full-controller risk: shared
+locks may early-return before its corpse timer. Next use one real authored
+Heart/Sub Tank acquisition overlapping active death, checking living-player
+pause, continued corpse countdown, correct lives and actual rollback. Do not
+add more body-cache probes, general instrumentation or broader flag shadowing
+without demonstrating a failure. Native event tables and the existing
+checkpoint/visible-enemy setups are sufficient prerequisites to reuse.
