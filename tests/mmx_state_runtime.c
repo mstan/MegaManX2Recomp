@@ -2324,6 +2324,9 @@ static void coop_chaser_exit_check(unsigned seat,const void *mounted,size_t n) {
   unsigned reference=0,cooperative=0;
   for(unsigned lane=0;lane<2;++lane) {
     check(RtlLoadSnapshotFromMemory(mounted,n),"native Chaser exit restores the actual boarded event bike");
+    g_ram[X2_COOP_BODY+0x27]=133;g_ram[X2_COOP_BODY+0x28]=128;
+    g_ram[X2_COOP_ENERGY+1]=(uint8_t)((g_ram[X2_COOP_ENERGY+1]&192)|7);
+    X2CoopContextCapture(&coop_context,g_ram);
     unsigned lives=g_ram[0x1fb3],before=g_ram[X2_COOP_BODY+0x27]&127;
     if(!lane)check(X2CoopRuntimeDetach(),"native Chaser exit reference uses detached stock controls");
     unsigned released=0,last_action=255,last_graph=255,alive=0;
@@ -2349,7 +2352,16 @@ static void coop_chaser_exit_check(unsigned seat,const void *mounted,size_t n) {
           "native Chaser stock comparison returns to exact co-op state");
     } else {
       cooperative=released;
-      check((reference!=0)==(cooperative!=0),"co-op Chaser Up+Jump retains the original game's exit decision");
+      check(reference && reference==cooperative,"co-op Chaser Up+Jump retains the original game's actual exit timing");
+      const X2CoopPlayer *p=&coop_context.players[seat];
+      check((p->body[0x27]&127)==5 && (p->energy[1]&63)==7 && g_ram[0x1fb3]==lives &&
+          p->status==X2_COOP_ALIVE && coop_context.players[seat^1].status==X2_COOP_ALIVE,
+          "actual Chaser exit retains injured private HP, energy, lives and both living actors");
+      const uint8_t *other=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
+      unsigned ox=coop_word(other+5);
+      for(unsigned i=0;i<8;++i)frame(SNES_PAD_RIGHT<<((seat^1)*12));
+      other=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
+      check(coop_word(other+5)>ox,"other-seat native controls remain active after the pilot exits");
       coop_combat_replay("native Chaser exit decision and current ownership survive actual rollback");
     }
   }
