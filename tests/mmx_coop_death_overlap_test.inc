@@ -1,0 +1,120 @@
+/* Extend the existing real-hostile fixture; do not synthesize death flags. */
+typedef struct DeathOverlapArt {
+  unsigned bodies[2],composed[2],combined,rollback,poses[2];
+  uint8_t seen[2][128];
+} DeathOverlapArt;
+static unsigned death_overlap_art(DeathOverlapArt *stats) {
+  CaptureSimulationFrame(1);
+  size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize(),bytes=g_ppu->renderPitch*224u;
+  uint8_t *state=malloc(size),*picture=malloc(bytes);X2CoopContext shown;
+  if(!state || !picture || X2CoopRuntimeStateSave(state,size)!=size ||
+      !X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc))check(false,"overlapping death presentation decodes");
+  memcpy(picture,g_ppu->renderBuffer,bytes);
+  unsigned visible=0,dead=0;
+  for(unsigned seat=0;seat<2;++seat) {
+    const X2CoopPlayer *p=&shown.players[seat];const uint8_t *b=p->body;
+    if(p->status!=X2_COOP_FALLEN)continue;dead|=1u<<seat;
+    int bx=(int)coop_word(b+5)-(int)coop_word(state+size-6),by=(int)coop_word(b+8)-(int)coop_word(state+size-4);
+    if(b[2]!=0x0c || b[3]>2 || !b[0xe] || bx<24 || bx>232 || by<32 || by>216)continue;
+    ++stats->bodies[seat];unsigned pose=b[0x17]&127;
+    if(!stats->seen[seat][pose]) {stats->seen[seat][pose]=1;++stats->poses[seat];}
+    if(p->character==X2_COOP_ZERO) {
+      const PpuExtraObject *plane=NULL;uint16_t expected[128*128];
+      for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==127)plane=g_ppu->extraObjects+i;
+      if(b[0x6f]!=0x6c)pose=p->zero_animation.pose;
+      bool exact=plane && plane->width==128 && plane->height==128 && plane->x==bx-64 && plane->y==by-72 &&
+          X2ZeroAssetsRenderPose(coop_zero_assets,pose,(b[0x11]&64)!=0,expected,128);
+      for(unsigned y=0;exact && y<128;++y)exact=!memcmp(plane->pixels+y*plane->stride,expected+y*128,128*sizeof(uint16_t));
+      if(!exact)check(false,"overlapping Zero death retains exact original X3 pixels and placement");
+      uint8_t original_visibility=b[0xe];shown.players[seat].body[0xe]=0;
+      if(X2CoopContextSave(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc)!=cc || !X2CoopRuntimeStateLoad(state,size))
+        check(false,"Zero death reference hides only its saved presentation");
+      CaptureSimulationFrame(1);unsigned changed=0,bad=0;
+      for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256+g_ppu->extraLeftRight*2;++x)if(memcmp(picture+y*g_ppu->renderPitch+x*4,g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4,3)) {
+        int px=(int)x-g_ppu->extraLeftCur-(bx-64),py=(int)y-(by-72);++changed;
+        if(px<0 || px>=128 || py<0 || py>=128 || !(expected[py*128+px]&32768))++bad;
+      }
+      if(bad)check(false,"visible Zero death changes only original opaque body pixels");
+      shown.players[seat].body[0xe]=original_visibility;
+      if(X2CoopContextSave(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc)!=cc || !X2CoopRuntimeStateLoad(state,size))check(false,"Zero body visibility restores");
+      CaptureSimulationFrame(1);
+      if(memcmp(picture,g_ppu->renderBuffer,bytes))check(false,"death body reference preserves the actual composed frame");
+      if(changed) {++stats->composed[seat];visible|=1u<<seat;}
+    } else {
+      if(b[0xa4]!=(b[0x17]&127))check(false,"overlapping native X retains the original pose upload");
+      X2ShotArt art;X2ShotImage image;uint16_t *canvas=malloc(256*256*sizeof(uint16_t));
+      if(!canvas)check(false,"native death sprite reference allocates");X2ShotArtInit(&art,g_ppu->vram);
+      bool rendered=X2ShotArtRender(&art,g_snes->cart->rom,g_snes->cart->romImageSize,b,g_ppu->cgram,canvas,&image);
+      uint16_t saved_oam[128];unsigned pieces=0;
+      for(unsigned slot=0;rendered && slot<128;++slot) {
+        unsigned xy=g_ppu->oam[slot*2],a=g_ppu->oam[slot*2+1],flags=a>>8,hi=g_ppu->highOam[slot/4]>>((slot&3)*2),side=hi&2?16:8;
+        saved_oam[slot]=(uint16_t)xy;int sx=(int)((xy&255)|((hi&1)<<8)),sy=(int)(xy>>8);if(sx>=256)sx-=512;
+        if(sx<bx+image.x || sx+(int)side>bx+image.x+(int)image.width || sy<by+image.y || sy+(int)side>by+image.y+(int)image.height)continue;
+        bool match=true;unsigned opaque=0;
+        for(unsigned y=0;match && y<side;++y)for(unsigned x=0;x<side;++x) {
+          unsigned tx=flags&64?side-1-x:x,ty=flags&128?side-1-y:y;
+          unsigned tile=((a&255)+(ty/8)*16+tx/8)&255,base=(flags&1?PPU_objTileAdr2(g_ppu):PPU_objTileAdr1(g_ppu))+tile*16+(ty&7);
+          unsigned lo=g_ppu->vram[base&32767],up=g_ppu->vram[(base+8)&32767],bit=7-(tx&7);
+          unsigned c=((lo>>bit)&1)|(((lo>>(bit+8))&1)<<1)|(((up>>bit)&1)<<2)|(((up>>(bit+8))&1)<<3);
+          if(!c)continue;++opaque;unsigned expected=canvas[(sy+(int)y-by+128)*256+sx+(int)x-bx+128];
+          if(expected!=(0x8000|g_ppu->cgram[128+((flags>>1)&7)*16+c])) {match=false;break;}
+        }
+        if(match && opaque) {++pieces;g_ppu->oam[slot*2]=(uint16_t)((xy&255)|0xe000);}
+      }
+      if(pieces) {
+        X2DrawPpuFrame();unsigned changed=0;
+        for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256+g_ppu->extraLeftRight*2;++x)
+          changed+=memcmp(picture+y*g_ppu->renderPitch+x*4,g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4,3)!=0;
+        for(unsigned slot=0;slot<128;++slot)g_ppu->oam[slot*2]=saved_oam[slot];X2DrawPpuFrame();
+        if(changed) {++stats->composed[seat];visible|=1u<<seat;}
+      }
+      free(canvas);
+    }
+  }
+  if(dead==3 && visible==3)++stats->combined;
+  if(dead==3 && visible && !stats->rollback) {
+    coop_combat_replay("overlapping visible native death bodies survive actual rollback");CaptureSimulationFrame(1);
+    if(memcmp(picture,g_ppu->renderBuffer,bytes))check(false,"overlapping death whole composed frame survives rollback");++stats->rollback;
+  }
+  free(state);free(picture);return visible;
+}
+static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) {
+  for(unsigned first=0;first<2;++first)for(unsigned timing=0;timing<3;++timing) {
+    check(RtlLoadSnapshotFromMemory(ready,n),"sequential visible death restores the native hostile");
+    unsigned other=first^1,lives=g_ram[0x1fb3],delay=timing==2?100:timing?10:0;
+    for(unsigned tick=0;tick<32;++tick) {
+      for(unsigned seat=0;seat<2;++seat) {
+        uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+        coop_place(b,coop_word(g_ram+enemy+5)-80-seat*16,coop_word(g_ram+enemy+8));b[0x28]=128;
+      }
+      frame(0);
+    }
+    for(unsigned seat=0;seat<2;++seat) {
+      uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;b[0x27]=130;b[0x28]=0;
+    }
+    DeathOverlapArt stats={0};unsigned fatal[2]={0},elapsed=0;bool returned=false;
+    for(;elapsed<1816;++elapsed) {
+      for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE && !fatal[seat]) {
+        bool touch=seat==first || !delay || (fatal[first] && elapsed+1>=fatal[first]+delay);
+        uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+        coop_place(b,coop_word(g_ram+enemy+5)+(touch?(seat==first?-8:8):-96),coop_word(g_ram+enemy+8));
+        memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[0x28]=touch?0:128;
+      }
+      frame(0);
+      for(unsigned seat=0;seat<2;++seat)if(!fatal[seat] && coop_context.players[seat].status==X2_COOP_FALLEN)fatal[seat]=elapsed+1;
+      if((coop_context.players[first].status==X2_COOP_FALLEN && coop_context.players[other].status==X2_COOP_ALIVE) && g_ram[0x1fb3]!=lives)
+        check(false,"the living second actor prevents a premature retry life charge");
+      if(elapsed<delay+320)death_overlap_art(&stats);
+      if(elapsed<256)coop_death_orb_observe(coop_context.players[0].character==X2_COOP_ZERO?0:1,true,elapsed);
+      if(fatal[first] && fatal[other] && g_ram[0x1fb3]+1==lives && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
+          coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE) {returned=true;break;}
+    }
+    printf("native rendered death overlap: roster=%u first=%u delay=%u fatal=%u/%u bodies=%u/%u composed=%u/%u simultaneous=%u poses=%u/%u rollback=%u retry=%u frames=%u lives=%u/%u\n",
+        coop_context.players[0].character,first,delay,fatal[0],fatal[1],stats.bodies[0],stats.bodies[1],stats.composed[0],stats.composed[1],
+        stats.combined,stats.poses[0],stats.poses[1],stats.rollback,returned,elapsed,g_ram[0x1fb3],lives);
+    check(fatal[0] && fatal[1] && returned && g_ram[0x1fb3]+1==lives,"actual sequential/overlapping contact deaths complete one native retry");
+    check(stats.composed[0] && stats.composed[1] && (delay==100 || stats.combined) && stats.rollback,
+        "both native death bodies actually contribute to the composed sequential/overlapping presentation");
+  }
+  check(RtlLoadSnapshotFromMemory(ready,n),"visible overlapping death returns to its original source");
+}

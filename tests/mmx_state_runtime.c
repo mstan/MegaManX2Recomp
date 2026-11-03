@@ -85,6 +85,7 @@ static void coop_vehicle_picture(const char *path);
 static void coop_visible_death_art(unsigned victim,bool team);
 static void coop_scene_art_sample(unsigned seat,unsigned stats[7]);
 static void coop_midpoint_check(void);
+static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy);
 static void coop_rabbit_check(void);
 #include "mmx_coop_interaction_test.inc"
 static int coop_checkpoint=-1;
@@ -110,6 +111,7 @@ static void coop_contact_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
+  if(getenv("MMX2_DEATH_OVERLAP_PROBE")) {coop_death_overlap_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_SHORYUKEN_PROBE")) {coop_shoryuken_check(ready,n);free(ready);return;}
   if(getenv("MMX2_GIGA_WORLD_PROBE")) {
     coop_giga_target_check(ready,n,coop_enemy);free(ready);return;
@@ -1857,6 +1859,7 @@ static void coop_visible_death_art(unsigned victim,bool team) {
   check(samples && (team || coop_word(survivor+5)>before),"native enemy fatality has an on-screen corpse window and retains any living survivor control");
   check(!missing && !wrong,"fallen Zero retains the original X3 body pixels through its visible native death countdown");
 }
+#include "mmx_coop_death_overlap_test.inc"
 static unsigned native_pit_tick,native_pit_y,native_pit_sounds,native_pit_orbs;
 static unsigned pit_sounds[2],pit_orbs[2];
 static bool pit_observing;
