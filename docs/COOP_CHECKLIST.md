@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-03.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 133 passed, 215 open**
-(24 known implementation gaps; 191 partial/unverified).
+**348 acceptance items: 140 passed, 208 open**
+(24 known implementation gaps; 184 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -34,16 +34,16 @@ No complete campaign acceptance or release-ready package is claimed.
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 8 | 8 | 1 | 7 |
-| BOS: Normal boss rewards, mechanics and native rematches | 24 | 9 | 15 | 0 | 15 |
+| BOS: Normal boss rewards, mechanics and native rematches | 24 | 16 | 8 | 0 | 8 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 2 | 12 | 0 | 12 |
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **133** | **215** | **24** | **191** |
+| **Total** | **348** | **140** | **208** | **24** | **184** |
 
 ## Next implementation/evaluation queue
 
-VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011.
+VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts; normal boss pattern coverage and authored routes remain open. Next Zero targets are the existing vehicle presenter for7C..80 and native action42/Shoryuken81..84, not fabricated generic graph aliases.
 
 1. OBJ-013/017/020: finish authored Ride Armor admission, vehicle destruction/pilot death and Chaser terrain/crush/fall/exit. E15 qualifies authored Chaser admission and rider-only brake/dash/fire; E12/E13 Rabbit pilot contracts remain qualified.
 2. OBJ-003: authored intro-claw top support/carry remains open. The rejected top-contact prerequisites and detached-stock phase comparison do not establish a co-op carry defect; stop passive waiting/query expansion.
@@ -313,14 +313,14 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **BOS-014** (U) Normal stage7: all original boss phases/attacks/weaknesses, captures/environment and either survivor remain correct. Evidence/gap: Reward checkpoints are not full boss mechanics. X1: G009,G011,G013,G048,G049,G050.
 - [x] **BOS-015** (PASS) Normal stage8, parent3C/sub0: both-seat damage, P2 real kill, stock award/lives/result, different native loader and both actors selecting the earned weapon. Evidence/gap: E06: stage8-air-resources-{windows,linux,deck}.log; positive-HP assist except stage1 full multi-form fight. X1: G008,G050,G053.
 - [ ] **BOS-016** (U) Normal stage8: all original boss phases/attacks/weaknesses, captures/environment and either survivor remain correct. Evidence/gap: Reward checkpoints are not full boss mechanics. X1: G009,G011,G013,G048,G049,G050.
-- [ ] **BOS-017** (U) Native stage12 rematch of stage1 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: Resolve/qualify actual rematch record/phases; do not assume normal-stage identities. X1: G050,G060,G067.
+- [x] **BOS-017** (PASS) Native stage12 rematch of stage1 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: E36, original fortress variant3/checkpoint2, parent3B: both-seat native damage and P2 defeat set only bit01, return hub checkpoint1 with both alive and unchanged lives, both rosters/OSes. Full original cocoon/second-form kill; no boss-HP assist. Active/result rollback and source-stage future replay pass. X1: G050,G060,G067.
 - [x] **BOS-018** (PASS) Native stage12 rematch of stage2 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: E10: native Wire Sponge checkpoint; HP1 before actual killing damage. X1: G050,G060,G067.
-- [ ] **BOS-019** (U) Native stage12 rematch of stage3 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: Resolve/qualify actual rematch record/phases; do not assume normal-stage identities. X1: G050,G060,G067.
-- [ ] **BOS-020** (U) Native stage12 rematch of stage4 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: Resolve/qualify actual rematch record/phases; do not assume normal-stage identities. X1: G050,G060,G067.
-- [ ] **BOS-021** (U) Native stage12 rematch of stage5 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: Resolve/qualify actual rematch record/phases; do not assume normal-stage identities. X1: G050,G060,G067.
-- [ ] **BOS-022** (U) Native stage12 rematch of stage6 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: Resolve/qualify actual rematch record/phases; do not assume normal-stage identities. X1: G050,G060,G067.
-- [ ] **BOS-023** (U) Native stage12 rematch of stage7 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: Resolve/qualify actual rematch record/phases; do not assume normal-stage identities. X1: G050,G060,G067.
-- [ ] **BOS-024** (U) Native stage12 rematch of stage8 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: Resolve/qualify actual rematch record/phases; do not assume normal-stage identities. X1: G050,G060,G067.
+- [x] **BOS-019** (PASS) Native stage12 rematch of stage3 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: E36, original fortress variant3/checkpoint4, parent1E: both-seat native damage and P2 defeat set only bit04, return hub checkpoint1 with both alive and unchanged lives, both rosters/OSes. HP1 is the killing-shot prerequisite; the projectile/defeat/return remain native. Active/result rollback and source-stage future replay pass. X1: G050,G060,G067.
+- [x] **BOS-020** (PASS) Native stage12 rematch of stage4 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: E36, original fortress variant3/checkpoint5, parent38: both-seat native damage and P2 defeat set only bit08, return hub checkpoint1 with both alive and unchanged lives, both rosters/OSes. HP1 is the killing-shot prerequisite; the projectile/defeat/return remain native. Active/result rollback and source-stage future replay pass. X1: G050,G060,G067.
+- [x] **BOS-021** (PASS) Native stage12 rematch of stage5 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: E36, original fortress variant3/checkpoint6, parent34: both-seat native damage and P2 defeat set only bit10, return hub checkpoint1 with both alive and unchanged lives, both rosters/OSes. HP1 is the killing-shot prerequisite; the projectile/defeat/return remain native. Active/result rollback and source-stage future replay pass. X1: G050,G060,G067.
+- [x] **BOS-022** (PASS) Native stage12 rematch of stage6 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: E36, original fortress variant3/checkpoint7, parent1D: both-seat native damage and P2 defeat set only bit20, return hub checkpoint1 with both alive and unchanged lives, both rosters/OSes. HP1 is the killing-shot prerequisite; the projectile/defeat/return remain native. Active/result rollback and source-stage future replay pass. X1: G050,G060,G067.
+- [x] **BOS-023** (PASS) Native stage12 rematch of stage7 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: E36, original fortress variant3/checkpoint8, parent35: both-seat native damage and P2 defeat set only bit40, return hub checkpoint1 with both alive and unchanged lives, both rosters/OSes. HP1 is the killing-shot prerequisite; the projectile/defeat/return remain native. Active/result rollback and source-stage future replay pass. X1: G050,G060,G067.
+- [x] **BOS-024** (PASS) Native stage12 rematch of stage8 boss: original encounter, both-seat combat, real defeat flag and hub return without life loss. Evidence/gap: E36, original fortress variant3/checkpoint9, parent3C: both-seat native damage and P2 defeat set only bit80, return hub checkpoint1 with both alive and unchanged lives, both rosters/OSes. HP1 is the killing-shot prerequisite; the projectile/defeat/return remain native. Active/result rollback and source-stage future replay pass. X1: G050,G060,G067.
 
 ### STY — X-Hunters, final Zero branches and endings
 
@@ -515,6 +515,8 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 
 - **E33:** ad18395: original Giga world damage matches the native enemy and all eight normal boss references, both casters/rosters/simultaneous requests on Windows/Linux (144 casts). Found and fixed stage8 counterpart falling after return: replay only the original height-map floor lookup for that player, keeping shared floor generation/AI once and serialized native continuations valid. Core/capsule and full stage8 fight/reward/transfer regressions pass. WPN-031 accepted; original Zero Giga presentation remains open. Ledger129 passed/219 open.
 
-- **E34:** 7f1f8f4: original Zero forward-burst30/recovery34 explicitly present native Giga graphs79/7A, following X1 adaptation precedent without changing imported records or native X2 events/timing. Both OSes pass938 visible original-body samples, all four burst poses, both seats/facings, eight captured frames and actual composed rollback; all eight cross-OS frame pairs are byte-identical. Import oracle and core/capsule/vehicle/fresh/reset/plugin regressions pass. ZER-013/014 accepted; WPN-032 retains native effect/audio gap. Ledger131 passed/217 open (24I/193U).
+- **E34:** 7f1f8f4: original Zero forward-burst30/recovery34 explicitly present native Giga graphs79/7A, following X1 adaptation precedent without changing imported records or native X2 events/timing. Both OSes pass938 visible original-body samples, all four burst poses, both seats/facings, eight captured frames and actual composed rollback; all eight cross-OS frame pairs are byte-identical. Import oracle and core/capsule/fresh/reset/plugin regressions pass. ZER-013/014 accepted; WPN-032 retains native effect/audio gap. Ledger131 passed/217 open (24I/193U).
 
-- **E35:** d3c0b51 qualifies real-provider X3 import/reload from a UTF-8 path with Japanese and non-BMP characters, both rosters/OSes. Actual absent Start/menu guards also pass both seats/rosters/OSes; final combined core/capsule/vehicle/fresh/reset/plugin gates exit0. IMP-010/LIF-009 accepted. One native Giga original/co-op audio/phase comparison remains partial, not WPN-032 acceptance. Ledger133 passed/215 open (24I/191U).
+- **E35:** d3c0b51 qualifies real-provider X3 import/reload from a UTF-8 path with Japanese and non-BMP characters, both rosters/OSes. Actual absent Start/menu guards also pass both seats/rosters/OSes; final combined core/capsule/fresh/reset/plugin gates exit0. IMP-010/LIF-009 accepted. One native Giga original/co-op audio/phase comparison remains partial, not WPN-032 acceptance. Ledger133 passed/215 open (24I/191U).
+
+- **E36:** product4731bda fixes absent P2 enrollment on the original class45 arena height map, using the native87CC read-only surface with live support and unchanged clearance/actor/viewport guards. Correct-fortress pre-fix baseline reproduces absent P2. Test755af52 keeps original fortress variant3 for every room; seven remaining rematches pass both seats/rosters/OSes with native result bits/hub returns, plus final core/capsule and normal stage8 regressions. BOS-017/019..024 accepted; all eight rematch contracts now pass. Normal patterns/routes remain open. Ledger140 passed/208 open (24I/184U).

@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-133 bounded passes, 215 open** (24 known implementation gaps and 191 partial/
+140 bounded passes, 208 open** (24 known implementation gaps and 184 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2471,7 +2471,7 @@ All giga-original-art-{windows,linux}, giga-original-art-core-{windows,linux}
 and giga-adapter-import-check result JSONs exit0. Six ROM-backed importer
 checks retain independent frozen X1 byte parity, malformed/source/cache
 protection and a direct original-X3-directory oracle for adaptations30/34.
-Existing core/capsule/vehicle/menu/weapon/lifecycle checks and fresh/reset/
+Existing core/capsule/menu/weapon/lifecycle checks and fresh/reset/
 plugin tails pass. Tagged QA retains the previous display labelad18395 but
 executes source7f1f8f41390f5dfe4bbe87044035597b35dad7ff: Windows SHA256
 25ea406b7906a326816c8e048e69a34de7535f285b26fde0d887b04dc333b866;
@@ -2514,7 +2514,7 @@ No owner source or settings file is renamed/modified; the copied ROM is removed
 with its TemporaryDirectory profile after the fresh/resume wrapper finishes.
 
 unicode-donor-{windows,linux} and menu-unicode-final-{windows,linux} result
-JSONs all exit0. Final combined core/capsule/vehicle/menu/weapon/lifecycle and
+JSONs all exit0. Final combined core/capsule/menu/weapon/lifecycle and
 fresh/reset/plugin checks pass. QA retains display label7f1f8f4, executes
 test sourced3c0b51 and unchanged product7f1f8f4. Windows executable SHA256
 4ad7233b0a8029f6f627df965df96edaae44ccb48cbc5dcef381e7dd020a0d76;
@@ -2543,3 +2543,93 @@ ignored build-coop-checks directory. No new general evidence pipeline.
 Ledger348:133 passed/215 open (24I,191U), twenty-two closures since the goal
 baseline. No release, owner window, delivery replacement or live peer session.
 The full campaign, independent online views and all other open contracts remain.
+
+## E36: All native rematch results and arena-floor enrollment
+
+Product4731bda869493bd8ee0951db2af6d8031d669f33, test755af52f02f94f82f04ebb022f852b58263e1ef1 qualify BOS-017/019..024 on Windows/Linux.
+Every case uses original stage12, fortress variant3 and its actual native
+checkpoint. Both seats damage the live32-HP parent, P2 supplies the killing
+shot, the native defeat routine sets its own bit and returns hub checkpoint1.
+Both actors remain alive and team lives stay2/2. Original player HP/positions
+and prior weapon completion are assisted prerequisites; damage, contact,
+immunity, victory/return flags and native progression are never supplied.
+The cocoon fight retains its real32-HP first form, native12-HP transformation
+and class4B successor. Other kills use HP1 solely as the established killing-
+shot prerequisite; their both-seat damage cases start at original full HP.
+These are rematch encounter/result contracts, not every boss pattern/weakness
+or normal authored route. Existing Wire Sponge rematch E10 remains qualified.
+
+| Normal boss | Native room checkpoint | Parent / native successor | Defeat bit | Longest checked combat case per OS |
+| --- | ---: | --- | --- | ---: |
+| Stage1 | 2 | 3B /4B | 01 | 4191 frames, full two-form fight |
+| Stage3 | 4 | 1E | 04 | 152 frames |
+| Stage4 | 5 | 38 | 08 | 48 frames |
+| Stage5 | 6 | 34 | 10 | 9 frames |
+| Stage6 | 7 | 1D | 20 | 439 frames |
+| Stage7 | 8 | 35 | 40 | 223 frames |
+| Stage8 | 9 | 3C | 80 | 17 frames |
+
+All14 rematch-native-r3-stage{1,3,4,5,6,7,8}-{windows,linux} result JSONs exit0.
+They include actual active/result rollback, balanced source restoration,
+exact30-frame source-stage future, fresh-process/reset and real-provider
+startup tails. There are28 actual native defeat/hub returns across platforms,
+not28 additional acceptance items. Short180-frame observations for some native
+phases were insufficient; the final finite budget is900, with no vulnerability
+or actor-state override. The full cocoon kill retains its7200-frame budget.
+
+The room9 baseline cannot enroll P2 although the live class45 floor supports
+P1 (support04). Static terrain is empty because collision comes from6B00 and
+phase1F57, using original05:87CC. Add only a read-only enrollment query for
+that initialized actor while a living native owner has actual support. Keep
+full-body/viewport/static hazard/path/other-actor clearance and require a
+crest/flat footprint. The floor actor itself is its support, not a hazard.
+Do not turn generic transient tiles/moving platforms into enrollment ground;
+no floor AI, shared allocation or timer is replayed. Derived native data is
+already in guest RAM, so ABI16/context8 and state sizes do not change.
+
+The exact pre-fix terrain with corrected fortress3 test755af52 reproduces
+P2 ABSENT in height-enrollment-native-baseline-linux (exit1), QA SHA256
+f6cd3cdee60b4e5ddf734681dafbd5f08a997eea7db01c7da2c4605b564888fb.
+The current fix enrolls both rosters and passes both-seat damage, actual kill,
+bit80, hub return and rollback on both OSes. Baseline source was restored
+exactly before rebuilding the candidate; no separate baseline tree is retained.
+
+A separate rejected fixture used the room checkpoint as fortress variant.
+Checkpoint5 then incorrectly requested native player action44 at08:950E;
+04:BEBB waited for ordinary player control, while that unrelated pan waited
+for1F53. It stalled even with co-op detached. An idle-input experiment did
+not fix it. The existing native write trace identifies08:9515/C664, and the
+fixture now keeps original fortress variant3 for all rooms. Earlier final/
+qualified/idle-arrival names with wrong variants are preliminary diagnostic
+results, not acceptance evidence. All seven rooms were rerun correctly above.
+No gameplay pan bypass or invented completion flag was added.
+
+Final rematch-native-r3-final-{core,stage8}-{windows,linux} result JSONs all
+exit0 on the frozen current binaries. Core/capsule/menu/weapon/lifecycle,
+actual normal stage8 door/floor/fight/reward/transfer and fresh/reset/plugin
+checks pass. Correction to E34/E35 labels: their combined job selected capsule
+checks, which preempt Ride Armor checks despite its vehicle flag. Earlier
+E12/E13 vehicle evidence remains separate; no new vehicle pass is claimed.
+
+Current QA labelx2-coop-4731bda, product4731bda869493bd8ee0951db2af6d8031d669f33/test755af52f02f94f82f04ebb022f852b58263e1ef1:
+Windows SHA256aa35a853130b6251185ffede3b63524f98cf75999fe48192da7c3ded293b7dec;
+Linux1ac43abd671d384c4a63054c566a8fe66e850b646e1bbfbdd05919e7d18853d9.
+Both standalone titles are refreshed to the same product label, TRACE ON/
+REVERSE OFF; height-enrollment configure/tagged-build result JSONs all exit0.
+Windows executable SHA2567a8e89c9b5549cd588d9ae26f2d2df787190e89baa328d5650c5737247c8bb9c;
+Linux97cb7a691d30d795cabae2cedce9b33a31c18ca9ce79d1163cc06fd8d4f5f477.
+Native saves/settings, required owner ROMs and dependency pins are unchanged.
+Disposable profiles/Unicode donor copies auto-clean. Necessary native logs,
+images, the bounded write trace, existing Giga audio evidence and current build
+trees stay in ignored build directories for this ongoing goal. No release,
+delivery replacement, owner-facing launch or new live peer session.
+
+Ledger348:140 passed/208 open (24I,184U), twenty-nine closures since the goal
+baseline. Normal boss all-pattern rows and all56 authored-route contracts stay
+open. Independent online world/camera implementation and peer qualification
+remain required. WPN-032 keeps its explicit partial audio/effect evidence.
+Next Zero work can reuse the native vehicle presenter for7C..80 (their native
+poses104..108 are already recognized for action2C/5A); observe those requests
+before inventing map aliases. Original Shoryuken action42 enters08:B43A and
+requests81/82/83/84 atB455/B48D/B4C2/B4D2. These are next implementation/
+qualification targets, not newly accepted items from source inspection.
