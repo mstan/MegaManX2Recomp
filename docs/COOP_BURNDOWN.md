@@ -3446,3 +3446,52 @@ position run remain in boss-survivor5-{server,deck} and
 boss-survivor5-touch-deck logs/results. DMG-008 remains open. No no-death
 substitute, whole boss/campaign acceptance or performance win is inferred.
 Product/state/dependency pins are unchanged; no owner launch or release.
+
+## E54: Qualified boss survivor damage after actual teammate deaths
+
+DMG-008 passes using the seven E53 encounter results and completed stage5
+qualification on Windows SERVER and Linux Steam Deck. Both
+boss-survivor5-phase-{server,deck} result JSONs exit0, each with12 actual
+survivor-damage outcomes and common fresh/reset/plugin completion. Each native
+boss setup covers either victim/both rosters and shooting delays0/10/100
+frames. Lives, actor ownership, both private nine-meter/fraction inventories
+and actual death/result rollback pass. No product change was needed here.
+
+The class34 non-contact prerequisite is resolved honestly. At13f3e9d,
+boss-parent-victim-server restores the same ready boss phase and projects the
+actual failed victim into detached stock X2's one body. That victim was not the
+co-op world owner; the prior reference's owner assertion was rejected before
+stock ran. Co-op and corrected stock both execute zero08:D752 parent contacts
+and retain HP1 after240 frames. Stock ends in phase2/16/10 at7616/1467,
+player7616/1471. The result JSON remains exit1 because the parent-death
+prerequisite is intentionally unmet. No co-op discrepancy or broad parent
+non-applicability is inferred. Reference QA SHA256
+9042c0b6fb765fec32ea1619b1381c1d762ec346d1add7ad2413e574fb3eda44.
+
+A bounded focus review directed this stock comparison before substituting the
+death source; applied. Reuse E31's original class0 hostile spawn descriptor
+only in class34's demonstrated Zero-first non-contact setup. Original
+initialization supplies damage4 and its real contact/death result; source1318
+executes two observed contact calls for each seat. Both victims die through
+that initialized native contact. Survivor attacks hit at frames8/18/205,
+reducing boss32 to31; visible death phase2 and hidden phase4 are exercised,
+lives remain2/2 and all private charge/fraction values survive. Class34
+X-first retains actual native parent-contact death. The first grenade run
+incorrectly required that grenade to be the source even when X-first parent
+contact had already killed the victim on frame1; preserve that failed fixture
+in boss-survivor5-hostile logs and restrict the source setup accordingly.
+
+Accepted stage5 QA sourcecbf18a1, unchanged product9929f22/X2RS19;
+labelx2-coop-d831c64, TRACE ON/REVERSE OFF. Windows SHA256
+ba561410d3ea761938913d44aecf91724fd725cd0b32c321b655debdb75e4153;
+Linux5c305ae583adb1bc25bb801a9f6d755da40621abd132e122985801800d5f1c6c.
+Other seven encounter binaries/source remain the exact E53 identities.
+This qualifies survivor boss damage across teammate death. Class34 parent
+contact in the non-contact phase, ordinary native hurt immunity/flicker,
+complete boss patterns and authored routes retain their separate open scope.
+Next evaluate visible native death body/colors and hurt behavior with existing
+actual-pit/hostile fixtures; stop further parent placement/guard experiments.
+Ledger157 passed/191 open (14I/177U),46 closures from237-open goal baseline.
+Local raw jobs/results/logs and current builds remain reproducible; remote
+agent-only QA copies are now ready for audited cleanup. No release, owner
+playtest, peer session, dependency or native-save/settings change.
