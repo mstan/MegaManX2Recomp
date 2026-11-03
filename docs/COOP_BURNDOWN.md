@@ -3260,3 +3260,51 @@ ready to test after the retry fix; no execution or hazard acceptance is claimed.
 Ledger155 passed/193 open (14I/179U),44 closures from237-open goal baseline.
 Keep scoped ignored evidence/current builds for continuing work; disposable
 profiles auto-clean. No owner launch, delivery, peer session or pin change.
+
+## E49: Qualified independent charge retention on native team retry
+
+Productd831c64 plus9929f22 qualifies the E48 fix on Windows and Linux. The
+former reserved lifecycle byte records the pre-wipe life count. Retention
+requires both the same stage and exactly one native life decrement, rather
+than treating every later entry into the same stage as a checkpoint retry.
+Enrollment value2 keeps automatic enrollment with existing personal charge;
+ordinary voluntary return remains value1. X2CC10 is unchanged; X2RS19 changes
+those meanings without adding fields or payload bytes. Older execution states
+are intentionally rejected; native progress/settings are unaffected.
+
+retry-inventory-{life,destruction,core}-{windows,linux} result JSONs all exit0.
+Life covers both rosters, either pilot, and a living, actually withdrawn or
+actually pit-killed counterpart. Mounted fatality45/Y800 matches stock; a
+survivor keeps HP9 and energy10 while the fallen pilot keeps energy7, retains
+input and cannot Select-revive or charge a life. Last-pilot death spends one
+life, completes actual native checkpoint arrival and automatically forms both
+actors. Original X2 retains all nine distinct amounts/fractions; the co-op
+result now retains each actor's independent18-byte inventory. Actual rollback
+while automatic enrollment is pending passes. This replaces the demonstrated
+7/10 to7/7 coupling with retained personal amounts in both seat assignments.
+
+Native hostile Rabbit destruction also matches all16 sampled stock fields:
+damage2, eject496, retire527. Both seats/rosters, both actors or an actually
+withdrawn counterpart, private HP5/9 and energy7/10, actual post-destruction
+input and countdown/result rollback pass. Broad native core/capsule and common
+fresh-process/reset/plugin regressions pass on both OSes. Reuse unchanged E14
+exit evidence. QA source9929f22, SHA256 Windows
+5a7296868aa6982f0a4211b40c8fe3cf47e969181922de291cad6286e2a06dc5,
+Linux100e59c19b9208170216b0d6ca28e31bbab451007963dece9cc22558f6fa30cf.
+State/title builds pass. Standalone source9929f22, labelx2-coop-d831c64,
+TRACE ON/REVERSE OFF; SHA256 Windows
+824a738d5ce6c477643cc324873aa584e903d97ce81fb16a3258116b22ee05b3,
+Linux44657c69ddad4049c2c34e37335cb8134a9b4f5ce1d879166a0bb76b2891532e.
+No standalone campaign or release qualification is implied by rebuilding.
+
+A bounded independent focus check accepted the measured retry progress and
+kept OBJ-017 open: its generic vehicle contract also requires unprotected
+Chaser fatal/resource/life behavior, which remains in OBJ-020 too. Do not
+narrow that wording to improve counts. The corrective next action is the four
+prepared unprotected Chaser comparisons. Test-onlyc498ab7 adds existing crash
+log fields for native contact/prior flags, vehicle HP and blink timers; this
+distinguishes02:A6A5 side-contact retirement from02:A810 damage countdown.
+No additional inventory instrumentation or guessed7C/7D mapping is added.
+Ledger remains155 passed/193 open (14I/179U),44 closures from goal baseline.
+Necessary ignored jobs/logs/current builds remain; disposable profiles clean
+themselves. No owner launch, release, peer session or dependency pin change.
