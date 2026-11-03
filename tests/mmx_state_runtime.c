@@ -2776,7 +2776,17 @@ static void coop_authored_armor_prerequisite(void) {
       coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c));
   check(g_ram[0xcc8] && g_ram[0xcd2]==0 && coop_word(g_ram+0xccd)==event_x+32 && coop_word(g_ram+0xcd0)==event_y-16,
       "the original authored event constructs the empty native Rabbit");
-  for(unsigned i=0;i<60;++i)frame(0);
+  /* Holding prerequisite bodies outside overlap prevents their terrain
+   * resolution from boarding during the empty-vehicle settling wait. Only
+   * positions/protection are supplied; never the vehicle, pilot or result. */
+  for(unsigned i=0;i<60;++i) {
+    for(unsigned player=0;player<2;++player) {
+      uint8_t *b=player==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[player].body;
+      coop_place(b,coop_word(g_ram+0xccd)-96-player*32,coop_word(g_ram+0xcd0)-100);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
+    }
+    frame(0);
+  }
 }
 static void coop_vehicle_check(void) {
   if(getenv("MMX2_CAPSULE_PROBE")) {coop_capsule_probe();return;}
