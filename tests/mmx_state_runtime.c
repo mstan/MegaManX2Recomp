@@ -2812,17 +2812,29 @@ static void coop_armor_damage_probe(unsigned seat) {
 }
 static void coop_armor_pit_probe(unsigned seat) {
   unsigned bottom=coop_word(g_ram+0x1e6c)+256,drop=bottom-64,x=0;
-  const int gaps[]={0,32,-32,64,-64,96,-96,128,-128};
   int original=(int)coop_word(g_ram+0xccd);
-  for(unsigned i=0;i<sizeof(gaps)/sizeof(gaps[0]) && !x;++i) {
-    int candidate=original+gaps[i];bool clear=candidate>=32 && candidate<8160;
+  unsigned other=seat^1;uint8_t *partner=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+  unsigned floor_reference=coop_word(partner+8);uint16_t landing_x=0,landing_y=0;
+  /* Choose one real void with adjacent safe support, using the existing
+   * terrain/landing helpers and the current original room bounds only. */
+  for(int distance=0;distance<8192 && !x;distance+=32)for(unsigned side=0;side<2 && !x;++side) {
+    int candidate=original+(side?-distance:distance);
+    if(candidate<(int)coop_word(g_ram+0x1e66)+32 || candidate>(int)coop_word(g_ram+0x1e68)+224 || candidate>=8160)continue;
+    bool clear=true;
     for(unsigned y=drop-32;y<bottom+16 && clear;y+=16)for(int dx=-24;dx<=24;dx+=24)
       if(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,candidate+dx,y)!=0)clear=false;
-    if(clear)x=(unsigned)candidate;
+    if(!clear)continue;
+    int cx=candidate-128;if(cx<(int)coop_word(g_ram+0x1e66))cx=(int)coop_word(g_ram+0x1e66);
+    if(cx>(int)coop_word(g_ram+0x1e68))cx=(int)coop_word(g_ram+0x1e68);
+    coop_place(g_ram+0x1e58,(unsigned)cx,bottom-256);
+    if(X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+        coop_context.players[other].character,candidate,floor_reference,&landing_x,&landing_y))x=(unsigned)candidate;
   }
   printf("native mounted pit prerequisite: roster=%u seat=%u original=%u bottom=%u drop=%u clear_x=%u\n",
       coop_context.players[0].character,seat,original,bottom,drop,x);
   check(x!=0,"mounted fatality prerequisite uses an actual empty native column");
+  coop_place(partner,landing_x,landing_y);memcpy(partner+0x22,partner+5,2);memcpy(partner+0x24,partner+8,2);
+  memset(partner+0x1a,0,4);partner[4]=partner[7]=0;partner[0x28]=128;
   coop_place(g_ram+0xcc8,x,drop);
   uint8_t *pilot=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
   coop_place(pilot,x,drop);memcpy(pilot+0x22,pilot+5,2);memcpy(pilot+0x24,pilot+8,2);
@@ -2852,7 +2864,7 @@ static void coop_armor_pit_probe(unsigned seat) {
     if(!lane) {check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"mounted fall reference restores co-op attachment");continue;}
     check(fatal[0]==fatal[1] && height[0]==height[1],"both native pilots retain the original mounted fatal update and height");
     coop_combat_replay("actual mounted fatality and survivor ownership survive rollback");
-    unsigned other=seat^1;const uint8_t *survivor=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+    const uint8_t *survivor=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
     unsigned start=coop_word(survivor+5);
     for(unsigned tick=0;tick<100;++tick) {
       uint8_t *live=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;live[0x28]=128;
