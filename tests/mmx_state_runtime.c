@@ -671,9 +671,9 @@ static void coop_vertical_check(void) {
     unsigned elapsed=0,phases=0;bool returned=false,hidden=false;
     for(;elapsed<240;++elapsed) {
       frame(0);const uint8_t *b=low==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[low].body;
-      unsigned phase=coop_context.players[low].transport.phase;phases|=1u<<phase;
+      unsigned phase=coop_context.players[low].transport.phase,previous_phases=phases;phases|=1u<<phase;
       if(!b[0xe] && !hidden) {hidden=true;coop_combat_replay("pending vertical catch-up survives actual rollback");}
-      if(phase==4) {
+      if(phase==4 && !(previous_phases&(1u<<4))) {
         const uint8_t *h=high==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[high].body;
         check(abs((int)coop_word(b+5)-(int)coop_word(h+5))<=64 &&
             abs((int)coop_word(b+8)-(int)coop_word(h+8))<=64,
