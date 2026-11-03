@@ -2726,14 +2726,20 @@ static void coop_armor_hold_outside(void) {
 static void coop_armor_damage_probe(unsigned seat) {
   /* Injury and position cheats prepare an actual damaging native contact.
    * Never write zero HP, hit flags, destruction, eject or life results. */
-  unsigned enemy=0;
-  for(unsigned d=0xd18;d<0x10d8;d+=64) {
-    if(g_ram[d] && (g_ram[d+0x27]&127) && g_ram[d+0x26] && !(g_ram[d+0x26]&128)) {enemy=d;break;}
+  unsigned enemy=0,approach=0;
+  for(;approach<180 && !enemy;++approach) {
+    for(unsigned d=0xd18;d<0x10d8;d+=64) {
+      if(g_ram[d] && (g_ram[d+0x27]&127) && g_ram[d+0x26] && !(g_ram[d+0x26]&128)) {enemy=d;break;}
+    }
+    if(enemy)break;
+    uint8_t *other=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
+    coop_place(other,coop_word(g_ram+0xccd)-64,coop_word(g_ram+0xcd0)+27);other[0x28]=128;
+    frame(SNES_PAD_RIGHT<<(seat*12));
   }
-  printf("native armor damage prerequisite: roster=%u seat=%u enemy=%04x class=%02x hp=%u damage=%u xy=%u,%u armor_HP=%u\n",
-      coop_context.players[0].character,seat,enemy,g_ram[enemy+10],g_ram[enemy+0x27]&127,g_ram[enemy+0x26],
+  printf("native armor damage prerequisite: roster=%u seat=%u approach=%u enemy=%04x class=%02x hp=%u damage=%u xy=%u,%u armor_HP=%u\n",
+      coop_context.players[0].character,seat,approach,enemy,g_ram[enemy+10],g_ram[enemy+0x27]&127,g_ram[enemy+0x26],
       coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8),g_ram[0xcef]&127);
-  check(enemy!=0,"authored Rabbit damage probe has a real initialized hostile NPC");
+  check(enemy!=0,"Rabbit damage probe has a real initialized hostile NPC");
   unsigned ex=coop_word(g_ram+enemy+5),ey=coop_word(g_ram+enemy+8),lives=g_ram[0x1fb3];
   coop_place(g_ram+0xcc8,ex,ey);g_ram[0xcef]=1;
   for(unsigned player=0;player<2;++player) {
