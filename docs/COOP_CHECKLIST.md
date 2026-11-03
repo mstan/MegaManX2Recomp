@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-03.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 147 passed, 201 open**
-(17 known implementation gaps; 184 partial/unverified).
+**348 acceptance items: 149 passed, 199 open**
+(17 known implementation gaps; 182 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -33,21 +33,21 @@ No complete campaign acceptance or release-ready package is claimed.
 | DMG: Contact, capture, damage and death | 17 | 5 | 12 | 0 | 12 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 7 | 13 | 0 | 13 |
 | CAM: Shared and independent camera policy | 16 | 3 | 13 | 5 | 8 |
-| SCN: Doors, native scripts and X-specific upgrades | 16 | 8 | 8 | 1 | 7 |
+| SCN: Doors, native scripts and X-specific upgrades | 16 | 10 | 6 | 1 | 5 |
 | BOS: Normal boss rewards, mechanics and native rematches | 24 | 16 | 8 | 0 | 8 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 2 | 12 | 0 | 12 |
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **147** | **201** | **17** | **184** |
+| **Total** | **348** | **149** | **199** | **17** | **182** |
 
 ## Next implementation/evaluation queue
 
-VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts; normal boss pattern coverage and authored routes remain open. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. Next reuse the existing capsule probe for actual secret Shoryuken acquisition/demo (SCN-014/015), starting with a detached-stock reference.
+VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts; normal boss pattern coverage and authored routes remain open. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. Next implement general vertical catch-up with real-pit distinction (CAM-004/005), using the current X1 reference.
 
 1. OBJ-013/017/020: finish authored Ride Armor admission, vehicle destruction/pilot death and Chaser terrain/crush/fall/exit. E15 qualifies authored Chaser admission and rider-only brake/dash/fire; E12/E13 Rabbit pilot contracts remain qualified.
 2. OBJ-003: authored intro-claw top support/carry remains open. The rejected top-contact prerequisites and detached-stock phase comparison do not establish a co-op carry defect; stop passive waiting/query expansion.
-3. SCN-005/014..016: E16-E19 qualify all four normal capsules with X-only contact/grant/demo and preserved counterpart. Leg-capsule withdrawal/safe rejoin also passes. Native fatal/fallen/script variants, Shoryuken acquisition/use and broader character-correct story remain open. E20 resolves ordinary weapon-get recorded demos as source-backed non-applicable to X2.
+3. SCN-005/016: E16-E19/E39 qualify all five native capsules/demos with X-only contact/grant and preserved counterpart. Leg withdrawal/safe rejoin and secret unavailable-X refusal pass. Secret ledge blocked rejoin is not a safe-rejoin pass. Native fatal/fallen/interruption variants and broader character-correct story remain open. E20 resolves ordinary weapon-get recorded demos as source-backed non-applicable to X2.
 4. DMG-008/012..016 and CAM-004..007: survivor boss immunity, capture/forces/stun, vertical catch-up and real pits.
 5. MAP/BOS/STY: authored routes, remaining bosses/refights, actual X-Hunter parts and endings. Independent online world/camera items require implementation and real peers.
 
@@ -291,9 +291,9 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **SCN-011** (PASS) Acquire native arm capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: E17 actual stage8 class4D, both rosters on Windows/Linux; Zero-only contact stays waiting, X grants bit02 and matches the original814-update recorded demo to1439/687 despite opposing input. Actual rollback passes; living Zero returns1375/687 HP5/energy7 and X owns the world. Native checkpoint positions/camera bound and pod placement bypass traversal only; absence/death/other streams remain separate. X1: G045,G058.
 - [x] **SCN-012** (PASS) Acquire native body capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: E18 actual stage1 class4D, both rosters on Windows/Linux: Zero-only contact stays waiting, X grants bit04 and matches the original765-update recorded demo to1551/1183 despite opposing input. Actual rollback passes; living Zero returns1519/1183 HP5/energy7 and X owns the world. Native checkpoint positions/Y-bound and pod placement bypass traversal only; absence/death remain separate. X1: G045,G058.
 - [x] **SCN-013** (PASS) Acquire native head capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: E19 original/native stage6 class4D comparison and both co-op rosters on Windows/Linux grant bit01 and match all54 native command entries/hash75c4d49b3befd619, real terminator and3744/1441 endpoint. Zero-only contact stays waiting; actual rollback passes and living Zero returns3776/1455 HP5/energy7 under X ownership. Display counts602 original versus611/612 co-op remain timing observations for REL-012. Checkpoint/pod positions bypass traversal only. X1: G035,G045,G058.
-- [ ] **SCN-014** (U) Acquire/use native Shoryuken without assigning an X-only grant/script to the wrong character. Evidence/gap: Secret-upgrade actor semantics remain. X1: G035,G058,G059.
-- [ ] **SCN-015** (U) Capsule and weapon-get recorded demos own native pools/mapping until their real terminator, then return beside the final endpoint. Evidence/gap: E16-E19 all four normal capsule demos retain native1F63 input/pools through the actual29:9679 terminator and return the partner beside the final endpoint; secret-capsule handling remains. E20 ordinary X2 weapon-get recorded demos are source-backed non-applicable: the common stage-clear handler goes directly to native password; both rosters/OSes match their detached reference password pixels and actual rollback/continuation. X1: G044,G045,G080.
-- [ ] **SCN-016** (U) Death/withdrawal during scripts and unavailable-X cases cannot softlock, grant wrong roles or revive fallen actors. Evidence/gap: E16 both seats resist Select during the652-update movie. Real90-update X withdrawal,120 Zero-only contact updates without dialogue/grant/forced return, safe Select rejoin and actual capsule reuse pass both rosters on Windows/Linux; native fallen-X/death/interruption variants remain. X1: G047,G056,G058,G059.
+- [x] **SCN-014** (PASS) Acquire/use native Shoryuken without assigning an X-only grant/script to the wrong character. Evidence/gap: E39 actual stage11/fortress2 class4D, both X seats/rosters on Windows/Linux: only X starts/grants learned1FB1:80; original85-entry command trace/hash and1574/2991 endpoint match detached stock. Native action42 really executes, Zero returns1587/2991 HP5/energy7, and actual movie rollback passes. Completed-upgrade/full-HP/checkpoint/position prerequisites bypass traversal only; learned/grant/action/terminator flags are never supplied. X1: G035,G058,G059.
+- [x] **SCN-015** (PASS) Capsule and weapon-get recorded demos own native pools/mapping until their real terminator, then return beside the final endpoint. Evidence/gap: E16-E19 qualify all four normal capsule demos; E39 qualifies the secret85-entry/hashb08208a7fe83003e stream, native terminator, released1F45/1F4F and restored six-byte action mapping in both rosters/OSes. Opposing input cannot steal the movie; the living counterpart returns beside its actual final endpoint with private inventory and movie-onset rollback passes. E20 ordinary X2 weapon-get recorded demos are source-backed non-applicable: native stage clear proceeds directly to password. X1: G044,G045,G080.
+- [ ] **SCN-016** (U) Death/withdrawal during scripts and unavailable-X cases cannot softlock, grant wrong roles or revive fallen actors. Evidence/gap: E16 both seats resist Select during the652-update movie. Real90-update X withdrawal,120 Zero-only contact updates without dialogue/grant/forced return, safe Select rejoin and actual capsule reuse pass both rosters on Windows/Linux; E39 also qualifies secret-capsule withdrawal/Zero-only refusal and blocked Select without forced X return; its narrow solid-stair fixture does not qualify a successful safe rejoin. Native fallen-X/death/interruption variants remain. X1: G047,G056,G058,G059.
 
 ### BOS — Normal boss rewards, mechanics and native rematches
 
@@ -524,3 +524,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E37:** test5d6342d, unchanged product4731bda: native Chaser ground7E, Jump7F and complete Fire/recovery80 each retain original Zero rider pixels and native X OAM anchors in both seats/rosters on Windows/Linux. All required native poses and active/result rollback pass. Existing vehicle adapter already handles these graphs, so no new alias is added. ZER-018/019/020 accepted;7C/7D were not requested and remain open. Ledger143 passed/205 open (21I/184U).
 
 - **E38:** product129c00d fixes original Zero disappearing during native Shoryuken81..84 and the initially frozen rise/fall adaptation. Original X3 brace5B/rise52/fall55/landing5A graphs retain native X2 action42 timing/events; only Zero's multi-record rise/fall cadence advances privately. Both seats/facings/OSes pass319 visible samples, all eight original poses,16 captures/OS and composed rollback at every phase; all16 Windows/Linux capture pairs match. Importer and affected Giga/core/capsule/fresh/reset/plugin regressions pass. ZER-021..024 accepted; actual secret acquisition/demo remains open. Ledger147 passed/201 open (17I/184U).
+
+- **E39:** testb319bc3, unchanged product129c00d: actual native secret capsule grants learned1FB1:80 only through X, executes Shoryuken and matches detached stock85 command entries/hashb08208a7fe83003e,608 movie updates and1574/2991 endpoint on Windows/Linux. Both rosters retain X ownership, Zero1587/2991 HP5/energy7, real movie-onset rollback, released native pools and restored action mapping. Unavailable X stays withdrawn; Zero-only contact cannot grant and blocked Select cannot force X back. Reject the earlier assumption that the narrow solid-stair ledge provides a safe join; no safety guard is relaxed and no successful secret rejoin is claimed. SCN-014/015 accepted; SCN-016 remains open. Ledger149 passed/199 open (17I/182U).

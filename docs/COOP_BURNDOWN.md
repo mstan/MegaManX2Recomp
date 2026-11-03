@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-147 bounded passes, 201 open** (17 known implementation gaps and 184 partial/
+149 bounded passes, 199 open** (17 known implementation gaps and 182 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -2720,3 +2720,68 @@ SCN-014/015 secret capsule/demo remains open, as do weapon/effect/audio and
 campaign contracts. A bounded focus check found actual implementation rather
 than tooling drift; its corrective next action is the actual secret grant/demo
 through the existing capsule probe, starting with a detached-stock reference.
+
+## E39: Actual secret Shoryuken acquisition and recorded demonstration
+
+Testb319bc3ce90dc6e93c3c9683d28803b767c32418, unchanged product129c00d,
+qualifies SCN-014/015. Extend the existing capsule probe to original stage11,
+fortress variant2/checkpoint1, record06:A4C5+$6C5. Native06:D6F1 places its
+class4D pod at1664/2898. Original29:9317 requires completed upgrades and full
+X HP; actual effect01:CE13 sets learned1FB1:80. Supply only prior upgrades,
+full HP/protection and private checkpoint/player/camera position prerequisites.
+Native stage/event records, capsule initialization/contact/grant/action and
+recorded terminator remain original. Traversal is bypassed, not qualified.
+
+Windows/Linux detached-stock references and both co-op roster assignments
+all grant00->80, execute actual action42, and finish the native85-entry stream
+with FNV hashb08208a7fe83003e. This oracle comes independently from original
+06:D72D commands and native9660 countdown/index semantics; the same derivation
+reproduces the accepted head54/hash75c4d49b3befd619 reference. The detached
+observer reuses the existing pit-reference method: no co-op context, original
+guest instructions through the same interpreter boundaries. The compiled
+class4E callbacks remain unobserved (printed0); they are not used as evidence
+of missing effects or as the grant oracle. The previously-clear learned bit,
+original native writer and actual acquired action establish the real grant.
+
+All lanes show608 movie updates and endpoint1574/2991, action00/02. Actual
+Shoryuken occupies80 sampled stock versus79 co-op updates; retain that timing
+observation rather than claiming full frame/performance parity (REL-012 open).
+Both X seats own the actual script despite opposing local input. Movie-onset
+actual rollback/replay passes; native1F45/1F4F release and the original six-byte
+action mapping restore exactly. Living Zero returns1587/2991, HP5/energy7,
+visible and alive under X ownership. These source paths preserve the four
+normal capsule contracts, and E20's ordinary weapon-get non-applicability.
+No new importer, art, runtime state or production machinery is needed.
+
+The separate unavailable-X lanes actually withdraw X in90 updates, then run
+120 Zero-only contact updates: the pod stays waiting, no learned bit/movie and
+no forced X return. Sixteen Select requests at the narrow pod/stair fixture
+also leave X absent with retained HP and Zero alive. Earlier attempts to demand
+a successful rejoin there, including a fixed native-endpoint placement and one
+native jump, are rejected test prerequisites: the measured adjacent footprints
+intersect solid3B steps/walls; locks are0 and FindLanding reports no admissible
+placement. Native view confirms the narrow ledge. No placement rule is relaxed,
+no forced enrollment supplied and no successful secret-capsule rejoin claimed.
+SCN-016 stays open for native fallen/death/interruption variants. No new counted
+pass comes from those partial unavailable/rejoin observations.
+
+secret-capsule-final-{stock,present}-{windows,linux} build/result JSONs all
+exit0, including core mechanics and fresh-process/reset/plugin tails. The
+unchanged unavailable path was qualified by secret-capsule-unavailable-
+{windows,linux} exit0 before the final post-demo pool/mapping assertions were
+added. Current QA label129c00d, production129c00d/testb319bc3:
+Windows SHA256d9905d5baae8263489f765c38dfd9ea45093342f09390fe1c98c7feceaa3d21c;
+Linux3acc46fd89d069511346f9f9a776bc35c63b6d4ce35aab023a5a8b78decbc986.
+Standalone titles retain the matching129c00d product builds from E38; no
+unnecessary refresh for this test-only change. Required ROMs, native saves,
+settings, dependency pins and import format are unchanged. Necessary logs,
+current-build snapshots/images and current build trees remain ignored; run
+profiles auto-clean. No release/delivery, owner-facing launch or new peer test.
+
+Ledger348:149 passed/199 open (17I,182U), thirty-eight closures since the goal
+baseline. A bounded focus check kept main acquisition/demo qualification
+separate from the rejected rejoin-location assumption. Next is actual vertical
+catch-up and real-pit distinction (CAM-004/005), reusing X1's floor_below and
+both-seat world-owner handoff at frozen7592a20; original corrective commits
+includea07e0e3/64bd6cd. Keep scripted transport visuals SCN-004 separate and
+retain the existing actual authored-pit negative checks.
