@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-158 bounded passes, 190 open** (14 known implementation gaps and 176 partial/
+159 bounded passes, 189 open** (14 known implementation gaps and 175 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -36,7 +36,7 @@ independent cameras explicitly experimental online. Fixed online aspect choices,
 adaptive offline. Serialize all simulation ownership/state for current-build
 save/load, rewind and actual rollback. Old save-state compatibility is not required.
 
-## Acceptance status (2026-11-03)
+## Acceptance status (2026-11-05)
 
 | Area | State | Evidence / next acceptance |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | Save/rewind/rollback | Both roster checkpoint replay and fresh-process active co-op pass | Canonical context, original Zero combat state and all native pass registers are included in title snapshots. Full immediate restore, 30-frame replay and actual rollback replay match for both rosters. Actual rollback at charged release, active first beam and active saber/hit ownership also matches canonical netplay state. A new process imports the configured X3 profile before loading an active co-op save and reproduces its canonical replay. Mismatched roster and malformed co-op suffix reject before guest mutation. Repeated hardware resets execute the real boot, arm NMI and produce identical canonical state. Suspended-pass captures, active co-op rewind UI, broader scenes and menus remain unqualified. Old builds are intentionally rejected. |
 | Netplay/cameras | Unified, both-roster active gameplay and both-owner native-menu checkpoints tested | Real Windows and Linux pairs now complete720 ticks for X-first and Zero-first at21:9 under forced corrections. Original charge201, beams, saber, both fully active native menu owners, closed UI and restored world anchor all qualify, with matching positions/HP and no digest forks. Current menu evidence checks1ED9 plus runtime owner, beyond the earlier native entry flag. Prior cold boot/state-repair and Windows-to-Deck evidence is retained below. Full online campaign, special weapons, vertical/pit/scenes, WAN, current mixed-platform active matches and experimental independent cameras remain open. |
 | Stock/runtime/platform regression | Native QA and standalone story checkpoints pass; delivery remains pending | Real X2/Cx4 stock state/rewind, both-roster mechanics, fresh-process/reset/plugin gates pass. Current native suites also test native menus during an active saber and resume the real hit afterward. Earlier standalone boot/network checks are retained below; standalone functional story checks now pass on Windows and Linux; broader campaign gameplay, physical controls and matched runtime frame times remain unverified. |
-| Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. No automatic merge or release publication. |
+| Owner handoff/delivery | Not ready | Normal-window/audio checklist with persisted observations; one verified current build. After every remaining criterion is resolved and validated, automatically cut/deliver the next release through the established X2 channel, retaining normal gates and one-current-build policy. |
 
 No complete co-op gameplay area has been accepted yet. These are bounded
 implementation checkpoints, not a public playable co-op package.
@@ -3640,3 +3640,60 @@ on unused3307; no database server was restarted. Portable owned SERVER/Deck
 QA roots remain for current hurt work with the prepared ownership-checked
 cleanup jobs. The local SDL3 transfer-only copy was removed. No release,
 owner-facing launch, peer session, save/profile or dependency-pin change.
+
+
+## E57: final Zero permutations and remaining hurt continuity (2026-11-05)
+
+STY-006 (rescued parts, X-first, P2 enters) passes on SERVER Windows and
+WSL Linux. Both `sty006-{server,linux}-current19-beams-result.json` exit0;
+the actual game reports pass original entry,31-frame future replay of all
+128KiB WRAM plus private context/native ownership and rendered pixels,
+original rescue branch, completed return beams and Sigma67 handoff. Both
+return unparked at X3665/447,Zero3633/447,HP16; after the original floor fall
+both remain alive at X3762/3503,Zero3632/3503,camera3584/3328. Earlier parts
+eligibility and approach/health assists remain explicit; acquisition, Sigma
+combat and endings are not inferred. Linux images were inspected; the two
+Sigma intro images are also present in the retained original-game reference,
+not evidence of a co-op artifact or whole-frame equivalence.
+
+Product remains9929f22, X2RS19/X2CC10. Standalone SHA256:
+Windows824a738d5ce6c477643cc324873aa584e903d97ce81fb16a3258116b22ee05b3;
+Linux44657c69ddad4049c2c34e37335cb8134a9b4f5ce1d879166a0bb76b2891532e.
+Existing encounter tool SHA256 remains
+2bfe2a9eee7df5aa17942e3c6582598201382450dc189a6f9e7b387841a2a4ac;
+current helper at0bb8470 is
+8c094158572de2062e94429ec7bb6420ab99fd7b4a8a550cbbf6430aa3a1f9de.
+The helper now decodes current19/10 state and waits for actual native beam
+completion. Earlier attempts to rejoin during unfinished departure, or require
+unparked return during an active beam, are rejected setup assumptions. No
+migration or simulation behavior changed. STY001 Windows and003/004 SERVER
+Windows also pass; their matching Linux cases remain queued, so those rows
+stay open. Closed002/007 are reused without reruns.
+
+The existing hurt comparison at2170168 passes16 cases/OS (both rosters,
+either victim, both contact sides, teammate living/already actually dead).
+SHA256 Windows1a15a189af39b543d0d4f616b102683b941876687a28f2a53061ea72aa1807f9;
+Linux2258833e73450deb925aad62440a5f01f4aa3a80c65fd32d476e8a7e85fee95c.
+Each matches144 completed native hurt-response updates, low7-bit actual HP,
+immunity/protection/flicker, horizontal recoil and first12 full velocities,
+two real hits/re-contact, private inventory/lives, rollback and common tails.
+Detached stock keeps the same verified imported X3 collision geometry.
+Different contact onset (one update/5px) and later terrain/locomotion are not
+qualified by response alignment. Additional guest lag after a death remains
+an open runtime/pacing concern, not a claimed performance win.
+
+DMG-005 stays open: a bounded independent focus review identified the missing
+hurt-first then teammate-death ordering. Current test0bb8470 prepares actual
+hostile teammate deaths after8 recoil or40 protection updates, compares the
+whole original first hurt/protection interval through natural expiry, checks
+real subsequent re-contact and replay after the actual death.32 cases/OS;
+build requests are queued under measured local pressure, not completed tests.
+No further timing/receipt framework or disk-cache tooling is added. IMP-012
+startup imports directly into private memory without requiring a writable
+cache directory; fresh portable story deployments provide relevant evidence,
+but its both-roster/platform disposition remains pending.
+
+Ledger159 passed/189 open (14I/175U),48 closures from237-open baseline.
+Full scope remains active after the owner's Continue. Final completion now
+includes automatically cutting/delivering the next release through X2's
+established destination after all remaining acceptance and normal gates.

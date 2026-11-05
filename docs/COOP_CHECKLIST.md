@@ -1,11 +1,11 @@
 # X2 co-op itemized acceptance burndown
 
-Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-03.
+Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-05.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 158 passed, 190 open**
-(14 known implementation gaps; 176 partial/unverified).
+**348 acceptance items: 159 passed, 189 open**
+(14 known implementation gaps; 175 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -35,11 +35,11 @@ No complete campaign acceptance or release-ready package is claimed.
 | CAM: Shared and independent camera policy | 16 | 6 | 10 | 4 | 6 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
 | BOS: Normal boss rewards, mechanics and native rematches | 24 | 16 | 8 | 0 | 8 |
-| STY: X-Hunters, final Zero branches and endings | 14 | 2 | 12 | 0 | 12 |
+| STY: X-Hunters, final Zero branches and endings | 14 | 3 | 11 | 0 | 11 |
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **158** | **190** | **14** | **176** |
+| **Total** | **348** | **159** | **189** | **14** | **175** |
 
 ## Next implementation/evaluation queue
 
@@ -329,7 +329,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **STY-003** (U) Final Zero missing-parts fight, Zero-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Complete branch/entrant/roster case remains. X1: G045,G055,G056,G059.
 - [ ] **STY-004** (U) Final Zero missing-parts fight, Zero-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Partial: full Windows branch passes; matching Linux/configuration remains. X1: G045,G055,G056,G059.
 - [ ] **STY-005** (U) Final Zero rescued-parts, X-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Partial: full Windows branch passes; matching Linux/configuration remains. X1: G045,G055,G056,G059.
-- [ ] **STY-006** (U) Final Zero rescued-parts, X-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Complete branch/entrant/roster case remains. X1: G045,G055,G056,G059.
+- [x] **STY-006** (PASS) Final Zero rescued-parts, X-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E57 actual Windows/Linux entry, original rescue/return beams,31-frame WRAM/private-state/pixel replay and native Sigma handoff with both alive/unparked. X1: G045,G055,G056,G059.
 - [x] **STY-007** (PASS) Final Zero rescued-parts, Zero-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E08: matched W/L scene input,31-frame exact replay, return and native Sigma intro. X1: G045,G055,G056,G059.
 - [ ] **STY-008** (U) Final Zero rescued-parts, Zero-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Complete branch/entrant/roster case remains. X1: G045,G055,G056,G059.
 - [ ] **STY-009** (U) Enter Violen actual optional room, fight natively and earn its original Zero part without setting success flags. Evidence/gap: Supplied final-room eligibility is not actual part collection. X1: G050,G058,G059,G060.
@@ -557,3 +557,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E54:** DMG-008 passes. The corrected13f3e9d detached-stock comparison projects the actual failed victim rather than assuming it owned the world: both co-op and original X2 record zero parent-contact calls and retain HP1 for240 frames in class34's Zero-first phase. No co-op contact defect is established there. Testcbf18a1 reuses E31's native class0 hostile only in that demonstrated non-contact setup; initialized damage4/source calls2/2 produce either actual death, and survivor hits reduce boss32 to31 with lives/inventory/ownership/rollback retained for all0/10/100-frame cases. Both boss-survivor5-phase-{server,deck} result JSONs exit0 with common tails. Reuse the seven unchanged E53 encounter results. Parent contact in that phase remains unverified; no full-pattern/route or ordinary-hurt acceptance is claimed.157 passed/191 open (14I/177U),46 closures from goal baseline.
 
 - **E56:** LIF-013 passes. `death-plain-{server,deck}-result.json` exits0 with12 actual scenes/OS atc0d74c7; `native-qa-{charge,giga}-{server,deck}-result.json` exits0 atc62a385 with12/4 scenes/OS and common fresh/reset/plugin tails. Independent original native palette/geometry checks account for a living X's charge colors and original OAM saturation; both actual native death bodies, sounds, six burst calls, native finite-pool exits, Giga release, composed rollback and one-life retry pass. Product9929f22 and X2RS19 unchanged. DMG-005 remains open: X seat0's complete hurt response matches after actual teammate death once native updates are aligned; Zero contact onset differs and is under evaluation.158 passed/190 open (14I/176U),47 closures from goal baseline.
+
+- **E57:** STY-006 passes on SERVER Windows and WSL Linux: `sty006-{server,linux}-current19-beams-result.json` exits0, both actual game reports pass entry/story and31-frame WRAM/private-state/pixel replay. Both return unparked at HP16 and survive the original floor fall to Sigma67. Correct the existing helper to current X2RS19/X2CC10 and wait for actual departure/rejoin/return beams; rejected earlier prerequisites attempted rejoin while departure was active. No product change or old-state migration. Other story permutations are running or partial; X-Hunter acquisition/Sigma fights/endings remain open. Native hurt16-case matrices now pass both OSes at2170168, with matched imported Zero geometry, actual HP-drop onset and completed native updates; DMG-005 remains open for hurt-before-teammate-death continuity, prepared at0bb8470. The5px/one-update contact-onset difference and later terrain state are outside that hurt-response comparison.159 passed/189 open (14I/175U),48 closures from goal baseline.
