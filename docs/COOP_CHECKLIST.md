@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-05.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 159 passed, 189 open**
-(14 known implementation gaps; 175 partial/unverified).
+**348 acceptance items: 165 passed, 183 open**
+(14 known implementation gaps; 169 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -14,7 +14,7 @@ No complete campaign acceptance or release-ready package is claimed.
 - One stable ID names one acceptance contract. Seats/rosters are subcases unless explicitly named; pixels, assertions, builds and receipts do not increase counts.
 - Checked means measured evidence for the stated bounded X2 contract. Source similarity, an X1 fix, prepared fixtures and compilation cannot check a gameplay item.
 - Open **I** means a known implementation gap. Open **U** includes partial and unverified evidence. Source-backed non-applicability is a recorded disposition, not a gameplay pass; retain the reason and count change. Fixed old baselines and rejected prerequisites are not current gameplay failures.
-- General contracts require applicable X-first/Zero-first and seat cases on Windows/Linux. Explicitly named bounded/platform rows carry only their stated scope; partial Windows story permutations remain open.
+- Owner clarification2026-11-05: choose one OS and validate actual in-game behavior; no duplicate Windows/Linux validation gate. Windows is the current qualification OS. Applicable X-first/Zero-first, seat and lifecycle cases still apply. Existing Linux evidence remains valid and is reused; do not rerun it merely for platform coverage.
 - Reuse accepted evidence when its code path is unchanged, retaining tested source/binary/host/settings and bypasses. Do not repeat closed checks solely to produce receipts.
 - Derive campaign coverage from actual native content/entry tables. Cheats/teleports/earlier progression may prepare cases, but cannot set the tested success flags. Loading a checkpoint or screenshot is not route acceptance.
 - Original X3 USA Zero and X2 native weapons are required. Approved X2 HUD/lifecycle scope governs; later X1 elective features and old-state migration are not added automatically.
@@ -23,7 +23,7 @@ No complete campaign acceptance or release-ready package is claimed.
 
 | Area | Total | Passed | Open | Implementation gap | Partial/unverified |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| IMP: X3 import and activation | 12 | 11 | 1 | 0 | 1 |
+| IMP: X3 import and activation | 12 | 12 | 0 | 0 | 0 |
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 13 | 4 | 0 | 4 |
 | RES: Pickups, progression and personal menus | 16 | 13 | 3 | 0 | 3 |
@@ -35,11 +35,11 @@ No complete campaign acceptance or release-ready package is claimed.
 | CAM: Shared and independent camera policy | 16 | 6 | 10 | 4 | 6 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
 | BOS: Normal boss rewards, mechanics and native rematches | 24 | 16 | 8 | 0 | 8 |
-| STY: X-Hunters, final Zero branches and endings | 14 | 3 | 11 | 0 | 11 |
+| STY: X-Hunters, final Zero branches and endings | 14 | 8 | 6 | 0 | 6 |
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **159** | **189** | **14** | **175** |
+| **Total** | **348** | **165** | **183** | **14** | **169** |
 
 ## Next implementation/evaluation queue
 
@@ -66,7 +66,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **IMP-009** (PASS) Import trusted assets before frame1 of active co-op in either roster. Evidence/gap: E02 X1: G073.
 - [x] **IMP-010** (PASS) Import/reload an X3 source in a non-ASCII path on Windows and Linux. Evidence/gap: E35 uses Japanese and non-BMP filename characters through the real launcher provider, source-hash verification, plugin reset/reload, both configured rosters and actual native gameplay/input. Disposable copied ROM only. X1: G074.
 - [x] **IMP-011** (PASS) Disable co-op, detach, and restore original ROM geometry/saber data. Evidence/gap: E02 X1: G001,G035.
-- [ ] **IMP-012** (U) Regenerate required caches on a clean installation without development-workspace dependencies. Evidence/gap: Clean-package/cache case remains. X1: G073,G074.
+- [x] **IMP-012** (PASS) Regenerate required caches on a clean installation without development-workspace dependencies. Evidence/gap: E58 fresh standalone Windows deployments, both rosters, import original X3 directly into private memory before actual native story gameplay; no generated disk cache or development checkout/toolchain required. X1: G073,G074.
 
 ### NAT — Native context, input and ownership
 
@@ -324,14 +324,14 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 
 ### STY — X-Hunters, final Zero branches and endings
 
-- [ ] **STY-001** (U) Final Zero missing-parts fight, X-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Complete branch/entrant/roster case remains. X1: G045,G055,G056,G059.
+- [x] **STY-001** (PASS) Final Zero missing-parts fight, X-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E58 actual Windows branch,31-frame WRAM/private-state/pixel replay, completed return and both alive/unparked at native Sigma67; single-OS qualification per owner. X1: G045,G055,G056,G059.
 - [x] **STY-002** (PASS) Final Zero missing-parts fight, X-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E08: matched W/L scene input,31-frame exact replay, return and native Sigma intro. X1: G045,G055,G056,G059.
-- [ ] **STY-003** (U) Final Zero missing-parts fight, Zero-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Complete branch/entrant/roster case remains. X1: G045,G055,G056,G059.
-- [ ] **STY-004** (U) Final Zero missing-parts fight, Zero-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Partial: full Windows branch passes; matching Linux/configuration remains. X1: G045,G055,G056,G059.
-- [ ] **STY-005** (U) Final Zero rescued-parts, X-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Partial: full Windows branch passes; matching Linux/configuration remains. X1: G045,G055,G056,G059.
+- [x] **STY-003** (PASS) Final Zero missing-parts fight, Zero-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E58 actual Windows branch,31-frame WRAM/private-state/pixel replay, completed return and both alive/unparked at native Sigma67; single-OS qualification per owner. X1: G045,G055,G056,G059.
+- [x] **STY-004** (PASS) Final Zero missing-parts fight, Zero-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E58 actual Windows branch,31-frame WRAM/private-state/pixel replay, completed return and both alive/unparked at native Sigma67; single-OS qualification per owner. X1: G045,G055,G056,G059.
+- [x] **STY-005** (PASS) Final Zero rescued-parts, X-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E58 actual Windows branch,31-frame WRAM/private-state/pixel replay, completed return and both alive/unparked at native Sigma67; single-OS qualification per owner. X1: G045,G055,G056,G059.
 - [x] **STY-006** (PASS) Final Zero rescued-parts, X-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E57 actual Windows/Linux entry, original rescue/return beams,31-frame WRAM/private-state/pixel replay and native Sigma handoff with both alive/unparked. X1: G045,G055,G056,G059.
 - [x] **STY-007** (PASS) Final Zero rescued-parts, Zero-first, P1 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E08: matched W/L scene input,31-frame exact replay, return and native Sigma intro. X1: G045,G055,G056,G059.
-- [ ] **STY-008** (U) Final Zero rescued-parts, Zero-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: Complete branch/entrant/roster case remains. X1: G045,G055,G056,G059.
+- [x] **STY-008** (PASS) Final Zero rescued-parts, Zero-first, P2 leads: native mechanical intro/transport, branch completion and both alive at Sigma67. Earlier parts/HP assists stay explicit. Evidence/gap: E58 actual Windows branch,31-frame WRAM/private-state/pixel replay, completed return and both alive/unparked at native Sigma67; single-OS qualification per owner. X1: G045,G055,G056,G059.
 - [ ] **STY-009** (U) Enter Violen actual optional room, fight natively and earn its original Zero part without setting success flags. Evidence/gap: Supplied final-room eligibility is not actual part collection. X1: G050,G058,G059,G060.
 - [ ] **STY-010** (U) Enter Serges actual optional room, fight natively and earn its original Zero part without setting success flags. Evidence/gap: Supplied final-room eligibility is not actual part collection. X1: G050,G058,G059,G060.
 - [ ] **STY-011** (U) Enter Agile actual optional room, fight natively and earn its original Zero part without setting success flags. Evidence/gap: Supplied final-room eligibility is not actual part collection. X1: G050,G058,G059,G060.
@@ -559,3 +559,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E56:** LIF-013 passes. `death-plain-{server,deck}-result.json` exits0 with12 actual scenes/OS atc0d74c7; `native-qa-{charge,giga}-{server,deck}-result.json` exits0 atc62a385 with12/4 scenes/OS and common fresh/reset/plugin tails. Independent original native palette/geometry checks account for a living X's charge colors and original OAM saturation; both actual native death bodies, sounds, six burst calls, native finite-pool exits, Giga release, composed rollback and one-life retry pass. Product9929f22 and X2RS19 unchanged. DMG-005 remains open: X seat0's complete hurt response matches after actual teammate death once native updates are aligned; Zero contact onset differs and is under evaluation.158 passed/190 open (14I/176U),47 closures from goal baseline.
 
 - **E57:** STY-006 passes on SERVER Windows and WSL Linux: `sty006-{server,linux}-current19-beams-result.json` exits0, both actual game reports pass entry/story and31-frame WRAM/private-state/pixel replay. Both return unparked at HP16 and survive the original floor fall to Sigma67. Correct the existing helper to current X2RS19/X2CC10 and wait for actual departure/rejoin/return beams; rejected earlier prerequisites attempted rejoin while departure was active. No product change or old-state migration. Other story permutations are running or partial; X-Hunter acquisition/Sigma fights/endings remain open. Native hurt16-case matrices now pass both OSes at2170168, with matched imported Zero geometry, actual HP-drop onset and completed native updates; DMG-005 remains open for hurt-before-teammate-death continuity, prepared at0bb8470. The5px/one-update contact-onset difference and later terrain state are outside that hurt-response comparison.159 passed/189 open (14I/175U),48 closures from goal baseline.
+
+- **E58:** Owner2026-11-05 removes duplicate OS validation: choose Windows and qualify in-game behavior. STY001/003/004/005/008 pass using already completed Windows actual game reports: local `sty001-win-current19-beams-return`, SERVER `sty{003,004,005,008}-server-native-20261105`; all original branch/return/Sigma67 and31-frame WRAM/private-state/pixel replay gates pass.001/004 preserve injured counterpart HP6,003 HP10; no resurrection/healing is inferred. All eight final Zero permutations now pass; parts acquisition/Sigma fights/endings remain six open story contracts. IMP-012 also passes: fresh portable SERVER deployments contain only standalone/DLL/UI/mod data plus required source ROMs and private profiles; both rosters actually import/run without development checkout/toolchain or generated Zero cache. Source `X2CoopSessionEnable` invokes `X2ZeroAssetsFromRom` each new activation, verified importer regenerates into private memory; a disk cache is not required. Reuse unchanged E01/E02/E35 source/import validation. Final packaged launcher/controls/release stay separate. Cancel queued Linux story/continuity build; retain one queued Windows continuity build and all existing evidence.165 passed/183 open (14I/169U),54 closures from237-open baseline.

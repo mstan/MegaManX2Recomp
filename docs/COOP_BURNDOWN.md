@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-159 bounded passes, 189 open** (14 known implementation gaps and 175 partial/
+165 bounded passes, 183 open** (14 known implementation gaps and 169 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3697,3 +3697,41 @@ Ledger159 passed/189 open (14I/175U),48 closures from237-open baseline.
 Full scope remains active after the owner's Continue. Final completion now
 includes automatically cutting/delivering the next release through X2's
 established destination after all remaining acceptance and normal gates.
+
+
+## E58: single-OS qualification and completed final Zero permutations (2026-11-05)
+
+The owner explicitly clarified that this work needs one OS, validating actual
+in-game behavior; a duplicate Windows/Linux pass is unnecessary. Windows is
+now the gameplay qualification OS. Cancelled the queued Linux story loop and
+continuity build before execution. Existing Linux evidence is retained.
+Seats, rosters, actual mechanic/result and meaningful replay gates remain.
+
+STY001/003/004/005/008 now pass on the completed Windows evidence:
+`sty001-windows-native-return-result.json` and
+`sty{003,004,005,008}-server-native-result.json`, all exit0 with actual game
+entry/story results true. Profiles: local
+`sty001-win-current19-beams-return` and SERVER
+`sty{003,004,005,008}-server-native-20261105`. Every case passes31 future
+frames of all128KiB WRAM, private native ownership/context and rendered
+pixels; original fight/rescue completes, return beams end, both unparked
+living players reach native Sigma67. Missing-parts001/004 retain injured
+partner HP6,003 HP10; rescued005/008 retain HP16. Prerequisite parts flags,
+approach/health assists remain explicit. All eight final Zero permutations
+are qualified using these and existing002/006/007 evidence. Actual parts
+acquisition, Sigma fights and endings remain six open STY contracts.
+
+IMP-012 passes from fresh portable Windows deployments in both rosters.
+Staging contains the standalone/DLLs, UI assets (fonts/img), mod packages,
+required raw ROMs and fresh private profile; no Zero pack or development
+checkout/toolchain is needed. Startup `X2CoopSessionEnable` calls the actual
+`X2ZeroAssetsFromRom` importer, which verifies and regenerates assets into
+private memory on each activation. Its documented contract requires no
+writable disk cache. Both roster native story runs exercise this path in
+actual gameplay. Reuse unchanged accepted byte/import/source/Unicode checks
+E01/E02/E35; this is neither a fabricated disk-cache test nor acceptance of
+final packaged launcher, physical controls or release defaults.
+
+Product/binary/tool identities remain E57. Ledger165 passed/183 open
+(14I/169U),54 closures from237-open baseline. DMG-005 continuity during
+actual teammate death remains the next evaluation on Windows.

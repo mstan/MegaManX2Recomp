@@ -163,7 +163,9 @@ if tooling design exceeds ten minutes, simplify and return to gameplay work.
 
 Qualification must establish the actual contract in the built game:
 
-- Applicable seats, both rosters, survivor/lifecycle variants and Windows/Linux.
+- Applicable seats, both rosters and survivor/lifecycle variants on one chosen
+  OS. Owner clarification2026-11-05 removes duplicate Windows/Linux validation;
+  use Windows for the current gameplay work and reuse existing evidence.
   Honor explicitly bounded rows and retain partial subcases individually.
 - Actual native terrain, actors, allocation, collision, damage, scripts,
   awards and transitions. Prepare positions/progression with authorized
