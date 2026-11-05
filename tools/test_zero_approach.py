@@ -12,6 +12,14 @@ import shutil
 import sys
 import time
 
+# Current-build wire layout from x2_coop_context.c and x2_coop_runtime.c.
+# Execution snapshots are build-specific; no legacy decoding is required.
+RUNTIME_HEADER = b'X2RS\x13'
+CONTEXT_HEADER = b'X2CC\x0a'
+PLAYER_BYTES = 1390
+CONTEXT_BYTES = 2788
+RUNTIME_CORE_BYTES = 253
+
 
 def save_current(driver, profile, slot=0):
     saves = Path(profile) / 'saves'
@@ -31,19 +39,19 @@ def save_current(driver, profile, slot=0):
 def current_roster(driver, profile):
     """Read current-build state; never modify private players or their status."""
     data = save_current(driver, profile, 11).read_bytes()
-    magic = b'X2RS\x10\x01\0\0X2CC\x08\x01'
+    magic = RUNTIME_HEADER + b'\x01\0\0' + CONTEXT_HEADER + b'\x01'
     offset = data.find(magic)
-    assert offset >= 0 and data.find(magic, offset + 1) < 0, 'Expected one active v16 co-op payload'
-    scene = data[offset + 2778 + 180]
+    assert offset >= 0 and data.find(magic, offset + 1) < 0, 'Expected one active X2RS19/X2CC10 co-op payload'
+    scene = data[offset + CONTEXT_BYTES + 180]
     players = []
     for seat in range(2):
-        body = offset + 16 + seat * 1385
+        body = offset + 16 + seat * PLAYER_BYTES
         metadata = body + 1346
         players.append(dict(character=data[metadata + 2], status=data[metadata + 3],
                             x=int.from_bytes(data[body + 5:body + 7], 'little'),
                             y=int.from_bytes(data[body + 8:body + 10], 'little'),
                             hp=data[body + 0x27] & 127,
-                            parked=bool(scene and seat != (scene & 63) - 1)))
+                            parked=bool(scene and seat != (scene & 3) - 1)))
     return players
 
 
@@ -235,11 +243,11 @@ def finish_case(driver, profile, rescued=False, coop=False, entrant=0, state=Non
                 driver.command('step 1')
             driver.step(30)
             data = save_current(driver, profile, 9).read_bytes()
-            marker = b'X2RS\x10' + bytes([bool(coop)]) + b'\0\0'
+            marker = RUNTIME_HEADER + bytes([bool(coop)]) + b'\0\0'
             offset = data.find(marker)
             assert offset >= 0
             driver.command('screenshot ' + label + '.bmp')
-            return (driver.read(0, 0x20000), data[offset:offset+3031],
+            return (driver.read(0, 0x20000), data[offset:offset+CONTEXT_BYTES+RUNTIME_CORE_BYTES],
                     (Path(profile) / (label + '.bmp')).read_bytes())
         assert replay('zero-scene-first') == replay('zero-scene-replayed'), 'Parked-scene current-build replay diverged'
         result['scene_replay'] = 'Matched all128KiB WRAM, private context/native ownership and rendered pixels after31 future frames'
