@@ -275,9 +275,14 @@ Prepare the final clean, portable package and handoff required by REL items,
 with exact tested source/dependency/binary identities and all necessary runtime
 dependencies. Keep one verified current archive per game in any authorized
 delivery folder; staging/history/evidence stay outside it. Preserve owner
-saves/settings. Do not merge PRs, publish a release or push replacements into
-owner delivery folders without the applicable authorization. Complete all
-preparation and verification before a necessary final approval request.
+saves/settings. Once every outstanding burndown issue is resolved and validated,
+cut and deliver the next X2 release through its established release channel and
+destination as part of completion (owner requirement2026-11-03). Preserve normal
+validation gates and replace the prior archive only after the new one verifies;
+do not stop at ready for release or ask for a separate release request. This
+authorization does not waive the owner's explicit visual/merge gates for reviewed
+engine/framework PRs. Complete concrete preparation before any genuinely required
+final approval.
 
 The goal is complete only when every required baseline open item has either
 passed its actual acceptance criteria or has a justified source-backed

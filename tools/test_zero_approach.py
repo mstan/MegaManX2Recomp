@@ -55,6 +55,16 @@ def current_roster(driver, profile):
     return players
 
 
+def wait_roster_ready(driver, profile, statuses):
+    """Wait for real departure/arrival completion without supplying its result."""
+    for _ in range(16):
+        players = current_roster(driver, profile)
+        if [p['status'] for p in players] == statuses and not any(p['parked'] for p in players):
+            return players
+        driver.step(8)
+    raise AssertionError(('Native roster beam did not finish', players))
+
+
 def prepare_case(driver, profile, rom, coop=False):
     """Select the native final-stage loader and position before its closed door.
 
@@ -80,12 +90,7 @@ def prepare_case(driver, profile, rom, coop=False):
             driver.step(2)
             # Withdrawal marks the seat absent before its native beam ends.
             # Finish that departure before moving the owner to the doorway.
-            for _ in range(16):
-                players = current_roster(driver, profile)
-                if [p['status'] for p in players] == [1, 0] and not players[1]['parked']:
-                    break
-                driver.step(8)
-            assert [p['status'] for p in players] == [1, 0] and not players[1]['parked'], players
+            players = wait_roster_ready(driver, profile, [1, 0])
     ram = driver.read(0, 0x20000)
     (Path(profile) / 'approach-prerequisite.wram').write_bytes(ram)
     image = Path(rom).read_bytes()
@@ -166,12 +171,7 @@ def run_case(driver, profile, state, rescued=False, label='zero-approach', coop=
         driver.step(1, '0 select')
         driver.step(2)
         # Rejoin is actual native arrival, with controls returning at its end.
-        for _ in range(16):
-            joined = current_roster(driver, profile)
-            if [p['status'] for p in joined] == [1, 1] and not joined[1]['parked']:
-                break
-            driver.step(8)
-        assert [p['status'] for p in joined] == [1, 1] and not joined[1]['parked'], joined
+        wait_roster_ready(driver, profile, [1, 1])
         if entrant == 1:
             # The safe join puts P2 32px ahead. Bring the follower alongside
             # through normal input so the 224px party tether does not prevent
@@ -279,7 +279,7 @@ def finish_case(driver, profile, rescued=False, coop=False, entrant=0, state=Non
             assert live and live[0]['hp'] == 32 and driver.byte(0x9da) < 0x1c, observe()
             result['original_live_fight'] = observe()
             if coop:
-                result['fight_roster'] = current_roster(driver, profile)
+                result['fight_roster'] = wait_roster_ready(driver, profile, [1, 1])
                 assert all(p['status'] == 1 and not p['parked'] for p in result['fight_roster']), result['fight_roster']
             driver.byte(live[0]['address'] + 0x27, 1)
             result['assists'].append('Original live32HP Zero reduced to1 before real charged projectile damage; shooter positioning')
@@ -312,7 +312,7 @@ def finish_case(driver, profile, rescued=False, coop=False, entrant=0, state=Non
         result['continuation'] = rows
         assert rows[-1]['control'] < 0x1c and not any(a['id'] == 0x68 for a in rows[-1]['actors']), rows[-1]
         if coop:
-            result['returned_roster'] = current_roster(driver, profile)
+            result['returned_roster'] = wait_roster_ready(driver, profile, [1, 1])
             assert all(p['status'] == 1 and not p['parked'] for p in result['returned_roster']), result['returned_roster']
         driver.step(120, 'right right' if coop else 'right')
         driver.step(900)
