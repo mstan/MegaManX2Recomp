@@ -1,4 +1,5 @@
-/* DMG-005: compare actual native hurt with the same detached stock body. */
+/* DMG-005: native hurt with the same body and verified X3 Zero collision shape. */
+#include "x2_zero_geometry.h"
 typedef struct CoopHurtSample {
   uint8_t body[0x110];
   unsigned completed;
@@ -55,11 +56,16 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
     size_t size=RtlSaveSnapshotToMemory(prepared,cap);check(size!=0,"actual hurt prerequisite saves before contact");
     CoopHurtSample samples[2][160];unsigned start_hp=original_body[0x27]&127,hurt_at[2]={0},visible[2]={0},hidden[2]={0},motion[2]={0},hits[2]={0},frames[2]={0},onset[2]={0};
     uint8_t native_energy[18];
+    X2ZeroGeometry reference_shape={0};
+    bool zero=coop_context.players[victim].character==X2_COOP_ZERO;
     unsigned initial_energy[2][18];for(unsigned seat=0;seat<2;++seat)for(unsigned i=0;i<18;++i)initial_energy[seat][i]=coop_context.players[seat].energy[i];
     for(unsigned lane=0;lane<2;++lane) {
       check(RtlLoadSnapshotFromMemory(prepared,size),"hurt lane restores the same pre-contact world");
       if(!lane) {
         check(X2CoopRuntimeDetach(),"hurt reference uses the original single-player controller");
+        check(X2ZeroGeometryInit(&reference_shape,g_snes->cart->rom,g_snes->cart->romImageSize) &&
+            X2ZeroGeometrySelect(&reference_shape,zero),
+            "detached native hurt uses the same independently verified X3 Zero collision geometry");
         memcpy(g_ram+X2_COOP_BODY,original_body,sizeof(original_body));X2CoopControllerSetRoutingEnabled(true);
       }
       coop_hurt_stock=!lane;coop_hurt_victim=victim;coop_hurt_completed=coop_hurt_onset=0;coop_hurt_initial_hp=start_hp;coop_hurt_samples=samples[lane];coop_hurt_observing=true;
@@ -101,6 +107,7 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
       }
       if(!lane) {
         memcpy(native_energy,g_ram+X2_COOP_ENERGY,sizeof(native_energy));
+        check(X2ZeroGeometrySelect(&reference_shape,false),"native collision ROM tables restore before co-op reattachment");
         check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"hurt reference restores co-op attachment");
       }
     }
