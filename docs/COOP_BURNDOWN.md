@@ -3735,3 +3735,35 @@ final packaged launcher, physical controls or release defaults.
 Product/binary/tool identities remain E57. Ledger165 passed/183 open
 (14I/169U),54 closures from237-open baseline. DMG-005 continuity during
 actual teammate death remains the next evaluation on Windows.
+
+
+### Current ready-to-test queue after E58
+
+- DMG-005: current0bb8470 continuity source is frozen for the one pending
+  Windows `state-job.json` build; execution session18689, output
+  `hurt-continuity-build-windows-result.json`. Once built, freeze its SHA256
+  and run the existing `hurt-windows-job.json` or its guarded SERVER copy.
+  Actual32-case qualification and disposition remain undone. Do not rerun
+  Linux or accepted death-art/boss cases for this decision.
+- ZER-010: prepared50-line native charge/jump/landing check committed d3099d4,
+  `tests/mmx_coop_charge_landing_test.inc`. Not yet integrated, built or run.
+  Checked `build-coop-checks/charge-landing-integration.patch` adds the existing
+  native-host dispatch; apply only after the frozen continuity build finishes.
+  `charge-landing-windows-job.json` reuses the existing private QA wrapper.
+  Four original charge thresholds per roster, actual jump/landing, continuous
+  charge retention, rollback and original8/18 first-beam release are required.
+
+Latest local measured headroom: CPU100%, zero free cores, ~20GiB RAM free,
+G: storage idle; queue position5 remains CPU constrained. SERVER has no
+compiler/CMake/Ninja in the established Windows toolchain path. Do not
+install another toolchain or disturb unrelated work to bypass the queue.
+The cancelled Linux requests are retired, not pending validations. No child
+Linux request remained in the targeted benchmark-process inspection.
+
+Retained Windows story raw reports/images/current-build states locally under
+`build-coop-checks/story-windows-native19-evidence/sty{003,004,005,008}`;
+source standalone/helper identities are E57. Existing owner-marked remote QA
+roots remain necessary for the pending Windows run; cleanup is outstanding
+under their existing ownership-checked jobs after useful evidence is retained.
+Central E57/E58 issue notes synced successfully:
+`e58-beads-push-port30835.log`,300.1s,exit0. Ledger remains165/183.
