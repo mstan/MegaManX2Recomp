@@ -78,8 +78,14 @@ def prepare_case(driver, profile, rom, coop=False):
         if players[1]['status'] == 1:
             driver.step(95, '0 select')
             driver.step(2)
-            players = current_roster(driver, profile)
-            assert [p['status'] for p in players] == [1, 0], players
+            # Withdrawal marks the seat absent before its native beam ends.
+            # Finish that departure before moving the owner to the doorway.
+            for _ in range(16):
+                players = current_roster(driver, profile)
+                if [p['status'] for p in players] == [1, 0] and not players[1]['parked']:
+                    break
+                driver.step(8)
+            assert [p['status'] for p in players] == [1, 0] and not players[1]['parked'], players
     ram = driver.read(0, 0x20000)
     (Path(profile) / 'approach-prerequisite.wram').write_bytes(ram)
     image = Path(rom).read_bytes()
@@ -159,6 +165,13 @@ def run_case(driver, profile, state, rescued=False, label='zero-approach', coop=
         # dormant Zero record before either body activates its arena script.
         driver.step(1, '0 select')
         driver.step(2)
+        # Rejoin is actual native arrival, with controls returning at its end.
+        for _ in range(16):
+            joined = current_roster(driver, profile)
+            if [p['status'] for p in joined] == [1, 1] and not joined[1]['parked']:
+                break
+            driver.step(8)
+        assert [p['status'] for p in joined] == [1, 1] and not joined[1]['parked'], joined
         if entrant == 1:
             # The safe join puts P2 32px ahead. Bring the follower alongside
             # through normal input so the 224px party tether does not prevent

@@ -54,7 +54,7 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
     X2CoopContextCapture(&coop_context,g_ram);
     uint8_t original_body[0x110];memcpy(original_body,b,sizeof(original_body));
     size_t size=RtlSaveSnapshotToMemory(prepared,cap);check(size!=0,"actual hurt prerequisite saves before contact");
-    CoopHurtSample samples[2][160];unsigned start_hp=original_body[0x27]&127,hurt_at[2]={0},visible[2]={0},hidden[2]={0},motion[2]={0},hits[2]={0},frames[2]={0},onset[2]={0};
+    CoopHurtSample samples[2][160];unsigned start_hp=original_body[0x27]&127,hurt_at[2]={0},visible[2]={0},hidden[2]={0},motion[2]={0},hits[2]={0},frames[2]={0},onset[2]={0},post_hurt_states=0;
     uint8_t native_energy[18];
     X2ZeroGeometry reference_shape={0};
     bool zero=coop_context.players[victim].character==X2_COOP_ZERO;
@@ -90,13 +90,20 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
         b=samples[lane][onset[lane]-1+tick].body;
         if(lane) {
           static const unsigned fields[]={2,3,0x0e,0x27,0x28,0x30,0x6b,0x88,0x8a};
-          /* Native HP's high bit is HUD redraw bookkeeping, not health. */
-          for(unsigned i=0;i<sizeof(fields)/sizeof(*fields);++i)
-            if(((b[fields[i]]^samples[0][onset[0]-1+tick].body[fields[i]])&(fields[i]==0x27?127:255))!=0) {
+          const uint8_t *original=samples[0][onset[0]-1+tick].body;
+          bool hurting=b[2]==0x0e || original[2]==0x0e;
+          if(!hurting && (b[2]!=original[2] || b[3]!=original[3]))++post_hurt_states;
+          /* Compare the native hurt phase, not later terrain-dependent
+           * idle/air states. HP's high bit is HUD bookkeeping, not health. */
+          for(unsigned i=0;i<sizeof(fields)/sizeof(*fields);++i) {
+            if(fields[i]<=3 && !hurting)continue;
+            if(((b[fields[i]]^original[fields[i]])&(fields[i]==0x27?127:255))!=0) {
             printf("native completed-hurt mismatch: roster=%u victim=%u fallen=%u side=%u update=%u field=%02x coop=%02x stock=%02x frames=%u/%u\n",
                 coop_context.players[0].character,victim,fallen,side,tick+1,fields[i],b[fields[i]],samples[0][onset[0]-1+tick].body[fields[i]],frames[1],frames[0]);
-            check(false,"co-op hurt actions, HP, immunity and flicker match completed native stock updates");
+            check(false,"co-op hurt phases, HP, immunity and flicker match completed native stock updates");
+            }
           }
+          if(hurting && memcmp(b+0x1a,original+0x1a,2))check(false,"every native recoil update retains its original signed horizontal knockback");
           if(tick<12 && memcmp(b+0x1a,samples[0][onset[0]-1+tick].body+0x1a,4))check(false,"initial co-op hurt knockback velocity matches native stock");
         }
         if((b[0x27]&127)<previous_hp) {++hits[lane];if(!hurt_at[lane])hurt_at[lane]=tick+1;}
@@ -111,8 +118,8 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
         check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"hurt reference restores co-op attachment");
       }
     }
-    printf("native hurt comparison: roster=%u victim=%u fallen=%u side=%u hit=%u/%u visible=%u/%u hidden=%u/%u motion=%u/%u hits=%u/%u frames=%u/%u contact_onset=%u/%u lives=%u/%u\n",
-        coop_context.players[0].character,victim,fallen,side,hurt_at[0],hurt_at[1],visible[0],visible[1],hidden[0],hidden[1],motion[0],motion[1],hits[0],hits[1],frames[0],frames[1],onset[0],onset[1],g_ram[0x1fb3],lives);
+    printf("native hurt comparison: roster=%u victim=%u fallen=%u side=%u hit=%u/%u visible=%u/%u hidden=%u/%u motion=%u/%u hits=%u/%u frames=%u/%u contact_onset=%u/%u onset_y=%u/%u post_hurt_states=%u lives=%u/%u\n",
+        coop_context.players[0].character,victim,fallen,side,hurt_at[0],hurt_at[1],visible[0],visible[1],hidden[0],hidden[1],motion[0],motion[1],hits[0],hits[1],frames[0],frames[1],onset[0],onset[1],coop_word(samples[0][onset[0]-1].body+8),coop_word(samples[1][onset[1]-1].body+8),post_hurt_states,g_ram[0x1fb3],lives);
     check(hurt_at[0] && hurt_at[0]==hurt_at[1] && visible[0] && hidden[0] && motion[0] &&
         visible[0]==visible[1] && hidden[0]==hidden[1] && motion[0]==motion[1] && hits[0]>=2 && hits[0]==hits[1] && g_ram[0x1fb3]==lives,
         "either native hurt direction retains immunity, visible flicker, knockback and team lives after teammate death");
