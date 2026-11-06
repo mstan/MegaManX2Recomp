@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-172 bounded passes, 176 open** (14 known implementation gaps and 162 partial/
+171 bounded passes, 177 open** (14 known implementation gaps and 163 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -4117,3 +4117,18 @@ refill/menu/stage-state rollback and common tails pass. No grant/fill/result
 flag supplied. Approach/loader/HP/protection/earlier normal-weapon availability
 are explicit prerequisites. Evaluate the remaining three original SubTanks
 and appropriate multiple-slot/menu cases before closing the whole contract.
+
+
+E65 correction: original00:C5DA compacts the total charge across unlocked
+SubTanks with maximum0E per slot;00:C2B5 treats0E as full. The9F(31-unit)
+full-tank prerequisite was invalid. Reopen RES-007 and repeat only its16
+affected health-overflow pairs with8E(14); the other64 matched native pairs
+remain valid. This is not an implementation-gap finding. Current171/177
+(14I/163U). Similarly replace invalid31-unit earlier-tank prerequisites in
+RES-009 before attributing its slot/menu failure. Native charge redistribution
+can move tank bytes; preserve original semantics instead of inventing immutable
+per-slot contents. Other new-site prerequisites still need correction: stage3
+left approach falls below the tank/culls it; stage5 partner has no safe ground
+return in the chosen placement. Stage4 actual grant succeeded; filling moved
+to a known safe original stage. The corrected native bounds/filling tests are
+retained, without acceptance credit for the still-unverified three sites.

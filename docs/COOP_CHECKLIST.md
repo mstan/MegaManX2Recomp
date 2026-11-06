@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-05.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 172 passed, 176 open**
-(14 known implementation gaps; 162 partial/unverified).
+**348 acceptance items: 171 passed, 177 open**
+(14 known implementation gaps; 163 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -27,7 +27,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | IMP: X3 import and activation | 12 | 12 | 0 | 0 | 0 |
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 13 | 4 | 0 | 4 |
-| RES: Pickups, progression and personal menus | 16 | 15 | 1 | 0 | 1 |
+| RES: Pickups, progression and personal menus | 16 | 14 | 2 | 0 | 2 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
 | WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
@@ -40,7 +40,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **172** | **176** | **14** | **162** |
+| **Total** | **348** | **171** | **177** | **14** | **163** |
 
 ## Next implementation/evaluation queue
 
@@ -115,7 +115,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **RES-004** (PASS) Full-health overflow fills shared subtanks without healing an injured partner. Evidence/gap: E02 X1: G042.
 - [x] **RES-005** (PASS) A native one-up grants one shared team life. Evidence/gap: E02 X1: G042.
 - [x] **RES-006** (PASS) Both seats overlapping a one-up still grant exactly one life. Evidence/gap: E02 X1: G042.
-- [x] **RES-007** (PASS) Small health and remaining pickup sizes retain native collector amounts/overflow. Evidence/gap: E65 Windows80 matched co-op/original pairs, both ordinary health/weapon sizes, either seat/roster, caps, automatic targets, full/overflow subtanks, all9 private meters/fractions and lives; actual native drops/locks/retirement and rollback/common tails. Native-safe placement isolates the collector; earlier size/overlap prerequisites were rejected without defect credit. X1: G042.
+- [ ] **RES-007** (U) Small health and remaining pickup sizes retain native collector amounts/overflow. Evidence/gap: E65 validates ordinary sizes/caps/automatic ownership, all9 private meters/fractions and native locks/rollback. Reopened:16 health-overflow pairs used invalid31-unit full tanks; original00:C5DA caps at14 and redistributes charge after healing. Revalidate only those pairs with8E full tanks; other64 pairs remain valid. This is a fixture defect, not a runtime implementation gap. X1: G042.
 - [x] **RES-008** (PASS) Actual Heart Tank acquisition increases shared maximum HP and updates both actors/HUDs. Evidence/gap: E64 original29:D69A heart, both collector seats/rosters on Windows: native grant raises16->18, collector HP18/other16, both rendered bars exactly match detached original upgraded Cx4/OAM pixels; actual current-state rollback and common tails pass. Loader/position/protection assists bypass approach only; grant/lock/HP/HUD results stay native. X1: G044.
 - [ ] **RES-009** (U) Each actual Sub Tank unlock is shared, persistent and usable from either personal menu. Evidence/gap: E66 actual stage2 SubTank, either collector/roster, original grant/flags, all9 inventory meters, real health-overflow fill, both actual personal menus, consumed-fill stage persistence and rollback pass on Windows. Other three authored SubTanks remain required; no blanket acquisition pass. X1: G044.
 - [x] **RES-010** (PASS) Either living seat owns its original weapon/subtank menu in both rosters. Evidence/gap: E02 X1: G003,G041.
@@ -578,3 +578,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E65:** RES-007 passes. `pickup-sizes-clear-reference-server-result.json` child0, source244303f, QA SHA2561b4718cb7375cc15b4680e4f7db6af72e91cfd4bc5f66295ef81c9e6a7fafc61.80 actual co-op cases match80 detached original references: health/weapon small2 and large8, either seat/roster, five injured/near-cap/automatic/full/overflow scenarios, all9 private meters/fractions, shared tanks/lives, native contact/locks/retirement and rollback/common tails. Initial00/80 size assumption was rejected from original amount code; P2 discrepancy was P1 legitimately collecting while bodies7px apart (other meter0A40->0C40). Use the existing landing helper from its actual clear reference, producing32px separation; the earlier invented96px reference failed clearance and was rejected. No runtime defect/fix or I-list addition.172PASS/14I/162U,61 closures from237-open baseline.
 
 - **E66 partial:** RES-009 stays U. `subtank-earned-server-result.json` child0, sourcee0fb70c, QA SHA2568c371c8cbc73c4ea3a44834e89b0a0104ad656876a248bb3b0dcf385b527a2bb. Original stage2 record29:DBEF gives00->40 and80/00/00/00 after84 updates in detached reference; both actual co-op collectors/rosters match. All9 private meter/fraction inventories remain distinct. Five real full-health drops fill the genuinely acquired tank80->8A; either personal menu really heals only its owner and drains it. Consumed80 and earned40 persist into original stage1 initialization with both alive; active/post-award/menu/stage rollback and common tails pass. No unlock/fill/success result supplied; loader/positions/protection/injured HP/earlier weapon availability are explicit prerequisites. Other three physical SubTanks and their appropriate inventory/menu cases remain, so no acceptance count change.
+
+- **E65 correction:** Reopen RES-007 pending16 affected overflow/full-tank pairs. Original00:C5DA sums charge, clears to ownership flags and redistributes with maximum0E per tank;00:C2B5 also treats0E specially as full. The9F(31) prior/full setup was invalid and could redistribute beyond normal limits. Use8E(14). Other64 ordinary size/cap/automatic pairs remain valid and need no repeat. The new SubTank-slot menu failure with9F prior tanks is a rejected prerequisite, not proof of a co-op defect. Current171PASS/14I/163U.
