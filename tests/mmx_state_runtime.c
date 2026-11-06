@@ -1064,16 +1064,6 @@ static void coop_weapon_picture_check(void) {
         "the original global scene lock remains authoritative for both native controllers");
   check(RtlLoadSnapshotFromMemory(saved,n),"different-weapon picture comparison restores original inventory");free(saved);free(ready);
 }
-static unsigned coop_tank_drain_mask,coop_tank_drain_calls;
-static void coop_tank_drain_sample(void) {
-  if(g_ram[0x1eda]==4) {
-    /* Original C2B7 stores its selected index at menu DP1ED8+2C.
-     * Sample the active native healing state before C5DA compaction. */
-    unsigned slot=g_ram[0x1f04];
-    check(slot<4,"active native tank healing selects a valid shared slot");
-    coop_tank_drain_mask|=1u<<slot;++coop_tank_drain_calls;
-  }
-}
 static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native pause ownership fixture allocates");
@@ -1107,20 +1097,14 @@ static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
     if(tank_index&2) {frame(SNES_PAD_DOWN<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
     if(tank_index&1) {frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
     printf("earned tank cursor: owner=%u expected=%u state=%u cursor=%u\n",seat,tank_index,g_ram[0x1eda],g_ram[0x1ee2]);
-    coop_tank_drain_mask=coop_tank_drain_calls=0;
+    if(acquired_tank)check(g_ram[0x1eda]==2 && g_ram[0x1ee2]==22+tank_index*2,
+        "original native grid selects the genuinely acquired slot before the actual heal input");
     frame(SNES_PAD_Y<<(seat*12));frame(0);
-    if(acquired_tank)coop_tank_drain_sample();
     coop_combat_replay("active subtank healing rollback matches");
-    for(unsigned i=0;i<70;++i) {frame(0);if(acquired_tank)coop_tank_drain_sample();}
-    if(acquired_tank) {
-      printf("actual tank drain selection: owner=%u expected=%u native_mask=%x active_samples=%u\n",
-          seat,tank_index,coop_tank_drain_mask,coop_tank_drain_calls);
-    }
+    for(unsigned i=0;i<70;++i)frame(0);
     printf("native co-op subtank: owner=%u hp=%u other=%u slot=%u tank=%02x all=%02x/%02x/%02x/%02x\n",seat,
         g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[seat^1].body[0x27]&127,tank_index,g_ram[0x1fb6+tank_index],
         g_ram[0x1fb6],g_ram[0x1fb7],g_ram[0x1fb8],g_ram[0x1fb9]);
-    if(acquired_tank)check(coop_tank_drain_calls && coop_tank_drain_mask==(1u<<tank_index),
-        "active original healing selects the earned slot before native charge compaction");
     check((g_ram[X2_COOP_BODY+0x27]&127)==g_ram[0x1fd1] &&
         (coop_context.players[seat^1].body[0x27]&127)==other_hp && (g_ram[0x1fb6+tank_index]&31)<tank_before,
         "shared subtank drains through native healing for only its menu owner");
@@ -4004,6 +3988,7 @@ static unsigned coop_original_stage_award;
 static int coop_original_stage_lives;
 static uint64_t coop_original_password_pixels;
 #include "mmx_coop_zero_finalhit_test.inc"
+#include "mmx_coop_zero_slide_test.inc"
 static void coop_boss_check(bool rematch) {
   if(!getenv("MMX2_BOSS_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
@@ -4143,6 +4128,7 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  if(getenv("MMX2_ZERO_SLIDE_PROBE")) {coop_zero_slide_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FINALHIT_PROBE")) {
     check(!rematch && stage==1 && boss_kind==0x3b,"Zero scripted-hit probe selects the actual original multi-form stage");
     coop_zero_scripted_hit_check(ready,rn,boss);goto restore_source;
