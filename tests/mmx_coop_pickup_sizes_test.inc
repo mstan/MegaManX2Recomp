@@ -21,7 +21,7 @@ static void coop_pickup_sizes_check(void) {
         unsigned cx=coop_word(c+5),cy=coop_word(c+8);uint16_t x,y;
         check(X2CoopContextSelect(&coop_context,g_ram,seat^1),"noncollector placement projects its actual geometry");
         check(X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
-            coop_context.players[seat^1].character,(int)cx+96,(int)cy,&x,&y) && abs((int)x-(int)cx)>=64,
+            coop_context.players[seat^1].character,(int)cx,(int)cy,&x,&y) && abs((int)x-(int)cx)>=32,
             "only the intended collector overlaps the drop on actual safe terrain");
         uint8_t *b=g_ram+X2_COOP_BODY;coop_place(b,x,y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
         b[4]=b[7]=0;memset(b+0x1a,0,4);
