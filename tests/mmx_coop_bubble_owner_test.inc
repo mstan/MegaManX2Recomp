@@ -65,7 +65,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       check(X2CoopRuntimeDetach(),"Bubble reference uses original single-player weapon code");
     }
     unsigned fire=stock?SNES_PAD_Y:(casters&1?SNES_PAD_Y:0)|(casters&2?SNES_PAD_Y<<12:0);
-    for(unsigned tick=0;tick<201;++tick) {
+    for(unsigned tick=0;tick<600 && (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x57]<200;++tick) {
       g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;
       coop_bubble_enemy_place(enemy,caster,stock,false);frame(fire);
     }
@@ -73,6 +73,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       check((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57]>=192,"native held input reaches genuine charged Bubble readiness");
     unsigned active[2]={0},other_changed=0,peak[2]={0},initial_hp=g_ram[enemy+0x27]&127,hit=0;
     check(initial_hp && g_ram[enemy],"charged shield target retains its genuine native HP through preparation");
+    coop_item_probe_slot=~0u;coop_world_updates=0;
     for(unsigned tick=0;tick<960;++tick) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
         uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
@@ -90,7 +91,9 @@ static void coop_bubble_owner_check(unsigned enemy) {
             coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8),coop_word((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))+5),
             coop_word((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
       }
-      frame(input);
+      unsigned world=coop_world_updates;
+      do {frame(input);}while(coop_world_updates==world);
+      check(coop_world_updates==world+1,"Bubble comparison samples one completed native world update");
       if(g_ram[enemy] && (g_ram[enemy+0x27]&127)<initial_hp) {
         if(!hit)printf("Bubble real shield hit: roster=%u caster=%u lane=%u tick=%u HP=%u->%u mode=%u/%u\n",
             coop_context.players[0].character,caster,lane,tick,initial_hp,g_ram[enemy+0x27]&127,g_ram[enemy+1],g_ram[enemy+2]);
@@ -116,8 +119,11 @@ static void coop_bubble_owner_check(unsigned enemy) {
         }
       }
       if(lane && tick==60)other_changed=coop_hurt_body(caster^1)[0x33]!=0;
-      if(lane && tick==100)coop_combat_replay("active creator-owned Bubble state survives actual rollback");
+      if(lane && tick==100) {
+        unsigned world=coop_world_updates;coop_combat_replay("active creator-owned Bubble state survives actual rollback");coop_world_updates=world;
+      }
     }
+    coop_item_probe_slot=0;
     printf("Bubble owner decision: roster=%u lane=%u stock=%u dual=%u caster=%u active=%u/%u peak=%u/%u other_changed=%u final_weapon=%u final_energy=%04x final_mask=%03x native_hit=%u\n",
         coop_context.players[0].character,lane,stock,dual,caster,active[0],active[1],peak[0],peak[1],other_changed,
         (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33],expected[959].energy,expected[959].mask,hit);
