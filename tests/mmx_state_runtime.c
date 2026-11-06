@@ -1110,7 +1110,10 @@ static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
         "shared subtank drains through native healing for only its menu owner");
     if(acquired_tank)for(unsigned i=0;i<4;++i)if(i!=tank_index)
       check(g_ram[0x1fb6+i]==other_tanks[i],"native menu leaves every nonselected earned tank unchanged");
-    frame(SNES_PAD_LEFT<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
+    /* Right-column tanks first move left within the original grid. */
+    for(unsigned move=0;move<3 && g_ram[0x1eda];++move) {
+      frame(SNES_PAD_LEFT<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
+    }
     check(!g_ram[0x1eda] && g_ram[0x1ee2]==2,"subtank returns to the owner's selected native weapon");
     frame(SNES_PAD_START<<(seat*12));
     for(unsigned i=0;i<240 && X2CoopRuntimeMenuOwner();++i)frame(0);
