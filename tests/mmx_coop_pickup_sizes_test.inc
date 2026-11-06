@@ -46,7 +46,9 @@ static void coop_pickup_sizes_check(void) {
       unsigned lives=g_ram[0x1fb3],d=0x1518;
       while(d<0x1818 && g_ram[d])d+=48;
       check(d<0x1818,"remaining-size drop uses a free original item slot");
-      memset(g_ram+d,0,48);g_ram[d]=1;g_ram[d+10]=(uint8_t)kind;g_ram[d+11]=(uint8_t)(large?128:0);
+      /* Original01:D2B9..D2C2 chooses8 for subtype&7F==0 and2 otherwise.
+       * Bit7 controls the drop's persistence, not its size. */
+      memset(g_ram+d,0,48);g_ram[d]=1;g_ram[d+10]=(uint8_t)kind;g_ram[d+11]=(uint8_t)(large?128:129);
       coop_place(g_ram+d,coop_word(collector+5),coop_word(collector+8)-12);
       unsigned frames=0,locked=0;
       for(;frames<400 && g_ram[d];++frames) {frame(0);locked+=g_ram[0x1f2b]!=0;}
