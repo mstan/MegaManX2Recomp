@@ -166,6 +166,10 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
 static uint8_t *coop_hurt_owned_shot(unsigned seat,unsigned d) {
   return seat==coop_context.current?g_ram+d:coop_context.players[seat].shots+(d-X2_COOP_SHOTS);
 }
+static unsigned coop_hurt_shot_mask(unsigned seat) {
+  unsigned mask=0;for(unsigned i=0;i<9;++i)if(coop_hurt_owned_shot(seat,X2_COOP_SHOTS+i*64)[0])mask|=1u<<i;
+  return mask;
+}
 static uint8_t coop_hurt_charge_entry[160];
 static void coop_hurt_charge_enter(CpuState *cpu,uint32_t pc) {
   (void)pc;
@@ -203,6 +207,19 @@ static void coop_hurt_charge_check(const void *ready,size_t n,unsigned enemy) {
     for(unsigned tick=0;tick<240 && z->charge<wanted;++tick)coop_hurt_charge_prepare_frame(enemy,zero,fire);
     check(z->charge==wanted && !z->combo && !z->burst && !z->slash && g_ram[enemy] && (g_ram[enemy+0x27]&127),
         "actual held input charges away from the still-living native enemy");
+    if(mode==0 && c==0) {
+      const size_t cap=2u*1024u*1024u;uint8_t *control=malloc(cap);
+      check(control!=NULL,"ordinary partial-charge control allocates");size_t size=RtlSaveSnapshotToMemory(control,cap);
+      check(size!=0,"ordinary partial-charge control preserves the identical pre-hurt world");
+      unsigned initial=coop_hurt_shot_mask(zero);
+      for(unsigned tick=0;tick<12;++tick) {
+        frame(0);const uint8_t *q=coop_hurt_body(zero);
+        printf("partial release control: zero=%u tick=%u charge=%u burst=%u action=%02x/%02x selected=%u command=%u shots=%03x/%03x new=%03x global=%u lock=%u stage=%u/%u\n",
+            zero,tick,z->charge,z->burst,q[2],q[3],q[0x33],q[0x59],coop_hurt_shot_mask(0),coop_hurt_shot_mask(1),
+            coop_hurt_shot_mask(zero)&~initial,g_ram[0x1f1e],coop_context.players[zero].weapon_lock,g_ram[0x1f24],g_ram[0x1f2b]);
+      }
+      check(RtlLoadSnapshotFromMemory(control,size),"ordinary partial release restores before the actual hurt case");free(control);
+    }
     if(mode==3) {
       for(unsigned tick=0;tick<4;++tick)frame(fire|jump);
       check(!(coop_hurt_body(zero)[0x2b]&4),"hurt cancellation starts a real airborne charged attack");
@@ -277,15 +294,15 @@ static void coop_hurt_charge_check(const void *ready,size_t n,unsigned enemy) {
     check(damage && hurt>=8 && recovered && replayed,"charged actor genuinely takes native damage, recoils and recovers control");
     bool emitted=false;
     if(mode<2) {
-      unsigned enemy_hp=g_ram[enemy+0x27]&127;
+      unsigned enemy_hp=g_ram[enemy+0x27]&127,previous=coop_hurt_shot_mask(zero);
       for(unsigned tick=0;tick<60 && !emitted;++tick) {
         frame(0);b=coop_hurt_body(zero);
-        emitted=z->fired || (g_ram[enemy+0x27]&127)<enemy_hp;
-        for(unsigned i=0;i<9;++i) {
-          const uint8_t *p=coop_hurt_owned_shot(zero,X2_COOP_SHOTS+i*64);
-          if(p[0] && p[10]==3 && abs((int)coop_word(p+5)-(int)coop_word(b+5))<48 &&
-              abs((int)coop_word(p+8)-(int)coop_word(b+8))<32)emitted=true;
-        }
+        unsigned current=coop_hurt_shot_mask(zero);
+        emitted=z->fired || (current&~previous) || (g_ram[enemy+0x27]&127)<enemy_hp;previous=current;
+        if(zero==0 && wanted==21 && (tick<12 || tick==59))
+          printf("partial release after hurt: mode=%u tick=%u charge=%u burst=%u action=%02x/%02x selected=%u command=%u shots=%03x/%03x global=%u lock=%u stage=%u/%u emitted=%u\n",
+              mode,tick,z->charge,z->burst,b[2],b[3],b[0x33],b[0x59],coop_hurt_shot_mask(0),coop_hurt_shot_mask(1),g_ram[0x1f1e],
+              coop_context.players[zero].weapon_lock,g_ram[0x1f24],g_ram[0x1f2b],emitted);
       }
       check(!z->charge && emitted,"release after native recovery genuinely emits the retained original charge");
     }
