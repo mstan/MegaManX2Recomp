@@ -66,15 +66,17 @@ def wait_roster_ready(driver, profile, statuses):
 
 
 def hunter_room_attempt(driver, profile, coop):
-    """Attempt the authored stage2 lower room, never supplying a part/result.
+    """Attempt the authored stage1 lower room, never supplying a part/result.
 
-    ROM29:DA8A/DABD contain the actual item07 doors at4856/5112,1959.
-    Only prior eligibility and pre-door player/camera positioning are supplied.
+    Native29:D3D1 directories place DA8A/DABD in stage1 (D626..DACD),
+    not stage2. They contain actual item07 doors at4856/5112,1959.
+    Prior camera traversal is bypassed to the pre-room viewport only; the
+    door must establish its own arena bounds and original encounter.
     This first attempt qualifies entry only; the part award remains separate.
     """
     driver.write(0x1f00, bytes(0x50))
-    driver.write(0x1fd6, b'\x02\0\0')
-    for address, value in ((0x1faf,0x40),(0x1fd2,1),(0x1fad,2),(0x1fae,0),
+    driver.write(0x1fd6, b'\x01\0\0')
+    for address, value in ((0x1faf,0x40),(0x1fd2,1),(0x1fad,1),(0x1fae,0),
                            (0x1ebf,1),(0x1fb2,0),(0xd0,2),(0xd1,2),(0xd2,4),(0xd3,0)):
         driver.byte(address,value)
     driver.step(1)
@@ -87,7 +89,8 @@ def hunter_room_attempt(driver, profile, coop):
         driver.step(2)
         wait_roster_ready(driver,profile,[1,0])
     for address,value in ((0x9dd,4776),(0x9e0,1967),(0x9fa,4776),(0x9fc,1967),
-                          (0x1e5d,4672),(0x1e60,1808)):
+                          (0x1e5d,4608),(0x1e60,1808),
+                          (0x1e66,4608),(0x1e68,4608),(0x1e6a,1808),(0x1e6c,1808)):
         driver.word(address,value)
     driver.write(0x9f2,bytes(4))
     driver.byte(0x9ff,driver.byte(0x1fd1))
@@ -112,8 +115,8 @@ def hunter_room_attempt(driver, profile, coop):
         driver.byte(0x9ff,driver.byte(0x1fd1))
         driver.step(12,'right')
     report=dict(scope='Actual optional-room entry attempt only; no part acceptance',
-                assists=['stage2 loader','unearned lower-nibble Hunter stage eligibility',
-                         'pre-door player/camera position','health'],samples=samples)
+                assists=['stage1 loader','unearned lower-nibble Hunter stage eligibility',
+                         'pre-room player/camera and traversal bounds only','health'],samples=samples)
     (Path(profile)/'hunter-attempt.json').write_text(json.dumps(report,indent=2)+'\n')
     (Path(profile)/'hunter-final.wram').write_bytes(driver.read(0,0x20000))
     save_current(driver,profile,0)
