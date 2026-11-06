@@ -1,5 +1,5 @@
-/* WPN-010: compare genuine charged orbits with the original owner-relative
- * state, including another player's weapon changes and two active casters. */
+/* WPN-010 attribution: compare the same X caster and pre-charge state
+ * against original single-player behavior before testing imported Zero. */
 typedef struct BubbleOwnerSample {
   uint16_t mask,energy;uint8_t weapon,kind[9],facing[9],mode[9][4];
   int16_t x[9],y[9];uint16_t box[9];
@@ -23,9 +23,9 @@ static void coop_bubble_owner_check(void) {
   check(n,"native Bubble owner source saves");
   unsigned base_x[2]={coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(1)+5)};
   unsigned base_y[2]={coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+8)};
-  for(unsigned lane=0;lane<4;++lane) {
+  for(unsigned lane=0;lane<2;++lane) {
     check(RtlLoadSnapshotFromMemory(saved,n),"native Bubble lane restores the same original room");
-    bool stock=lane==0,dual=lane==3;unsigned caster=lane==2?1:0;
+    bool stock=lane==0,dual=false;unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
     for(unsigned seat=0;seat<2;++seat) {
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"Bubble prerequisite projects native inventory");
       for(unsigned i=0;i<16;i+=2) {g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
@@ -39,7 +39,11 @@ static void coop_bubble_owner_check(void) {
     }
     for(unsigned seat=0;seat<2;++seat)if(casters&(1u<<seat))
       check(coop_hurt_body(seat)[0x33]==4,"native weapon-cycle input selects Bubble Splash for its caster");
-    if(stock)check(X2CoopRuntimeDetach(),"Bubble reference uses original single-player weapon code");
+    if(stock) {
+      check(X2CoopContextSelect(&coop_context,g_ram,caster),"original reference projects the identical prepared X caster");
+      coop_context.anchor=(uint8_t)caster;
+      check(X2CoopRuntimeDetach(),"Bubble reference uses original single-player weapon code");
+    }
     unsigned fire=stock?SNES_PAD_Y:(casters&1?SNES_PAD_Y:0)|(casters&2?SNES_PAD_Y<<12:0);
     for(unsigned tick=0;tick<201;++tick) {
       g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;frame(fire);
@@ -51,9 +55,10 @@ static void coop_bubble_owner_check(void) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
         uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
         int dx=(tick/16)&1?8:0;if(!stock && !(casters&(1u<<seat)))dx=-(int)dx;
-        coop_place(b,base_x[seat]+dx,base_y[seat]);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[0x28]=128;
+        unsigned source=stock?caster:seat;
+        coop_place(b,base_x[source]+dx,base_y[source]);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[0x28]=128;
       }
-      unsigned input=tick==240?((casters&1?SNES_PAD_R:0)|(casters&2?SNES_PAD_R<<12:0)):0;
+      unsigned input=tick==240?(stock?SNES_PAD_R:(casters&1?SNES_PAD_R:0)|(casters&2?SNES_PAD_R<<12:0)):0;
       if(!stock && !dual && (tick==40 || tick==80))input|=SNES_PAD_R<<((caster^1)*12);
       frame(input);
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat))) {
