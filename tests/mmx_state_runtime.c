@@ -94,9 +94,7 @@ static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(coop_checkpoint>=0) {g_ram[0x1fb4]=(uint8_t)coop_checkpoint;coop_checkpoint=-1;}
 }
-#include "mmx_coop_hunter_test.inc"
 static void coop_contact_check(void) {
-  if(getenv("MMX2_HUNTER_PROBE")) {coop_hunter_probe();return;}
   /* Reach a real loaded enemy through normal world updates. Teleport only
    * the disposable test bodies for the contact; never write its damage, HP,
    * overlap return or the player's damage/invulnerability/result flags. */
