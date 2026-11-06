@@ -65,65 +65,6 @@ def wait_roster_ready(driver, profile, statuses):
     raise AssertionError(('Native roster beam did not finish', players))
 
 
-def hunter_room_attempt(driver, profile, coop):
-    """Attempt the authored stage1 lower room, never supplying a part/result.
-
-    Native29:D3D1 directories place DA8A/DABD in stage1 (D626..DACD),
-    not stage2. They contain actual item07 doors at4856/5112,1959.
-    Prior camera traversal is bypassed to the pre-room viewport only; the
-    door must establish its own arena bounds and original encounter.
-    This first attempt qualifies entry only; the part award remains separate.
-    """
-    driver.write(0x1f00, bytes(0x50))
-    driver.write(0x1fd6, b'\x01\0\0')
-    for address, value in ((0x1faf,0x40),(0x1fd2,1),(0x1fad,1),(0x1fae,0),
-                           (0x1ebf,1),(0x1fb2,0),(0xd0,2),(0xd1,2),(0xd2,4),(0xd3,0)):
-        driver.byte(address,value)
-    driver.step(1)
-    driver.until(0xd1,b'\x04',3000)
-    driver.until(0xd2,b'\x04',3000)
-    driver.step(120)
-    if coop:
-        wait_roster_ready(driver,profile,[1,1])
-        driver.step(95,'0 select')
-        driver.step(2)
-        wait_roster_ready(driver,profile,[1,0])
-    for address,value in ((0x9dd,4776),(0x9e0,1967),(0x9fa,4776),(0x9fc,1967),
-                          (0x1e5d,4608),(0x1e60,1808),
-                          (0x1e66,4608),(0x1e68,4608),(0x1e6a,1808),(0x1e6c,1808)):
-        driver.word(address,value)
-    driver.write(0x9f2,bytes(4))
-    driver.byte(0x9ff,driver.byte(0x1fd1))
-    driver.step(3)
-    if coop:
-        driver.step(1,'0 select')
-        driver.step(2)
-        wait_roster_ready(driver,profile,[1,1])
-    samples=[]
-    for frame in range(0,721,12):
-        ram=driver.read(0,0x20000)
-        actors=[dict(address=d,id=ram[d+10],subtype=ram[d+11],state=ram[d:d+4].hex(),
-                     hp=ram[d+0x27],x=int.from_bytes(ram[d+5:d+7],'little'),
-                     y=int.from_bytes(ram[d+8:d+10],'little'))
-                for start,end,stride in ((0xd18,0x1518,64),(0x1518,0x1818,48))
-                for d in range(start,end,stride) if ram[d]]
-        samples.append(dict(frame=frame,player=[driver.word(0x9dd),driver.word(0x9e0)],
-                            camera=[driver.word(0x1e5d),driver.word(0x1e60)],
-                            control=ram[0x9da],parts=ram[0x1fd6:0x1fd9].hex(),actors=actors))
-        if frame%120==0:
-            driver.command(f'screenshot hunter-{frame:03}.bmp')
-        driver.byte(0x9ff,driver.byte(0x1fd1))
-        driver.step(12,'right')
-    report=dict(scope='Actual optional-room entry attempt only; no part acceptance',
-                assists=['stage1 loader','unearned lower-nibble Hunter stage eligibility',
-                         'pre-room player/camera and traversal bounds only','health'],samples=samples)
-    (Path(profile)/'hunter-attempt.json').write_text(json.dumps(report,indent=2)+'\n')
-    (Path(profile)/'hunter-final.wram').write_bytes(driver.read(0,0x20000))
-    save_current(driver,profile,0)
-    assert any(a['hp']==32 for s in samples for a in s['actors']), samples[-1]
-    return report
-
-
 def prepare_case(driver, profile, rom, coop=False):
     """Select the native final-stage loader and position before its closed door.
 

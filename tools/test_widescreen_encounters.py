@@ -31,7 +31,7 @@ def main():
     ap.add_argument('--framework', type=Path,
                     default=Path(__file__).resolve().parents[1] / 'snesrecomp')
     ap.add_argument('--stock', action='store_true')
-    ap.add_argument('--encounter', choices=('serges', 'bossrush', 'zero', 'hunter'), default='serges')
+    ap.add_argument('--encounter', choices=('serges', 'bossrush', 'zero'), default='serges')
     ap.add_argument('--rescued', action='store_true', help='Earlier X-Hunter collection eligibility for the Zero case')
     ap.add_argument('--coop', choices=('x', 'zero'), help='Development co-op roster for the Zero case')
     ap.add_argument('--x3', type=Path, help='Owner X3 USA ROM required by co-op')
@@ -44,8 +44,8 @@ def main():
     ap.add_argument('--pure', action='store_true',
                     help='Use the interpreter without native dispatch bounces')
     args = ap.parse_args()
-    if args.coop and (args.encounter not in ('zero', 'hunter') or not args.x3 or not args.x3.is_file()):
-        ap.error('Co-op requires the Zero/Hunter case and --x3 pointing to the owner ROM')
+    if args.coop and (args.encounter != 'zero' or not args.x3 or not args.x3.is_file()):
+        ap.error('Co-op requires the Zero case and --x3 pointing to the owner ROM')
     if args.entrant == 2 and not args.coop:
         ap.error('Player2 entry requires co-op')
     if (args.finish or args.rescued) and args.encounter != 'zero':
@@ -128,10 +128,7 @@ def main():
             driver.until(0xd1, b'\x04', 3000)
             driver.until(0xd2, b'\x04', 3000)
             driver.step(240)
-            if args.encounter == 'hunter':
-                from test_zero_approach import hunter_room_attempt
-                result['hunter'] = hunter_room_attempt(driver, out, bool(args.coop))
-            elif args.encounter == 'zero':
+            if args.encounter == 'zero':
                 from test_zero_approach import prepare_case, run_case, finish_case, continue_sigma_case, continue_sigma_final_case
                 first_form_input=False
                 if args.sigma_state:
