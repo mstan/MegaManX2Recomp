@@ -26,7 +26,7 @@ static void coop_zero_charge_landing_check(unsigned zero) {
     check(z->charge==thresholds[c],"actual held input reaches the original charge threshold");
     unsigned previous=z->charge,air=0,landed=0;
     for(unsigned tick=0;tick<180;++tick) {
-      frame(fire|(tick<4?jump:0));
+      frame(fire|(tick<16?jump:0));
       b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
       check(z->charge>=previous && z->charge<=201 && !z->combo && !z->burst && !z->slash,
           "held original charge never cancels or fires through native jump and landing recovery");
@@ -38,6 +38,8 @@ static void coop_zero_charge_landing_check(unsigned zero) {
         landed=tick+1;coop_combat_replay("held charge after natural native landing survives rollback");break;
       }
     }
+    printf("charge landing motion: seat=%u threshold=%u air=%u landed=%u rise=%u charge=%u\n",
+        zero,thresholds[c],air,landed,initial_y-min_y,z->charge);
     check(air>=8 && landed && min_y+32<initial_y,
         "held-charge case actually leaves native ground, rises and naturally recovers its landing");
     b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
