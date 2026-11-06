@@ -37,6 +37,7 @@ def main():
     ap.add_argument('--x3', type=Path, help='Owner X3 USA ROM required by co-op')
     ap.add_argument('--entrant', choices=(1, 2), type=int, default=1)
     ap.add_argument('--finish', action='store_true', help='Continue Zero fight/rescue through the native Sigma handoff')
+    ap.add_argument('--sigma', action='store_true', help='Continue the native Sigma fight after the qualified Zero handoff')
     ap.add_argument('--story-state', type=Path, help='Matched current-build parked-scene input; entry is qualified separately')
     ap.add_argument('--window', default='1280x720')
     ap.add_argument('--pure', action='store_true',
@@ -48,6 +49,8 @@ def main():
         ap.error('Player2 entry requires co-op')
     if (args.finish or args.rescued) and args.encounter != 'zero':
         ap.error('--finish and --rescued require the Zero case')
+    if args.sigma and not args.finish:
+        ap.error('--sigma requires --finish')
     if args.story_state and (not args.finish or args.encounter != 'zero' or not args.story_state.is_file()):
         ap.error('--story-state requires --encounter zero --finish and an existing current-build state')
     sys.path.insert(0, str(args.framework.resolve() / 'tools'))
@@ -123,7 +126,7 @@ def main():
             driver.until(0xd2, b'\x04', 3000)
             driver.step(240)
             if args.encounter == 'zero':
-                from test_zero_approach import prepare_case, run_case, finish_case
+                from test_zero_approach import prepare_case, run_case, finish_case, continue_sigma_case
                 if args.story_state:
                     result['prerequisite'] = {'current_scene_input': str(args.story_state.resolve()),
                                               'scope': 'Parked-scene continuation; original entry is a separate check'}
@@ -136,6 +139,8 @@ def main():
                     result['passed'] = False
                     result['story'] = finish_case(driver, out, args.rescued,
                                                   bool(args.coop), args.entrant - 1, args.story_state)
+                if args.sigma:
+                    result['sigma'] = continue_sigma_case(driver, out, args.entrant - 1)
             else:
                 driver.write(0x1f00, bytes(0x50))
                 driver.byte(0x1faf, 0x40)

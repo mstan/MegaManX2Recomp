@@ -328,6 +328,75 @@ def finish_case(driver, profile, rescued=False, coop=False, entrant=0, state=Non
     return result
 
 
+def continue_sigma_case(driver, profile, entrant=0):
+    """Evaluate original first Sigma combat, then retain its actual continuation.
+
+    Health/position assists prepare real projectile contact. No actor allocation,
+    damage result, defeat, stage-clear or ending flag is written. This bounded
+    first fight alone cannot qualify the complete Sigma/ending contract.
+    """
+    def actors():
+        pool = driver.read(0xd18, 0x3c0)
+        return [dict(address=0xd18+i, id=pool[i+10], mode=pool[i+1],
+                     phase=pool[i+2], hp=pool[i+0x27] & 127,
+                     x=int.from_bytes(pool[i+5:i+7], 'little'),
+                     y=int.from_bytes(pool[i+8:i+10], 'little'))
+                for i in range(0, len(pool), 64) if pool[i]]
+
+    def observe():
+        return dict(state=list(driver.read(0xd0, 4)), control=driver.byte(0x9da),
+                    camera=[driver.word(0x1e5d), driver.word(0x1e60)], actors=actors())
+
+    result = dict(passed=False, scope='First original Sigma combat; complete ending remains unqualified',
+                  assists=['Primary player health/protection and shooter positioning',
+                           'Initialized32HP boss reduced to1 before actual native projectile damage'])
+    try:
+        save_current(driver, profile, 12)
+        rows=[]
+        for _ in range(60):
+            driver.byte(0x9ff, driver.byte(0x1fd1))
+            driver.step(6, 'b' if entrant == 0 else '0 b')
+            driver.step(54)
+            rows.append(observe())
+            live=[a for a in rows[-1]['actors'] if a['mode']==2 and a['hp']==32]
+            if live and rows[-1]['control'] < 0x1c:
+                break
+        result['intro']=rows
+        assert live and rows[-1]['control'] < 0x1c, rows[-1]
+        boss=live[0]
+        result['initialized_boss']=boss.copy()
+        driver.byte(boss['address']+0x27, 1)
+        result['contact']=[]
+        defeated=False
+        for tick in range(0, 2400, 3):
+            aa=[a for a in actors() if a['address']==boss['address'] and a['id']==boss['id']]
+            assert aa, ('Native boss disappeared without observed damage/defeat', observe())
+            if not aa[0]['hp']:
+                result['defeat']=observe()
+                defeated=True
+                break
+            assert aa[0]['mode']==2, ('Boss left its live routine without an observed fatal hit', observe())
+            a=aa[0]
+            cx,cy=driver.word(0x1e5d),driver.word(0x1e60)
+            x=max(cx+24,min(cx+208,a['x']-64));y=max(cy+24,min(cy+192,a['y']+14))
+            for address,value in ((0x9dd,x),(0x9e0,y),(0x9fa,x),(0x9fc,y)):
+                driver.word(address,value)
+            driver.byte(0x9ff,driver.byte(0x1fd1))
+            driver.byte(0xa00,128)
+            buttons='right+y' if tick%240==0 else 'y' if tick%240<201 else '0'
+            driver.step(3,buttons if entrant==0 else '0 '+buttons)
+            if tick%60==0:result['contact'].append(observe())
+        assert defeated,observe()
+        driver.step(900)
+        result['continuation']=observe()
+        save_current(driver,profile,13)
+        driver.command('screenshot sigma-first-continuation.bmp')
+        result['passed']=True
+    finally:
+        (Path(profile)/'sigma-story.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', required=True, type=int)
