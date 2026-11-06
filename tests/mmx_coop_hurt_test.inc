@@ -175,7 +175,7 @@ static void coop_hurt_charge_enter(CpuState *cpu,uint32_t pc) {
 static void coop_hurt_charge_prepare_frame(unsigned enemy,unsigned zero,unsigned input) {
   for(unsigned seat=0;seat<2;++seat) {
     uint8_t *b=coop_hurt_body(seat);
-    coop_place(b,coop_word(g_ram+enemy+5)-(seat==zero?80:112),coop_word(g_ram+enemy+8));
+    coop_place(b,coop_word(g_ram+enemy+5)-(seat==zero?80:112),coop_word(b+8));
     b[0x28]=128;
   }
   frame(input);
@@ -190,6 +190,15 @@ static void coop_hurt_charge_check(const void *ready,size_t n,unsigned enemy) {
     check(RtlLoadSnapshotFromMemory(ready,n),"charge hurt restores the real loaded hostile");
     unsigned wanted=mode<2?thresholds[c]:201,lives=g_ram[0x1fb3];
     X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
+    /* This authored hostile flies above the floor. Let original gravity
+     * settle the players instead of hovering them at the enemy's height. */
+    for(unsigned tick=0;tick<120;++tick) {
+      uint8_t *body=coop_hurt_body(zero);
+      if((body[0x2b]&4) && !body[2])break;
+      coop_hurt_charge_prepare_frame(enemy,zero,0);
+    }
+    check((coop_hurt_body(zero)[0x2b]&4) && !coop_hurt_body(zero)[2],
+        "charge/hurt preparation reaches a real native grounded idle");
     coop_hurt_charge_prepare_frame(enemy,zero,SNES_PAD_LEFT<<(zero*12));
     for(unsigned tick=0;tick<240 && z->charge<wanted;++tick)coop_hurt_charge_prepare_frame(enemy,zero,fire);
     check(z->charge==wanted && !z->combo && !z->burst && !z->slash && g_ram[enemy] && (g_ram[enemy+0x27]&127),
@@ -209,8 +218,8 @@ static void coop_hurt_charge_check(const void *ready,size_t n,unsigned enemy) {
         for(unsigned tick=0;tick<180 && (z->shot_mask || coop_hurt_body(zero)[0x7d]);++tick)
           coop_hurt_charge_prepare_frame(enemy,zero,0);
         coop_hurt_charge_prepare_frame(enemy,zero,fire);
-        check(z->slash==1,"native original two-burst input genuinely starts the saber before hostile contact");
-      } else check(z->burst==1 && (mode!=3 || z->air),
+        check(z->slash==1 && !z->air,"native original two-burst input genuinely starts the grounded saber before hostile contact");
+      } else check(z->burst==1 && (mode==3?z->air:!z->air),
           "actual release starts the intended ground/air windup or fired native beam");
     }
     unsigned saber=z->projectile,beam=0;
