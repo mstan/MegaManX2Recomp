@@ -36,14 +36,16 @@ static void coop_bubble_enemy_place(unsigned enemy,unsigned caster,bool stock,bo
 }
 static void coop_bubble_owner_check(unsigned enemy) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
-  BubbleOwnerSample *expected=calloc(960,sizeof(*expected));
+  BubbleOwnerSample *expected=calloc(2u*960,sizeof(*expected));
   check(saved && expected,"native Bubble owner comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n,"native Bubble owner source saves");
   unsigned base_x[2]={coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(1)+5)};
   unsigned base_y[2]={coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+8)};
-  for(unsigned caster=0;caster<2;++caster)for(unsigned lane=0;lane<2;++lane) {
+  for(unsigned scene=0;scene<5;++scene) {
+    unsigned caster=scene==4?0:scene/2,lane=scene==4?2:scene%2;
+    if(enemy && scene==4)continue;
     check(RtlLoadSnapshotFromMemory(saved,n),"native Bubble lane restores the same original room");
-    bool stock=lane==0 && coop_context.players[caster].character==X2_COOP_X,dual=false;
+    bool stock=lane==0 && coop_context.players[caster].character==X2_COOP_X,dual=scene==4;
     for(unsigned seat=0;seat<2;++seat) {
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"Bubble prerequisite projects native inventory");
       for(unsigned i=0;i<16;i+=2) {g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
@@ -65,7 +67,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       check(X2CoopRuntimeDetach(),"Bubble reference uses original single-player weapon code");
     }
     unsigned fire=stock?SNES_PAD_Y:(casters&1?SNES_PAD_Y:0)|(casters&2?SNES_PAD_Y<<12:0);
-    for(unsigned tick=0;tick<600 && (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x57]<200;++tick) {
+    for(unsigned tick=0;tick<600 && ((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x57]<200 || (dual && coop_hurt_body(1)[0x57]<200));++tick) {
       g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;
       coop_bubble_enemy_place(enemy,caster,stock,false);frame(fire);
     }
@@ -83,7 +85,10 @@ static void coop_bubble_owner_check(unsigned enemy) {
       }
       BubbleOwnerSample before;coop_bubble_sample(&before,caster,stock);
       unsigned input=before.energy && tick>=240 && tick%16==0?(stock?SNES_PAD_Y:SNES_PAD_Y<<(caster*12)):0;
-      if(lane && (tick==40 || tick==80))input|=SNES_PAD_R<<((caster^1)*12);
+      if(dual && tick>=240 && tick%16==0) {
+        BubbleOwnerSample other;coop_bubble_sample(&other,1,false);if(other.energy)input|=SNES_PAD_Y<<12;
+      }
+      if(lane==1 && (tick==40 || tick==80))input|=SNES_PAD_R<<((caster^1)*12);
       coop_bubble_enemy_place(enemy,caster,stock,tick>=120 && !hit);
       if(enemy && !hit && tick==120) {
         printf("Bubble contact prerequisite: roster=%u caster=%u lane=%u tick=%u target=%04x live=%u mode=%u/%u kind=%u HP=%u xy=%u,%u body=%u,%u camera=%u,%u\n",
@@ -93,7 +98,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       }
       unsigned world=coop_world_updates;
       do {frame(input);}while(coop_world_updates==world);
-      check(coop_world_updates==world+1,"Bubble comparison samples one completed native world update");
+      if(coop_world_updates!=world+1)check(false,"Bubble comparison samples one native world-start interval");
       if(enemy && g_ram[enemy] && (g_ram[enemy+0x27]&127)<initial_hp) {
         if(!hit)printf("Bubble real shield hit: roster=%u caster=%u lane=%u tick=%u HP=%u->%u mode=%u/%u\n",
             coop_context.players[0].character,caster,lane,tick,initial_hp,g_ram[enemy+0x27]&127,g_ram[enemy+1],g_ram[enemy+2]);
@@ -102,23 +107,24 @@ static void coop_bubble_owner_check(unsigned enemy) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat))) {
         BubbleOwnerSample sample;coop_bubble_sample(&sample,seat,stock);
         active[seat]+=sample.mask!=0;unsigned count=coop_pool_count(sample.mask);if(count>peak[seat])peak[seat]=count;
-        if(!lane)expected[tick]=sample;
+        const BubbleOwnerSample *reference=expected+(dual?seat:caster)*960+tick;
+        if(!lane)expected[caster*960+tick]=sample;
         else if(!enemy) {
-          if(memcmp(&sample,expected+tick,sizeof(sample))) {
+          if(memcmp(&sample,reference,sizeof(sample))) {
             printf("Bubble owner mismatch: roster=%u lane=%u seat=%u tick=%u mask=%03x/%03x energy=%04x/%04x weapon=%u/%u xy0=%d,%d/%d,%d\n",
-                coop_context.players[0].character,lane,seat,tick,sample.mask,expected[tick].mask,sample.energy,expected[tick].energy,
-                sample.weapon,expected[tick].weapon,sample.x[0],sample.y[0],expected[tick].x[0],expected[tick].y[0]);
-            for(unsigned i=0;i<9;++i)if((sample.mask|expected[tick].mask)&(1u<<i))
+                coop_context.players[0].character,lane,seat,tick,sample.mask,reference->mask,sample.energy,reference->energy,
+                sample.weapon,reference->weapon,sample.x[0],sample.y[0],reference->x[0],reference->y[0]);
+            for(unsigned i=0;i<9;++i)if((sample.mask|reference->mask)&(1u<<i))
               printf("Bubble actual slot: slot=%u kind=%u/%u facing=%02x/%02x mode=%u,%u,%u,%u/%u,%u,%u,%u xy=%d,%d/%d,%d box=%04x/%04x body=%02x/%02x\n",
-                  i,sample.kind[i],expected[tick].kind[i],sample.facing[i],expected[tick].facing[i],
-                  sample.mode[i][0],sample.mode[i][1],sample.mode[i][2],sample.mode[i][3],expected[tick].mode[i][0],expected[tick].mode[i][1],expected[tick].mode[i][2],expected[tick].mode[i][3],
-                  sample.x[i],sample.y[i],expected[tick].x[i],expected[tick].y[i],sample.box[i],expected[tick].box[i],
+                  i,sample.kind[i],reference->kind[i],sample.facing[i],reference->facing[i],
+                  sample.mode[i][0],sample.mode[i][1],sample.mode[i][2],sample.mode[i][3],reference->mode[i][0],reference->mode[i][1],reference->mode[i][2],reference->mode[i][3],
+                  sample.x[i],sample.y[i],reference->x[i],reference->y[i],sample.box[i],reference->box[i],
                   coop_hurt_body(seat)[2],coop_hurt_body(seat)[3]);
           }
-          check(!memcmp(&sample,expected+tick,sizeof(sample)),"charged Bubble geometry, native phases, reserve and lifetime stay with their creator");
+          if(memcmp(&sample,reference,sizeof(sample)))check(false,"charged Bubble geometry, native phases, reserve and lifetime stay with their creator");
         }
       }
-      if(lane && tick==60)other_changed=coop_hurt_body(caster^1)[0x33]!=0;
+      if(lane==1 && tick==60)other_changed=coop_hurt_body(caster^1)[0x33]!=0;
       if(lane && tick==100) {
         unsigned world=coop_world_updates;coop_combat_replay("active creator-owned Bubble state survives actual rollback");coop_world_updates=world;
       }
@@ -126,16 +132,20 @@ static void coop_bubble_owner_check(unsigned enemy) {
     coop_item_probe_slot=0;
     printf("Bubble owner decision: roster=%u lane=%u stock=%u dual=%u caster=%u active=%u/%u peak=%u/%u other_changed=%u final_weapon=%u final_energy=%04x final_mask=%03x native_hit=%u native_HP=%u/%u\n",
         coop_context.players[0].character,lane,stock,dual,caster,active[0],active[1],peak[0],peak[1],other_changed,
-        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33],expected[959].energy,expected[959].mask,hit,initial_hp,enemy?g_ram[enemy+0x27]&127:0);
+        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33],expected[caster*960+959].energy,expected[caster*960+959].mask,hit,initial_hp,enemy?g_ram[enemy+0x27]&127:0);
     check(active[stock?0:caster]>0 && peak[stock?0:caster]>1,"actual charged Bubble creates the native multi-projectile effect");
     BubbleOwnerSample last;coop_bubble_sample(&last,caster,stock);
     if(enemy)check(hit,"actual native shield contact damages the real hostile without supplying a damage result");
     check(!last.energy && !last.mask,"native reserve depletion retires the charged shield and its projectiles");
-    if(!stock) {
+    if(!stock && !dual) {
       BubbleOwnerSample other;coop_bubble_sample(&other,caster^1,false);
       check(other.energy==0x0400 && !other.mask,"native charged shield spends only its creator reserve and leaves the counterpart pool unused");
     }
-    if(lane)check(other_changed,"counterpart really changes its own weapon during the active shield");
+    if(dual) {
+      coop_bubble_sample(&last,1,false);
+      check(active[1] && peak[1]>1 && !last.energy && !last.mask,"both genuinely simultaneous shields retain private motion, depletion and retirement");
+    }
+    if(lane==1)check(other_changed,"counterpart really changes its own weapon during the active shield");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Bubble comparison restores co-op attachment");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"Bubble owner comparison restores its untouched native source");free(saved);free(expected);
