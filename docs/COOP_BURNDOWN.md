@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-168 bounded passes, 180 open** (14 known implementation gaps and 166 partial/
+169 bounded passes, 179 open** (14 known implementation gaps and 165 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3906,3 +3906,57 @@ validation gate: qualify actual current gameplay between Windows machines.
 The durable goal uses chosen-OS peers; NET-017 remains open with no count
 credit from this scope clarification. Full protocol/feature requirements
 remain. Ledger168 passed/180 open (14I/166U),57 closures from237-open baseline.
+
+
+## E62: missing-parts Sigma/ending and fallen-player distinction (2026-11-05)
+
+STY-013 passes. `sigma-sty{001,003,004,002}-server-result.json` all child exit0,
+covering both rosters and entrants with the native earlier-parts bytes zero.
+Each original class67/5E initializes32/64HP, takes actual fatal projectile
+contact after the documented1HP prerequisite, enters native death routine4,
+then completes original escape, cliff narrative, scrolling credits and
+Capcom Thanks-for-playing. Earlier parts eligibility, health/protection and
+shooter positioning remain explicit assists. No success/ending flag is set.
+
+All four missing-parts cliff/final image groups were inspected. The stock
+missing-parts run also exits0, using no co-op. Its cliff presentation matches
+the co-op reference, and its final native Black Zero screen exactly matches
+001 SHA25623405a708d125c1d9ce821226349b0523115164df22db2f3616d24a8dc07007f.
+The changed native final-screen color relative to the restored-parts branch
+is retained, not normalized away. Complete raw reports, key images and
+current-state5/6 are retained in `sigma-missing-permutations/sty{001,003,004,002}`
+with the matching stock report/image and the four-case contact sheet.
+
+Actual final-hit contexts:
+-001: X16 alive; co-op P2 Zero fallen,HP0.
+-003: co-op P1 Zero16 and X4 alive.
+-004: co-op P1 Zero fallen,HP0; P2 X16 alive.
+-002: X4 and co-op P2 Zero16 alive.
+
+Ending state5 independently retains the fallen Zero status2 in001/004.
+The original narrative Zero still appears in its native role, including the
+credits/logo sequence. This is not revival of the co-op player. It adds the
+bounded Sigma/fallen-Zero subcase to SCN-016 without closing its unavailable-X,
+capsule or other interruption variants. Full attack/force patterns, traversal,
+actual part acquisition/persistence and real peer rollback remain under their
+existing open contracts; health/position assists do not establish them.
+
+The entire eight-case native Sigma/ending roster/entrant/parts set now passes
+on Windows. Only STY009..012 remain: original Violen/Serges/Agile room fights
+and actual Zero part acquisition/persistence. Ledger169 passed/179 open
+(14I/165U),58 closures from237-open baseline. Product9929f22 and state19/10
+remain unchanged; no release, owner launch or dependency change.
+
+Next concrete decision is ZER-027. The frozen X1 original contract at7592a20
+explicitly preserves an existing charge during ordinary0E hurt (no growth or
+release during recoil), then resumes hold/release when playable. Other
+non-playable transitions cancel burst/saber state. Test-only3cdebf7/8cd1fe7
+reuses the already qualified native class17 hostile and completed-controller
+observation: four thresholds held/released, ground/air burst windup, saber,
+and already-fired beam for both Zero seats (24 cases). Charge/attacks are
+prepared by real input; protection/position prepare contact but no damage,
+hurt, immunity or cancellation result is supplied. It also checks actual
+rollback, inventories/lives and proper survival of a fired native beam.
+Current Windows QA SHA2567557cbf18f6948a3d017ad3835544801bf2c81018a9145b1f99c9e671bc4f1e8
+builds successfully; `hurt-charge-server-job.json` is queued/running, not
+accepted. No extra OS pass, general harness or old-state conversion is added.
