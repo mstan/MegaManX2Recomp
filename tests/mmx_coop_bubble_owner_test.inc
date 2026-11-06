@@ -1,0 +1,82 @@
+/* WPN-010: compare genuine charged orbits with the original owner-relative
+ * state, including another player's weapon changes and two active casters. */
+typedef struct BubbleOwnerSample {
+  uint16_t mask,energy;uint8_t weapon,kind[9],facing[9],mode[9][4];
+  int16_t x[9],y[9];uint16_t box[9];
+} BubbleOwnerSample;
+static void coop_bubble_sample(BubbleOwnerSample *s,unsigned seat,bool stock) {
+  memset(s,0,sizeof(*s));const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+  const uint8_t *energy=stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+  s->energy=(uint16_t)(coop_word(energy+2)&0x3fff);s->weapon=body[0x33];
+  for(unsigned i=0;i<9;++i) {
+    const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(seat,X2_COOP_SHOTS+i*64);
+    if(!p[0])continue;
+    s->mask|=(uint16_t)(1u<<i);s->kind[i]=p[10];s->facing[i]=p[0x11]&64;memcpy(s->mode[i],p,4);
+    s->x[i]=(int16_t)(coop_word(p+5)-coop_word(body+5));s->y[i]=(int16_t)(coop_word(p+8)-coop_word(body+8));
+    s->box[i]=(uint16_t)coop_word(p+0x20);
+  }
+}
+static void coop_bubble_owner_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  BubbleOwnerSample *expected=calloc(360,sizeof(*expected));
+  check(saved && expected,"native Bubble owner comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+  check(n,"native Bubble owner source saves");
+  unsigned base_x[2]={coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(1)+5)};
+  unsigned base_y[2]={coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+8)};
+  for(unsigned lane=0;lane<4;++lane) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"native Bubble lane restores the same original room");
+    bool stock=lane==0,dual=lane==3;unsigned caster=lane==2?1:0;
+    for(unsigned seat=0;seat<2;++seat) {
+      check(X2CoopContextSelect(&coop_context,g_ram,seat),"Bubble prerequisite projects native inventory");
+      for(unsigned i=0;i<16;i+=2) {g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
+      g_ram[X2_COOP_BODY+0x28]=128;
+    }
+    check(X2CoopContextSelect(&coop_context,g_ram,0),"Bubble prerequisite restores world projection");g_ram[0x1fd0]|=2;
+    unsigned casters=dual?3:1u<<caster;
+    for(unsigned select=0;select<2;++select) {
+      frame((casters&1?SNES_PAD_R:0)|(casters&2?SNES_PAD_R<<12:0));
+      for(unsigned tick=0;tick<40;++tick)frame(0);
+    }
+    for(unsigned seat=0;seat<2;++seat)if(casters&(1u<<seat))
+      check(coop_hurt_body(seat)[0x33]==4,"native weapon-cycle input selects Bubble Splash for its caster");
+    if(stock)check(X2CoopRuntimeDetach(),"Bubble reference uses original single-player weapon code");
+    unsigned fire=stock?SNES_PAD_Y:(casters&1?SNES_PAD_Y:0)|(casters&2?SNES_PAD_Y<<12:0);
+    for(unsigned tick=0;tick<201;++tick) {
+      g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;frame(fire);
+    }
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat)))
+      check((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57]>=192,"native held input reaches genuine charged Bubble readiness");
+    unsigned active[2]={0},other_changed=0,peak[2]={0};
+    for(unsigned tick=0;tick<360;++tick) {
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+        uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+        int dx=(tick/16)&1?8:0;if(!stock && !(casters&(1u<<seat)))dx=-(int)dx;
+        coop_place(b,base_x[seat]+dx,base_y[seat]);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[0x28]=128;
+      }
+      unsigned input=tick==240?((casters&1?SNES_PAD_R:0)|(casters&2?SNES_PAD_R<<12:0)):0;
+      if(!stock && !dual && (tick==40 || tick==80))input|=SNES_PAD_R<<((caster^1)*12);
+      frame(input);
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat))) {
+        BubbleOwnerSample sample;coop_bubble_sample(&sample,seat,stock);
+        active[seat]+=sample.mask!=0;unsigned count=coop_pool_count(sample.mask);if(count>peak[seat])peak[seat]=count;
+        if(stock)expected[tick]=sample;
+        else {
+          if(memcmp(&sample,expected+tick,sizeof(sample)))
+            printf("Bubble owner mismatch: roster=%u lane=%u seat=%u tick=%u mask=%03x/%03x energy=%04x/%04x weapon=%u/%u xy0=%d,%d/%d,%d\n",
+                coop_context.players[0].character,lane,seat,tick,sample.mask,expected[tick].mask,sample.energy,expected[tick].energy,
+                sample.weapon,expected[tick].weapon,sample.x[0],sample.y[0],expected[tick].x[0],expected[tick].y[0]);
+          check(!memcmp(&sample,expected+tick,sizeof(sample)),"charged Bubble geometry, native phases, reserve and lifetime stay with their creator");
+        }
+      }
+      if(!stock && !dual && tick==60)other_changed=coop_hurt_body(caster^1)[0x33]!=0;
+      if(!stock && tick==100)coop_combat_replay("active creator-owned Bubble state survives actual rollback");
+    }
+    printf("Bubble owner decision: roster=%u lane=%u stock=%u dual=%u caster=%u active=%u/%u peak=%u/%u other_changed=%u final_weapon=%u\n",
+        coop_context.players[0].character,lane,stock,dual,caster,active[0],active[1],peak[0],peak[1],other_changed,
+        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33]);
+    check(active[stock?0:caster]>0 && peak[stock?0:caster]>1,"actual charged Bubble creates the native multi-projectile effect");
+    if(!stock && !dual)check(other_changed,"counterpart really changes its own weapon during the active shield");
+    if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Bubble comparison restores co-op attachment");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"Bubble owner comparison restores its untouched native source");free(saved);free(expected);
+}
