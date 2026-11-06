@@ -44,6 +44,8 @@ static void coop_friendly_weapon_check(void) {
       check(X2CoopContextSelect(&coop_context,g_ram,0),"friendly weapon prerequisite restores the world projection");
     }
     coop_hurt_body(shooter)[0x69]&=191;coop_friendly_begin(shooter);
+    unsigned energy_before=weapon?coop_word((shooter==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[shooter].energy)+weapon-2)&0x3fff:0;
+    uint8_t globals[128];memcpy(globals,g_ram+0x1f00,sizeof(globals));
     if(charged) {
       g_ram[0x1fd0]|=2; /* Native arm armor is the charge prerequisite. */
       for(unsigned tick=0;tick<201;++tick)coop_friendly_frame(SNES_PAD_Y<<(shooter*12),shooter);
@@ -55,7 +57,13 @@ static void coop_friendly_weapon_check(void) {
     for(unsigned tick=0;tick<80;++tick)coop_friendly_frame(!charged && tick==0?SNES_PAD_Y<<(shooter*12):0,shooter);
     printf("native friendly-fire weapon: roster=%u shooter=%u weapon=%u charged=%u offensive_overlap_samples=%u HP=%u\n",
         coop_context.players[0].character,shooter,weapon,charged,coop_friendly_overlap,coop_friendly_hp);
-    check(coop_friendly_overlap,"actual input produces an initialized offensive box crossing the teammate");
+    if(charged && weapon==2) {
+      unsigned energy_after=coop_word((shooter==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[shooter].energy)+weapon-2)&0x3fff;
+      printf("actual charged Crystal non-offensive effect: roster=%u shooter=%u energy=%04x->%04x changed_globals=",
+          coop_context.players[0].character,shooter,energy_before,energy_after);
+      for(unsigned i=0;i<128;++i)if(globals[i]!=g_ram[0x1f00+i])printf(" %04x:%02x->%02x",0x1f00+i,globals[i],g_ram[0x1f00+i]);
+      puts("");check(energy_after<energy_before,"real charged Crystal activation spends its owner's native reserve");
+    } else check(coop_friendly_overlap,"actual input produces an initialized offensive box crossing the teammate");
     coop_combat_replay("actual friendly projectile and uninjured teammate survive rollback");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"friendly-fire weapons restore the untouched source scene");free(saved);

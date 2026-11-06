@@ -1,6 +1,6 @@
-/* DMG-018: a real16-damage saber at the original cocoon's legal16HP state
- * must still reach its native recovery/second-form script, not an undead0HP
- * parent or a premature generic death. HP16/aim/protection bypass setup only. */
+/* DMG-018: cross the original cocoon's native12HP transformation threshold
+ * with a real saber hit. Preserve native damage limits and recovery; never
+ * infer16 actual damage from the saber's pre-native damage request. */
 static void coop_zero_scripted_hit_check(const void *ready,size_t n,unsigned boss) {
   check(RtlLoadSnapshotFromMemory(ready,n) && g_ram[boss+10]==0x3b && (g_ram[boss+0x27]&127)==32,
       "Zero scripted-hit probe starts from the original initialized32HP parent");
@@ -32,7 +32,8 @@ static void coop_zero_scripted_hit_check(const void *ready,size_t n,unsigned bos
       g_ram[boss+0x27]&127,coop_hurt_body(zero)[2],coop_hurt_body(zero)[0x69],coop_hurt_body(zero)[0x11]);
   check(z->combo==2 && z->ready && !z->burst && !z->shot_mask && (g_ram[boss+0x27]&127)==32,
       "both genuine preparatory beams retire away from the undamaged original parent");
-  g_ram[boss+0x27]=(uint8_t)((g_ram[boss+0x27]&128)|16);
+  unsigned floor_y=coop_word(coop_hurt_body(zero)+8),camera_x=coop_word(g_ram+0x1e5d);
+  g_ram[boss+0x27]=(uint8_t)((g_ram[boss+0x27]&128)|12);
   uint8_t *b=coop_hurt_body(zero);coop_place(b,coop_word(g_ram+boss+5)-20,coop_word(g_ram+boss+8)+18);
   frame(SNES_PAD_RIGHT<<(zero*12));
   for(unsigned tick=0;tick<30 && !z->slash;++tick)frame(fire);
@@ -44,9 +45,13 @@ static void coop_zero_scripted_hit_check(const void *ready,size_t n,unsigned bos
     b=coop_hurt_body(zero);coop_place(b,coop_word(g_ram+boss+5)-20,coop_word(g_ram+boss+8)+18);b[0x28]=128;
     frame(0);hit=(z->hits&bit)!=0;
   }
-  printf("Zero real parent saber: roster=%u zero=%u hit=%u HP=16->%u mode=%u/%u/%u slash=%u stage=%u\n",
+  printf("Zero real parent saber: roster=%u zero=%u hit=%u HP=12->%u mode=%u/%u/%u slash=%u stage=%u\n",
       coop_context.players[0].character,zero,hit,g_ram[boss+0x27]&127,g_ram[boss+1],g_ram[boss+2],g_ram[boss+3],z->slash,g_ram[0x1fad]);
-  check(hit && (g_ram[boss+0x27]&127)<16,"native collision really applies the Zero saber to the legal parent state");
+  check(hit && (g_ram[boss+0x27]&127)<12,"native collision really applies the Zero saber across the legal parent threshold");
+  for(unsigned seat=0;seat<2;++seat) {
+    b=coop_hurt_body(seat);coop_place(b,camera_x+48+seat*48,floor_y);
+    memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
+  }
   unsigned child=0,restored=0,tick=0;
   for(;tick<5000 && !child;++tick) {
     restored+=g_ram[boss] && g_ram[boss+10]==0x3b && (g_ram[boss+0x27]&127)==12;
