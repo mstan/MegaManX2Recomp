@@ -164,7 +164,7 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
 /* Frozen X1 7592a20: ordinary hurt freezes an existing charge until control
  * returns, and cancels burst/saber state without deleting a fired beam. */
 static uint8_t *coop_hurt_owned_shot(unsigned seat,unsigned d) {
-  return seat==coop_context.current?g_ram+d:coop_context.players[seat].shots+d-X2_COOP_SHOTS;
+  return seat==coop_context.current?g_ram+d:coop_context.players[seat].shots+(d-X2_COOP_SHOTS);
 }
 static void coop_hurt_charge_prepare_frame(unsigned enemy,unsigned zero,unsigned input) {
   for(unsigned seat=0;seat<2;++seat) {
