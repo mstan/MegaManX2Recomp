@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,177 passes,107 open** (15 known implementation gaps and92 partial/
+items,177 passes,107 open** (16 known implementation gaps and91 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4309,3 +4309,68 @@ changes. Runtime9929f22 and X2RS19/X2CC10 unchanged. No new game-content
 audit or second-OS pass; the newly confirmed time-effect defect joins the
 deferred implementation list. All new tests use existing headless/muted
 Windows native host and disposable profiles.
+
+
+## E75: simultaneous Bubble held-charge divergence is deferred
+
+WPN-010 is now I, without pass credit. Runtime9929f22 and X2RS19/X2CC10
+remain unchanged. All new code is in the existing native QA host.
+
+The decisive Windows run is source11a716a, QA SHA256
+`e41bb4bb902b40c0d5bb2045d4dbbbf1a882a21b9938c44d8608ead86c352ebb`.
+`build-coop-checks/bubble-precharge-{build-result,windows-job,windows-result}.json`
+and `bubble-precharge-windows.log` retain the exact command, binary guard,
+host telemetry and native results. Build child0; reproduction intentionally
+child1 after both rosters, failure mask0F. No duplicate Linux pass.
+
+Actual shoulder input selects native Bubble Splash. Each isolated caster
+starts with a0400 reserve, holds native Y for201 input frames, reaches clockC8
+and action4000, and retains0240 with one genuine warmup shot (mask040 in the
+X-first source;008 in Zero-first). X's original detached control is prepared
+from that same X seat, position and state. Zero's comparison uses its own
+quiet counterpart control, preserving original imported muzzle differences.
+Other-player weapon changes leave these matched single-caster controls equal.
+
+Two simultaneous native Y inputs0002/0002 also produce4000/4000 andC8/C8 in
+201 frames, but each reserve is00E0 and both pools are empty. Both seats in
+both roster assignments reproduce the extra0160 expenditure and different
+pre-release shot history. This is established before any measured release;
+no particular root cause, permanent firing failure or eventual dual lifetime
+is inferred. Held-state actual rollback passes. Energy, shot allocation,
+charge and expenditure outcomes are never supplied by the test.
+
+Supporting testd7434eb, QA SHA256
+`2fe0d9bc82c9c7e9d79be61ea193fd51a56d5955818ead5b0d6221a00f1c2060`,
+passes `bubble-paired-{quiet,contact}-windows-result.json`, each child0 and
+two common completion markers. Quiet creator-relative geometry, native phase,
+mask, reserve and selected weapon match all960 samples for every caster/control;
+each has282 active samples. The other player moves and changes its own weapon.
+Contact reuses the previously qualified initialized class3B boss, never moving
+or assigning the boss result: genuine shield contact supplies one damage point
+in all eight cases, each actual reserve/pool depletes and retires, counterpart
+reserve remains0400 and its pool stays unused. Active state rollback passes.
+
+These supporting contact observations do not establish exact hostile effect
+update duration. The existing00CE73 observer counts world starts; a subsequent
+video-frame sample can observe suspended work. Hostile phase equality and
+world-start active counts are not accepted as full charged fidelity. WPN-009
+remains U. Initial mismatches comparing X's launch geometry to imported Zero,
+an unready class17 target, the wrong world-owner projection in the boss setup,
+and fixed display-count charging are rejected prerequisites. Only the matched
+held-charge divergence above is a new confirmed product defect.
+
+The final unverified default dual trace atb490d9c (QA
+`f217b634a9e51b312fe6e2d021cab0db7d2f274cff08c0777eec957224aa01f5`)
+and attributionaffcffe (QA
+`cf5eb7e3e6e607ed9c9a329ead4757bb7ff761563e02759c4079486ccf86eb5b`)
+intentionally stop at the divergent first dual sample. Reuse the decisive
+pre-release job when implementing; do not repeat these failures as acceptance.
+The normal Bubble probe retains the later dual motion/depletion/rollback
+comparison for qualification after repair.
+
+Current ledger284 active:177PASS,16I,91U=107open;64 historical OUT unchanged.
+Defer this defect with the original14 gaps and the E72 Crystal defect, continue
+other unverified co-op checks, then fix/validate the accumulated list. Native
+saves/settings remain untouched. Guarded runs use isolated auto-cleaned
+profiles and dummy SDL video/audio; retain the small QA logs/jobs in the existing
+build-coop-checks evidence directory until final qualification/cleanup.
