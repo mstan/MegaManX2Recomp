@@ -3959,6 +3959,7 @@ static void coop_boss_survivor_check(const void *ready,size_t n,unsigned boss) {
 static unsigned coop_original_stage_award;
 static int coop_original_stage_lives;
 static uint64_t coop_original_password_pixels;
+#include "mmx_coop_zero_finalhit_test.inc"
 static void coop_boss_check(bool rematch) {
   if(!getenv("MMX2_BOSS_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
@@ -4098,6 +4099,10 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  if(getenv("MMX2_ZERO_FINALHIT_PROBE")) {
+    check(!rematch && stage==1 && boss_kind==0x3b,"Zero scripted-hit probe selects the actual original multi-form stage");
+    coop_zero_scripted_hit_check(ready,rn,boss);goto restore_source;
+  }
   if(getenv("MMX2_BOSS_SURVIVOR_PROBE")) {coop_boss_survivor_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_GIGA_BOSS_PROBE")) {coop_giga_target_check(ready,rn,boss);goto restore_source;}
   bool reference=!rematch && (!coop_original_stage_award || getenv("MMX2_WEAPON_DEMO_PROBE"));
