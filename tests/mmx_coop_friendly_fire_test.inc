@@ -32,7 +32,9 @@ static void coop_friendly_weapon_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"friendly-fire actual-input fixture allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n,"friendly-fire actual-input source saves");
+  bool charged=getenv("MMX2_FRIENDLY_CHARGED_PROBE")!=NULL;
   for(unsigned shooter=0;shooter<2;++shooter)for(unsigned weapon=0;weapon<=16;weapon+=2) {
+    if(charged && !weapon && coop_context.players[shooter].character==X2_COOP_ZERO)continue;
     check(RtlLoadSnapshotFromMemory(saved,n),"friendly-fire weapon restores the safe original scene");
     if(weapon) {
       check(X2CoopContextSelect(&coop_context,g_ram,shooter),"friendly weapon prerequisite projects its owner");
@@ -42,9 +44,17 @@ static void coop_friendly_weapon_check(void) {
       check(X2CoopContextSelect(&coop_context,g_ram,0),"friendly weapon prerequisite restores the world projection");
     }
     coop_hurt_body(shooter)[0x69]&=191;coop_friendly_begin(shooter);
-    for(unsigned tick=0;tick<40;++tick)coop_friendly_frame(tick==0?SNES_PAD_Y<<(shooter*12):0,shooter);
-    printf("native friendly-fire weapon: roster=%u shooter=%u weapon=%u offensive_overlap_samples=%u HP=%u\n",
-        coop_context.players[0].character,shooter,weapon,coop_friendly_overlap,coop_friendly_hp);
+    if(charged) {
+      g_ram[0x1fd0]|=2; /* Native arm armor is the charge prerequisite. */
+      for(unsigned tick=0;tick<201;++tick)coop_friendly_frame(SNES_PAD_Y<<(shooter*12),shooter);
+      const uint8_t *b=coop_hurt_body(shooter);
+      printf("friendly native charge prerequisite: shooter=%u weapon=%u original_clock=%02x/%02x/%02x/%02x/%02x\n",
+          shooter,weapon,b[0x57],b[0x58],b[0x59],b[0x5a],b[0x5b]);
+      coop_friendly_overlap=0;
+    }
+    for(unsigned tick=0;tick<80;++tick)coop_friendly_frame(!charged && tick==0?SNES_PAD_Y<<(shooter*12):0,shooter);
+    printf("native friendly-fire weapon: roster=%u shooter=%u weapon=%u charged=%u offensive_overlap_samples=%u HP=%u\n",
+        coop_context.players[0].character,shooter,weapon,charged,coop_friendly_overlap,coop_friendly_hp);
     check(coop_friendly_overlap,"actual input produces an initialized offensive box crossing the teammate");
     coop_combat_replay("actual friendly projectile and uninjured teammate survive rollback");
   }

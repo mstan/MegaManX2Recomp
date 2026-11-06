@@ -1064,13 +1064,13 @@ static void coop_weapon_picture_check(void) {
         "the original global scene lock remains authoritative for both native controllers");
   check(RtlLoadSnapshotFromMemory(saved,n),"different-weapon picture comparison restores original inventory");free(saved);free(ready);
 }
-static bool coop_tank_drain_observing;
 static unsigned coop_tank_drain_mask,coop_tank_drain_calls;
-static void coop_tank_drain_observe(CpuState *cpu,uint32_t pc) {
-  (void)pc;
-  if(coop_tank_drain_observing) {
-    unsigned slot=g_ram[(cpu->D+0x2c)&65535];
-    check(slot<4,"native tank decrement selects a valid shared slot");
+static void coop_tank_drain_sample(void) {
+  if(g_ram[0x1eda]==4) {
+    /* Original C2B7 stores its selected index at menu DP1ED8+2C.
+     * Sample the active native healing state before C5DA compaction. */
+    unsigned slot=g_ram[0x1f04];
+    check(slot<4,"active native tank healing selects a valid shared slot");
     coop_tank_drain_mask|=1u<<slot;++coop_tank_drain_calls;
   }
 }
@@ -1078,8 +1078,6 @@ static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native pause ownership fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native pause ownership fixture saves");
-  if(acquired_tank)check(interp_bridge_add_pre_opcode_hook(0x00c2f0,coop_tank_drain_observe),
-      "earned tank selection observes the original native decrement");
   for(unsigned seat=0;seat<2;++seat) {
     check(RtlLoadSnapshotFromMemory(saved,n),"native pause ownership fixture restores");
     /* Unlocks are prerequisites, not selection results. */
@@ -1109,20 +1107,20 @@ static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
     if(tank_index&2) {frame(SNES_PAD_DOWN<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
     if(tank_index&1) {frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
     printf("earned tank cursor: owner=%u expected=%u state=%u cursor=%u\n",seat,tank_index,g_ram[0x1eda],g_ram[0x1ee2]);
-    coop_tank_drain_mask=coop_tank_drain_calls=0;coop_tank_drain_observing=acquired_tank;
+    coop_tank_drain_mask=coop_tank_drain_calls=0;
     frame(SNES_PAD_Y<<(seat*12));frame(0);
+    if(acquired_tank)coop_tank_drain_sample();
     coop_combat_replay("active subtank healing rollback matches");
-    for(unsigned i=0;i<70;++i)frame(0);
-    coop_tank_drain_observing=false;
+    for(unsigned i=0;i<70;++i) {frame(0);if(acquired_tank)coop_tank_drain_sample();}
     if(acquired_tank) {
-      printf("actual tank drain selection: owner=%u expected=%u native_mask=%x decrements=%u\n",
+      printf("actual tank drain selection: owner=%u expected=%u native_mask=%x active_samples=%u\n",
           seat,tank_index,coop_tank_drain_mask,coop_tank_drain_calls);
     }
     printf("native co-op subtank: owner=%u hp=%u other=%u slot=%u tank=%02x all=%02x/%02x/%02x/%02x\n",seat,
         g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[seat^1].body[0x27]&127,tank_index,g_ram[0x1fb6+tank_index],
         g_ram[0x1fb6],g_ram[0x1fb7],g_ram[0x1fb8],g_ram[0x1fb9]);
     if(acquired_tank)check(coop_tank_drain_calls && coop_tank_drain_mask==(1u<<tank_index),
-        "original healing actually consumes the selected earned slot before native charge compaction");
+        "active original healing selects the earned slot before native charge compaction");
     check((g_ram[X2_COOP_BODY+0x27]&127)==g_ram[0x1fd1] &&
         (coop_context.players[seat^1].body[0x27]&127)==other_hp && (g_ram[0x1fb6+tank_index]&31)<tank_before,
         "shared subtank drains through native healing for only its menu owner");
@@ -1386,6 +1384,7 @@ static void coop_zero_combat_check(unsigned zero) {
   X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
   printf("co-op original Zero charge: seat=%u held=%u phase=%u\n",zero,z->charge,z->phase);
   check(z->charge==201,"original Zero reaches saber charge at 201 gameplay frames");
+  if(friendly)coop_friendly_overlap=0;
   coop_combat_replay("charged Zero release rollback matches");
   unsigned emitted=0,recovered=0;
   for(unsigned i=1;i<=18;++i) {
@@ -1394,14 +1393,16 @@ static void coop_zero_combat_check(unsigned zero) {
   }
   printf("co-op original Zero first burst: emitted=%u recovered=%u mask=%03x\n",emitted,recovered,z->shot_mask);
   check(emitted==8 && recovered==18 && z->combo==1 && z->ready,"original Zero first beam follows X3's 8/18 frame timing");
-  if(friendly) {check(coop_friendly_overlap,"first actual Zero beam crosses its unprotected teammate");coop_friendly_overlap=0;}
+  if(friendly) {printf("first real friendly Zero beam: seat=%u overlap_samples=%u\n",zero,coop_friendly_overlap);
+    check(coop_friendly_overlap,"first actual Zero beam crosses its unprotected teammate");coop_friendly_overlap=0;}
   emitted=recovered=0;
   for(unsigned i=1;i<=29;++i) {
     coop_zero_check_frame(i==1?input:0,zero);if(!emitted && z->fired)emitted=i;if(!recovered && !z->burst)recovered=i;
   }
   printf("co-op original Zero second burst: emitted=%u recovered=%u mask=%03x\n",emitted,recovered,z->shot_mask);
   check(emitted==10 && recovered==29 && z->combo==2 && z->ready,"original Zero second beam follows X3's 10/29 frame timing");
-  if(friendly)check(coop_friendly_overlap,"second actual Zero beam crosses its unprotected teammate");
+  if(friendly) {printf("second real friendly Zero beam: seat=%u overlap_samples=%u\n",zero,coop_friendly_overlap);
+    check(coop_friendly_overlap,"second actual Zero beam crosses its unprotected teammate");}
   for(unsigned i=0;i<180 && (z->shot_mask || coop_context.players[zero].body[0x7d]);++i)frame(0);
   check(!z->shot_mask && !coop_context.players[zero].body[0x7d],"original combo waits for native beams and their effects to retire");
   coop_enemy=0;

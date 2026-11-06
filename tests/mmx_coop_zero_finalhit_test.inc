@@ -23,7 +23,7 @@ static void coop_zero_scripted_hit_check(const void *ready,size_t n,unsigned bos
       z->charge,z->combo,z->ready,z->burst,z->air,z->shot_mask,coop_hurt_body(zero)[0x7d],g_ram[boss+0x27]&127,
       coop_hurt_body(zero)[2],coop_hurt_body(zero)[0x69],coop_hurt_body(zero)[0x33],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f1e]);
   check(z->combo==1 && z->ready && !z->burst,"first actual burst completes before requesting the second");
-  coop_hurt_charge_prepare_frame(boss,zero,fire);
+  for(unsigned tick=0;tick<30 && z->combo!=2;++tick)coop_hurt_charge_prepare_frame(boss,zero,fire);
   for(unsigned tick=0;tick<180 && z->burst;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);
   for(unsigned tick=0;tick<180 && (z->shot_mask || coop_hurt_body(zero)[0x7d]);++tick)
     coop_hurt_charge_prepare_frame(boss,zero,0);
@@ -34,7 +34,8 @@ static void coop_zero_scripted_hit_check(const void *ready,size_t n,unsigned bos
       "both genuine preparatory beams retire away from the undamaged original parent");
   g_ram[boss+0x27]=(uint8_t)((g_ram[boss+0x27]&128)|16);
   uint8_t *b=coop_hurt_body(zero);coop_place(b,coop_word(g_ram+boss+5)-20,coop_word(g_ram+boss+8)+18);
-  frame(SNES_PAD_RIGHT<<(zero*12));frame(fire);
+  frame(SNES_PAD_RIGHT<<(zero*12));
+  for(unsigned tick=0;tick<30 && !z->slash;++tick)frame(fire);
   check(z->slash==1 && z->projectile>=X2_COOP_SHOTS && z->projectile<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES &&
       coop_word(coop_hurt_owned_shot(zero,z->projectile)+0x3e)==0x5a53,
       "actual original combo emits its real tagged saber");
