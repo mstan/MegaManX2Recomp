@@ -17,19 +17,22 @@ static void coop_bubble_sample(BubbleOwnerSample *s,unsigned seat,bool stock) {
   }
 }
 static void coop_bubble_enemy_place(unsigned enemy,unsigned caster,bool stock,bool contact) {
-  const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
-  unsigned x=coop_word(body+5)-64,y=coop_word(body+8)+24;
-  if(contact)for(unsigned i=0;i<9;++i) {
+  if(!contact)return;
+  uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+  for(unsigned i=0;i<9;++i) {
     const uint8_t *shot=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
     if(!shot[0] || shot[10]!=8 || !coop_word(shot+0x20) ||
         abs((int)coop_word(shot+5)-(int)coop_word(body+5))>64 ||
         abs((int)coop_word(shot+8)-(int)coop_word(body+8))>64)continue;
     const uint8_t *sb=g_snes->cart->rom+0x30000+(coop_word(shot+0x20)&32767);
     const uint8_t *eb=g_snes->cart->rom+0x30000+(coop_word(g_ram+enemy+0x20)&32767);
-    x=coop_word(shot+5)+(shot[0x11]&64?-(int8_t)sb[0]:(int8_t)sb[0])-(g_ram[enemy+0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]);
-    y=coop_word(shot+8)+(int8_t)sb[1]-(int8_t)eb[1];break;
+    int sx=coop_word(shot+5)+(shot[0x11]&64?-(int8_t)sb[0]:(int8_t)sb[0]);
+    int sy=coop_word(shot+8)+(int8_t)sb[1];
+    int ex=coop_word(g_ram+enemy+5)+(g_ram[enemy+0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]);
+    int ey=coop_word(g_ram+enemy+8)+(int8_t)eb[1];
+    coop_place(body,coop_word(body+5)+ex-sx,coop_word(body+8)+ey-sy);
+    memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);break;
   }
-  if(g_ram[enemy] && (g_ram[enemy+0x27]&127))coop_place(g_ram+enemy,x,y);
 }
 static void coop_bubble_owner_check(unsigned enemy) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
