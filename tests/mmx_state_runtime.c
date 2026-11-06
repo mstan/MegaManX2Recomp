@@ -97,6 +97,7 @@ static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   if(coop_checkpoint>=0) {g_ram[0x1fb4]=(uint8_t)coop_checkpoint;coop_checkpoint=-1;}
 }
 static void coop_bubble_owner_check(unsigned enemy);
+static void coop_continuation_check(void);
 static void coop_contact_check(void) {
   /* Reach a real loaded enemy through normal world updates. Teleport only
    * the disposable test bodies for the contact; never write its damage, HP,
@@ -115,6 +116,7 @@ static void coop_contact_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
+  if(getenv("MMX2_CONTINUATION_PROBE")) {coop_continuation_check();free(ready);return;}
   if(getenv("MMX2_BUBBLE_OWNER_PROBE")) {coop_bubble_owner_check(coop_enemy);free(ready);return;}
   if(getenv("MMX2_CRYSTAL_TIME_PROBE")) {coop_crystal_time_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_SHARED_HIT_PROBE")) {coop_shared_hit_check(ready,n,coop_enemy);free(ready);return;}
@@ -1368,6 +1370,7 @@ static void coop_pickup_check(void) {
 }
 #include "mmx_coop_friendly_fire_test.inc"
 #include "mmx_coop_bubble_owner_test.inc"
+#include "mmx_coop_continuation_test.inc"
 static void coop_zero_combat_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero combat fixture allocates");
@@ -4609,7 +4612,7 @@ static void coop_native_check(unsigned roster) {
     bool vertical_focus=getenv("MMX2_VERTICAL_PROBE")!=NULL;
     bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
     bool midpoint_focus=getenv("MMX2_MIDPOINT_PROBE")!=NULL;
-    bool giga_focus=getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
+    bool giga_focus=getenv("MMX2_CONTINUATION_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
     bool focused=bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
