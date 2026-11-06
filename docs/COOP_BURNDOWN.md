@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-167 bounded passes, 181 open** (14 known implementation gaps and 167 partial/
+168 bounded passes, 180 open** (14 known implementation gaps and 166 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3854,3 +3854,55 @@ stock reference before deciding whether it is original or a co-op artifact.
 No final ending contract is closed from one permutation.
 
 Ledger167 passed/181 open (14I/167U),56 closures from237-open baseline.
+
+
+## E61: restored-parts native Sigma/ending accepted (2026-11-05)
+
+STY-014 passes on Windows. E60 supplies rescued/X-first/P1, first and final
+native forms and the full36,000 post-defeat update timeline. Current helper
+1792071 reuses actual current-build Sigma arena inputs; no old-state migration.
+`sigma-sty006-server-result.json`, `sigma-sty008-server-result.json` and
+`sigma-sty007-server-result.json` all child exit0 complete the remaining
+roster/entrant cases.007 obtains a fresh prerequisite through the original
+Zero rescue because its historical state predates current19/10. Every case
+observes native initialized class6732HP and class5E64HP, reduces them to1 as
+an explicit prerequisite, then actual input/projectiles cause native HP0/
+death routine4. No death, victory, ending, actor allocation or branch-result
+flag is supplied. Original escape, cliff narrative, scrolling credits and
+final Capcom screen all complete. Both players remain alive after the final
+hit: X/Zero HP16/10 (005),10/14 (006),16/10 (008),8/16 (007).
+
+The four-case contact sheet was inspected: the original blue X and native
+story Zero appear in their intended ending roles in every configured roster.
+The native Capcom Zero is not a stale imported co-op actor. Stock complete
+reference `sigma-stock-server-result.json` exits0. Both stable co-op final
+screen hashes are present in the original stock ending:
+e0b0625be0f59a27816a094dbc86b4a8875b82c8392a4c0736a353f833f3833a and
+01b6e0b923883d9dbe006f02c5131336007e9eb78e4c844351a024640dcc3b6c.
+The phase6 green saber/yellow bullet logo animation is also original: stock
+at19,260 post-defeat updates has the same native actor0/phase6 plus native
+projectile actors at3544/3608;006 captures it60 updates earlier. Terminal
+mode `[2,6,4,4]` is the original Thanks-for-playing screen, including that
+introductory animation; stable phase8 follows in the retained full timeline.
+Stop subsequent runs after reaching that verified screen and drawing wait,
+rather than repeating minutes of its idle display.
+
+New necessary raw reports, cliff/final images and current-state5/6 are retained
+under `build-coop-checks/sigma-rescued-permutations/sty{006,008,007}`;005 remains
+in `sigma-final-rescued-x-evidence` with the full timeline and stock image.
+Native full-pattern/force behavior, actual X-Hunter part acquisition,
+traversal and real peer rollback are not established by these assisted native
+completion runs. Their existing NAT/DMG/MAP/NET contracts remain open. The
+missing-parts original reference also completes; its four co-op cases are
+now running serially. No source/runtime/state/dependency change or release.
+
+The limited existing Sigma observations see projected sequences00/49; a
+bounded query of six existing Windows vehicle logs finds no7C/7D request.
+Neither observation identifies those remaining authored triggers or closes
+an animation item; stop that query without expanding an inventory.
+
+Owner single-OS clarification also supersedes NET-017's former mixed-OS
+validation gate: qualify actual current gameplay between Windows machines.
+The durable goal uses chosen-OS peers; NET-017 remains open with no count
+credit from this scope clarification. Full protocol/feature requirements
+remain. Ledger168 passed/180 open (14I/166U),57 closures from237-open baseline.

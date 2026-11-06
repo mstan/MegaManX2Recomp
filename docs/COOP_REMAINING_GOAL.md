@@ -130,7 +130,7 @@ X2 counterparts and regression classes still require evaluation.
    MAP/BOS/STY coverage. Finish all native routes, normal boss mechanics and
    rematches, actual X-Hunter parts, fortress progression and endings.
 6. Implement and qualify remaining independent online cameras/world state,
-   current mixed-platform active peers, adverse-network cases, rewind and
+   current separate-machine active peers on the chosen OS, adverse-network cases, rewind and
    suspended-pass correctness. Finish launcher/controller, runtime performance,
    prepared owner QA and packaging acceptance.
 
@@ -174,8 +174,9 @@ Qualification must establish the actual contract in the built game:
   alternate paths, checkpoints, retries, bosses and true exits/next stages.
   Stage loading, screenshots or registered hooks alone are insufficient.
 - Current-build save/load and actual rollback/rewind at meaningful affected
-  states; native saves/settings preserved. Same-platform peer success does
-  not establish current mixed-platform play or independent cameras.
+  states; native saves/settings preserved. Qualify the required active
+  gameplay/features and independent cameras on the chosen OS; no second-OS
+  gameplay validation is required.
 - Real original Zero/X2 art and sound fidelity. Muted automation is not a
   substitute for audio emulation/inspection or owner-facing normal audio.
 - Matched built-runtime performance with exact source/binary/configuration

@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-05.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 167 passed, 181 open**
-(14 known implementation gaps; 167 partial/unverified).
+**348 acceptance items: 168 passed, 180 open**
+(14 known implementation gaps; 166 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -35,11 +35,11 @@ No complete campaign acceptance or release-ready package is claimed.
 | CAM: Shared and independent camera policy | 16 | 6 | 10 | 4 | 6 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
 | BOS: Normal boss rewards, mechanics and native rematches | 24 | 16 | 8 | 0 | 8 |
-| STY: X-Hunters, final Zero branches and endings | 14 | 8 | 6 | 0 | 6 |
+| STY: X-Hunters, final Zero branches and endings | 14 | 9 | 5 | 0 | 5 |
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **167** | **181** | **14** | **167** |
+| **Total** | **348** | **168** | **180** | **14** | **166** |
 
 ## Next implementation/evaluation queue
 
@@ -337,7 +337,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **STY-011** (U) Enter Agile actual optional room, fight natively and earn its original Zero part without setting success flags. Evidence/gap: Supplied final-room eligibility is not actual part collection. X1: G050,G058,G059,G060.
 - [ ] **STY-012** (U) Partial/all Zero parts persist across deaths/stage changes/native saves and select original branches. Evidence/gap: Actual acquisition/persistence remains. X1: G053,G059.
 - [ ] **STY-013** (U) Complete native Sigma fights/ending without restored parts; distinguish co-op and story Zero. Evidence/gap: Sigma intro alone is insufficient. X1: G050,G059.
-- [ ] **STY-014** (U) Complete native Sigma fights/ending with restored parts; distinguish co-op and story Zero. Evidence/gap: Sigma intro alone is insufficient. X1: G050,G059.
+- [x] **STY-014** (PASS) Complete native Sigma fights/ending with restored parts; distinguish co-op and story Zero. Evidence/gap: E61 Windows both rosters/entrants, real fatal projectile damage to original initialized32/64HP forms with explicit1HP/health/position prerequisites, native escape/cliff/credits/Capcom, both players alive after final hit and original story-character presentation. Parts acquisition, traversal, full attack/force patterns and peer rollback remain separate. X1: G050,G059.
 
 ### MAP — Systematic authored campaign routes
 
@@ -416,7 +416,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **NET-014** (PASS) Linux X-first peers finish720 ticks with original combat/both menus and matching confirmed gameplay. Evidence/gap: E07 X1: G003,G073.
 - [x] **NET-015** (PASS) Linux Zero-first peers finish720 ticks with both menu owners and matching confirmed gameplay. Evidence/gap: E07 X1: G003,G073.
 - [x] **NET-016** (PASS) Qualified Windows cold/control repair/save/load/cancel preserves offline settings/saves. Evidence/gap: E07; retained v8 cold/state-repair record. X1: G071,G073.
-- [ ] **NET-017** (U) Current mixed Windows/Linux active matches qualify required gameplay/features beyond same-file loading. Evidence/gap: Cross-OS file replay is not a mixed-platform match. X1: G071,G073.
+- [ ] **NET-017** (U) Current separate-machine Windows active matches qualify required gameplay/features beyond same-file loading. Evidence/gap: Owner2026-11-05 chooses one OS for validation; use two Windows machines. Actual current active-play features remain required. X1: G071,G073.
 - [ ] **NET-018** (U) Separate-machine LAN/WAN sustains actual campaign mechanics and latency/disconnect handling. Evidence/gap: Loopback/prior bounded LAN is insufficient. X1: G073.
 - [ ] **NET-019** (U) Actual peer rollback covers new final-Zero scene flags/release/return with both owners. Evidence/gap: New31-frame comparison is save/load replay, not this gate. X1: G055,G056,G071.
 - [ ] **NET-020** (U) Before frame0, peers agree assets/roster/options/aspect/cameras and safely reject incompatible plans. Evidence/gap: Full host-plan mismatch cases remain. X1: G062,G073.
@@ -565,3 +565,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E59:** DMG-005 passes. Combined Windows QA source74b847b builds with child exit0; binarySHA256429f9afea18215546b03268d59c456caca1f245fc03ebc7fac369790fae47d23. Guarded `hurt-continuity-server-result.json` exits0;32 native cases (16/roster, either victim/side) and two common completion markers. Eight actual teammate deaths occur at victim hurt updates9/10 in action0E; eight occur41/42 in recovered action00 with immunity49/50. Each new ordering matches all91 original completed updates through natural hurt/protection expiry, plus actual second hit/re-contact, private energy/lives and rollback after actual death. Living/already-dead cases retain144-update comparisons. Original imported geometry and HP-drop onset alignment remain explicit; contact onset/later terrain and guest pacing are not qualified. Product9929f22/X2RS19 unchanged. Sigma first native32HP form also takes actual fatal projectile damage and advances to original64HP class5E; this remains partial STY evidence, with complete final-form/ending validation pending.166 passed/182 open (14I/168U),55 closures from237-open baseline.
 
 - **E60:** ZER-010 passes on Windows. Testca1330e build child0; guarded QA SHA256b487700f9e427f948aeb51c67a780d17d4c8cb421bc20ccb086837af51cbe357, `charge-landing-fulljump-server-result.json` child0 and both common completion markers. Eight cases cover thresholds21/81/141/201 in both Zero seats/rosters:35 airborne native updates,50px ascent, natural idle landing40, held charge never drops/fires early, genuine continued readiness and8/18 charged release. Actual ascent/landing rollback, HP16/lives2/both living actors and common fresh/reset/plugin tails pass. Reject earlier setup assumptions: the shared host arrives from movement (Zero seat1 action04/02), so let native neutral input settle; four jump-held frames did not meet the fixture's full-height prerequisite, so hold16 without changing the height/retention/release assertions. Those were prerequisites, not product charge defects. Product9929f22/state19/10 unchanged.167 passed/181 open (14I/167U),56 closures from237-open baseline.
+
+- **E61:** STY-014 passes on Windows. Reuse E60 rescued/X-first/P1 actual first/final form plus full36,000-update ending; `sigma-sty{006,008,007}-server-result.json` all child0 cover X-first/P2 and Zero-first/both entrants. Each native class67 initializes32HP, class5E64HP; after explicit1HP prerequisites actual projectiles deplete both to0 and original escape/cliff/credits/Capcom completes. Both players remain alive after the final hit (X/Zero HP:16/10,10/14,16/10,8/16). Original NPC/story Zero and blue X retain canonical ending presentation, independent of selected co-op Zero. Stock full timeline child0; stable final-screen BMPs match both original native hashes, and the original phase6 logo saber/bullet animation explains the earlier dynamic image. No co-op presentation defect is demonstrated. Retain raw reports/images/current-state5/6 in existing evidence folders. These assists do not qualify native full attack/force patterns, authored traversal, part acquisition or peer rollback.168 passed/180 open (14I/166U),57 closures from237-open baseline. Carry the owner's one-OS rule into NET-017: actual separate-machine Windows gameplay replaces its redundant mixed-OS validation gate; no count change for that still-open contract.
