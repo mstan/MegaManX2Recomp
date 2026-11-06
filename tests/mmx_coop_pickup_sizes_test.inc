@@ -13,6 +13,20 @@ static void coop_pickup_sizes_check(void) {
       if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"pickup comparison restores its roster");
       check(RtlLoadSnapshotFromMemory(saved,n),"each pickup lane restores the same native world");
       if(stock)check(X2CoopRuntimeDetach(),"pickup amounts use original detached-game reference");
+      else {
+        /* The focused host's movement prerequisite leaves bodies7px apart.
+         * Separate the noncollector on verified native ground; otherwise
+         * P1 legitimately wins the overlapping contact in a P2 test. */
+        const uint8_t *c=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+        unsigned cx=coop_word(c+5),cy=coop_word(c+8);uint16_t x,y;
+        check(X2CoopContextSelect(&coop_context,g_ram,seat^1),"noncollector placement projects its actual geometry");
+        check(X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+            coop_context.players[seat^1].character,(int)cx+96,(int)cy,&x,&y) && abs((int)x-(int)cx)>=64,
+            "only the intended collector overlaps the drop on actual safe terrain");
+        uint8_t *b=g_ram+X2_COOP_BODY;coop_place(b,x,y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+        b[4]=b[7]=0;memset(b+0x1a,0,4);
+        check(X2CoopContextSelect(&coop_context,g_ram,0),"separated pickup returns original world ownership");
+      }
       unsigned maximum=g_ram[0x1fd1];check(maximum>=16,"pickup-size initial maximum is native and sufficient");
       for(unsigned player=0;player<(stock?1u:2u);++player) {
         if(!stock)check(X2CoopContextSelect(&coop_context,g_ram,player),"pickup prerequisites project their own body/inventory");
