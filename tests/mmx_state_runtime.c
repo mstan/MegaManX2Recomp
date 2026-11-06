@@ -2119,8 +2119,11 @@ static void coop_upgrade_lock_probe(bool tank) {
     cp[10]=cp[20]=0;cp[11]=cp[21]=2;cp[22]=0xf8;cp[23]=2;
     if(acquired_tank && site) {
       unsigned camera_y=(pickup_y-96)&~15u;
+      unsigned min_y=coop_word(original+20),max_y=coop_word(original+22);
+      if(min_y>camera_y)min_y=camera_y;
+      if(max_y<camera_y+256)max_y=camera_y+256;
       const unsigned offsets[]={6,8,10,12,14,16,18,20,22};
-      const unsigned values[]={pickup_y-24,camera_x,camera_y,camera_x/2,camera_y/2,camera_x,camera_x,camera_y,camera_y};
+      const unsigned values[]={pickup_y-24,camera_x,camera_y,camera_x/2,camera_y/2,camera_x,camera_x,min_y,max_y};
       for(unsigned i=0;i<9;++i) {cp[offsets[i]]=(uint8_t)values[i];cp[offsets[i]+1]=(uint8_t)(values[i]>>8);}
       for(unsigned i=0;i<site;++i) {g_ram[0x1fd0]|=(uint8_t)sites[i][3];g_ram[0x1fb6+i]=159;}
       check(!(g_ram[0x1fd0]&tank_flag) && !g_ram[0x1fb6+site],"earlier progress never supplies the tested tank flag/slot");

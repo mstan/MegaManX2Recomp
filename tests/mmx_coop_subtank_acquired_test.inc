@@ -24,9 +24,29 @@ static AcquiredTankReference coop_subtank_original_reference(unsigned item,unsig
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(saved,n),
       "original SubTank comparison restores genuinely uncollected co-op room");free(saved);return result;
 }
+static void coop_acquired_subtank_stage_check(const AcquiredTankReference *reference) {
+  uint8_t tanks[4];memcpy(tanks,g_ram+0x1fb6,4);
+  unsigned target=g_ram[0x1fad]==1?2:1;
+  /* Bypass route selection only; use the original complete stage loader. */
+  g_ram[0x1fad]=(uint8_t)target;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;unsigned tick=0;
+  for(;tick<3000;++tick) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
+  check(tick<3000,"actual acquired SubTank enters a different original stage loader");
+  for(unsigned i=0;i<120;++i)frame(0);
+  printf("actual SubTank stage persistence: roster=%u stage=%u flags=%02x tanks=%02x/%02x/%02x/%02x seats=%u/%u\n",
+      coop_context.players[0].character,g_ram[0x1fad],g_ram[0x1fd0],g_ram[0x1fb6],g_ram[0x1fb7],g_ram[0x1fb8],g_ram[0x1fb9],
+      coop_context.players[0].status,coop_context.players[1].status);
+  check(g_ram[0x1fad]==target && g_ram[0x1fd0]==reference->upgrades && !memcmp(tanks,g_ram+0x1fb6,4) &&
+      coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+      "actual shared SubTank collected flag and fill persist across native stage initialization");
+  coop_combat_replay("native stage load retains actual SubTank and shared fill");
+}
 static void coop_acquired_subtank_menu_check(const AcquiredTankReference *reference) {
   check(g_ram[0x1fd0]==reference->upgrades && !memcmp(g_ram+0x1fb6,reference->tanks,4),
       "either co-op collector earns exactly the original shared SubTank state");
+  /* The collectible can be airborne over a drop. Evaluate later filling/UI
+   * on the established safe stage, after proving the real award survived. */
+  coop_acquired_subtank_stage_check(reference);
   unsigned lives=g_ram[0x1fb3];
   for(unsigned seat=0;seat<2;++seat) {
     uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
@@ -50,18 +70,5 @@ static void coop_acquired_subtank_menu_check(const AcquiredTankReference *refere
   uint8_t tanks[4];memcpy(tanks,g_ram+0x1fb6,4);
   check(g_ram[0x1fd0]==reference->upgrades && (tanks[slot]&128) && (tanks[slot]&31)<filled,
       "actual menu consumption retains the real SubTank unlock");
-  /* Bypass route selection only. The original next-stage initialization
-   * must preserve the earned flag and genuinely consumed tank inventory. */
-  g_ram[0x1fad]=1;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
-  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;unsigned tick=0;
-  for(;tick<3000;++tick) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
-  check(tick<3000,"actual acquired SubTank enters a different original stage loader");
-  for(unsigned i=0;i<120;++i)frame(0);
-  printf("actual SubTank stage persistence: roster=%u stage=%u flags=%02x tanks=%02x/%02x/%02x/%02x seats=%u/%u\n",
-      coop_context.players[0].character,g_ram[0x1fad],g_ram[0x1fd0],g_ram[0x1fb6],g_ram[0x1fb7],g_ram[0x1fb8],g_ram[0x1fb9],
-      coop_context.players[0].status,coop_context.players[1].status);
-  check(g_ram[0x1fad]==1 && g_ram[0x1fd0]==reference->upgrades && !memcmp(tanks,g_ram+0x1fb6,4) &&
-      coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
-      "actual shared SubTank collected flag and consumed fill persist across native stage initialization");
-  coop_combat_replay("native stage load retains actual SubTank and consumed shared fill");
+  coop_acquired_subtank_stage_check(reference);
 }
