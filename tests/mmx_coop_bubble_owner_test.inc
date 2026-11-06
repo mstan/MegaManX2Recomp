@@ -67,12 +67,22 @@ static void coop_bubble_owner_check(unsigned enemy) {
       check(X2CoopRuntimeDetach(),"Bubble reference uses original single-player weapon code");
     }
     unsigned fire=stock?SNES_PAD_Y:(casters&1?SNES_PAD_Y:0)|(casters&2?SNES_PAD_Y<<12:0);
+    unsigned held_ticks=0;
     for(unsigned tick=0;tick<600 && ((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x57]<200 || (dual && coop_hurt_body(1)[0x57]<200));++tick) {
       g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;
-      coop_bubble_enemy_place(enemy,caster,stock,false);frame(fire);
+      coop_bubble_enemy_place(enemy,caster,stock,false);frame(fire);++held_ticks;
+      if(dual && (tick==0 || tick==200 || tick==400 || tick==599))
+        printf("Bubble dual held input: tick=%u clocks=%u/%u input=%04x/%04x actions=%04x/%04x energy=%04x/%04x masks=%03x/%03x\n",
+            tick,coop_hurt_body(0)[0x57],coop_hurt_body(1)[0x57],coop_context.players[0].input,coop_context.players[1].input,
+            coop_word(coop_hurt_body(0)+0x36),coop_word(coop_hurt_body(1)+0x36),
+            coop_word(coop_context.current==0?g_ram+X2_COOP_ENERGY+2:coop_context.players[0].energy+2)&0x3fff,
+            coop_word(coop_context.current==1?g_ram+X2_COOP_ENERGY+2:coop_context.players[1].energy+2)&0x3fff,
+            coop_pool_mask(0,false),coop_pool_mask(1,false));
     }
     for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat)))
       check((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57]>=192,"native held input reaches genuine charged Bubble readiness");
+    printf("Bubble genuine pre-release: roster=%u scene=%u held=%u clocks=%u/%u\n",
+        coop_context.players[0].character,scene,held_ticks,(stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x57],stock?0:coop_hurt_body(caster^1)[0x57]);
     unsigned active[2]={0},other_changed=0,peak[2]={0},initial_hp=g_ram[enemy+0x27]&127,hit=0;
     if(enemy)check(initial_hp && g_ram[enemy],"charged shield target retains its genuine native HP through preparation");
     coop_item_probe_slot=~0u;coop_world_updates=0;
