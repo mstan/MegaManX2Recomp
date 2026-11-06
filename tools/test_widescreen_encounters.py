@@ -38,7 +38,7 @@ def main():
     ap.add_argument('--entrant', choices=(1, 2), type=int, default=1)
     ap.add_argument('--finish', action='store_true', help='Continue Zero fight/rescue through the native Sigma handoff')
     ap.add_argument('--sigma', action='store_true', help='Continue the native Sigma fight after the qualified Zero handoff')
-    ap.add_argument('--sigma-state', type=Path, help='Current-build final Sigma form input after the qualified first fight')
+    ap.add_argument('--sigma-state', type=Path, help='Current-build first/final Sigma arena input from a qualified earlier scene')
     ap.add_argument('--story-state', type=Path, help='Matched current-build parked-scene input; entry is qualified separately')
     ap.add_argument('--window', default='1280x720')
     ap.add_argument('--pure', action='store_true',
@@ -130,14 +130,19 @@ def main():
             driver.step(240)
             if args.encounter == 'zero':
                 from test_zero_approach import prepare_case, run_case, finish_case, continue_sigma_case, continue_sigma_final_case
+                first_form_input=False
                 if args.sigma_state:
                     destination=out/'saves/save8.sav'
                     destination.parent.mkdir(exist_ok=True)
                     shutil.copy2(args.sigma_state,destination)
                     driver.command('loadstate 8')
                     for _ in range(3):driver.command('step 1')
+                    pool=driver.read(0xd18,0x3c0)
+                    classes={pool[i+10] for i in range(0,len(pool),64) if pool[i]}
+                    assert classes & {0x67,0x5e}, ('Input is not an actual native Sigma arena',classes)
+                    first_form_input=0x67 in classes
                     result['prerequisite']={'current_sigma_input':str(args.sigma_state.resolve()),
-                                            'scope':'Final form continuation; original first fight qualified separately'}
+                                            'scope':'Sigma arena continuation; earlier Zero scene qualified separately'}
                 elif args.story_state:
                     result['prerequisite'] = {'current_scene_input': str(args.story_state.resolve()),
                                               'scope': 'Parked-scene continuation; original entry is a separate check'}
@@ -151,7 +156,7 @@ def main():
                     result['story'] = finish_case(driver, out, args.rescued,
                                                   bool(args.coop), args.entrant - 1, args.story_state)
                 if args.sigma:
-                    if not args.sigma_state:
+                    if not args.sigma_state or first_form_input:
                         result['sigma'] = continue_sigma_case(driver, out, args.entrant - 1)
                     result['sigma_final'] = continue_sigma_final_case(driver, out, bool(args.coop), args.entrant - 1, args.rescued)
             else:

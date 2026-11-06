@@ -447,7 +447,14 @@ def continue_sigma_final_case(driver, profile, coop=False, entrant=0, rescued=Fa
             if tick%300==0:
                 row=observe();row['after_defeat_frames']=tick+60;ending.append(row)
                 if tick%1800==0:driver.command('screenshot sigma-ending-'+str(tick//1800)+'.bmp')
+                # This stable final screen was reached in the full native
+                # stock/co-op timelines; allow its drawing/fade to finish.
+                if row['state']==[2,6,4,4]:
+                    driver.step(240)
+                    row=observe();row['after_defeat_frames']=tick+300;ending.append(row)
+                    break
         result['ending']=ending
+        assert ending[-1]['state']==[2,6,4,4],('Native ending never reached its final screen',ending[-1])
         save_current(driver,profile,5)
         driver.command('screenshot sigma-ending-final.bmp')
         # Retain actual ending/credits images for review before disposing the
