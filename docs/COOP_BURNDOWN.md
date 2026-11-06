@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-171 bounded passes, 177 open** (14 known implementation gaps and 163 partial/
+172 bounded passes, 176 open** (14 known implementation gaps and 162 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -4132,3 +4132,11 @@ left approach falls below the tank/culls it; stage5 partner has no safe ground
 return in the chosen placement. Stage4 actual grant succeeded; filling moved
 to a known safe original stage. The corrected native bounds/filling tests are
 retained, without acceptance credit for the still-unverified three sites.
+
+E65 corrected acceptance: `pickup-valid-full-server-result.json` exits0
+(source4d3545e, SHA256a351cd88ff49cfdbbe88020c4c64fedc50aa520135879665886af7252d95f61e).
+The16 affected matched co-op/native full/overflow pairs now use valid8E
+capacity14; two completion markers and all inventory/HP/life/lock/retirement/
+rollback checks pass. Retain the64 unaffected original pairs without repeating
+them. RES-007 returns to PASS,172/176 (14I/162U). Invalid31-unit fixtures
+are superseded; no product bug or fix is inferred.
