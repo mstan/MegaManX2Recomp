@@ -166,6 +166,12 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
 static uint8_t *coop_hurt_owned_shot(unsigned seat,unsigned d) {
   return seat==coop_context.current?g_ram+d:coop_context.players[seat].shots+(d-X2_COOP_SHOTS);
 }
+static uint8_t coop_hurt_charge_entry[160];
+static void coop_hurt_charge_enter(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(coop_hurt_observing && cpu->D==X2_COOP_BODY && coop_context.current==coop_hurt_victim && coop_hurt_completed<160)
+    coop_hurt_charge_entry[coop_hurt_completed]=g_ram[X2_COOP_BODY+2];
+}
 static void coop_hurt_charge_prepare_frame(unsigned enemy,unsigned zero,unsigned input) {
   for(unsigned seat=0;seat<2;++seat) {
     uint8_t *b=coop_hurt_body(seat);
@@ -176,6 +182,7 @@ static void coop_hurt_charge_prepare_frame(unsigned enemy,unsigned zero,unsigned
 }
 static void coop_hurt_charge_check(const void *ready,size_t n,unsigned enemy) {
   check(interp_bridge_add_pre_opcode_hook(0x0894c1,coop_hurt_complete),"charged hurt observes actual completed native controllers");
+  check(interp_bridge_add_pre_opcode_hook(0x089430,coop_hurt_charge_enter),"charged hurt records the original controller's actual entry action");
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1,other=zero^1;
   const unsigned thresholds[]={21,81,141,201};
   unsigned fire=SNES_PAD_Y<<(zero*12),jump=SNES_PAD_B<<(zero*12);
@@ -214,23 +221,36 @@ static void coop_hurt_charge_check(const void *ready,size_t n,unsigned enemy) {
     unsigned hp=b[0x27]&127,held=0,hurt=0,recovered=0,damage=0;
     CoopHurtSample samples[160];coop_hurt_samples=samples;coop_hurt_stock=false;coop_hurt_victim=zero;
     coop_hurt_completed=coop_hurt_onset=0;coop_hurt_initial_hp=hp;coop_hurt_observing=true;
-    bool replayed=false,beam_retained=false;
+    bool replayed=false,beam_retained=false,hurt_started=false;
     for(unsigned tick=0;tick<150;++tick) {
       unsigned previous=coop_hurt_completed;
       if(!damage) {
         b=coop_hurt_body(zero);coop_place(b,coop_word(g_ram+enemy+5)-8,coop_word(g_ram+enemy+8)-(mode==3?8:0));
         memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
       }
-      frame(mode<2 && (!damage || mode==0)?fire:0);
+      frame(mode<2 && (!hurt_started || mode==0)?fire:0);
       b=coop_hurt_body(zero);
       if(!damage && (b[0x27]&127)<hp) {damage=1;held=z->charge;if(mode<2)check(held>=wanted,"real native damage does not discard the pending original charge");}
       if(coop_hurt_onset && coop_hurt_completed!=previous) {
         check(coop_hurt_completed<=160,"charged hurt comparison stays within its bounded native sample window");
         if(samples[coop_hurt_completed-1].body[2]==0x0e) {
+          hurt_started=true;
+          if(coop_hurt_charge_entry[coop_hurt_completed-1]!=0x0e) {
+            /* Damage can first become native hurt inside this update, after
+             * the ported begin hook ran. Charge can advance until that point. */
+            if(mode<2) {held=z->charge;check(held>=wanted && !z->combo && !z->burst && !z->slash,
+                "charge survives the actual native transition into recoil");}
+            printf("charged hurt transition: zero=%u mode=%u entry=%02x wanted=%u retained=%u\n",
+                zero,mode,coop_hurt_charge_entry[coop_hurt_completed-1],wanted,z->charge);
+            continue;
+          }
           ++hurt;
           if(mode<2) {
-            if(z->charge!=held || z->combo || z->burst || z->slash)check(false,
-                "original held/released charge neither grows nor fires during actual native recoil");
+            if(z->charge!=held || z->combo || z->burst || z->slash) {
+              printf("charged hurt mismatch: zero=%u mode=%u entry=%02x charge=%u/%u combo=%u burst=%u slash=%u stage_lock=%u script_lock=%u\n",
+                  zero,mode,coop_hurt_charge_entry[coop_hurt_completed-1],z->charge,held,z->combo,z->burst,z->slash,g_ram[0x1f24],g_ram[0x1f2b]);
+              check(false,"original held/released charge neither grows nor fires during actual native recoil");
+            }
           }
           else {
             if(z->charge || z->combo || z->burst || z->slash || z->ready)check(false,
