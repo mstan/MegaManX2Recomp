@@ -18,6 +18,9 @@ static void coop_zero_scripted_hit_check(const void *ready,size_t n,unsigned bos
   check(z->charge==201,"actual held input reaches the original full Zero charge");
   coop_hurt_charge_prepare_frame(boss,zero,0);
   for(unsigned tick=0;tick<180 && z->burst;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);
+  printf("Zero first parent burst: charge=%u combo=%u ready=%u burst=%u air=%u mask=%03x lock=%u bossHP=%u action=%02x facing=%02x weapon=%u gates=%u/%u/%u cooldown=%u\n",
+      z->charge,z->combo,z->ready,z->burst,z->air,z->shot_mask,coop_hurt_body(zero)[0x7d],g_ram[boss+0x27]&127,
+      coop_hurt_body(zero)[2],coop_hurt_body(zero)[0x69],coop_hurt_body(zero)[0x33],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f1e]);
   check(z->combo==1 && z->ready && !z->burst,"first actual burst completes before requesting the second");
   coop_hurt_charge_prepare_frame(boss,zero,fire);
   for(unsigned tick=0;tick<180 && z->burst;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);

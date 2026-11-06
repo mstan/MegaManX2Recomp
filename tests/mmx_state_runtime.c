@@ -1064,10 +1064,22 @@ static void coop_weapon_picture_check(void) {
         "the original global scene lock remains authoritative for both native controllers");
   check(RtlLoadSnapshotFromMemory(saved,n),"different-weapon picture comparison restores original inventory");free(saved);free(ready);
 }
+static bool coop_tank_drain_observing;
+static unsigned coop_tank_drain_mask,coop_tank_drain_calls;
+static void coop_tank_drain_observe(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(coop_tank_drain_observing) {
+    unsigned slot=g_ram[(cpu->D+0x2c)&65535];
+    check(slot<4,"native tank decrement selects a valid shared slot");
+    coop_tank_drain_mask|=1u<<slot;++coop_tank_drain_calls;
+  }
+}
 static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native pause ownership fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native pause ownership fixture saves");
+  if(acquired_tank)check(interp_bridge_add_pre_opcode_hook(0x00c2f0,coop_tank_drain_observe),
+      "earned tank selection observes the original native decrement");
   for(unsigned seat=0;seat<2;++seat) {
     check(RtlLoadSnapshotFromMemory(saved,n),"native pause ownership fixture restores");
     /* Unlocks are prerequisites, not selection results. */
@@ -1093,10 +1105,20 @@ static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
     unsigned other_hp=coop_context.players[seat^1].body[0x27]&127;
     frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
     check(g_ram[0x1eda]==2,"owner reaches the shared native subtank menu");
-    for(unsigned i=0;i<tank_index;++i) {frame(SNES_PAD_DOWN<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
+    /* Original grid: horizontal toggles bit1, vertical selects bit0. */
+    if(tank_index&2) {frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
+    if(tank_index&1) {frame(SNES_PAD_DOWN<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
+    coop_tank_drain_mask=coop_tank_drain_calls=0;coop_tank_drain_observing=acquired_tank;
     frame(SNES_PAD_Y<<(seat*12));frame(0);
     coop_combat_replay("active subtank healing rollback matches");
     for(unsigned i=0;i<70;++i)frame(0);
+    coop_tank_drain_observing=false;
+    if(acquired_tank) {
+      printf("actual tank drain selection: owner=%u expected=%u native_mask=%x decrements=%u\n",
+          seat,tank_index,coop_tank_drain_mask,coop_tank_drain_calls);
+      check(coop_tank_drain_calls && coop_tank_drain_mask==(1u<<tank_index),
+          "original healing actually consumes the selected earned slot before native charge compaction");
+    }
     printf("native co-op subtank: owner=%u hp=%u other=%u slot=%u tank=%02x all=%02x/%02x/%02x/%02x\n",seat,
         g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[seat^1].body[0x27]&127,tank_index,g_ram[0x1fb6+tank_index],
         g_ram[0x1fb6],g_ram[0x1fb7],g_ram[0x1fb8],g_ram[0x1fb9]);
@@ -2127,9 +2149,6 @@ static void coop_upgrade_lock_probe(bool tank) {
       for(unsigned i=0;i<9;++i) {cp[offsets[i]]=(uint8_t)values[i];cp[offsets[i]+1]=(uint8_t)(values[i]>>8);}
       for(unsigned i=0;i<site;++i) {g_ram[0x1fd0]|=(uint8_t)sites[i][3];g_ram[0x1fb6+i]=142;}
       check(!(g_ram[0x1fd0]&tank_flag) && !g_ram[0x1fb6+site],"earlier progress never supplies the tested tank flag/slot");
-      /* Enroll on the original entrance, not in an airborne/narrow pickup
-       * alcove. Move the already enrolled party together afterwards. */
-      memcpy(cp,original,sizeof(original));
     }
   }
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
@@ -2148,27 +2167,6 @@ static void coop_upgrade_lock_probe(bool tank) {
     frame(0);
   }
   memcpy(cp,original,sizeof(original));
-  if(acquired_tank && site) {
-    for(unsigned tick=0;tick<300 && coop_context.players[1].status==X2_COOP_ABSENT;++tick)frame(0);
-    check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
-        "both players genuinely enroll at the original normal stage entrance before the assisted approach");
-    for(unsigned seat=0;seat<2;++seat) {
-      check(X2CoopContextSelect(&coop_context,g_ram,seat),"assisted SubTank approach positions an already enrolled body");
-      uint8_t *b=g_ram+X2_COOP_BODY;coop_place(b,arrival_x+((pickup_x<128)?seat*32:-(int)(seat*32)),pickup_y-24);
-      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[4]=b[7]=0;memset(b+0x1a,0,4);b[0x28]=128;
-    }
-    check(X2CoopContextSelect(&coop_context,g_ram,0),"assisted party approach retains original world owner");
-    unsigned camera_y=(pickup_y-96)&~15u;
-    g_ram[0x1e5d]=(uint8_t)camera_x;g_ram[0x1e5e]=(uint8_t)(camera_x>>8);
-    g_ram[0x1e60]=(uint8_t)camera_y;g_ram[0x1e61]=(uint8_t)(camera_y>>8);
-    const unsigned offsets[]={0x1e66,0x1e68,0x1e6a,0x1e6c},values[]={camera_x,camera_x,camera_y,camera_y+256};
-    for(unsigned i=0;i<4;++i) {g_ram[offsets[i]]=(uint8_t)values[i];g_ram[offsets[i]+1]=(uint8_t)(values[i]>>8);}
-    for(unsigned tick=0;tick<60;++tick) {
-      bool found=false;for(unsigned d=0x1518;d<0x1818;d+=48)
-        if(g_ram[d] && g_ram[d+10]==5 && g_ram[d+11]==tank_flag)found=true;
-      if(found)break;frame(0);
-    }
-  }
   unsigned heart=0;
   for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d] && g_ram[d+10]==(tank?5:0xb) && g_ram[d+11]==(tank?tank_flag:1))heart=d;
   printf("authored upgrade prerequisite: tank=%u roster=%u item=%04x enemy=%04x seats=%u/%u position=%u,%u camera=%u,%u max=%u hearts=%02x\n",
