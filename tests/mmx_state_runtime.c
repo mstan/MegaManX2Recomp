@@ -1427,6 +1427,8 @@ static void coop_zero_air_combat_check(unsigned zero) {
   check(RtlLoadSnapshotFromMemory(saved,n),"air combat fixture restores original world");free(saved);
 }
 
+#include "mmx_coop_charge_landing_test.inc"
+
 typedef struct ArmorHeadReference {int x,y;unsigned flip,valid;} ArmorHeadReference;
 static ArmorHeadReference armor_head_reference[10][80];
 static unsigned armor_art_samples[2],armor_art_dx,armor_art_dy;
@@ -4410,8 +4412,9 @@ static void coop_native_check(unsigned roster) {
     bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
     bool midpoint_focus=getenv("MMX2_MIDPOINT_PROBE")!=NULL;
     bool giga_focus=getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
+    bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
-    bool focused=interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4442,6 +4445,7 @@ static void coop_native_check(unsigned roster) {
       check(getenv("MMX2_BOSS_CHECK")!=NULL,"focused rematch qualification requires the original encounter gate");
       coop_boss_check(true);
     }
+    if(charge_landing_focus)coop_zero_charge_landing_check(zero);
     if(interaction_focus)coop_player_overlap_check();
     if(vehicle_focus)coop_vehicle_check();
     if(intro_focus)coop_intro_arrival_check();
