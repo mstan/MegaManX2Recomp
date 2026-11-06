@@ -8,6 +8,7 @@ static void coop_pickup_sizes_check(void) {
   struct PickupResult {unsigned hp,lives;uint16_t energy[X2_COOP_ENERGY_BYTES/2];uint8_t tanks[4];};
   for(unsigned kind=1;kind<=2;++kind)for(unsigned large=0;large<2;++large)
   for(unsigned scenario=0;scenario<5;++scenario)for(unsigned seat=0;seat<2;++seat) {
+    if(getenv("MMX2_PICKUP_FULL_TANK_PROBE") && (kind!=2 || scenario<3))continue;
     struct PickupResult reference={0};
     for(unsigned stock=1;stock!=~0u;--stock) {
       if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"pickup comparison restores its roster");
@@ -47,8 +48,9 @@ static void coop_pickup_sizes_check(void) {
       }
       if(!stock)check(X2CoopContextSelect(&coop_context,g_ram,0),"pickup setup returns original world owner");
       memset(g_ram+0x1fb6,128,4);
-      if(kind==2 && scenario>=3)g_ram[0x1fb6]=159;
-      if(kind==2 && scenario==4)memset(g_ram+0x1fb6,159,4);
+      /* Original00:C5DA compacts charge with native full value0E. */
+      if(kind==2 && scenario>=3)g_ram[0x1fb6]=142;
+      if(kind==2 && scenario==4)memset(g_ram+0x1fb6,142,4);
       uint8_t *collector=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
       const uint8_t *other=seat==coop_context.current?coop_context.players[seat^1].body:g_ram+X2_COOP_BODY;
       unsigned other_hp=stock?0:other[0x27]&127;

@@ -2125,8 +2125,11 @@ static void coop_upgrade_lock_probe(bool tank) {
       const unsigned offsets[]={6,8,10,12,14,16,18,20,22};
       const unsigned values[]={pickup_y-24,camera_x,camera_y,camera_x/2,camera_y/2,camera_x,camera_x,min_y,max_y};
       for(unsigned i=0;i<9;++i) {cp[offsets[i]]=(uint8_t)values[i];cp[offsets[i]+1]=(uint8_t)(values[i]>>8);}
-      for(unsigned i=0;i<site;++i) {g_ram[0x1fd0]|=(uint8_t)sites[i][3];g_ram[0x1fb6+i]=159;}
+      for(unsigned i=0;i<site;++i) {g_ram[0x1fd0]|=(uint8_t)sites[i][3];g_ram[0x1fb6+i]=142;}
       check(!(g_ram[0x1fd0]&tank_flag) && !g_ram[0x1fb6+site],"earlier progress never supplies the tested tank flag/slot");
+      /* Enroll on the original entrance, not in an airborne/narrow pickup
+       * alcove. Move the already enrolled party together afterwards. */
+      memcpy(cp,original,sizeof(original));
     }
   }
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
@@ -2145,6 +2148,27 @@ static void coop_upgrade_lock_probe(bool tank) {
     frame(0);
   }
   memcpy(cp,original,sizeof(original));
+  if(acquired_tank && site) {
+    for(unsigned tick=0;tick<300 && coop_context.players[1].status==X2_COOP_ABSENT;++tick)frame(0);
+    check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "both players genuinely enroll at the original normal stage entrance before the assisted approach");
+    for(unsigned seat=0;seat<2;++seat) {
+      check(X2CoopContextSelect(&coop_context,g_ram,seat),"assisted SubTank approach positions an already enrolled body");
+      uint8_t *b=g_ram+X2_COOP_BODY;coop_place(b,arrival_x+((pickup_x<128)?seat*32:-(int)(seat*32)),pickup_y-24);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[4]=b[7]=0;memset(b+0x1a,0,4);b[0x28]=128;
+    }
+    check(X2CoopContextSelect(&coop_context,g_ram,0),"assisted party approach retains original world owner");
+    unsigned camera_y=(pickup_y-96)&~15u;
+    g_ram[0x1e5d]=(uint8_t)camera_x;g_ram[0x1e5e]=(uint8_t)(camera_x>>8);
+    g_ram[0x1e60]=(uint8_t)camera_y;g_ram[0x1e61]=(uint8_t)(camera_y>>8);
+    const unsigned offsets[]={0x1e66,0x1e68,0x1e6a,0x1e6c},values[]={camera_x,camera_x,camera_y,camera_y+256};
+    for(unsigned i=0;i<4;++i) {g_ram[offsets[i]]=(uint8_t)values[i];g_ram[offsets[i]+1]=(uint8_t)(values[i]>>8);}
+    for(unsigned tick=0;tick<60;++tick) {
+      bool found=false;for(unsigned d=0x1518;d<0x1818;d+=48)
+        if(g_ram[d] && g_ram[d+10]==5 && g_ram[d+11]==tank_flag)found=true;
+      if(found)break;frame(0);
+    }
+  }
   unsigned heart=0;
   for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d] && g_ram[d+10]==(tank?5:0xb) && g_ram[d+11]==(tank?tank_flag:1))heart=d;
   printf("authored upgrade prerequisite: tank=%u roster=%u item=%04x enemy=%04x seats=%u/%u position=%u,%u camera=%u,%u max=%u hearts=%02x\n",
