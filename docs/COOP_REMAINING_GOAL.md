@@ -23,9 +23,13 @@ replace or narrow them. There is currently no complete campaign acceptance.
 Continue independently through coherent implementation and qualification
 batches. Do not end after one convenient fix or replace required work with a
 new inventory. Retain stable item IDs, each item's individual disposition and
-all explicit scope caveats. If a newly demonstrated defect prevents required
-acceptance, fix it and record it in the existing records without gratuitously
-expanding the inventory. A rejected approach does not waive a required outcome.
+all explicit scope caveats. Owner sequencing2026-11-05: first evaluate the remaining partial/unverified
+checks. Defer the14 known implementation gaps and add newly confirmed gameplay
+defects to that list for the final fix pass. Retain their stable IDs and
+acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
+remain U. After evaluation, implement and validate the accumulated gaps
+before completing the full campaign or releasing. Record findings in the
+existing records without gratuitously expanding the inventory. A rejected approach does not waive a required outcome.
 
 ## Resume the existing work
 
