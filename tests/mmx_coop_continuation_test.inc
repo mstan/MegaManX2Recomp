@@ -12,7 +12,7 @@ static void coop_continuation_check(void) {
     unsigned phase=tick%300,pad=phase<201?SNES_PAD_Y:phase==220 || phase==250?SNES_PAD_Y:0;
     if(phase>=260 && phase<276)pad|=SNES_PAD_B;
     frame(pad|(pad<<12));
-    check(X2CoopRuntimeStateSave(state,rs)==rs,"live continuation state serializes");
+    if(X2CoopRuntimeStateSave(state,rs)!=rs)check(false,"live continuation state serializes");
     const uint8_t *p=state+8+X2CoopContextSize();
     unsigned flags[7]={p[24],0,0,0,0,0,0},pc[7]={0x9430,0xc31d,0,0,0,0,0};p+=26;
     for(unsigned kind=1;kind<6;++kind,p+=27) {flags[kind]=p[26];if(kind>1)pc[kind]=coop_word(p+24);}

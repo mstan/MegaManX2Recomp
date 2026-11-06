@@ -4192,6 +4192,7 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  if(getenv("MMX2_CONTINUATION_BOSS_PROBE")) {coop_continuation_check();goto restore_source;}
   if(getenv("MMX2_BUBBLE_BOSS_PROBE")) {coop_bubble_owner_check(boss);goto restore_source;}
   if(getenv("MMX2_SHARED_BOSS_HIT_PROBE")) {coop_shared_hit_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FINALHIT_PROBE")) {
