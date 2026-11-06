@@ -2136,6 +2136,9 @@ static void coop_upgrade_lock_probe(bool tank) {
   check(site<4,"actual tank fixture selects an authored original site");
   unsigned stage=tank?sites[site][0]:1,pickup_x=tank?sites[site][1]:1008,pickup_y=tank?sites[site][2]:597;
   unsigned tank_flag=sites[site][3],arrival_x=pickup_x<128?pickup_x+96:pickup_x-80,camera_x=pickup_x<160?0:pickup_x-160;
+  /* Site3's measured terrain has a solid left wall and clear floor to the
+   * right; the old left arrival was embedded and could not enroll Zero. */
+  if(acquired_tank && site==3)arrival_x=pickup_x+64;
   uint8_t *table=g_snes->cart->rom+6u*32768u+(0xa4c5u&32767u);
   unsigned record=coop_word(table+coop_word(table+stage*2));
   uint8_t *cp=table+record,original[31];
@@ -2155,6 +2158,10 @@ static void coop_upgrade_lock_probe(bool tank) {
       for(unsigned i=0;i<9;++i) {cp[offsets[i]]=(uint8_t)values[i];cp[offsets[i]+1]=(uint8_t)(values[i]>>8);}
       for(unsigned i=0;i<site;++i) {g_ram[0x1fd0]|=(uint8_t)sites[i][3];g_ram[0x1fb6+i]=142;}
       check(!(g_ram[0x1fd0]&tank_flag) && !g_ram[0x1fb6+site],"earlier progress never supplies the tested tank flag/slot");
+      /* Site1's native alcove is too narrow for initial32px enrollment.
+       * Enroll genuinely at the original entrance, then reuse the proven
+       * original camera/forward-edge approach from the intro encounter. */
+      if(site==1)memcpy(cp,original,sizeof(original));
     }
   }
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
@@ -2173,6 +2180,25 @@ static void coop_upgrade_lock_probe(bool tank) {
     frame(0);
   }
   memcpy(cp,original,sizeof(original));
+  if(acquired_tank && site==1) {
+    check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "original entrance genuinely enrolls both bodies before the narrow authored alcove");
+    unsigned edge=coop_word(g_snes->cart->rom+0x5c8b),cx=pickup_x-edge-1,cy=(pickup_y-96)&~15u;
+    coop_place(g_ram+0x1e58,cx,cy);
+    const unsigned at[]={0x1e7a,0x1e7c,0x1e66,0x1e68,0x1e6a,0x1e6c};
+    const unsigned value[]={cx,cy,cx,cx+512,cy,cy+256};
+    for(unsigned i=0;i<6;++i) {g_ram[at[i]]=(uint8_t)value[i];g_ram[at[i]+1]=(uint8_t)(value[i]>>8);}
+    for(unsigned tick=0;tick<120;++tick) {
+      for(unsigned seat=0;seat<2;++seat) {
+        uint8_t *b=coop_hurt_body(seat);coop_place(b,pickup_x+64+seat*32,pickup_y-24);
+        memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[0x28]=128;
+      }
+      frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+      bool found=false;for(unsigned d=0x1518;d<0x1818;d+=48)
+        if(g_ram[d] && g_ram[d+10]==5 && g_ram[d+11]==tank_flag)found=true;
+      if(found)break;
+    }
+  }
   unsigned heart=0;
   for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d] && g_ram[d+10]==(tank?5:0xb) && g_ram[d+11]==(tank?tank_flag:1))heart=d;
   printf("authored upgrade prerequisite: tank=%u roster=%u item=%04x enemy=%04x seats=%u/%u position=%u,%u camera=%u,%u max=%u hearts=%02x\n",
