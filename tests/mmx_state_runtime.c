@@ -2142,8 +2142,9 @@ static void coop_upgrade_lock_probe(bool tank) {
   /* Site3's measured terrain has a solid left wall and clear floor to the
    * right; the old left arrival was embedded and could not enroll Zero. */
   if(acquired_tank && site==3)arrival_x=pickup_x+64;
+  unsigned checkpoint_index=acquired_tank && site==1?1:0;
   uint8_t *table=g_snes->cart->rom+6u*32768u+(0xa4c5u&32767u);
-  unsigned record=coop_word(table+coop_word(table+stage*2));
+  unsigned record=coop_word(table+coop_word(table+stage*2)+checkpoint_index*2);
   uint8_t *cp=table+record,original[31];
   memcpy(original,cp,sizeof(original));cp[4]=arrival_x&255;cp[5]=arrival_x>>8;
   cp[6]=0x44;cp[7]=2;cp[8]=camera_x&255;cp[9]=camera_x>>8;
@@ -2168,7 +2169,7 @@ static void coop_upgrade_lock_probe(bool tank) {
     }
   }
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
-  g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
+  g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint_index;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"heart setup uses original stage/checkpoint loader");
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   unsigned elapsed=0;
@@ -2193,13 +2194,24 @@ static void coop_upgrade_lock_probe(bool tank) {
     for(unsigned i=0;i<6;++i) {g_ram[at[i]]=(uint8_t)value[i];g_ram[at[i]+1]=(uint8_t)(value[i]>>8);}
     for(unsigned tick=0;tick<120;++tick) {
       for(unsigned seat=0;seat<2;++seat) {
-        uint8_t *b=coop_hurt_body(seat);coop_place(b,pickup_x+64+seat*32,pickup_y-24);
+        uint8_t *b=coop_hurt_body(seat);coop_place(b,cx+136+seat*32,pickup_y-24);
         memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[0x28]=128;
       }
       frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
       bool found=false;for(unsigned d=0x1518;d<0x1818;d+=48)
         if(g_ram[d] && g_ram[d+10]==5 && g_ram[d+11]==tank_flag)found=true;
-      if(found)break;
+      if(found) {
+        /* Keep the genuinely spawned event, then center the native viewport
+         * on its actual room before contact. The forward activation edge
+         * can extend beyond the physical controller viewport. */
+        coop_place(g_ram+0x1e58,camera_x,cy);
+        g_ram[0x1e7a]=(uint8_t)camera_x;g_ram[0x1e7b]=(uint8_t)(camera_x>>8);
+        for(unsigned seat=0;seat<2;++seat) {
+          uint8_t *b=coop_hurt_body(seat);coop_place(b,pickup_x+32+seat*32,pickup_y-24);
+          memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
+        }
+        break;
+      }
     }
   }
   unsigned heart=0;
