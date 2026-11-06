@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,175 passes,109 open** (14 known implementation gaps and95 partial/
+items,177 passes,107 open** (15 known implementation gaps and92 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4265,3 +4265,47 @@ door/camera/runtime wording follows this rule. Active284=175PASS+14I+95U;
 scope removals, not65 measured passes. Deferred implementation sequence stays.
 No further game builds or location tests are needed for this documentation
 and scope correction.
+
+
+E72: charged Crystal time-effect owner deadlock is confirmed (WPN-007 I).
+Sourceb9ca90a, Windows QA
+3dc00f7640e19c74e2490b540bf1099a089e6e9015af97f5ef1ca6053dcc3348;
+`crystal-orders-roster0-windows-result.json` and roster1 both intentionally1.
+Each roster runs original, P1-only, P2-only and two genuine stagger orders.
+Native weapon-cycle selects2/command01; full charge and personal energy
+debits are real. Original/P1-only expire181 updates with179 held. P2-only
+and P2-first remain held1200 updates at1F2B/1F4F=1/2; the other request
+stays native-blocked. P1-first debits both and releases183; no claim of full
+recast fidelity. Active-effect rollback passes. Diagnostic world counts are
+restored around replay and do not include its discarded work. Source freeze
+policy parks the partner controller/owned passes; investigate that owner
+path in the deferred implementation phase. No product fix applied.
+
+E73: WPN-004 passes native pool-pressure isolation on Windows219722f,
+SHA256937aae19a1c2f7198541a4e4690697e063fe06751d1434eceb629f251ab1fa20,
+`pool-pressure-windows-result.json` child0/two completion markers. Actual
+repeated firing reaches the original3-shot ceiling for both owners/rosters,
+mask007/counter3. Counterpart firing remains available. Real offscreen
+retirement and native reallocation preserve counterpart mask001; final
+retirement plus32 neutral frames leaves both pools and counters0. Actual
+rollback and common fresh/reset/plugin gates pass. Only positions preserve
+pressure; never seed live flags, counters or allocator results.
+
+E74: DMG-017 passes representative shared-hit histories on Windows7b94289,
+SHA2561eff60d5612bdfb77be0a14639d060b7b0b1363bbad9ef704560281580405f23.
+Both `shared-boss-native-state-windows-result.json` and
+`shared-fatal-native-state-windows-result.json` exit0 with two markers each.
+Two actual stock bullets from one owner versus one per co-op owner, both
+orders/rosters: all96 actual world samples match HP, damage-table byte28,
+native hurt/flash timer35 and lifecycle. The initialized32HP boss takes1
+damage and has60 live immunity samples; the actual1HP hostile's native
+death history matches too. Actual impact rollback and common gates pass.
+Native03:B62B sets35=3C;03:B505 advances it. The internal damage-opcode
+sampler was unreached and removed; it established no defect. Repurposed
+death-state bytes are not additional damage events. No outcome fields set.
+
+Current284 active=177PASS+15I+92U,107open;64 OUT retained without new scope
+changes. Runtime9929f22 and X2RS19/X2CC10 unchanged. No new game-content
+audit or second-OS pass; the newly confirmed time-effect defect joins the
+deferred implementation list. All new tests use existing headless/muted
+Windows native host and disposable profiles.

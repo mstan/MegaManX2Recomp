@@ -1,11 +1,11 @@
 # X2 co-op itemized acceptance burndown
 
-Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-05.
+Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-06.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 175 passed, 109 open**
-(14 known implementation gaps; 95 partial/unverified).
+**284 co-op acceptance items: 177 passed, 107 open**
+(15 known implementation gaps; 92 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -15,7 +15,7 @@ No complete campaign acceptance or release-ready package is claimed.
 - One stable ID names one acceptance contract. Seats/rosters are subcases unless explicitly named; pixels, assertions, builds and receipts do not increase counts.
 - Checked means measured evidence for the stated bounded X2 contract. Source similarity, an X1 fix, prepared fixtures and compilation cannot check a gameplay item.
 - Open **I** means a known implementation gap. Open **U** includes partial and unverified evidence. Source-backed non-applicability is a recorded disposition, not a gameplay pass; retain the reason and count change. Fixed old baselines and rejected prerequisites are not current gameplay failures.
-- Owner sequencing2026-11-05: defer the14 known implementation gaps until the remaining partial/unverified checks have been evaluated. Validate those checks first; add confirmed gameplay defects to the implementation-gap list for the final fix pass. A failed setup stays unverified, and moving an item from U to I is a finding rather than a pass. Preserve all acceptance criteria and the final release gates.
+- Owner sequencing2026-11-05: defer the original14 implementation gaps and newly confirmed co-op defects until the remaining partial/unverified checks have been evaluated. Validate those checks first; add confirmed gameplay defects to the implementation-gap list for the final fix pass. A failed setup stays unverified, and moving an item from U to I is a finding rather than a pass. Preserve all acceptance criteria and the final release gates.
 - Owner clarification2026-11-05: choose one OS and validate actual in-game behavior; no duplicate Windows/Linux validation gate. Windows is the current qualification OS. Applicable X-first/Zero-first, seat and lifecycle cases still apply. Existing Linux evidence remains valid and is reused; do not rerun it merely for platform coverage.
 - Reuse accepted evidence when its code path is unchanged, retaining tested source/binary/host/settings and bypasses. Do not repeat closed checks solely to produce receipts.
 - Owner scope correction2026-11-05: qualify co-op behavior and regressions introduced by co-op. Use representative real gameplay for each distinct affected ownership, collision, rendering, lifecycle or script path. Do not require every collectible location, route, enemy placement, boss attack/weakness or native music track. Expand only for a distinct co-op code path or an observed regression. Preserve original-game behavior without making a complete content audit a release gate.
@@ -33,8 +33,8 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
-| WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
-| DMG: Contact, capture, damage and death | 17 | 10 | 7 | 0 | 7 |
+| WPN: Native X2 weapons and special effects | 33 | 13 | 20 | 1 | 19 |
+| DMG: Contact, capture, damage and death | 17 | 11 | 6 | 0 | 6 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 8 | 12 | 0 | 12 |
 | CAM: Shared and independent camera policy | 16 | 6 | 10 | 4 | 6 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
@@ -42,9 +42,11 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **284** | **175** | **109** | **14** | **95** |
+| **Total** | **284** | **177** | **107** | **15** | **92** |
 
 ## Next implementation/evaluation queue
+
+E72 confirms P2 charged Crystal time-effect ownership as a deferred implementation gap (WPN-007), bringing the known-gap count to15. E73 qualifies native pool pressure/reallocation and E74 qualifies shared enemy hit histories. Continue the remaining co-op U checks; avoid repeating the confirmed freeze or the accepted allocator/hit cases before implementation changes justify it.
 
 VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts. Exhaustive native pattern/route audits are retired; remaining checks target distinct co-op interactions. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. E40 qualifies ordinary shared-screen catch-up and the real-pit distinction. E41 qualifies original scripted counterpart departure/arrival beams and retains ordinary rescue, clearance, resources and actual pit guards. E42 qualifies voluntary departure/rejoin beams while retaining89/90-frame enrollment, resources and native vehicle ownership. E43 qualifies explicit native odd midpoints under both world owners. E44 qualifies authored Chaser Up+Jump exit against stock with either pilot, resources, other-seat controls and rollback on both OSes. E47 qualifies authored Rabbit admission. Next evaluate remaining vehicle destruction/pilot death and terrain/crush/fall behavior using the existing native host; original sequences7C/7D remain unidentified and must not receive guessed poses.
 
@@ -185,10 +187,10 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **WPN-001** (PASS) Native busters create/move their own shots without consuming the other pool/firing command. Evidence/gap: E02 X1: G004.
 - [ ] **WPN-002** (U) Simultaneous full-charge native busters retain all short-upload/growth/flight poses. Evidence/gap: Normal buster samples are insufficient. X1: G032.
 - [ ] **WPN-003** (U) Hit, immune, reflected and blocked shots preserve the native first-contact opportunity. Evidence/gap: Explicit native response cases remain. X1: G007.
-- [ ] **WPN-004** (U) Shot pool exhaustion/retirement/reallocation cannot starve or resurrect the other player's attacks. Evidence/gap: Pool-pressure lifecycle remains. X1: G004,G033.
+- [x] **WPN-004** (PASS) Native shot-pool saturation, retirement and reallocation preserve the other player's attacks. Evidence: E73 real repeated fire reaches the original three-shot ceiling for either owner in both rosters. The counterpart still fires; native offscreen cleanup clears only the selected pool/counter, reallocation preserves the counterpart, and both pools stay empty after final retirement. Actual rollback and fresh/reset/plugin tails pass. No live flags/counters/allocation outcomes supplied. X1: G004,G033.
 - [x] **WPN-005** (PASS) Crystal Hunter: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
-- [ ] **WPN-006** (U) Crystal Hunter: charged timing, damage, geometry, art/palette and cancellation match native. Evidence/gap: Charged/auxiliary fidelity remains. X1: G008,G031,G032.
-- [ ] **WPN-007** (U) Crystal Hunter: Staggered charged time effects share one native cadence without alternating permanent freeze. Evidence/gap: Authored special interaction/coexistence remains. X1: G008,G011,G023.
+- [ ] **WPN-006** (U) Crystal Hunter: charged timing, damage, geometry, art/palette and cancellation match native. Evidence/gap: Charged/auxiliary fidelity remains; the shared time-effect ownership failure is tracked in WPN-007. X1: G008,G031,G032.
+- [ ] **WPN-007** (I) Charged Crystal Hunter must release its shared native time effect for either caster without a permanent world hold. Evidence: E72 actual native selection/full charge, matched original/P1 expiry181 frames and179 held frames; P2-only and P2-first remain frozen at1200 updates in both rosters. Global hold/effect fields stay1/2; actual energy debits and active-effect rollback are witnessed. This is one confirmed co-op defect, deferred to the implementation phase; runtime unchanged. X1: G008,G011,G023.
 - [x] **WPN-008** (PASS) Bubble Splash: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
 - [ ] **WPN-009** (U) Bubble Splash: charged timing, damage, geometry, art/palette and cancellation match native. Evidence/gap: Charged/auxiliary fidelity remains. X1: G008,G031,G032.
 - [ ] **WPN-010** (U) Bubble Splash: Native orbit/shield effects stay around their creator with correct contact/duration. Evidence/gap: Authored special interaction/coexistence remains. X1: G008,G011,G023.
@@ -234,7 +236,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **DMG-014** (U) Water/current/vortex/conveyor forces affect eligible bodies without replaying world updates. Evidence/gap: Native force and arrival/in-play flags remain. X1: G011,G012.
 - [ ] **DMG-015** (U) A native capture pins/releases only its victim and retains ownership as the partner approaches. Evidence/gap: X2 capture-handler qualification remains. X1: G009.
 - [ ] **DMG-016** (U) Two capture objects retain different victims; destroying one releases only its own captive. Evidence/gap: Multiple-victim case remains. X1: G009,G010.
-- [ ] **DMG-017** (U) Two attackers share native enemy HP/immunity/hit history without duplicate responses. Evidence/gap: Sequential damage is insufficient. X1: G007,G008.
+- [x] **DMG-017** (PASS) Two attackers preserve shared native enemy HP, immunity and hit/lifecycle history. Evidence: E74 original two-bullet single-owner reference matches one real bullet per co-op owner, either attack order/roster, for96 actual native world updates. The fatal enemy case and initialized32HP boss match HP, damage-table, native hurt timer35 and lifecycle state; boss32->31 has60 live immunity samples in every lane. Actual hit rollback and common tails pass. X1: G008,G048,G049.
 - [x] **DMG-018** (PASS) Real Zero final hits advance native boss defeat scripts without undead zero-HP states. Evidence: E69 actual full Zero combo/saber crosses legal native cocoon12HP threshold12->10; original recovery returns12 and spawns live4B/HP12 after397/383 frames in both rosters. Lives/stage/actual rollback and common tails pass. Retain prior E06 original Zero native final-kill/return evidence; no custom HP/death result is supplied. X1: G050.
 
 ### OBJ — Platforms, solid mechanisms and vehicles
@@ -606,3 +608,12 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 
 
 - **E71 scope correction (owner2026-11-05):** Co-op qualification concerns behavior affected by co-op, not every possible original-game element. RES-009 passes its corrected shared-ownership/fill/menu/persistence contract using existing E66/E68/E70 evidence; stop the fourth-location fixture. Retire56 generic MAP route/content audits and8 exhaustive native boss-pattern audits as OUT, preserving their IDs/history without pass credit. Their co-op mechanisms remain covered by NAT/LIF/RES/VIS/ZER/WPN/DMG/OBJ/CAM/SCN/BOS/STY/NET. Representative gameplay may cover shared handlers; expand only for a distinct affected path or an observed regression. Narrow broad remaining wording accordingly, including shared part awards, supports, doors, camera boundaries and performance; no full native route/attack/weakness/music inventory or duplicate OS pass. New active count284:175PASS/14I/95U=109open. Reconciliation from E70: one existing-evidence co-op pass and64 scope removals, not65 newly tested passes. The14 deferred implementation gaps and their sequence are unchanged. Historical broader scope language does not reinstate retired gates.
+
+
+- **E72:** WPN-007 moves U->I; one underlying time-effect owner defect, no pass credit and no runtime fix. Windows sourceb9ca90a, QA SHA2563dc00f7640e19c74e2490b540bf1099a089e6e9015af97f5ef1ca6053dcc3348. `crystal-orders-roster{0,1}-windows-result.json` intentionally exits1 after five native lanes/roster. Real shoulder input selects weapon2/command01, both intended casters reach native full charge. Original and co-op P1-only release after181 native world updates (179 held); P2-only and P2-first keep global1F2B/1F4F at1/2 through1200 updates in both rosters. A second request stays blocked during the P2-owned hold; P1-first requests debit both private reserves and release at183 frames. Energy and active-effect rollback are observed. The latter is not claimed as full recast fidelity. Native damage/result/expiry fields are never supplied. Controller/owned-loop parking during shared freeze is the relevant implementation area; repair remains deferred with the original14 gaps. Diagnostic world counters exclude rollback replay work. No stage/location matrix or new runtime implementation.
+
+- **E73:** WPN-004 passes. `pool-pressure-windows-result.json` child0/two markers, source219722f, QA SHA256937aae19a1c2f7198541a4e4690697e063fe06751d1434eceb629f251ab1fa20. Two original controls and four co-op saturation cases use actual native firing, both owners/rosters; original capacity3, retained mask007/counter3. Holding genuine shot positions in view supplies pressure without setting live flags/counters. The other owner creates a shot while the first pool is full. Original offscreen retirement releases only its pool/counter; original reallocation yields mask001 while the counterpart retains001. Native final cleanup plus32 neutral frames leaves both pools/counters0, with actual pressure/cleanup rollback and common fresh/reset/plugin tails. This is representative shared allocation/retirement ownership coverage, not a per-weapon content audit.
+
+- **E74:** DMG-017 passes. Windows source7b94289, QA SHA2561eff60d5612bdfb77be0a14639d060b7b0b1363bbad9ef704560281580405f23; `shared-{boss,fatal}-native-state-windows-result.json` both child0/two markers. Each mode has two original controls and four co-op lanes (both attack orders/rosters). Two genuinely fired original bullets from one stock owner are compared with one per co-op owner; only aiming/protection are assisted. All96 native world samples match HP byte, damage-table byte28, actual native boss hurt/flash timer35 and actor lifecycle. The initialized32HP boss takes exactly1 native damage and retains60 live post-hit immunity samples in every lane; the actual1HP enemy's native death history also matches. No HP/damage/immunity/death result is assigned. Actual impact rollback, stage/source future and common tails pass. Byte28 is a damage-table selector, not the immunity timer; original03:B62B sets35 to3C and03:B505 advances it. An unreached internal-opcode sampler was removed rather than treated as a product finding. Actor death fields can be repurposed; their transitions are not extra hit counts.
+
+Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. This batch resolves two acceptance contracts and identifies one deferred defect; it does not implement the time-effect fix.
