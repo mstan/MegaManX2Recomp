@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-166 bounded passes, 182 open** (14 known implementation gaps and 168 partial/
+167 bounded passes, 181 open** (14 known implementation gaps and 167 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3815,3 +3815,42 @@ actual first-form state8 and tests final-form damage/ending progression with
 the unchanged standalone. They are queued/running, not accepted. No more
 harness, duplicate build or profile preparation is needed for these decisions.
 Ledger166 passed/182 open (14I/168U),55 closures from237-open baseline.
+
+
+## E60: held Zero charge through native jumping/landing (2026-11-05)
+
+ZER-010 passes on Windows using the existing native host. Build/testca1330e
+has QA SHA256b487700f9e427f948aeb51c67a780d17d4c8cb421bc20ccb086837af51cbe357.
+`charge-landing-fulljump-build-result.json` and guarded
+`charge-landing-fulljump-server-result.json` child exits0. Eight actual cases:
+original held thresholds21/81/141/201, Zero in either seat/roster. Every case
+observes35 airborne native updates,50px rise and natural idle landing at40;
+charge never decreases or starts a burst/slash prematurely. Retained charge
+then genuinely reaches201 and releases the original first beam at8/recovery18.
+HP16,lives2,both living players and actual ascent/landing rollback all pass,
+as do fresh-process/reset/plugin tails and both wrapper completion markers.
+
+The first run was rejected before charging: the shared setup finishes its
+native movement check, with Zero seat1 in action04/02.1968a1d lets original
+neutral input/physics settle before saving the start; it supplies no result.
+That run retains charge through an actual short jump/landing but fails the
+fixture's full-height prerequisite. ca1330e holds jump16 updates, retaining
+the same32px minimum-rise, live charge, resources and release assertions.
+No production charge fix, extra OS pass, death-art rerun or new harness is
+needed. Production9929f22 and X2RS19/X2CC10 stay unchanged.
+
+The rescued/X-first Sigma final-form run also completes, but STY-014 stays
+open pending stock presentation comparison and remaining roster/seat cases.
+`sigma-final-server-result.json` child0 resumes actual first-form state8.
+Original class5E initializes64HP, actual projectile damage depletes the
+prepared1HP boss to0 in native routine4. X remains HP16 and Zero HP10,
+both alive/unparked after that hit.36,000 natural post-defeat updates reach
+original escape, cliff dialogue, scrolling character/boss credits and the
+stable native `[2,6,4,4]` Capcom Thanks-for-playing screen. Raw reports and21
+images are retained in `sigma-final-rescued-x-evidence`; the contact sheet
+was inspected. Earlier parts eligibility/health/position assists are explicit.
+An apparent persistent Zero on the final screen needs the existing queued
+stock reference before deciding whether it is original or a co-op artifact.
+No final ending contract is closed from one permutation.
+
+Ledger167 passed/181 open (14I/167U),56 closures from237-open baseline.
