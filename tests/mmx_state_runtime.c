@@ -1145,6 +1145,48 @@ static void coop_hud_check(void) {
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native HUD comparison restores original HP");free(saved);
 }
+static void coop_actual_heart_hud_check(void) {
+  /* Observe an actually earned maximum. Never supply the upgrade or replace
+   * the displayed co-op HP; only the detached reference receives that HP. */
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"earned Heart Tank HUD comparison allocates");
+  frame(0);frame(0);
+  unsigned maximum=g_ram[0x1fd1],hp[2];uint16_t shown[2][16*80];
+  const PpuExtraObject *hud=NULL;
+  for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(!g_ppu->extraObjects[i].oamSlot)hud=&g_ppu->extraObjects[i];
+  check(hud && hud->width==64 && hud->height==96,"actual upgrade renders both shared-maximum HP columns");
+  for(unsigned seat=0;seat<2;++seat) {
+    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    check(coop_context.players[seat].status==X2_COOP_ALIVE,"both living actors retain their actual post-upgrade HP");
+    hp[seat]=b[0x27]&127;check(hp[seat]<=maximum,"actual upgraded body HP stays within the shared maximum");
+    for(unsigned y=0;y<80;++y)for(unsigned x=0;x<16;++x)shown[seat][y*16+x]=hud->pixels[y*hud->stride+seat*32+x];
+  }
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"actually earned Heart Tank state saves");
+  check(X2CoopRuntimeDetach(),"earned HUD uses original detached Cx4/OAM reference");
+  for(unsigned seat=0;seat<2;++seat) {
+    g_ram[X2_COOP_BODY+0x27]=(uint8_t)(128|hp[seat]);frame(0);frame(0);
+    check(g_ram[0x1fd1]==maximum,"original reference retains the actually earned maximum");
+    uint16_t reference[16*80]={0};
+    for(int slot=6;slot>=0;--slot) {
+      unsigned xy=g_ppu->oam[slot*2],attr=g_ppu->oam[slot*2+1];
+      int sx=(int)(xy&255)-8,sy=(int)(xy>>8);if(sx || sy>=80 || (attr>>8)!=0x34)continue;
+      for(unsigned y=0;y<16 && sy+(int)y<80;++y)for(unsigned x=0;x<16;++x) {
+        unsigned tile=((attr&255)+y/8*16+x/8)&255,at=(PPU_objTileAdr1(g_ppu)+tile*16+(y&7))&32767;
+        unsigned lo=g_ppu->vram[at],hi=g_ppu->vram[(at+8)&32767],shift=7-(x&7);
+        unsigned color=((lo>>shift)&1)|(((lo>>(shift+8))&1)<<1)|(((hi>>shift)&1)<<2)|(((hi>>(shift+8))&1)<<3);
+        if(color)reference[(sy+y)*16+x]=(uint16_t)(32768|g_ppu->cgram[160+color]);
+      }
+    }
+    unsigned different=0,opaque=0;
+    for(unsigned i=0;i<16*80;++i) {different+=reference[i]!=shown[seat][i];opaque+=reference[i]!=0;}
+    printf("earned Heart Tank HUD: roster=%u seat=%u max=%u HP=%u opaque=%u pixel_differences=%u\n",
+        coop_context.players[0].character,seat,maximum,hp[seat],opaque,different);
+    check(opaque && !different,"both actual Heart Tank HP columns match original upgraded native pixels");
+  }
+  check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"earned HUD restores its co-op roster");
+  check(RtlLoadSnapshotFromMemory(saved,n),"earned HUD restores actual acquired inventory and both private actors");
+  coop_combat_replay("actually acquired Heart Tank max/HP/HUD survive current-build rollback");free(saved);
+}
 static void coop_x_palette_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native X palette comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
@@ -2086,6 +2128,7 @@ static void coop_upgrade_lock_probe(bool tank) {
       "original authored upgrade spawns with both living roster seats");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"authored uncollected heart setup saves");
   for(int dead=3;dead>=0;--dead) {
+    if(getenv("MMX2_HEART_HUD_PROBE") && dead<2)continue;
     check(RtlLoadSnapshotFromMemory(ready,rn),"each heart-lock victim restores original uncollected event");
     unsigned live=dead<2?dead^1:(unsigned)dead-2,lives=g_ram[0x1fb3],maximum=g_ram[0x1fd1],reserve=g_ram[0x1fb6];
     /* Position below the native pit plane, bypassing descent/terrain only.
@@ -2133,6 +2176,7 @@ static void coop_upgrade_lock_probe(bool tank) {
     check((dead>=2 || changed) && !moved,"native upgrade lock pauses all living movement while any fallen death countdown advances");
     check(coop_context.players[live^1].status==(dead>=2?X2_COOP_ALIVE:X2_COOP_FALLEN) && g_ram[0x1fb3]==lives &&
         g_ram[0xd1]==4 && g_ram[0xd2]==4,"upgrade lock retains roster status without false scene transport or team retry");
+    if(!tank && getenv("MMX2_HEART_HUD_PROBE"))coop_actual_heart_hud_check();
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"heart qualification restores original scene and native inventory");free(saved);free(ready);
 }
@@ -4458,7 +4502,7 @@ static void coop_native_check(unsigned roster) {
     if(voluntary_focus)coop_withdraw_check();
     if(midpoint_focus) {coop_midpoint_check();coop_vertical_check();}
     if(death_focus)coop_contact_check();
-    if(heart_focus) {coop_upgrade_lock_probe(false);coop_upgrade_lock_probe(true);}
+    if(heart_focus) {coop_upgrade_lock_probe(false);if(!getenv("MMX2_HEART_HUD_PROBE"))coop_upgrade_lock_probe(true);}
     if(refill_focus || pickup_focus)coop_pickup_check();
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     if(!focused) {
