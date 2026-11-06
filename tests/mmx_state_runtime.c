@@ -96,6 +96,7 @@ static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(coop_checkpoint>=0) {g_ram[0x1fb4]=(uint8_t)coop_checkpoint;coop_checkpoint=-1;}
 }
+static void coop_bubble_owner_check(unsigned enemy);
 static void coop_contact_check(void) {
   /* Reach a real loaded enemy through normal world updates. Teleport only
    * the disposable test bodies for the contact; never write its damage, HP,
@@ -114,6 +115,7 @@ static void coop_contact_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
+  if(getenv("MMX2_BUBBLE_OWNER_PROBE")) {coop_bubble_owner_check(coop_enemy);free(ready);return;}
   if(getenv("MMX2_CRYSTAL_TIME_PROBE")) {coop_crystal_time_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_SHARED_HIT_PROBE")) {coop_shared_hit_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_HURT_PROBE")) {coop_hurt_check(ready,n,coop_enemy);free(ready);return;}
@@ -4656,7 +4658,7 @@ static void coop_native_check(unsigned roster) {
     if(refill_focus || pickup_focus)coop_pickup_check();
     if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
     if(pool_focus)coop_pool_pressure_check();
-    if(bubble_focus)coop_bubble_owner_check();
+    if(bubble_focus)coop_contact_check();
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     if(!focused) {
       frame(SNES_PAD_Y<<12);

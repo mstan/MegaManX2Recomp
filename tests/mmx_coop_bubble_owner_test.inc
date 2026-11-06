@@ -16,7 +16,20 @@ static void coop_bubble_sample(BubbleOwnerSample *s,unsigned seat,bool stock) {
     s->box[i]=(uint16_t)coop_word(p+0x20);
   }
 }
-static void coop_bubble_owner_check(void) {
+static void coop_bubble_enemy_place(unsigned enemy,unsigned caster,bool stock,bool contact) {
+  const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+  unsigned x=coop_word(body+5)-64,y=coop_word(body+8)+24;
+  if(contact)for(unsigned i=0;i<9;++i) {
+    const uint8_t *shot=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
+    if(!shot[0] || shot[10]!=17 || !coop_word(shot+0x20))continue;
+    const uint8_t *sb=g_snes->cart->rom+0x30000+(coop_word(shot+0x20)&32767);
+    const uint8_t *eb=g_snes->cart->rom+0x30000+(coop_word(g_ram+enemy+0x20)&32767);
+    x=coop_word(shot+5)+(shot[0x11]&64?-(int8_t)sb[0]:(int8_t)sb[0])-(g_ram[enemy+0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]);
+    y=coop_word(shot+8)+(int8_t)sb[1]-(int8_t)eb[1];break;
+  }
+  if(g_ram[enemy] && (g_ram[enemy+0x27]&127))coop_place(g_ram+enemy,x,y);
+}
+static void coop_bubble_owner_check(unsigned enemy) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   BubbleOwnerSample *expected=calloc(960,sizeof(*expected));
   check(saved && expected,"native Bubble owner comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
@@ -29,13 +42,15 @@ static void coop_bubble_owner_check(void) {
     for(unsigned seat=0;seat<2;++seat) {
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"Bubble prerequisite projects native inventory");
       for(unsigned i=0;i<16;i+=2) {g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
+      g_ram[X2_COOP_ENERGY+3]=0xc4; /* Small real reserve reaches native depletion in this bounded run. */
       g_ram[X2_COOP_BODY+0x28]=128;
     }
     check(X2CoopContextSelect(&coop_context,g_ram,0),"Bubble prerequisite restores world projection");g_ram[0x1fd0]|=2;
     unsigned casters=dual?3:1u<<caster;
     for(unsigned select=0;select<2;++select) {
+      coop_bubble_enemy_place(enemy,caster,false,false);
       frame((casters&1?SNES_PAD_R:0)|(casters&2?SNES_PAD_R<<12:0));
-      for(unsigned tick=0;tick<40;++tick)frame(0);
+      for(unsigned tick=0;tick<40;++tick) {coop_bubble_enemy_place(enemy,caster,false,false);frame(0);}
     }
     for(unsigned seat=0;seat<2;++seat)if(casters&(1u<<seat))
       check(coop_hurt_body(seat)[0x33]==4,"native weapon-cycle input selects Bubble Splash for its caster");
@@ -46,11 +61,13 @@ static void coop_bubble_owner_check(void) {
     }
     unsigned fire=stock?SNES_PAD_Y:(casters&1?SNES_PAD_Y:0)|(casters&2?SNES_PAD_Y<<12:0);
     for(unsigned tick=0;tick<201;++tick) {
-      g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;frame(fire);
+      g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;
+      coop_bubble_enemy_place(enemy,caster,stock,false);frame(fire);
     }
     for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat)))
       check((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57]>=192,"native held input reaches genuine charged Bubble readiness");
-    unsigned active[2]={0},other_changed=0,peak[2]={0};
+    unsigned active[2]={0},other_changed=0,peak[2]={0},initial_hp=g_ram[enemy+0x27]&127,hit=0;
+    check(initial_hp && g_ram[enemy],"charged shield target retains its genuine native HP through preparation");
     for(unsigned tick=0;tick<960;++tick) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
         uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
@@ -58,9 +75,11 @@ static void coop_bubble_owner_check(void) {
         unsigned source=stock?caster:seat;
         coop_place(b,base_x[source]+dx,base_y[source]);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);b[0x28]=128;
       }
-      unsigned input=tick>=240 && tick%16==0?(stock?SNES_PAD_Y:SNES_PAD_Y<<(caster*12)):0;
+      BubbleOwnerSample before;coop_bubble_sample(&before,caster,stock);
+      unsigned input=before.energy && tick>=240 && tick%16==0?(stock?SNES_PAD_Y:SNES_PAD_Y<<(caster*12)):0;
       if(lane && (tick==40 || tick==80))input|=SNES_PAD_R<<((caster^1)*12);
-      frame(input);
+      coop_bubble_enemy_place(enemy,caster,stock,tick>=120 && !hit);frame(input);
+      if((g_ram[enemy+0x27]&127)<initial_hp)hit=1;
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat))) {
         BubbleOwnerSample sample;coop_bubble_sample(&sample,seat,stock);
         active[seat]+=sample.mask!=0;unsigned count=coop_pool_count(sample.mask);if(count>peak[seat])peak[seat]=count;
@@ -83,10 +102,12 @@ static void coop_bubble_owner_check(void) {
       if(lane && tick==60)other_changed=coop_hurt_body(caster^1)[0x33]!=0;
       if(lane && tick==100)coop_combat_replay("active creator-owned Bubble state survives actual rollback");
     }
-    printf("Bubble owner decision: roster=%u lane=%u stock=%u dual=%u caster=%u active=%u/%u peak=%u/%u other_changed=%u final_weapon=%u final_energy=%04x final_mask=%03x\n",
+    printf("Bubble owner decision: roster=%u lane=%u stock=%u dual=%u caster=%u active=%u/%u peak=%u/%u other_changed=%u final_weapon=%u final_energy=%04x final_mask=%03x native_hit=%u\n",
         coop_context.players[0].character,lane,stock,dual,caster,active[0],active[1],peak[0],peak[1],other_changed,
-        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33],expected[959].energy,expected[959].mask);
+        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33],expected[959].energy,expected[959].mask,hit);
     check(active[stock?0:caster]>0 && peak[stock?0:caster]>1,"actual charged Bubble creates the native multi-projectile effect");
+    check(hit,"actual native shield contact damages the real hostile without supplying a damage result");
+    check(!expected[959].energy && !expected[959].mask,"native reserve depletion retires the charged shield and its projectiles");
     if(lane)check(other_changed,"counterpart really changes its own weapon during the active shield");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Bubble comparison restores co-op attachment");
   }
