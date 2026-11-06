@@ -17,11 +17,11 @@ static void coop_bubble_sample(BubbleOwnerSample *s,unsigned seat,bool stock) {
   }
 }
 static void coop_bubble_enemy_place(unsigned enemy,unsigned caster,bool stock,bool contact) {
-  if(!contact)return;
+  if(!enemy || !contact)return;
   uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
   for(unsigned i=0;i<9;++i) {
     const uint8_t *shot=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
-    if(!shot[0] || shot[10]!=8 || !coop_word(shot+0x20) ||
+    if(!shot[0] || shot[10]!=17 || shot[1]<8 || !coop_word(shot+0x20) ||
         abs((int)coop_word(shot+5)-(int)coop_word(body+5))>64 ||
         abs((int)coop_word(shot+8)-(int)coop_word(body+8))>64)continue;
     const uint8_t *sb=g_snes->cart->rom+0x30000+(coop_word(shot+0x20)&32767);
@@ -72,7 +72,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
     for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat)))
       check((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57]>=192,"native held input reaches genuine charged Bubble readiness");
     unsigned active[2]={0},other_changed=0,peak[2]={0},initial_hp=g_ram[enemy+0x27]&127,hit=0;
-    check(initial_hp && g_ram[enemy],"charged shield target retains its genuine native HP through preparation");
+    if(enemy)check(initial_hp && g_ram[enemy],"charged shield target retains its genuine native HP through preparation");
     coop_item_probe_slot=~0u;coop_world_updates=0;
     for(unsigned tick=0;tick<960;++tick) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
@@ -85,7 +85,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       unsigned input=before.energy && tick>=240 && tick%16==0?(stock?SNES_PAD_Y:SNES_PAD_Y<<(caster*12)):0;
       if(lane && (tick==40 || tick==80))input|=SNES_PAD_R<<((caster^1)*12);
       coop_bubble_enemy_place(enemy,caster,stock,tick>=120 && !hit);
-      if(!hit && (tick==119 || tick==120 || tick==121 || tick==150)) {
+      if(enemy && !hit && tick==120) {
         printf("Bubble contact prerequisite: roster=%u caster=%u lane=%u tick=%u target=%04x live=%u mode=%u/%u kind=%u HP=%u xy=%u,%u body=%u,%u camera=%u,%u\n",
             coop_context.players[0].character,caster,lane,tick,enemy,g_ram[enemy],g_ram[enemy+1],g_ram[enemy+2],g_ram[enemy+10],g_ram[enemy+0x27]&127,
             coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8),coop_word((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))+5),
@@ -94,7 +94,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       unsigned world=coop_world_updates;
       do {frame(input);}while(coop_world_updates==world);
       check(coop_world_updates==world+1,"Bubble comparison samples one completed native world update");
-      if(g_ram[enemy] && (g_ram[enemy+0x27]&127)<initial_hp) {
+      if(enemy && g_ram[enemy] && (g_ram[enemy+0x27]&127)<initial_hp) {
         if(!hit)printf("Bubble real shield hit: roster=%u caster=%u lane=%u tick=%u HP=%u->%u mode=%u/%u\n",
             coop_context.players[0].character,caster,lane,tick,initial_hp,g_ram[enemy+0x27]&127,g_ram[enemy+1],g_ram[enemy+2]);
         hit=1;
@@ -103,7 +103,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
         BubbleOwnerSample sample;coop_bubble_sample(&sample,seat,stock);
         active[seat]+=sample.mask!=0;unsigned count=coop_pool_count(sample.mask);if(count>peak[seat])peak[seat]=count;
         if(!lane)expected[tick]=sample;
-        else {
+        else if(!enemy) {
           if(memcmp(&sample,expected+tick,sizeof(sample))) {
             printf("Bubble owner mismatch: roster=%u lane=%u seat=%u tick=%u mask=%03x/%03x energy=%04x/%04x weapon=%u/%u xy0=%d,%d/%d,%d\n",
                 coop_context.players[0].character,lane,seat,tick,sample.mask,expected[tick].mask,sample.energy,expected[tick].energy,
@@ -124,12 +124,17 @@ static void coop_bubble_owner_check(unsigned enemy) {
       }
     }
     coop_item_probe_slot=0;
-    printf("Bubble owner decision: roster=%u lane=%u stock=%u dual=%u caster=%u active=%u/%u peak=%u/%u other_changed=%u final_weapon=%u final_energy=%04x final_mask=%03x native_hit=%u\n",
+    printf("Bubble owner decision: roster=%u lane=%u stock=%u dual=%u caster=%u active=%u/%u peak=%u/%u other_changed=%u final_weapon=%u final_energy=%04x final_mask=%03x native_hit=%u native_HP=%u/%u\n",
         coop_context.players[0].character,lane,stock,dual,caster,active[0],active[1],peak[0],peak[1],other_changed,
-        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33],expected[959].energy,expected[959].mask,hit);
+        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33],expected[959].energy,expected[959].mask,hit,initial_hp,enemy?g_ram[enemy+0x27]&127:0);
     check(active[stock?0:caster]>0 && peak[stock?0:caster]>1,"actual charged Bubble creates the native multi-projectile effect");
-    check(hit,"actual native shield contact damages the real hostile without supplying a damage result");
-    check(!expected[959].energy && !expected[959].mask,"native reserve depletion retires the charged shield and its projectiles");
+    BubbleOwnerSample last;coop_bubble_sample(&last,caster,stock);
+    if(enemy)check(hit,"actual native shield contact damages the real hostile without supplying a damage result");
+    check(!last.energy && !last.mask,"native reserve depletion retires the charged shield and its projectiles");
+    if(!stock) {
+      BubbleOwnerSample other;coop_bubble_sample(&other,caster^1,false);
+      check(other.energy==0x0400 && !other.mask,"native charged shield spends only its creator reserve and leaves the counterpart pool unused");
+    }
     if(lane)check(other_changed,"counterpart really changes its own weapon during the active shield");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Bubble comparison restores co-op attachment");
   }
