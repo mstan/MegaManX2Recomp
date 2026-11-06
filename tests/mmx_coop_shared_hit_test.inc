@@ -1,0 +1,73 @@
+/* DMG-017: the same two native bullets from one original owner or two co-op
+ * owners must produce the same shared enemy HP/immunity history. */
+static unsigned coop_hit_bullets(bool stock) {
+  unsigned count=0;
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat)for(unsigned i=0;i<9;++i) {
+    const uint8_t *b=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(seat,X2_COOP_SHOTS+i*64);
+    count+=b[0]!=0;
+  }
+  return count;
+}
+static void coop_hit_frame(unsigned enemy,unsigned input,bool stock,bool aim) {
+  const uint8_t *e=g_ram+enemy;unsigned box=coop_word(e+0x20);
+  const uint8_t *eb=g_snes->cart->rom+0x30000+(box&32767);
+  int ex=(int)coop_word(e+5)+(e[0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]);
+  int ey=(int)coop_word(e+8)+(int8_t)eb[1];
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+    coop_place(body,coop_word(e+5)-80-seat*32,coop_word(body+8));body[0x28]=128;
+    for(unsigned i=0;i<9;++i) {
+      uint8_t *b=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(seat,X2_COOP_SHOTS+i*64);
+      if(!b[0])continue;
+      if(aim && coop_word(b+0x20)) {
+        const uint8_t *sb=g_snes->cart->rom+0x30000+(coop_word(b+0x20)&32767);
+        coop_place(b,(unsigned)(ex-(b[0x11]&64?-(int8_t)sb[0]:(int8_t)sb[0])),(unsigned)(ey-(int8_t)sb[1]));
+      } else coop_place(b,coop_word(e+5)-128,coop_word(e+8));
+    }
+  }
+  frame(input);
+}
+static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
+  uint8_t expected[96][2];unsigned reference_damage=0;
+  for(unsigned lane=0;lane<3;++lane) {
+    check(RtlLoadSnapshotFromMemory(ready,n),"shared enemy hit lane restores the same actual hostile");
+    bool stock=lane==0;unsigned first=lane==2?1:0,initial=g_ram[enemy+0x27]&127;
+    check(initial && !coop_hit_bullets(false),"real shared-hit source has positive native enemy HP and no supplied shots");
+    if(stock)check(X2CoopRuntimeDetach(),"two-shot reference uses the original single-player collision path");
+    for(unsigned tick=0;tick<24;++tick) {
+      unsigned fire=tick==0?SNES_PAD_Y<<(first*12):tick==12?SNES_PAD_Y<<((stock?0:first^1)*12):0;
+      coop_hit_frame(enemy,fire,stock,false);
+    }
+    printf("shared hit actual preparation: roster=%u lane=%u stock=%u first=%u bullets=%u enemyHP=%u/%u\n",
+        coop_context.players[0].character,lane,stock,first,coop_hit_bullets(stock),g_ram[enemy+0x27]&127,initial);
+    check(coop_hit_bullets(stock)==2 && (g_ram[enemy+0x27]&127)==initial,
+        "two genuine native bullets wait away from the untouched original enemy");
+    coop_item_probe_slot=~0u;coop_world_updates=0;unsigned drops=0,last=initial,replayed=0;
+    for(unsigned tick=0;tick<96;++tick) {
+      unsigned world=coop_world_updates;
+      do {coop_hit_frame(enemy,0,stock,true);}while(coop_world_updates==world);
+      check(coop_world_updates==world+1,"shared hit samples align to actual single native world updates");
+      unsigned hp=g_ram[enemy+0x27]&127,immunity=g_ram[enemy+0x28];
+      drops+=hp<last;last=hp;
+      if(stock) {expected[tick][0]=(uint8_t)hp;expected[tick][1]=(uint8_t)immunity;}
+      else {
+        if(hp!=expected[tick][0] || immunity!=expected[tick][1])
+          printf("shared hit mismatch: roster=%u lane=%u world=%u HP=%u/%u immunity=%u/%u\n",
+              coop_context.players[0].character,lane,tick+1,hp,expected[tick][0],immunity,expected[tick][1]);
+        check(hp==expected[tick][0] && immunity==expected[tick][1],
+            "two co-op attackers preserve original shared HP and immunity on every native world update");
+        if(!replayed && hp<initial) {
+          unsigned observed=coop_world_updates;coop_combat_replay("actual simultaneous native hits and shared enemy history survive rollback");
+          coop_world_updates=observed;replayed=1;
+        }
+      }
+    }
+    coop_item_probe_slot=0;
+    printf("shared enemy hit decision: roster=%u lane=%u stock=%u first=%u HP=%u->%u drops=%u native_damage=%u\n",
+        coop_context.players[0].character,lane,stock,first,initial,last,drops,initial-last);
+    check(last<initial && drops,"actual offensive contact applies native damage without supplying a result");
+    if(stock) {reference_damage=initial-last;check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"shared-hit original reference restores co-op attachment");}
+    else check(replayed && initial-last==reference_damage,"both native attack orders retain original damage and real hit rollback");
+  }
+  check(RtlLoadSnapshotFromMemory(ready,n),"shared enemy hit comparison restores the untouched encounter");
+}
