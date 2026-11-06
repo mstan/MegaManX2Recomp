@@ -50,13 +50,17 @@ static void coop_hunter_probe(void) {
         uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
         b[0x27]=(uint8_t)(128|g_ram[0x1fd1]);b[0x28]=128;
       }
-      unsigned input=tick<240?SNES_PAD_RIGHT<<(entrant*12):tick%60<6?SNES_PAD_B<<(entrant*12):0;
+      unsigned input=(SNES_PAD_RIGHT|(tick>240 && tick%60<6?SNES_PAD_B:0))<<(entrant*12);
       frame(input);
       for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && (g_ram[d+0x27]&127)==32)boss=d;
       if(tick%120==0 || (boss && tick%30==0))
-        printf("Hunter original entry: roster=%u entrant=%u tick=%u boss=%04x id=%02x state=%02x/%02x/%02x action=%02x camera=%u,%u parts=%02x\n",
+        printf("Hunter original entry: roster=%u entrant=%u tick=%u boss=%04x id=%02x state=%02x/%02x/%02x action=%02x player=%u,%u camera=%u,%u parts=%02x\n",
             coop_context.players[0].character,entrant,tick,boss,boss?g_ram[boss+10]:0,boss?g_ram[boss+1]:0,
-            boss?g_ram[boss+2]:0,boss?g_ram[boss+3]:0,g_ram[0x9da],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1fd6]);
+            boss?g_ram[boss+2]:0,boss?g_ram[boss+3]:0,g_ram[0x9da],coop_word(g_ram+0x9dd),coop_word(g_ram+0x9e0),
+            coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1fd6]);
+      if(tick%240==0)for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d])
+        printf("Hunter native actor: slot=%04x id=%02x state=%02x/%02x/%02x hp=%02x xy=%u,%u\n",
+            d,g_ram[d+10],g_ram[d+1],g_ram[d+2],g_ram[d+3],g_ram[d+0x27],coop_word(g_ram+d+5),coop_word(g_ram+d+8));
       if(boss && g_ram[0x9da]<0x1c)break;
     }
     check(boss && g_ram[0x9da]<0x1c,"actual optional room reaches its original live Hunter");
