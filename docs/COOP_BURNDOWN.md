@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-165 bounded passes, 183 open** (14 known implementation gaps and 169 partial/
+166 bounded passes, 182 open** (14 known implementation gaps and 168 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3767,3 +3767,51 @@ roots remain necessary for the pending Windows run; cleanup is outstanding
 under their existing ownership-checked jobs after useful evidence is retained.
 Central E57/E58 issue notes synced successfully:
 `e58-beads-push-port30835.log`,300.1s,exit0. Ledger remains165/183.
+
+
+## E59: native hurt/death continuity accepted (2026-11-05)
+
+DMG-005 passes on Windows under the owner's single-OS rule. The queued
+combined native QA build completed: `hurt-continuity-build-windows-result.json`
+child exit0. Before compilation began, test-only74b847b integrated the prepared
+held-charge landing check into that same build to avoid a second build queue.
+Both decisions use the same frozen QA binarySHA256:
+429f9afea18215546b03268d59c456caca1f245fc03ebc7fac369790fae47d23.
+Product9929f22 and stateX2RS19/X2CC10 are unchanged. Portable task binary
+`mmx_continuity_74b847b.exe` is in the existing owned SERVER QA root; jobs
+verify the exact hash before execution. No Linux validation was added.
+
+`hurt-continuity-server-result.json` child exit0 and its raw log establish32
+actual native cases:16 per roster, either victim/side, eight each with peer
+living, already dead, dying during recoil, or dying during protection blink.
+Actual hostile contact kills the peer at victim completed hurt updates9/10
+(action0E) or41/42 (action00, immunity6B49/50). No HP0, fallen, immunity,
+visibility or recoil result is supplied. The first complete original native
+hurt/protection interval is91 completed updates; all new continuity cases
+match through its actual expiry. Static living/already-dead cases compare144.
+Both paths also observe real second damaging contact after expiry, matching
+recipient inventory, unchanged other inventory/lives, actual rollback after
+peer death, and common fresh-process/reset/plugin tails.32 comparison rows,
+32 continuity rows, and both wrapper completion markers are present.
+
+The earlier5px/one-update contact-onset difference, terrain-dependent later
+idle/air state and extra guest/display pacing after corpse/FX are retained
+as caveats. Acceptance compares completed hurt responses with the same
+verified imported Zero collision geometry; it does not assert contact,
+terrain or performance equivalence. Broader MAP/runtime work remains open.
+
+The bounded independent focus check rejected more preparation/extra Linux
+work and selected completing the corrected SERVER Sigma run; applied. First
+attempt failed before combat because the helper used unsupported save12.
+Corrected9061aea uses private native slots7/8. `sigma-slots-server-result.json`
+child exit0: original class67 initializes32HP, an actual projectile depletes
+the prepared1HP boss to0 in native death routine4, and original continuation
+allocates class5E64HP. Raw `sigma-story.json` and state8 retain the actual
+next phase; this first form alone does not close STY013/014.
+
+Current next runs: `charge-landing-server-job.json` uses the same verified QA
+binary and existing private wrapper; `sigma-final-server-job.json` resumes
+actual first-form state8 and tests final-form damage/ending progression with
+the unchanged standalone. They are queued/running, not accepted. No more
+harness, duplicate build or profile preparation is needed for these decisions.
+Ledger166 passed/182 open (14I/168U),55 closures from237-open baseline.
