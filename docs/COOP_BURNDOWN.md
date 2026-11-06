@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-171 bounded passes, 177 open** (14 known implementation gaps and 163 partial/
+172 bounded passes, 176 open** (14 known implementation gaps and 162 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -4091,3 +4091,29 @@ The bounded focus check selects the existing actual stage2 SubTank fixture
 and detached original grant/shared-inventory/menu/rollback comparison next;
 stop further event-directory exploration or all-four fixture design until
 that concrete site is evaluated.
+
+
+E65 resolves RES-007 through actual native measurements: source244303f,
+`pickup-sizes-clear-reference-server-result.json` child0, SHA256
+1b4718cb7375cc15b4680e4f7db6af72e91cfd4bc5f66295ef81c9e6a7fafc61.
+All80 co-op cases match80 original references for both ordinary drop sizes,
+collectors/rosters, caps, automatic refill and overflow/full tanks. All9
+noncollector meters/fractions and HP stay unchanged; lives/locks/retirement,
+actual rollback and common tails pass. The observed P2 discrepancy was an
+overlapping-contact prerequisite: P1 legitimately got2 units, not P2.
+The existing safe-landing helper yields a native-clear32px separation when
+called from the real body reference. Do not invent an embedded96px reference
+for that helper. No production defect or fix is demonstrated.
+172PASS/14I/162U;61 closures from the237-open baseline.
+
+E66 is partial RES-009 evidence, with no count credit. Native e0fb70c/SHA
+8c371c8cbc73c4ea3a44834e89b0a0104ad656876a248bb3b0dcf385b527a2bb
+passes `subtank-earned-server-result.json` on Windows. The actual stage2
+SubTank matches detached original84-update grant00->40,80/00/00/00. Both
+collectors/rosters retain all9 private meters/fractions. Native HP drops
+fill80->8A, both personal menus consume only their own healing, and actual
+consumed fill80/earned40 persist into stage1 original initialization. Actual
+refill/menu/stage-state rollback and common tails pass. No grant/fill/result
+flag supplied. Approach/loader/HP/protection/earlier normal-weapon availability
+are explicit prerequisites. Evaluate the remaining three original SubTanks
+and appropriate multiple-slot/menu cases before closing the whole contract.
