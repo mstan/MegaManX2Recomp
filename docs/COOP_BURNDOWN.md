@@ -4203,3 +4203,39 @@ results. Existing E06 Zero native final kills/real returns cover remaining
 defeat paths; no repeat of those accepted fights. The earlier16->14 hit did
 not reach the threshold, so its failed oracle is superseded, not an I finding.
 Current174PASS/14I/160U=174open;63 closures from237-open baseline.
+
+
+E70 partial RES-009: actual stage5 native29:E6DE/sub10 now passes, making
+3/4 authored SubTanks qualified. Windows `tank-native-site3-windows-result.json`
+child0/two common markers, sourcee04e455, SHA256
+862644051c908f1f99a377982aa93aaec730a626d8db379f08eab9062b84b4a4.
+Detached original grant E0->F0/8E,8E,8E,80 matches all four genuine co-op
+acquisitions (both collectors/rosters), all9 private inventories unchanged.
+Five real HP drops fill new slot3 to8A; all eight actual menus select cursor28
+before Y, heal only their owner, consume slot3 and retain three prior full14
+tanks. Original right-column navigation needs an extra Left before exiting.
+Actual grant/refill/menu/stage rollback and eight original stage-persistence
+cases pass. Arrival uses measured clear space to the right, rather than the
+old solid left wall.
+
+Stage3 remains U. Its narrow alcove cannot supply the initial32px enrollment
+spacing. Original entrance/forward-edge approache04e455 placed actors beyond
+the physical controller viewport and lost both before event acquisition.
+Native checkpoint table06:A4C5 gives stage3 CP1 record269, native prefix
+02000900, position368,992, camera272,992 and vertical range256..1824; CP0
+prefix00000000/upper entrance was the wrong region.837f35d uses originalCP1
+and a visible streaming approach: both actors now stay alive, but target
+class5/sub80 is still missing (1579,1359/camera1331,1263).
+`tank-water-checkpoint-windows-result.json` child1, SHA256
+56d3b4c4faadb4d6396fa06c6609aa8c86c0ca4cedcb3593eedcab3275686263.
+No award/refill/menu result or product defect is established. Stop further
+blind coordinate/activation-edge variations; obtain the correct original
+stage3 route/event context during systematic authored-route qualification.
+Current174PASS/14I/160U=174open; deferred implementation phase remains later.
+
+Storage: owner-guarded `e69-rejected-qa-cleanup-result.json` child0 removes
+10 exact inactive failed-prerequisite QA executables from the owned SERVER
+root,321791767bytes. Accepted binaries, original ROMs, profiles, reports and
+raw evidence remain. Existing local target is reused in place; no release
+folder or owner saves/settings touched. E69 central Beads push completed0
+after115.8s; other-helper contention was waited out without forcing locks.
