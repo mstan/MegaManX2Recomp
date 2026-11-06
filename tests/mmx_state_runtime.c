@@ -1105,9 +1105,10 @@ static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
     unsigned other_hp=coop_context.players[seat^1].body[0x27]&127;
     frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
     check(g_ram[0x1eda]==2,"owner reaches the shared native subtank menu");
-    /* Original grid: horizontal toggles bit1, vertical selects bit0. */
-    if(tank_index&2) {frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
-    if(tank_index&1) {frame(SNES_PAD_DOWN<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
+    /* Original grid: up/down toggles bit1, left/right selects bit0. */
+    if(tank_index&2) {frame(SNES_PAD_DOWN<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
+    if(tank_index&1) {frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
+    printf("earned tank cursor: owner=%u expected=%u state=%u cursor=%u\n",seat,tank_index,g_ram[0x1eda],g_ram[0x1ee2]);
     coop_tank_drain_mask=coop_tank_drain_calls=0;coop_tank_drain_observing=acquired_tank;
     frame(SNES_PAD_Y<<(seat*12));frame(0);
     coop_combat_replay("active subtank healing rollback matches");
@@ -1116,12 +1117,12 @@ static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
     if(acquired_tank) {
       printf("actual tank drain selection: owner=%u expected=%u native_mask=%x decrements=%u\n",
           seat,tank_index,coop_tank_drain_mask,coop_tank_drain_calls);
-      check(coop_tank_drain_calls && coop_tank_drain_mask==(1u<<tank_index),
-          "original healing actually consumes the selected earned slot before native charge compaction");
     }
     printf("native co-op subtank: owner=%u hp=%u other=%u slot=%u tank=%02x all=%02x/%02x/%02x/%02x\n",seat,
         g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[seat^1].body[0x27]&127,tank_index,g_ram[0x1fb6+tank_index],
         g_ram[0x1fb6],g_ram[0x1fb7],g_ram[0x1fb8],g_ram[0x1fb9]);
+    if(acquired_tank)check(coop_tank_drain_calls && coop_tank_drain_mask==(1u<<tank_index),
+        "original healing actually consumes the selected earned slot before native charge compaction");
     check((g_ram[X2_COOP_BODY+0x27]&127)==g_ram[0x1fd1] &&
         (coop_context.players[seat^1].body[0x27]&127)==other_hp && (g_ram[0x1fb6+tank_index]&31)<tank_before,
         "shared subtank drains through native healing for only its menu owner");
@@ -1373,29 +1374,34 @@ static void coop_pickup_check(void) {
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native pickup fixture restores original inventory");free(saved);
 }
+#include "mmx_coop_friendly_fire_test.inc"
 static void coop_zero_combat_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero combat fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"original Zero combat fixture saves");
   unsigned input=SNES_PAD_Y<<(zero*12);
-  for(unsigned i=0;i<201;++i)frame(input);
+  bool friendly=getenv("MMX2_FRIENDLY_FIRE_PROBE")!=NULL;
+  if(friendly)coop_friendly_begin(zero);
+  for(unsigned i=0;i<201;++i)coop_zero_check_frame(input,zero);
   X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
   printf("co-op original Zero charge: seat=%u held=%u phase=%u\n",zero,z->charge,z->phase);
   check(z->charge==201,"original Zero reaches saber charge at 201 gameplay frames");
   coop_combat_replay("charged Zero release rollback matches");
   unsigned emitted=0,recovered=0;
   for(unsigned i=1;i<=18;++i) {
-    frame(0);if(!emitted && z->fired)emitted=i;if(!recovered && !z->burst)recovered=i;
+    coop_zero_check_frame(0,zero);if(!emitted && z->fired)emitted=i;if(!recovered && !z->burst)recovered=i;
     if(i==8)coop_combat_replay("active original Zero beam rollback matches");
   }
   printf("co-op original Zero first burst: emitted=%u recovered=%u mask=%03x\n",emitted,recovered,z->shot_mask);
   check(emitted==8 && recovered==18 && z->combo==1 && z->ready,"original Zero first beam follows X3's 8/18 frame timing");
+  if(friendly) {check(coop_friendly_overlap,"first actual Zero beam crosses its unprotected teammate");coop_friendly_overlap=0;}
   emitted=recovered=0;
   for(unsigned i=1;i<=29;++i) {
-    frame(i==1?input:0);if(!emitted && z->fired)emitted=i;if(!recovered && !z->burst)recovered=i;
+    coop_zero_check_frame(i==1?input:0,zero);if(!emitted && z->fired)emitted=i;if(!recovered && !z->burst)recovered=i;
   }
   printf("co-op original Zero second burst: emitted=%u recovered=%u mask=%03x\n",emitted,recovered,z->shot_mask);
   check(emitted==10 && recovered==29 && z->combo==2 && z->ready,"original Zero second beam follows X3's 10/29 frame timing");
+  if(friendly)check(coop_friendly_overlap,"second actual Zero beam crosses its unprotected teammate");
   for(unsigned i=0;i<180 && (z->shot_mask || coop_context.players[zero].body[0x7d]);++i)frame(0);
   check(!z->shot_mask && !coop_context.players[zero].body[0x7d],"original combo waits for native beams and their effects to retire");
   coop_enemy=0;
@@ -1412,6 +1418,21 @@ static void coop_zero_combat_check(unsigned zero) {
   const uint8_t *saber=zero==coop_context.current?g_ram+z->projectile:
       coop_context.players[zero].shots+z->projectile-X2_COOP_SHOTS;
   check(saber[0] && coop_word(saber+0x3e)==0x5a53,"saber owns its tagged native projectile slot");
+  if(friendly) {
+    uint8_t *attack=malloc(cap);check(attack!=NULL,"actual friendly saber lane allocates");
+    size_t an=RtlSaveSnapshotToMemory(attack,cap);check(an,"actual ready saber saves before either collision lane");
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+0x26])
+      coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
+    coop_friendly_begin(zero);
+    for(unsigned tick=0;tick<40;++tick) {
+      coop_friendly_frame(0,zero);
+      if(tick==7)coop_combat_replay("real friendly saber geometry and untouched teammate survive rollback");
+    }
+    printf("original friendly saber: roster=%u shooter=%u offensive_overlap_samples=%u HP=%u\n",
+        coop_context.players[0].character,zero,coop_friendly_overlap,coop_friendly_hp);
+    check(coop_friendly_overlap,"real tagged saber crosses its unprotected teammate");
+    check(RtlLoadSnapshotFromMemory(attack,an),"positive enemy hit restores the identical real saber");free(attack);
+  }
   /* The same native owner/input/subtank/rollback checks must also work while
    * Zero's saber filters the player's native action-edge word. The helper
    * returns to this exact active attack before the real hit check continues. */
@@ -4532,6 +4553,7 @@ static void coop_native_check(unsigned roster) {
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL || getenv("MMX2_SUBTANK_EARNED_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool pickup_focus=getenv("MMX2_PICKUP_SIZES_PROBE")!=NULL;
+    bool friendly_focus=getenv("MMX2_FRIENDLY_FIRE_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
     bool vertical_focus=getenv("MMX2_VERTICAL_PROBE")!=NULL;
     bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
@@ -4539,7 +4561,7 @@ static void coop_native_check(unsigned roster) {
     bool giga_focus=getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
-    bool focused=pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4584,6 +4606,7 @@ static void coop_native_check(unsigned roster) {
       if(!getenv("MMX2_HEART_HUD_PROBE"))coop_upgrade_lock_probe(true);
     }
     if(refill_focus || pickup_focus)coop_pickup_check();
+    if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     if(!focused) {
       frame(SNES_PAD_Y<<12);

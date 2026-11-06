@@ -16,7 +16,8 @@ static void coop_zero_scripted_hit_check(const void *ready,size_t n,unsigned bos
   coop_hurt_charge_prepare_frame(boss,zero,SNES_PAD_LEFT<<(zero*12));
   for(unsigned tick=0;tick<300 && z->charge<201;++tick)coop_hurt_charge_prepare_frame(boss,zero,fire);
   check(z->charge==201,"actual held input reaches the original full Zero charge");
-  coop_hurt_charge_prepare_frame(boss,zero,0);
+  /* A presented frame can precede the next actual controller update. */
+  for(unsigned tick=0;tick<30 && !z->combo;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);
   for(unsigned tick=0;tick<180 && z->burst;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);
   printf("Zero first parent burst: charge=%u combo=%u ready=%u burst=%u air=%u mask=%03x lock=%u bossHP=%u action=%02x facing=%02x weapon=%u gates=%u/%u/%u cooldown=%u\n",
       z->charge,z->combo,z->ready,z->burst,z->air,z->shot_mask,coop_hurt_body(zero)[0x7d],g_ram[boss+0x27]&127,

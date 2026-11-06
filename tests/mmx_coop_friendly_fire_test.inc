@@ -1,0 +1,55 @@
+/* DMG-003: real native attacks cross a living, unprotected teammate. */
+static unsigned coop_friendly_hp,coop_friendly_overlap,coop_friendly_x,coop_friendly_y;
+static void coop_friendly_begin(unsigned shooter) {
+  uint8_t *b=coop_hurt_body(shooter^1);
+  check(coop_context.players[shooter^1].status==X2_COOP_ALIVE && b[1]==2 && b[2]!=0x0e,
+      "friendly-fire target starts as a living controllable teammate");
+  b[0x28]=0;coop_friendly_hp=b[0x27]&127;coop_friendly_overlap=0;
+  coop_friendly_x=coop_word(coop_hurt_body(shooter)+5);coop_friendly_y=coop_word(coop_hurt_body(shooter)+8);
+}
+static void coop_friendly_frame(unsigned input,unsigned shooter) {
+  uint8_t *other=coop_hurt_body(shooter^1);unsigned x=coop_friendly_x+40,y=coop_friendly_y;
+  for(unsigned slot=0;slot<9;++slot) {
+    const uint8_t *shot=coop_hurt_owned_shot(shooter,X2_COOP_SHOTS+slot*64);
+    unsigned box=coop_word(shot+0x20);if(!shot[0] || !box)continue;
+    const uint8_t *bounds=g_snes->cart->rom+0x30000+(box&32767);
+    if(!bounds[2] || !bounds[3])continue;
+    int sx=(int)coop_word(shot+5)+(shot[0x11]&64?-(int8_t)bounds[0]:(int8_t)bounds[0]);
+    int sy=(int)coop_word(shot+8)+(int8_t)bounds[1];
+    if(abs(sx-(int)coop_friendly_x)>120 || abs(sy-(int)coop_friendly_y)>64)continue;
+    /* Align the real body collision center with the real offensive box.
+     * Only positions/previous positions/velocity are assisted. */
+    x=(unsigned)sx;y=(unsigned)(sy+(coop_context.players[shooter^1].character==X2_COOP_ZERO?5:1));
+    ++coop_friendly_overlap;break;
+  }
+  coop_place(other,x,y);memcpy(other+0x22,other+5,2);memcpy(other+0x24,other+8,2);memset(other+0x1a,0,4);
+  frame(input);other=coop_hurt_body(shooter^1);
+  check((other[0x27]&127)==coop_friendly_hp && !other[0x28] && other[2]!=0x0e &&
+      coop_context.players[shooter^1].status==X2_COOP_ALIVE,
+      "real attack geometry cannot hurt or grant damage immunity to the unprotected teammate");
+}
+static void coop_friendly_weapon_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"friendly-fire actual-input fixture allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+  check(n,"friendly-fire actual-input source saves");
+  for(unsigned shooter=0;shooter<2;++shooter)for(unsigned weapon=0;weapon<=16;weapon+=2) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"friendly-fire weapon restores the safe original scene");
+    if(weapon) {
+      check(X2CoopContextSelect(&coop_context,g_ram,shooter),"friendly weapon prerequisite projects its owner");
+      unsigned at=X2_COOP_ENERGY+weapon-2;g_ram[at]=0;g_ram[at+1]=0xdc;
+      g_ram[X2_COOP_BODY+0x33]=(uint8_t)weapon;
+      g_ram[X2_COOP_BODY+0x67]=g_snes->cart->rom[0x32f56+weapon/2];
+      check(X2CoopContextSelect(&coop_context,g_ram,0),"friendly weapon prerequisite restores the world projection");
+    }
+    coop_hurt_body(shooter)[0x69]&=191;coop_friendly_begin(shooter);
+    for(unsigned tick=0;tick<40;++tick)coop_friendly_frame(tick==0?SNES_PAD_Y<<(shooter*12):0,shooter);
+    printf("native friendly-fire weapon: roster=%u shooter=%u weapon=%u offensive_overlap_samples=%u HP=%u\n",
+        coop_context.players[0].character,shooter,weapon,coop_friendly_overlap,coop_friendly_hp);
+    check(coop_friendly_overlap,"actual input produces an initialized offensive box crossing the teammate");
+    coop_combat_replay("actual friendly projectile and uninjured teammate survive rollback");
+  }
+  check(RtlLoadSnapshotFromMemory(saved,n),"friendly-fire weapons restore the untouched source scene");free(saved);
+}
+static void coop_zero_check_frame(unsigned input,unsigned zero) {
+  if(getenv("MMX2_FRIENDLY_FIRE_PROBE"))coop_friendly_frame(input,zero);else frame(input);
+}
