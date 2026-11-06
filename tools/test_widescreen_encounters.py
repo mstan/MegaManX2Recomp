@@ -38,6 +38,7 @@ def main():
     ap.add_argument('--entrant', choices=(1, 2), type=int, default=1)
     ap.add_argument('--finish', action='store_true', help='Continue Zero fight/rescue through the native Sigma handoff')
     ap.add_argument('--sigma', action='store_true', help='Continue the native Sigma fight after the qualified Zero handoff')
+    ap.add_argument('--sigma-state', type=Path, help='Current-build final Sigma form input after the qualified first fight')
     ap.add_argument('--story-state', type=Path, help='Matched current-build parked-scene input; entry is qualified separately')
     ap.add_argument('--window', default='1280x720')
     ap.add_argument('--pure', action='store_true',
@@ -51,6 +52,8 @@ def main():
         ap.error('--finish and --rescued require the Zero case')
     if args.sigma and not args.finish:
         ap.error('--sigma requires --finish')
+    if args.sigma_state and (not args.sigma or not args.sigma_state.is_file() or args.story_state):
+        ap.error('--sigma-state requires --sigma, an existing state, and no --story-state')
     if args.story_state and (not args.finish or args.encounter != 'zero' or not args.story_state.is_file()):
         ap.error('--story-state requires --encounter zero --finish and an existing current-build state')
     sys.path.insert(0, str(args.framework.resolve() / 'tools'))
@@ -126,8 +129,16 @@ def main():
             driver.until(0xd2, b'\x04', 3000)
             driver.step(240)
             if args.encounter == 'zero':
-                from test_zero_approach import prepare_case, run_case, finish_case, continue_sigma_case
-                if args.story_state:
+                from test_zero_approach import prepare_case, run_case, finish_case, continue_sigma_case, continue_sigma_final_case
+                if args.sigma_state:
+                    destination=out/'saves/save8.sav'
+                    destination.parent.mkdir(exist_ok=True)
+                    shutil.copy2(args.sigma_state,destination)
+                    driver.command('loadstate 8')
+                    for _ in range(3):driver.command('step 1')
+                    result['prerequisite']={'current_sigma_input':str(args.sigma_state.resolve()),
+                                            'scope':'Final form continuation; original first fight qualified separately'}
+                elif args.story_state:
                     result['prerequisite'] = {'current_scene_input': str(args.story_state.resolve()),
                                               'scope': 'Parked-scene continuation; original entry is a separate check'}
                 else:
@@ -135,12 +146,14 @@ def main():
                     result['prerequisite'] = prerequisite
                     result.update(run_case(driver, out, state, args.rescued, 'zero-entry',
                                            bool(args.coop), args.entrant - 1))
-                if args.finish:
+                if args.finish and not args.sigma_state:
                     result['passed'] = False
                     result['story'] = finish_case(driver, out, args.rescued,
                                                   bool(args.coop), args.entrant - 1, args.story_state)
                 if args.sigma:
-                    result['sigma'] = continue_sigma_case(driver, out, args.entrant - 1)
+                    if not args.sigma_state:
+                        result['sigma'] = continue_sigma_case(driver, out, args.entrant - 1)
+                    result['sigma_final'] = continue_sigma_final_case(driver, out, bool(args.coop), args.entrant - 1, args.rescued)
             else:
                 driver.write(0x1f00, bytes(0x50))
                 driver.byte(0x1faf, 0x40)

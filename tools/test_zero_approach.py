@@ -397,6 +397,68 @@ def continue_sigma_case(driver, profile, entrant=0):
     return result
 
 
+def continue_sigma_final_case(driver, profile, coop=False, entrant=0, rescued=False):
+    """Real final-form damage and original ending progression, with explicit assists."""
+    def actors():
+        pool=driver.read(0xd18,0x3c0)
+        return [dict(address=0xd18+i,id=pool[i+10],mode=pool[i+1],phase=pool[i+2],hp=pool[i+0x27]&127,
+                     x=int.from_bytes(pool[i+5:i+7],'little'),y=int.from_bytes(pool[i+8:i+10],'little'))
+                for i in range(0,len(pool),64) if pool[i]]
+    def observe():
+        return dict(state=list(driver.read(0xd0,4)),control=driver.byte(0x9da),
+                    camera=[driver.word(0x1e5d),driver.word(0x1e60)],actors=actors())
+    result=dict(passed=False,rescued=rescued,
+                assists=['Original initialized64HP final form reduced to1 before real native projectile damage',
+                         'Primary player health/protection, shooter positioning and native B dialogue input'])
+    try:
+        assert driver.read(0x1fd6,3)==(b'\x80\x80\x80' if rescued else bytes(3)), 'Final form has the wrong earlier parts prerequisites'
+        result['start']=observe()
+        if coop:result['starting_roster']=current_roster(driver,profile)
+        intro=[]
+        for _ in range(90):
+            driver.byte(0x9ff,driver.byte(0x1fd1))
+            driver.step(6,'b' if entrant==0 else '0 b');driver.step(54)
+            intro.append(observe())
+            live=[a for a in intro[-1]['actors'] if a['id']==0x5e and a['mode']==2 and a['hp']==64]
+            if live and intro[-1]['control']<0x1c:break
+        result['intro']=intro
+        assert live and intro[-1]['control']<0x1c,intro[-1]
+        boss=live[0];result['initialized_boss']=boss.copy()
+        driver.byte(boss['address']+0x27,1)
+        result['contact']=[];defeated=False
+        for tick in range(0,4800,3):
+            aa=[a for a in actors() if a['address']==boss['address'] and a['id']==boss['id']]
+            assert aa,('Final form disappeared without observed fatal damage',observe())
+            if not aa[0]['hp']:
+                result['defeat']=observe();defeated=True;break
+            a=aa[0];cx,cy=driver.word(0x1e5d),driver.word(0x1e60)
+            x=max(cx+24,min(cx+208,a['x']-64));y=max(cy+24,min(cy+192,a['y']+14))
+            for address,value in ((0x9dd,x),(0x9e0,y),(0x9fa,x),(0x9fc,y)):driver.word(address,value)
+            driver.byte(0x9ff,driver.byte(0x1fd1));driver.byte(0xa00,128)
+            buttons='right+y' if tick%240==0 else 'y' if tick%240<201 else '0'
+            driver.step(3,buttons if entrant==0 else '0 '+buttons)
+            if tick%60==0:result['contact'].append(observe())
+        assert defeated,observe()
+        if coop:result['defeated_roster']=current_roster(driver,profile)
+        save_current(driver,profile,6)
+        ending=[]
+        for tick in range(0,36000,60):
+            driver.step(6,'b' if entrant==0 else '0 b');driver.step(54)
+            if tick%300==0:
+                row=observe();row['after_defeat_frames']=tick+60;ending.append(row)
+                if tick%1800==0:driver.command('screenshot sigma-ending-'+str(tick//1800)+'.bmp')
+        result['ending']=ending
+        save_current(driver,profile,5)
+        driver.command('screenshot sigma-ending-final.bmp')
+        # Retain actual ending/credits images for review before disposing the
+        # full acceptance contract; mode changes alone do not prove an ending.
+        result['scope']='Final form defeat and natural ending timeline; visual ending disposition pending'
+        result['passed']=True
+    finally:
+        (Path(profile)/'sigma-final.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', required=True, type=int)
