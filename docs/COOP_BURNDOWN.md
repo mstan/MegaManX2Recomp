@@ -4043,5 +4043,17 @@ the actual conditional Hunter doorway/stream and its specific actor,
 using original data rather than ordinary boss-door resemblance.
 
 E61-E63 central issue updates synced successfully with `e63-beads-push-retry-
-port30835.log` (105.8s, exit0). Production remains9929f22; no release is
-authorized by these bounded results while178 required contracts remain.
+port30835.log` (105.8s, exit0). Production remains9929f22; automatic release retains its existing gate:
+all178 remaining required contracts must be resolved and validated first.
+
+Rejected-prototype cleanup: `hunter-rejected-cleanup-result.json` exits0.
+Remove the two failed private TCP profiles' six EXE/DLL copies
+(74,024,592 bytes), both rejected SERVER native QA binaries
+(32,169,011 bytes each), and the SHA-checked local rejected
+QA executable (32,169,011 bytes). Preserve raw reports, original images,
+current snapshots, canonical Game and accepted hurt/charge QA binaries.
+Restore the staged Sigma helpers to their accepted source. A tracked diff
+against df5bf90 confirms tests/tools/runtime/mod/build/pin sources exactly
+match the last accepted E63 state; only findings/documentation remain.
+Do not reuse the removed prototype's generic32HP-actor check as Hunter
+identity. No additional acceptance credit is taken.
