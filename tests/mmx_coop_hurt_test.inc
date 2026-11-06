@@ -160,3 +160,111 @@ static void coop_hurt_check(const void *ready,size_t n,unsigned enemy) {
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"hurt comparison restores the untouched source world");free(prepared);
 }
+
+/* Frozen X1 7592a20: ordinary hurt freezes an existing charge until control
+ * returns, and cancels burst/saber state without deleting a fired beam. */
+static uint8_t *coop_hurt_owned_shot(unsigned seat,unsigned d) {
+  return seat==coop_context.current?g_ram+d:coop_context.players[seat].shots+d-X2_COOP_SHOTS;
+}
+static void coop_hurt_charge_prepare_frame(unsigned enemy,unsigned zero,unsigned input) {
+  for(unsigned seat=0;seat<2;++seat) {
+    uint8_t *b=coop_hurt_body(seat);
+    coop_place(b,coop_word(g_ram+enemy+5)-(seat==zero?80:112),coop_word(g_ram+enemy+8));
+    b[0x28]=128;
+  }
+  frame(input);
+}
+static void coop_hurt_charge_check(const void *ready,size_t n,unsigned enemy) {
+  check(interp_bridge_add_pre_opcode_hook(0x0894c1,coop_hurt_complete),"charged hurt observes actual completed native controllers");
+  unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1,other=zero^1;
+  const unsigned thresholds[]={21,81,141,201};
+  unsigned fire=SNES_PAD_Y<<(zero*12),jump=SNES_PAD_B<<(zero*12);
+  for(unsigned mode=0;mode<6;++mode)for(unsigned c=0;c<(mode<2?4u:1u);++c) {
+    check(RtlLoadSnapshotFromMemory(ready,n),"charge hurt restores the real loaded hostile");
+    unsigned wanted=mode<2?thresholds[c]:201,lives=g_ram[0x1fb3];
+    X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
+    coop_hurt_charge_prepare_frame(enemy,zero,SNES_PAD_LEFT<<(zero*12));
+    for(unsigned tick=0;tick<240 && z->charge<wanted;++tick)coop_hurt_charge_prepare_frame(enemy,zero,fire);
+    check(z->charge==wanted && !z->combo && !z->burst && !z->slash && g_ram[enemy] && (g_ram[enemy+0x27]&127),
+        "actual held input charges away from the still-living native enemy");
+    if(mode==3) {
+      for(unsigned tick=0;tick<4;++tick)frame(fire|jump);
+      check(!(coop_hurt_body(zero)[0x2b]&4),"hurt cancellation starts a real airborne charged attack");
+    }
+    if(mode>=2) {
+      unsigned first=mode==5?9:mode==4?18:1;
+      for(unsigned tick=0;tick<first;++tick) {
+        if(mode==3)frame(0);else coop_hurt_charge_prepare_frame(enemy,zero,0);
+      }
+      if(mode==4) {
+        coop_hurt_charge_prepare_frame(enemy,zero,fire);
+        for(unsigned tick=0;tick<28;++tick)coop_hurt_charge_prepare_frame(enemy,zero,0);
+        for(unsigned tick=0;tick<180 && (z->shot_mask || coop_hurt_body(zero)[0x7d]);++tick)
+          coop_hurt_charge_prepare_frame(enemy,zero,0);
+        coop_hurt_charge_prepare_frame(enemy,zero,fire);
+        check(z->slash==1,"native original two-burst input genuinely starts the saber before hostile contact");
+      } else check(z->burst==1 && (mode!=3 || z->air),
+          "actual release starts the intended ground/air windup or fired native beam");
+    }
+    unsigned saber=z->projectile,beam=0;
+    if(mode==5)for(unsigned i=0;i<9;++i)if(z->shot_mask&(1u<<i)) {beam=X2_COOP_SHOTS+i*64;break;}
+    if(mode==5)check(beam && coop_hurt_owned_shot(zero,beam)[0],"already-fired beam is live before hurt cancellation");
+    uint8_t energy[2][18];for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,18);
+    uint8_t *b=coop_hurt_body(zero);b[0x27]=(uint8_t)(128|g_ram[0x1fd1]);b[0x28]=0;
+    unsigned hp=b[0x27]&127,held=0,hurt=0,recovered=0,damage=0;
+    CoopHurtSample samples[160];coop_hurt_samples=samples;coop_hurt_stock=false;coop_hurt_victim=zero;
+    coop_hurt_completed=coop_hurt_onset=0;coop_hurt_initial_hp=hp;coop_hurt_observing=true;
+    bool replayed=false,beam_retained=false;
+    for(unsigned tick=0;tick<150;++tick) {
+      unsigned previous=coop_hurt_completed;
+      if(!damage) {
+        b=coop_hurt_body(zero);coop_place(b,coop_word(g_ram+enemy+5)-8,coop_word(g_ram+enemy+8)-(mode==3?8:0));
+        memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+      }
+      frame(mode<2 && (!damage || mode==0)?fire:0);
+      b=coop_hurt_body(zero);
+      if(!damage && (b[0x27]&127)<hp) {damage=1;held=z->charge;if(mode<2)check(held>=wanted,"real native damage does not discard the pending original charge");}
+      if(coop_hurt_onset && coop_hurt_completed!=previous) {
+        check(coop_hurt_completed<=160,"charged hurt comparison stays within its bounded native sample window");
+        if(samples[coop_hurt_completed-1].body[2]==0x0e) {
+          ++hurt;
+          if(mode<2) {
+            if(z->charge!=held || z->combo || z->burst || z->slash)check(false,
+                "original held/released charge neither grows nor fires during actual native recoil");
+          }
+          else {
+            if(z->charge || z->combo || z->burst || z->slash || z->ready)check(false,
+                "actual native hurt cancels original burst/saber combat state");
+            if(saber && coop_hurt_owned_shot(zero,saber)[0])check(false,"hurt retires its tagged saber instead of leaving an active blade");
+            if(mode==5 && hurt==1) {beam_retained=coop_hurt_owned_shot(zero,beam)[0]!=0;check(beam_retained,"hurt keeps the already-fired native beam alive");}
+          }
+          if(!replayed) {coop_hurt_observing=false;coop_combat_replay("original charge/attack cancellation during real hurt survives actual rollback");coop_hurt_observing=true;replayed=true;}
+        } else if(hurt) {recovered=tick+1;break;}
+      }
+    }
+    coop_hurt_observing=false;
+    printf("charged hurt reaction: roster=%u zero=%u mode=%u wanted=%u held=%u damage=%u onset=%u completed=%u hurt=%u recovered=%u\n",
+        coop_context.players[0].character,zero,mode,wanted,held,damage,coop_hurt_onset,coop_hurt_completed,hurt,recovered);
+    check(damage && hurt>=8 && recovered && replayed,"charged actor genuinely takes native damage, recoils and recovers control");
+    bool emitted=false;
+    if(mode<2) {
+      unsigned enemy_hp=g_ram[enemy+0x27]&127;
+      for(unsigned tick=0;tick<60 && !emitted;++tick) {
+        frame(0);b=coop_hurt_body(zero);
+        emitted=z->fired || (g_ram[enemy+0x27]&127)<enemy_hp;
+        for(unsigned i=0;i<9;++i) {
+          const uint8_t *p=coop_hurt_owned_shot(zero,X2_COOP_SHOTS+i*64);
+          if(p[0] && p[10]==3 && abs((int)coop_word(p+5)-(int)coop_word(b+5))<48 &&
+              abs((int)coop_word(p+8)-(int)coop_word(b+8))<32)emitted=true;
+        }
+      }
+      check(!z->charge && emitted,"release after native recovery genuinely emits the retained original charge");
+    }
+    check(coop_context.players[zero].status==X2_COOP_ALIVE && coop_context.players[other].status==X2_COOP_ALIVE &&
+        g_ram[0x1fb3]==lives,"charge/hurt transitions retain both living players and team lives");
+    for(unsigned seat=0;seat<2;++seat)check(!memcmp(energy[seat],coop_context.players[seat].energy,18),"native hurt/charge transitions retain both private weapon inventories");
+    printf("original Zero hurt charge: roster=%u zero=%u mode=%u wanted=%u held=%u hurt_updates=%u recovered=%u emitted=%u beam_retained=%u hp=%u lives=%u\n",
+        coop_context.players[0].character,zero,mode,wanted,held,hurt,recovered,emitted,beam_retained,coop_hurt_body(zero)[0x27]&127,lives);
+  }
+  check(RtlLoadSnapshotFromMemory(ready,n),"charged hurt restores its untouched source stage");
+}

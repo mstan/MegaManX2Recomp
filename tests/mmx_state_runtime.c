@@ -113,6 +113,7 @@ static void coop_contact_check(void) {
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
   if(getenv("MMX2_HURT_PROBE")) {coop_hurt_check(ready,n,coop_enemy);free(ready);return;}
+  if(getenv("MMX2_HURT_CHARGE_PROBE")) {coop_hurt_charge_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_DEATH_OVERLAP_PROBE")) {coop_death_overlap_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_SHORYUKEN_PROBE")) {coop_shoryuken_check(ready,n);free(ready);return;}
   if(getenv("MMX2_GIGA_WORLD_PROBE")) {
