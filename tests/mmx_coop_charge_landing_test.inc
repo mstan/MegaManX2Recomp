@@ -2,6 +2,16 @@
 static void coop_zero_charge_landing_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"held-charge landing fixture allocates");
+  /* The shared host arrives here directly after its movement check. Let
+   * original input/physics settle instead of requiring an already-idle body. */
+  for(unsigned tick=0;tick<120;++tick) {
+    const uint8_t *b=zero==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[zero].body;
+    X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
+    if(!tick)printf("charge landing initial: seat=%u action=%02x/%02x ground=%02x charge=%u combo=%u slash=%u\n",
+        zero,b[2],b[3],b[0x2b],z->charge,z->combo,z->slash);
+    if((b[0x2b]&4) && !b[2] && !z->charge && !z->combo && !z->slash)break;
+    frame(0);
+  }
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"held-charge landing fixture saves");
   const unsigned thresholds[]={21,81,141,201};
   unsigned fire=SNES_PAD_Y<<(zero*12),jump=SNES_PAD_B<<(zero*12);
