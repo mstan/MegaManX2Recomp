@@ -61,10 +61,17 @@ static void coop_bubble_owner_check(void) {
         active[seat]+=sample.mask!=0;unsigned count=coop_pool_count(sample.mask);if(count>peak[seat])peak[seat]=count;
         if(stock)expected[tick]=sample;
         else {
-          if(memcmp(&sample,expected+tick,sizeof(sample)))
+          if(memcmp(&sample,expected+tick,sizeof(sample))) {
             printf("Bubble owner mismatch: roster=%u lane=%u seat=%u tick=%u mask=%03x/%03x energy=%04x/%04x weapon=%u/%u xy0=%d,%d/%d,%d\n",
                 coop_context.players[0].character,lane,seat,tick,sample.mask,expected[tick].mask,sample.energy,expected[tick].energy,
                 sample.weapon,expected[tick].weapon,sample.x[0],sample.y[0],expected[tick].x[0],expected[tick].y[0]);
+            for(unsigned i=0;i<9;++i)if((sample.mask|expected[tick].mask)&(1u<<i))
+              printf("Bubble actual slot: slot=%u kind=%u/%u facing=%02x/%02x mode=%u,%u,%u,%u/%u,%u,%u,%u xy=%d,%d/%d,%d box=%04x/%04x body=%02x/%02x\n",
+                  i,sample.kind[i],expected[tick].kind[i],sample.facing[i],expected[tick].facing[i],
+                  sample.mode[i][0],sample.mode[i][1],sample.mode[i][2],sample.mode[i][3],expected[tick].mode[i][0],expected[tick].mode[i][1],expected[tick].mode[i][2],expected[tick].mode[i][3],
+                  sample.x[i],sample.y[i],expected[tick].x[i],expected[tick].y[i],sample.box[i],expected[tick].box[i],
+                  coop_hurt_body(seat)[2],coop_hurt_body(seat)[3]);
+          }
           check(!memcmp(&sample,expected+tick,sizeof(sample)),"charged Bubble geometry, native phases, reserve and lifetime stay with their creator");
         }
       }
