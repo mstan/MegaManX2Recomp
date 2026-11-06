@@ -351,7 +351,7 @@ def continue_sigma_case(driver, profile, entrant=0):
                   assists=['Primary player health/protection and shooter positioning',
                            'Initialized32HP boss reduced to1 before actual native projectile damage'])
     try:
-        save_current(driver, profile, 12)
+        save_current(driver, profile, 7)
         rows=[]
         for _ in range(60):
             driver.byte(0x9ff, driver.byte(0x1fd1))
@@ -389,7 +389,7 @@ def continue_sigma_case(driver, profile, entrant=0):
         assert defeated,observe()
         driver.step(900)
         result['continuation']=observe()
-        save_current(driver,profile,13)
+        save_current(driver,profile,8)
         driver.command('screenshot sigma-first-continuation.bmp')
         result['passed']=True
     finally:
