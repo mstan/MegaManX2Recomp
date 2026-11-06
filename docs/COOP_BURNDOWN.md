@@ -4140,3 +4140,40 @@ capacity14; two completion markers and all inventory/HP/life/lock/retirement/
 rollback checks pass. Retain the64 unaffected original pairs without repeating
 them. RES-007 returns to PASS,172/176 (14I/162U). Invalid31-unit fixtures
 are superseded; no product bug or fix is inferred.
+
+
+E67 partial DMG-003: Windows `friendly-native-server-result.json` child0,
+source3283918, QA SHA256
+9de5e1f4855d6b0c585533e72aaa1e0be557ab28efb0cbe0366b78167611cda8.
+Nine actual-input normal weapons x2 shooters x2 rosters=36 cases cross a
+living unprotected teammate with initialized original offensive boxes. HP,
+immunity, native hurt action and alive status stay unchanged. Original Zero
+beam sequences and tagged saber also cross the teammate; the identical saved
+saber then really hits/kills the original hostile. Actual rollback and both
+common completion markers pass. Charged/special cases remain; no count credit.
+
+E68 partial RES-009: Windows `tank-cursor-site2-server-result.json` child0,
+source90ea7c6, QA SHA256
+9f4409692a8583180362e78eb7a473ec867258739b0592e8b05a06632d3f796e.
+Original stage4 event29:E28F/sub20 at56,2098 matches detached original
+C0->E0/8E,8E,80,00. Four genuine acquisitions cover both collectors/rosters,
+all9 private meters/fractions and original award/lock/retirement/rollback.
+Five real health drops fill newly earned slot2 to8A. All eight actual menu
+uses select native cursor26 before Y, consume slot2, heal only their owner
+and preserve prior full8E slots. Native stage entry/exit, earned flag and
+consumed fill persist through eight actual stage loads/rollback, both alive.
+Internal opcode/state samplers observed no samples and were removed: their
+failed instrumentation does not invalidate directly observed native cursor/
+distinct-buffer/HP results. Now2/4 locations qualified; stage3 andstage5
+prerequisites remain unverified. Ledger172PASS/14I/162U is unchanged.
+
+Rejected oracles retained only for attribution: the first cocoon saber did
+real native damage16->14, not16->0; it did not cross the native12HP threshold,
+so its later retry is not a scripted-defeat finding. Use legal12HP and retain
+native damage limits before evaluating recovery/successor behavior. Charged
+Crystal activates a non-offensive native time effect; zero offensive boxes
+is not itself a failure. The open-room slide-turn probe is inapplicable to
+frozen X1 b7e3178/f77a4bd: MmxZeroSlideHold requires standing_blocked, i.e.
+a real low ceiling. Native open-room dash-to-walk turnaround is not that
+contract. Remove that probe rather than recording a false implementation gap.
+Only a genuine constrained passage can qualify ZER011/025/026.
