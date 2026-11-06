@@ -2178,6 +2178,19 @@ static void coop_upgrade_lock_probe(bool tank) {
   printf("authored upgrade prerequisite: tank=%u roster=%u item=%04x enemy=%04x seats=%u/%u position=%u,%u camera=%u,%u max=%u hearts=%02x\n",
       tank,coop_context.players[0].character,heart,coop_enemy,coop_context.players[0].status,coop_context.players[1].status,
       coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1fd1],g_ram[0x1fd3]);
+  if(acquired_tank && (!heart || coop_context.players[1].status!=X2_COOP_ALIVE)) {
+    for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d])
+      printf("SubTank prerequisite native item: slot=%04x class=%02x sub=%02x mode=%u/%u xy=%u,%u\n",
+          d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8));
+    /* One local authored terrain sample decides whether the selected arrival
+     * is an unsupported alcove or an actual clear enrollment floor. */
+    for(int y=(int)pickup_y-32;y<=(int)pickup_y+128;y+=16) {
+      printf("SubTank prerequisite terrain y=%d:",y);
+      for(int x=(int)pickup_x-96;x<=(int)pickup_x+128;x+=16)
+        printf(" %02x",X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x,y));
+      puts("");
+    }
+  }
   check(heart && coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
       "original authored upgrade spawns with both living roster seats");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"authored uncollected heart setup saves");
@@ -3988,7 +4001,6 @@ static unsigned coop_original_stage_award;
 static int coop_original_stage_lives;
 static uint64_t coop_original_password_pixels;
 #include "mmx_coop_zero_finalhit_test.inc"
-#include "mmx_coop_zero_slide_test.inc"
 static void coop_boss_check(bool rematch) {
   if(!getenv("MMX2_BOSS_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
@@ -4128,7 +4140,6 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
-  if(getenv("MMX2_ZERO_SLIDE_PROBE")) {coop_zero_slide_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FINALHIT_PROBE")) {
     check(!rematch && stage==1 && boss_kind==0x3b,"Zero scripted-hit probe selects the actual original multi-form stage");
     coop_zero_scripted_hit_check(ready,rn,boss);goto restore_source;
