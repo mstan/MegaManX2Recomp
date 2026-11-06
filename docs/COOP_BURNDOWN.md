@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,177 passes,107 open** (16 known implementation gaps and91 partial/
+items,178 passes,106 open** (16 known implementation gaps and90 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4374,3 +4374,40 @@ other unverified co-op checks, then fix/validate the accumulated list. Native
 saves/settings remain untouched. Guarded runs use isolated auto-cleaned
 profiles and dummy SDL video/audio; retain the small QA logs/jobs in the existing
 build-coop-checks evidence directory until final qualification/cleanup.
+
+
+## E76: existing common-profile negotiation gate is qualified
+
+NET-023 passes from retained real X2 tests and the unchanged negotiation path;
+no new build or gameplay run is needed. `src/x2_netplay.c` is unchanged since
+8703c04; the profile logic in engine05786e50 and net01b83e11 is clean at the
+pinned revisions. Actual SDL SSE2/AVX2/NEON availability, available generated/
+portable backends and architecture enter the per-seat transcript. X2C1 offers
+only portable-C profile0. The shared host waits for agreement before rollback
+boot/frame0. Selection is fixed; repeated/late setup and changed offers/ACKs
+refuse rather than renegotiate. Existing build/content checks stay mandatory.
+
+`lan-qualified.json` retains source8703c04 and exact binaries Windows
+3bad22f289c81905aa79f7ae24a45481ffcbce20ff5e4199359670980c1a296e / Deck
+f1ded5a3968ddd4f4aaa835e63b8fe8616e13309599368b7ca5c7012aca1d057.
+Both real machines agreed transcript844aadcf before rollback boot and retained
+it through38 correction episodes and native state-menu operations. This is
+startup/session evidence, not active campaign coverage.
+
+`netplay-viewport-windows-active-result.json` is0. Each retained peer log under
+`netplay-viewport-windows-active/peer{0,1}/pair.log` contains one profile0 /
+qualification58324331 / transcript844aadcf settlement before rollback boot,
+then520 actual gameplay ticks,25/27 correction episodes, charge/beams/saber
+and native pause, with matching167/192 positions and16/16 HP. Peer-log SHA256s:
+e7cc21f0158ac32650ff9ecccea924aa421706d56aa7ccf223b438e8c726b1ec and
+d8d9d8c36ed22c2b38057c9e16597178227c39b5841b750fe396bbf04b0618fe.
+The unchanged protocol folds every occupied seat's CPU/backend/profile offer
+into identity and rejects changed offers. Its existing startup_profiles_test
+covers mixed offers, common portable fallback, withheld/legacy peers and invalid
+ACKs; that source review supports the actual title runs rather than replacing
+them. No arbitrary cross-build compatibility or accelerated profile is claimed.
+NET-017/018/020 and remaining gameplay/disconnect gates remain independently U.
+
+Current284 active=178PASS+16I+90U=106open;64 OUT unchanged. No runtime change,
+new Linux validation, new temporary payload or release. Continue other U items
+before fixing the deferred gaps.

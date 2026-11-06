@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-06.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 177 passed, 107 open**
-(16 known implementation gaps; 91 partial/unverified).
+**284 co-op acceptance items: 178 passed, 106 open**
+(16 known implementation gaps; 90 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -40,9 +40,9 @@ No complete campaign acceptance or release-ready package is claimed.
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
-| NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
+| NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 8 | 7 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **284** | **177** | **107** | **16** | **91** |
+| **Total** | **284** | **178** | **106** | **16** | **90** |
 
 ## Next implementation/evaluation queue
 
@@ -435,7 +435,7 @@ These56 generic route/content audits are outside the co-op task. Applicable co-o
 - [ ] **NET-020** (U) Before frame0, peers agree assets/roster/options/aspect/cameras and safely reject incompatible plans. Evidence/gap: Full host-plan mismatch cases remain. X1: G062,G073.
 - [ ] **NET-021** (I) Independent activation/culling uses full rectangle unions, never mixed X/Y or the gap between views. Evidence/gap: Independent world activation remains. X1: G063.
 - [ ] **NET-022** (I) Changing displayed peer/view never selects a simulation actor or writes guest state. Evidence/gap: Independent presentation remains. X1: G062,G066.
-- [ ] **NET-023** (U) Peers settle one validated common CPU/backend profile before frame0 and keep it fixed. Evidence/gap: Required capability/profile gate remains unqualified here. X1: G073.
+- [x] **NET-023** (PASS) Peers settle one validated common CPU/backend profile before frame0 and keep it fixed. Evidence: E76 reuses the unchanged X2C1 portable-C gate, exact pinned shared protocol and retained real X2 LAN/Windows active matches. Both peers agree profile0/transcript844aadcf before rollback boot; Windows peers each complete520 gameplay ticks with one settlement callback and forced rollback. Actual SDL CPU/backend offers enter the immutable acknowledged transcript; late/repeated/changed setup cannot renegotiate. Existing build/content checks remain; no accelerated or arbitrary cross-build profile is admitted. X1: G073.
 - [ ] **NET-024** (U) Online cancel/disconnect/offline return preserves native saves, controls and personal settings. Evidence/gap: Full host UI/session teardown remains. X1: G073,G074.
 - [ ] **NET-025** (I) Rollback-owned dual-view visits prevent stationary respawn and rearm on correct leave/reentry. Evidence/gap: Independent visit history remains. X1: G065.
 - [ ] **NET-026** (I) Dual views retain native collected/one-shot controller flags and original entry timing. Evidence/gap: Independent one-shot ownership remains. X1: G060,G065.
@@ -620,3 +620,6 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 
 
 - **E75:** WPN-010 moves U->I for a confirmed simultaneous held-charge defect; no pass credit. Test11a716a, QA SHA256e41bb4bb902b40c0d5bb2045d4dbbbf1a882a21b9938c44d8608ead86c352ebb, `bubble-precharge-windows-result.json` intentionally exits1 after both rosters. Original X and matching single-caster co-op controls (either seat, plus quiet Zero controls) hold actual Y for201 frames, reach native clockC8/action4000 and retain0240 from a0400 starting reserve. Simultaneous real inputs0002/0002 retain4000/4000 andC8/C8 but leave00E0/00E0, with empty pools versus genuine control masks040/008. Failure mask0F identifies both seats in both rosters. Actual held-state rollback passes; no shot, charge, expenditure or release result is assigned. Runtime remains9929f22. Separately, testd7434eb / QA2fe0d9bc82c9c7e9d79be61ea193fd51a56d5955818ead5b0d6221a00f1c2060 passes both paired quiet/contact Windows jobs with two common completion markers each. Quiet samples match all960 observations and282 active observations per caster; initialized boss contact supplies one native damage point per case and both actual pools/reserves retire without spending the counterpart's reserve. Hostile intermediate phases/durations remain observations, not full fidelity acceptance;00CE73 marks a world start rather than completed effect work. Reject the initial X-vs-Zero muzzle comparison and the unready target/boss-owner/display-count preparation assumptions. WPN-009 retains broader charged fidelity. Current284 active=177PASS+16I+91U=107open;64 OUT unchanged. Continue other unverified co-op checks, then implement all deferred gaps.
+
+
+- **E76:** NET-023 passes by reusing existing real X2 evidence and verifying the negotiation path is unchanged, without another game run. `src/x2_netplay.c` has no changes since8703c04; engine05786e50 and net01b83e11 retain clean negotiation files. `lan-qualified.json` retains exact8703c04 source/Windows and Deck binary identities, agreed844aadcf transcript and real two-machine boot/state gates. `netplay-viewport-windows-active-result.json` is0; its two raw peer logs each settle portable profile0/qualification58324331 once before rollback boot and complete520 gameplay ticks with25/27 correction episodes. The gate exchanges actual SDL CPU/backend offers, admits only portable profile0, waits for acknowledged agreement before boot/frame0 and refuses changed offers/ACKs instead of switching. Reuse older Linux evidence only; no new Linux pass, acceleration or broader current gameplay/cross-build claim. NET-017/018/020 and other feature/teardown gates retain their individual open scope. Current284 active=178PASS+16I+90U=106open;64 OUT unchanged.
