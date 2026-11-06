@@ -78,8 +78,15 @@ static void coop_bubble_owner_check(unsigned enemy) {
       BubbleOwnerSample before;coop_bubble_sample(&before,caster,stock);
       unsigned input=before.energy && tick>=240 && tick%16==0?(stock?SNES_PAD_Y:SNES_PAD_Y<<(caster*12)):0;
       if(lane && (tick==40 || tick==80))input|=SNES_PAD_R<<((caster^1)*12);
-      coop_bubble_enemy_place(enemy,caster,stock,tick>=120 && !hit);frame(input);
-      if((g_ram[enemy+0x27]&127)<initial_hp)hit=1;
+      coop_bubble_enemy_place(enemy,caster,stock,tick>=120 && !hit);
+      if(!hit && (tick==119 || tick==120 || tick==121 || tick==150)) {
+        printf("Bubble contact prerequisite: roster=%u caster=%u lane=%u tick=%u target=%04x live=%u mode=%u/%u kind=%u HP=%u xy=%u,%u body=%u,%u camera=%u,%u\n",
+            coop_context.players[0].character,caster,lane,tick,enemy,g_ram[enemy],g_ram[enemy+1],g_ram[enemy+2],g_ram[enemy+10],g_ram[enemy+0x27]&127,
+            coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8),coop_word((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))+5),
+            coop_word((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+      }
+      frame(input);
+      if(g_ram[enemy] && (g_ram[enemy+0x27]&127)<initial_hp)hit=1;
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat))) {
         BubbleOwnerSample sample;coop_bubble_sample(&sample,seat,stock);
         active[seat]+=sample.mask!=0;unsigned count=coop_pool_count(sample.mask);if(count>peak[seat])peak[seat]=count;
