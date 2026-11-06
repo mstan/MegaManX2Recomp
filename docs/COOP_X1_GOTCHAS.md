@@ -1,5 +1,13 @@
 # X1 gotchas targeted in X2
 
+Owner scope correction2026-11-05: this crosswalk identifies co-op mechanisms,
+not an obligation to audit every native-game location or element. Historical
+MAP references and OUT boss-pattern rows are provenance only, excluded from
+active gates. Use representative real co-op interactions for distinct affected
+handlers and expand only for observed regressions or different co-op paths.
+Shared SubTank ownership/menu/fill/persistence already passes RES-009; no
+fourth-location test is required.
+
 Tracking: `beads-8wg.18.4`. Main [itemized acceptance ledger](COOP_CHECKLIST.md).
 This crosswalk contains 82 reference failure classes. Its rows are references,
 not 82 additional tasks or X2 passes. Each maps to stable acceptance IDs below.

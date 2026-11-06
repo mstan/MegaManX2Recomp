@@ -13,12 +13,21 @@ limitations and runnable setups. Deliver working X2 local and online X/Zero
 co-op satisfying those acceptance contracts, rather than merely producing
 more plans, tools, inventories or passing component checks.
 
-At preparation, the ledger contains **348 acceptance items: 111 bounded
-passes and 237 open**, comprising **27 known implementation gaps and 210
-partial/unverified items**. These are acceptance counts, not effort estimates
-or a percentage complete. The goal includes every unchecked item present at
-this baseline. Read their actual contracts; the priority list below does not
-replace or narrow them. There is currently no complete campaign acceptance.
+Owner scope correction2026-11-05 governs this goal: qualify the changes and
+regressions introduced by co-op. Use representative real gameplay for distinct
+affected ownership/contact/rendering/script paths; common handlers reuse
+evidence. Do not audit every collectible, route, enemy placement, boss attack/
+weakness or music track. Expand for a distinct co-op code path or an observed
+regression. Preserve original-game behavior without requiring an exhaustive
+content audit as proof.
+
+The current active ledger is284 co-op criteria:175PASS,14I and95U (109open).
+The historical348-row inventory retains64 OUT records (56 generic route
+audits and8 exhaustive boss-pattern audits); these are scope removals, not
+passed tests. RES-009 already passes shared SubTank ownership/fill, both-seat
+menus, persistence and rollback. Stop further per-location tank qualification.
+This correction supersedes earlier instructions that made every baseline row
+or full native campaign coverage mandatory. The active checklist is authoritative.
 
 Continue independently through coherent implementation and qualification
 batches. Do not end after one convenient fix or replace required work with a
@@ -130,9 +139,10 @@ X2 counterparts and regression classes still require evaluation.
 4. **DMG-008/012..016 and CAM-004..007:** qualify survivor immunity, captures,
    native forces/stun, vertical catch-up and real pits. Preserve separate
    victims/timers and original world cadence.
-5. Burn down remaining VIS/ZER/WPN/RES/LIF/NAT cases alongside authored
-   MAP/BOS/STY coverage. Finish all native routes, normal boss mechanics and
-   rematches, actual X-Hunter parts, fortress progression and endings.
+5. Burn down remaining co-op mechanisms in VIS/ZER/WPN/RES/LIF/NAT and
+   scene/boss/shared-progress ownership. Select representative encounters for
+   distinct affected handlers; do not require complete routes, boss patterns
+   or every collectible location. Reuse accepted part/branch/ending evidence.
 6. Implement and qualify remaining independent online cameras/world state,
    current separate-machine active peers on the chosen OS, adverse-network cases, rewind and
    suspended-pass correctness. Finish launcher/controller, runtime performance,
@@ -140,7 +150,7 @@ X2 counterparts and regression classes still require evaluation.
 
 Reorder compatible items when implementation dependencies, demonstrated risk
 or real capacity make another item more productive. Preserve the complete
-unchecked scope. VIS-012 is already accepted by `0cf4819`: actual charged-shot
+active co-op scope. Retired OUT records are not work items. VIS-012 is already accepted by `0cf4819`: actual charged-shot
 retirement/reuse passes both OSes, rosters and seats with the existing native
 upload cache. Do not reopen it solely to produce another receipt. All charged
 poses/partial-DMA inheritance and pool pressure remain separate open contracts.
@@ -174,9 +184,11 @@ Qualification must establish the actual contract in the built game:
 - Actual native terrain, actors, allocation, collision, damage, scripts,
   awards and transitions. Prepare positions/progression with authorized
   cheats/teleports, but do not write the result claimed as tested.
-- Campaign coverage derived from actual X2 content tables, including routes,
-  alternate paths, checkpoints, retries, bosses and true exits/next stages.
-  Stage loading, screenshots or registered hooks alone are insufficient.
+- Real gameplay that exercises the distinct co-op mechanism being tested,
+  including appropriate owner/seat/lifecycle states. Consult native content
+  tables to find a representative setup when needed; do not turn them into
+  an exhaustive content inventory. Loading/screenshots/hooks alone do not
+  prove the claimed co-op behavior.
 - Current-build save/load and actual rollback/rewind at meaningful affected
   states; native saves/settings preserved. Qualify the required active
   gameplay/features and independent cameras on the chosen OS; no second-OS
@@ -291,19 +303,19 @@ authorization does not waive the owner's explicit visual/merge gates for reviewe
 engine/framework PRs. Complete concrete preparation before any genuinely required
 final approval.
 
-The goal is complete only when every required baseline open item has either
+The goal is complete only when every active co-op acceptance item has either
 passed its actual acceptance criteria or has a justified source-backed
 non-applicability disposition, all newly blocking defects are resolved, and
 the required owner observations and package/handoff criteria are satisfied.
-Preserve the original requirements even if an attempted implementation fails.
+Preserve the corrected co-op requirements even if an attempted implementation fails. Retired OUT items do not block completion.
 Documentation, successful builds, deferred items and dwindling time/budget do
 not establish completion.
 
 If an unavoidable external prerequisite prevents the last checks, report the
 exact remaining IDs, required input and prepared runnable setup; retain honest
 open status and continue any independent remaining work. Do not claim the goal
-complete while required human checks, independent online behavior, campaign
-routes, endings or packaging remain unverified. Honor explicit owner requests
+complete while required co-op human checks, independent online behavior,
+scene/progress ownership or packaging remain unverified. Honor explicit owner requests
 to stop/pause and the active goal system's status/budget rules.
 
 At final delivery, provide concise user-visible fixes and measured outcomes,
