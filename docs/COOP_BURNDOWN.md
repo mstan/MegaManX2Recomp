@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-170 bounded passes, 178 open** (14 known implementation gaps and 164 partial/
+171 bounded passes, 177 open** (14 known implementation gaps and 163 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -4057,3 +4057,37 @@ against df5bf90 confirms tests/tools/runtime/mod/build/pin sources exactly
 match the last accepted E63 state; only findings/documentation remain.
 Do not reuse the removed prototype's generic32HP-actor check as Hunter
 identity. No additional acceptance credit is taken.
+
+
+## Evaluate unverified checks before deferred fixes (2026-11-05, E64)
+
+Owner defers the14 known implementation gaps until the partial/unverified
+checks are evaluated. Add confirmed defects to the existing I list, retaining
+IDs/contracts; U-to-I is an evaluated finding, not a pass. Failed setup is U.
+
+RES-008 passes in actual Windows native gameplay. Reuse original29:D69A
+Heart Tank allocation, contact, upgrade/refill lock and retirement. Existing
+checkpoint/position/protection assists bypass approach only. Test5bb0550
+observes the real shared maximum16->18 with either collector in both rosters;
+collector HP18 and partner HP16 stay distinct. Capture both actual HUD
+columns after the grant, then use the detached original Cx4/OAM output with
+the earned maximum and each observed HP as the independent reference. All
+eight1280-pixel columns match exactly (554 opaque pixels each). Actual
+post-award save/replay preserves inventory, both bodies and composed HUD.
+`heart-earned-hud-server-result.json` child0 includes both common completion
+markers; QA SHA2560bde45a6848d96180c0fa54253dce37c23859c901c4254210bd45ea183e587ea.
+Existing E27 fallen/lock cases are reused rather than repeated. Production
+9929f22 and all dependency/ROM identities remain unchanged.171PASS/14I/163U.
+
+RES-007 is still U. First size setup confused subtype bit7 (persistence)
+with size: both00 and80 produce a large8-unit drop. Original01:D2B9..C2
+chooses8 when subtype&7F is zero, otherwise2; use actual81 for small.
+That rejected oracle is not a product defect. Corrected8609315/SHA
+79c002f4458040345dc59d7d461884b6f618059aa43d1f4cb55ac605933c2b23
+compares native/co-op small ammo4->6 for P1; P2 native4->6/co-op4->4 needs
+actual contact/other-inventory attribution. The minimal a65b494 diagnostic
+is running. No mismatch is yet credited as an implementation gap.
+The bounded focus check selects the existing actual stage2 SubTank fixture
+and detached original grant/shared-inventory/menu/rollback comparison next;
+stop further event-directory exploration or all-four fixture design until
+that concrete site is evaluated.

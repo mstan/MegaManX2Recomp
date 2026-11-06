@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-05.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 170 passed, 178 open**
-(14 known implementation gaps; 164 partial/unverified).
+**348 acceptance items: 171 passed, 177 open**
+(14 known implementation gaps; 163 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -27,7 +27,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | IMP: X3 import and activation | 12 | 12 | 0 | 0 | 0 |
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 13 | 4 | 0 | 4 |
-| RES: Pickups, progression and personal menus | 16 | 13 | 3 | 0 | 3 |
+| RES: Pickups, progression and personal menus | 16 | 14 | 2 | 0 | 2 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
 | WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
@@ -40,7 +40,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **170** | **178** | **14** | **164** |
+| **Total** | **348** | **171** | **177** | **14** | **163** |
 
 ## Next implementation/evaluation queue
 
@@ -116,7 +116,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **RES-005** (PASS) A native one-up grants one shared team life. Evidence/gap: E02 X1: G042.
 - [x] **RES-006** (PASS) Both seats overlapping a one-up still grant exactly one life. Evidence/gap: E02 X1: G042.
 - [ ] **RES-007** (U) Small health and remaining pickup sizes retain native collector amounts/overflow. Evidence/gap: The large-item cases are insufficient. X1: G042.
-- [ ] **RES-008** (U) Actual Heart Tank acquisition increases shared maximum HP and updates both actors/HUDs. Evidence/gap: Natural upgrade acquisition remains. X1: G044.
+- [x] **RES-008** (PASS) Actual Heart Tank acquisition increases shared maximum HP and updates both actors/HUDs. Evidence/gap: E64 original29:D69A heart, both collector seats/rosters on Windows: native grant raises16->18, collector HP18/other16, both rendered bars exactly match detached original upgraded Cx4/OAM pixels; actual current-state rollback and common tails pass. Loader/position/protection assists bypass approach only; grant/lock/HP/HUD results stay native. X1: G044.
 - [ ] **RES-009** (U) Each actual Sub Tank unlock is shared, persistent and usable from either personal menu. Evidence/gap: Consumption is qualified; acquisition remains. X1: G044.
 - [x] **RES-010** (PASS) Either living seat owns its original weapon/subtank menu in both rosters. Evidence/gap: E02 X1: G003,G041.
 - [x] **RES-011** (PASS) The other seat cannot move the menu owner's cursor or selection. Evidence/gap: E02 X1: G003.
@@ -572,3 +572,5 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E62:** STY-013 passes. `sigma-sty{001,003,004,002}-server-result.json` child0 completes both rosters/entrants without earlier parts; original initialized32/64HP Sigma forms take real fatal projectile damage after explicit1HP prerequisites and reach the native escape/cliff/credits/Capcom ending. Stock missing-parts reference child0; cliff comparison inspected, final native Black Zero screen byte-matches stockSHA25623405a708d125c1d9ce821226349b0523115164df22db2f3616d24a8dc07007f.001 has co-op P2 Zero fallen while X finishes;004 has P1 Zero fallen while P2 X finishes. Current ending state5 retains each Zero statusFALLEN2, while original story Zero remains canonical.003/002 finish with both alive. No actual parts acquisition/full-pattern/force/route/peer acceptance is inferred. All eight Sigma roster/entrant/parts cases now pass; four remaining STY contracts are actual X-Hunter part acquisition and persistence.169 passed/179 open (14I/165U),58 closures from237-open baseline. Next evaluate ZER-027 native hurt/charge retention/cancellation with the existing real hostile fixture and frozen X1 original contract; prepared24-case Windows job has no result yet.
 
 - **E63:** ZER-027 passes. Final test5446b17, QA SHA256a62b8f9aa452273be725a1d5e4773a3d0568268ddc30a82bac11fe67fd94bef9, `hurt-charge-final-server-result.json` child0,24 native cases (12/roster), two common completion markers and no diagnostic control snapshots. Original charge thresholds21/81/141/201 held/released during actual0E recoil freeze for all29 steady native hurt updates, then all16 releases allocate new native projectiles. Genuine ground/air windup and saber cancel; both fired beams remain alive at cancellation. HP14/lives2, both living players/private inventories and actual hurt rollback pass. The frozen X1 contract is7592a20 lines775..779. Correct rejected test assumptions: HP loss precedes native hurt entry, so observe entry9430 versus completion94C1 and allow the transition update before freezing; use new native slot allocation instead of an arbitrary projectile proximity test. Same-world ordinary-release controls proved both seats fire normally; final clean run removes those controls/traces and still passes. No runtime defect/fix or capture/stun/script-lock acceptance is inferred.170 passed/178 open (14I/164U),59 closures from237-open baseline.
+
+- **E64:** RES-008 passes via `heart-earned-hud-server-result.json` child0 (source5bb0550, QA SHA2560bde45a6848d96180c0fa54253dce37c23859c901c4254210bd45ea183e587ea). Four actual original29:D69A Heart Tank acquisitions cover either collector/both rosters. Native shared maximum16->18, collector HP18/partner16 and eight1280-pixel HP column comparisons match original detached Cx4/OAM exactly (554 opaque pixels each,0 differences). Actual post-acquisition private inventory/HUD rollback and both common completion markers pass. No grant/lock/success flag supplied; earlier loader/position/protection assists remain explicit. Existing E27 fallen/lock evidence is retained, not rerun.171 passed/177 open (14I/163U),60 closures from237-open baseline. Owner defers known/new proven implementation gaps until U evaluation is finished; RES-007 small-drop P2 discrepancy is being attributed and has no pass/defect credit yet.
