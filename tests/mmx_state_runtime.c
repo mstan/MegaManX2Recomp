@@ -4189,6 +4189,7 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  if(getenv("MMX2_BUBBLE_BOSS_PROBE")) {coop_bubble_owner_check(boss);goto restore_source;}
   if(getenv("MMX2_SHARED_BOSS_HIT_PROBE")) {coop_shared_hit_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FINALHIT_PROBE")) {
     check(!rematch && stage==1 && boss_kind==0x3b,"Zero scripted-hit probe selects the actual original multi-form stage");
@@ -4658,7 +4659,7 @@ static void coop_native_check(unsigned roster) {
     if(refill_focus || pickup_focus)coop_pickup_check();
     if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
     if(pool_focus)coop_pool_pressure_check();
-    if(bubble_focus)coop_contact_check();
+    if(bubble_focus && !getenv("MMX2_BUBBLE_BOSS_PROBE"))coop_contact_check();
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
     if(!focused) {
       frame(SNES_PAD_Y<<12);

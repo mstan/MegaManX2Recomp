@@ -21,7 +21,9 @@ static void coop_bubble_enemy_place(unsigned enemy,unsigned caster,bool stock,bo
   unsigned x=coop_word(body+5)-64,y=coop_word(body+8)+24;
   if(contact)for(unsigned i=0;i<9;++i) {
     const uint8_t *shot=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
-    if(!shot[0] || shot[10]!=17 || !coop_word(shot+0x20))continue;
+    if(!shot[0] || shot[10]!=8 || !coop_word(shot+0x20) ||
+        abs((int)coop_word(shot+5)-(int)coop_word(body+5))>64 ||
+        abs((int)coop_word(shot+8)-(int)coop_word(body+8))>64)continue;
     const uint8_t *sb=g_snes->cart->rom+0x30000+(coop_word(shot+0x20)&32767);
     const uint8_t *eb=g_snes->cart->rom+0x30000+(coop_word(g_ram+enemy+0x20)&32767);
     x=coop_word(shot+5)+(shot[0x11]&64?-(int8_t)sb[0]:(int8_t)sb[0])-(g_ram[enemy+0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]);
@@ -86,7 +88,11 @@ static void coop_bubble_owner_check(unsigned enemy) {
             coop_word((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
       }
       frame(input);
-      if(g_ram[enemy] && (g_ram[enemy+0x27]&127)<initial_hp)hit=1;
+      if(g_ram[enemy] && (g_ram[enemy+0x27]&127)<initial_hp) {
+        if(!hit)printf("Bubble real shield hit: roster=%u caster=%u lane=%u tick=%u HP=%u->%u mode=%u/%u\n",
+            coop_context.players[0].character,caster,lane,tick,initial_hp,g_ram[enemy+0x27]&127,g_ram[enemy+1],g_ram[enemy+2]);
+        hit=1;
+      }
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat))) {
         BubbleOwnerSample sample;coop_bubble_sample(&sample,seat,stock);
         active[seat]+=sample.mask!=0;unsigned count=coop_pool_count(sample.mask);if(count>peak[seat])peak[seat]=count;
