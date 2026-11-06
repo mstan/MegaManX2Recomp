@@ -1064,7 +1064,7 @@ static void coop_weapon_picture_check(void) {
         "the original global scene lock remains authoritative for both native controllers");
   check(RtlLoadSnapshotFromMemory(saved,n),"different-weapon picture comparison restores original inventory");free(saved);free(ready);
 }
-static void coop_menu_check(bool acquired_tank) {
+static void coop_menu_check(bool acquired_tank,unsigned tank_index) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native pause ownership fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native pause ownership fixture saves");
@@ -1074,8 +1074,9 @@ static void coop_menu_check(bool acquired_tank) {
     for(unsigned i=1;i<16;i+=2)g_ram[X2_COOP_ENERGY+i]|=64;
     g_ram[X2_COOP_BODY+0x27]=136;coop_context.players[1].body[0x27]=134;
     if(!acquired_tank)g_ram[0x1fb6]=0x8e;
-    else check((g_ram[0x1fb6]&128) && (g_ram[0x1fb6]&31)>=10,"native menu uses the actually acquired and natively filled tank");
-    unsigned tank_before=g_ram[0x1fb6]&31;
+    else check(tank_index<4 && (g_ram[0x1fb6+tank_index]&128) && (g_ram[0x1fb6+tank_index]&31)>=10,
+        "native menu uses the actually acquired and natively filled tank");
+    unsigned tank_before=g_ram[0x1fb6+tank_index]&31;uint8_t other_tanks[4];memcpy(other_tanks,g_ram+0x1fb6,4);
     frame(SNES_PAD_START<<(seat*12));
     for(unsigned i=0;i<180 && (g_ram[0x1ed9]!=2 || X2CoopRuntimeMenuOwner()!=seat+1);++i)frame(0);
     printf("native co-op menu opens: seat=%u state=%u/%u cursor=%u owner=%u world=%u/%u\n",
@@ -1092,14 +1093,18 @@ static void coop_menu_check(bool acquired_tank) {
     unsigned other_hp=coop_context.players[seat^1].body[0x27]&127;
     frame(SNES_PAD_RIGHT<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
     check(g_ram[0x1eda]==2,"owner reaches the shared native subtank menu");
+    for(unsigned i=0;i<tank_index;++i) {frame(SNES_PAD_DOWN<<(seat*12));for(unsigned gap=0;gap<5;++gap)frame(0);}
     frame(SNES_PAD_Y<<(seat*12));frame(0);
     coop_combat_replay("active subtank healing rollback matches");
     for(unsigned i=0;i<70;++i)frame(0);
-    printf("native co-op subtank: owner=%u hp=%u other=%u tank=%02x\n",seat,
-        g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[seat^1].body[0x27]&127,g_ram[0x1fb6]);
+    printf("native co-op subtank: owner=%u hp=%u other=%u slot=%u tank=%02x all=%02x/%02x/%02x/%02x\n",seat,
+        g_ram[X2_COOP_BODY+0x27]&127,coop_context.players[seat^1].body[0x27]&127,tank_index,g_ram[0x1fb6+tank_index],
+        g_ram[0x1fb6],g_ram[0x1fb7],g_ram[0x1fb8],g_ram[0x1fb9]);
     check((g_ram[X2_COOP_BODY+0x27]&127)==g_ram[0x1fd1] &&
-        (coop_context.players[seat^1].body[0x27]&127)==other_hp && (g_ram[0x1fb6]&31)<tank_before,
+        (coop_context.players[seat^1].body[0x27]&127)==other_hp && (g_ram[0x1fb6+tank_index]&31)<tank_before,
         "shared subtank drains through native healing for only its menu owner");
+    if(acquired_tank)for(unsigned i=0;i<4;++i)if(i!=tank_index)
+      check(g_ram[0x1fb6+i]==other_tanks[i],"native menu leaves every nonselected earned tank unchanged");
     frame(SNES_PAD_LEFT<<(seat*12));for(unsigned i=0;i<5;++i)frame(0);
     check(!g_ram[0x1eda] && g_ram[0x1ee2]==2,"subtank returns to the owner's selected native weapon");
     frame(SNES_PAD_START<<(seat*12));
@@ -1388,7 +1393,7 @@ static void coop_zero_combat_check(unsigned zero) {
   /* The same native owner/input/subtank/rollback checks must also work while
    * Zero's saber filters the player's native action-edge word. The helper
    * returns to this exact active attack before the real hit check continues. */
-  coop_menu_check(false);
+  coop_menu_check(false,0);
   for(unsigned i=0;i<24 && !z->hits;++i) {
     frame(0);
     if(z->slash>=7 && z->slash<=13) {
@@ -2088,6 +2093,7 @@ static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
 }
 #include "mmx_coop_subtank_acquired_test.inc"
 static void coop_upgrade_lock_probe(bool tank) {
+  bool acquired_tank=tank && getenv("MMX2_SUBTANK_EARNED_PROBE");
   /* Original stage1 events29:D69A (heart0B/sub1 at1008/597) and
    * 29:DBEF (subtank05/sub40 at2168/575, stage2). Reuse the
    * supported checkpoint positioning prerequisite, leaving the event,
@@ -2095,8 +2101,13 @@ static void coop_upgrade_lock_probe(bool tank) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap);
   check(saved && ready,"authored heart-lock setup allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"authored heart-lock source scene saves");
-  unsigned stage=tank?2:1,pickup_x=tank?2168:1008,pickup_y=tank?575:597;
-  unsigned arrival_x=pickup_x-80,camera_x=pickup_x-160;
+  /* Native typed event streams29:D3D1: DBEF/E068/E28F/E6DE. Earlier
+   * tanks/fullness are prerequisites; the selected collectible stays unearned. */
+  static const unsigned sites[][4]={{2,2168,575,0x40},{3,1912,1378,0x80},{4,56,2098,0x20},{5,3274,182,0x10}};
+  unsigned site=acquired_tank && getenv("MMX2_SUBTANK_SITE")?(unsigned)atoi(getenv("MMX2_SUBTANK_SITE")):0;
+  check(site<4,"actual tank fixture selects an authored original site");
+  unsigned stage=tank?sites[site][0]:1,pickup_x=tank?sites[site][1]:1008,pickup_y=tank?sites[site][2]:597;
+  unsigned tank_flag=sites[site][3],arrival_x=pickup_x<128?pickup_x+96:pickup_x-80,camera_x=pickup_x<160?0:pickup_x-160;
   uint8_t *table=g_snes->cart->rom+6u*32768u+(0xa4c5u&32767u);
   unsigned record=coop_word(table+coop_word(table+stage*2));
   uint8_t *cp=table+record,original[31];
@@ -2106,6 +2117,14 @@ static void coop_upgrade_lock_probe(bool tank) {
     /* Position the native loader in the authored upper Sub Tank room;
      * bypass its camera traversal only, retaining native terrain/events. */
     cp[10]=cp[20]=0;cp[11]=cp[21]=2;cp[22]=0xf8;cp[23]=2;
+    if(acquired_tank && site) {
+      unsigned camera_y=(pickup_y-96)&~15u;
+      const unsigned offsets[]={6,8,10,12,14,16,18,20,22};
+      const unsigned values[]={pickup_y-24,camera_x,camera_y,camera_x/2,camera_y/2,camera_x,camera_x,camera_y,camera_y};
+      for(unsigned i=0;i<9;++i) {cp[offsets[i]]=(uint8_t)values[i];cp[offsets[i]+1]=(uint8_t)(values[i]>>8);}
+      for(unsigned i=0;i<site;++i) {g_ram[0x1fd0]|=(uint8_t)sites[i][3];g_ram[0x1fb6+i]=159;}
+      check(!(g_ram[0x1fd0]&tank_flag) && !g_ram[0x1fb6+site],"earlier progress never supplies the tested tank flag/slot");
+    }
   }
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
   g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
@@ -2124,14 +2143,14 @@ static void coop_upgrade_lock_probe(bool tank) {
   }
   memcpy(cp,original,sizeof(original));
   unsigned heart=0;
-  for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d] && g_ram[d+10]==(tank?5:0xb) && g_ram[d+11]==(tank?0x40:1))heart=d;
+  for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d] && g_ram[d+10]==(tank?5:0xb) && g_ram[d+11]==(tank?tank_flag:1))heart=d;
   printf("authored upgrade prerequisite: tank=%u roster=%u item=%04x enemy=%04x seats=%u/%u position=%u,%u camera=%u,%u max=%u hearts=%02x\n",
       tank,coop_context.players[0].character,heart,coop_enemy,coop_context.players[0].status,coop_context.players[1].status,
       coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1fd1],g_ram[0x1fd3]);
   check(heart && coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
       "original authored upgrade spawns with both living roster seats");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"authored uncollected heart setup saves");
-  bool acquired_tank=tank && getenv("MMX2_SUBTANK_EARNED_PROBE");AcquiredTankReference tank_reference={0};
+  AcquiredTankReference tank_reference={0};
   if(acquired_tank)tank_reference=coop_subtank_original_reference(heart,pickup_x,pickup_y);
   for(int dead=3;dead>=0;--dead) {
     if((getenv("MMX2_HEART_HUD_PROBE") || acquired_tank) && dead<2)continue;
@@ -2188,7 +2207,9 @@ static void coop_upgrade_lock_probe(bool tank) {
     printf("authored upgrade/death lock: tank=%u roster=%u dead=%d lock_updates=%u timer=%06x->%06x changed=%u moved=%u max=%u->%u heart=%02x lives=%u/%u mode=%u/%u fallen=%u action=%02x/%02x\n",
         tank,coop_context.players[0].character,dead,locks,before,after,changed,moved,maximum,g_ram[0x1fd1],g_ram[0x1fd3],g_ram[0x1fb3],lives,
         g_ram[0xd1],g_ram[0xd2],coop_context.players[live^1].status,coop_context.players[live^1].body[2],coop_context.players[live^1].body[3]);
-    check(locks>=8 && !g_ram[0x1f2b] && (tank?(g_ram[0x1fd1]==maximum && reserve==0 && g_ram[0x1fb6]==128):
+    check(locks>=8 && !g_ram[0x1f2b] && (tank?(g_ram[0x1fd1]==maximum &&
+        (acquired_tank?(g_ram[0x1fd0]==tank_reference.upgrades && !memcmp(g_ram+0x1fb6,tank_reference.tanks,4)):
+          (reserve==0 && g_ram[0x1fb6]==128))):
         (g_ram[0x1fd1]==maximum+2 && (g_ram[0x1fd3]&1))),
         "actual authored upgrade grants shared inventory through its complete native special lock");
     check((dead>=2 || changed) && !moved,"native upgrade lock pauses all living movement while any fallen death countdown advances");
@@ -4503,7 +4524,7 @@ static void coop_native_check(unsigned roster) {
       coop_x_palette_check();
       coop_weapon_hud_check();
       coop_pickup_check();
-      coop_menu_check(false);
+      coop_menu_check(false,0);
       coop_shot_check();
       coop_reused_shot_check();
       coop_weapon_picture_check();

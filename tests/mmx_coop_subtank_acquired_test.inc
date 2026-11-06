@@ -1,19 +1,25 @@
-/* RES-009: evaluate the existing authored stage2 SubTank before adding sites. */
-typedef struct AcquiredTankReference {uint8_t upgrades,tanks[4];} AcquiredTankReference;
+/* RES-009: original authored collectibles and their native allocated slots. */
+typedef struct AcquiredTankReference {uint8_t upgrades,tanks[4];unsigned new_slot;} AcquiredTankReference;
 static AcquiredTankReference coop_subtank_original_reference(unsigned item,unsigned x,unsigned y) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"actual SubTank reference allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n && X2CoopRuntimeDetach(),"actual SubTank uses detached original grant reference");
-  uint8_t before=g_ram[0x1fd0],energy[X2_COOP_ENERGY_BYTES];memcpy(energy,g_ram+X2_COOP_ENERGY,sizeof(energy));
+  uint8_t before=g_ram[0x1fd0],before_tanks[4],flag=g_ram[item+11]&240,energy[X2_COOP_ENERGY_BYTES];
+  memcpy(before_tanks,g_ram+0x1fb6,4);memcpy(energy,g_ram+X2_COOP_ENERGY,sizeof(energy));
+  check(flag && !(flag&(flag-1)) && !(before&flag),"original authored tank starts without its own collected flag");
   unsigned lives=g_ram[0x1fb3];g_ram[X2_COOP_BODY+0x27]=(uint8_t)(128|g_ram[0x1fd1]);g_ram[X2_COOP_BODY+0x28]=128;
   coop_place(g_ram+X2_COOP_BODY,x,y);unsigned tick=0;
   for(;tick<600 && (g_ram[item] || g_ram[0x1f2b]);++tick)frame(0);
-  AcquiredTankReference result={g_ram[0x1fd0],{0}};memcpy(result.tanks,g_ram+0x1fb6,4);
+  AcquiredTankReference result={g_ram[0x1fd0],{0},4};memcpy(result.tanks,g_ram+0x1fb6,4);
+  unsigned added=0;
+  for(unsigned i=0;i<4;++i)if(before_tanks[i]!=result.tanks[i]) {
+    check(!before_tanks[i] && result.tanks[i]==128,"original tank grant adds one genuinely new empty slot");
+    result.new_slot=i;++added;
+  }
   printf("original authored SubTank: ticks=%u flags=%02x->%02x tanks=%02x/%02x/%02x/%02x lives=%u/%u\n",
       tick,before,result.upgrades,result.tanks[0],result.tanks[1],result.tanks[2],result.tanks[3],g_ram[0x1fb3],lives);
-  check(!g_ram[item] && !g_ram[0x1f2b] && result.upgrades==(before|64) && result.tanks[0]==128 &&
-      !result.tanks[1] && !result.tanks[2] && !result.tanks[3] && g_ram[0x1fb3]==lives,
-      "original actual stage2 SubTank grants its own collected flag and one empty tank");
+  check(!g_ram[item] && !g_ram[0x1f2b] && result.upgrades==(before|flag) && added==1 && g_ram[0x1fb3]==lives,
+      "original authored SubTank grants its own collected flag and one empty tank");
   check(!memcmp(energy,g_ram+X2_COOP_ENERGY,sizeof(energy)),"original SubTank grant preserves native weapon inventory");
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(saved,n),
       "original SubTank comparison restores genuinely uncollected co-op room");free(saved);return result;
@@ -33,14 +39,16 @@ static void coop_acquired_subtank_menu_check(const AcquiredTankReference *refere
     unsigned tick=0;for(;tick<400 && g_ram[d];++tick)frame(0);
     check(!g_ram[d] && !g_ram[0x1f2b],"real full-health drop fills the actually earned tank and retires");
   }
-  printf("actually earned SubTank filled: roster=%u flags=%02x tank=%02x lives=%u/%u\n",
-      coop_context.players[0].character,g_ram[0x1fd0],g_ram[0x1fb6],g_ram[0x1fb3],lives);
-  check(g_ram[0x1fd0]==reference->upgrades && (g_ram[0x1fb6]&31)>=10 && g_ram[0x1fb3]==lives,
+  unsigned slot=reference->new_slot;check(slot<4,"original reference identifies the actually earned tank slot");
+  printf("actually earned SubTank filled: roster=%u flags=%02x slot=%u tank=%02x lives=%u/%u\n",
+      coop_context.players[0].character,g_ram[0x1fd0],slot,g_ram[0x1fb6+slot],g_ram[0x1fb3],lives);
+  unsigned filled=g_ram[0x1fb6+slot]&31;
+  check(g_ram[0x1fd0]==reference->upgrades && filled>=10 && g_ram[0x1fb3]==lives,
       "native overflow fills the actual acquired tank without supplying its fill/unlock");
   coop_combat_replay("actually acquired and natively filled shared SubTank survives rollback");
-  coop_menu_check(true);
+  coop_menu_check(true,slot);
   uint8_t tanks[4];memcpy(tanks,g_ram+0x1fb6,4);
-  check(g_ram[0x1fd0]==reference->upgrades && (tanks[0]&128) && (tanks[0]&31)<10,
+  check(g_ram[0x1fd0]==reference->upgrades && (tanks[slot]&128) && (tanks[slot]&31)<filled,
       "actual menu consumption retains the real SubTank unlock");
   /* Bypass route selection only. The original next-stage initialization
    * must preserve the earned flag and genuinely consumed tank inventory. */
