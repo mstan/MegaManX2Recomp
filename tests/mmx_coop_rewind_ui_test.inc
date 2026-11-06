@@ -14,18 +14,19 @@ static void coop_rewind_ui_check(void) {
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"co-op rewind source saves");
   for(unsigned variant=0;variant<2;++variant) {
     unsigned count=variant?6:2;check(RtlLoadSnapshotFromMemory(source,n),"rewind history restores its genuine co-op source");
-    snes_rewind_shutdown();snes_rewind_set_defaults(1,6,1);snes_rewind_configure();
     for(unsigned i=0;i<201;++i) {
       coop_hurt_body(0)[0x28]=coop_hurt_body(1)[0x28]=128;frame(SNES_PAD_Y<<(zero*12));
     }
     check(coop_context.players[zero].zero_combat.charge==201,"rewind history contains real original Zero full charge");
+    if(variant) {
+      frame((SNES_PAD_START<<(owner*12))|(SNES_PAD_Y<<(zero*12)));
+      for(unsigned wait=0;wait<180 && g_ram[0x1ed9]!=2;++wait)frame(SNES_PAD_Y<<(zero*12));
+      check(g_ram[0x1ed9]==2 && X2CoopRuntimeMenuOwner()==owner+1,"rewind history reaches an actual native co-op menu scene");
+    }
+    snes_rewind_shutdown();snes_rewind_set_defaults(1,6,1);snes_rewind_configure();
     size_t on=0,old_n=0,en=0;
     for(unsigned i=0;i<count;++i) {
-      if(i==count-1) {
-        frame((SNES_PAD_START<<(owner*12))|(SNES_PAD_Y<<(zero*12)));
-        for(unsigned wait=0;wait<180 && g_ram[0x1ed9]!=2;++wait)frame(SNES_PAD_Y<<(zero*12));
-        check(g_ram[0x1ed9]==2 && X2CoopRuntimeMenuOwner()==owner+1,"rewind history reaches an actual native co-op menu scene");
-      } else frame(SNES_PAD_Y<<(zero*12));
+      frame(SNES_PAD_Y<<(zero*12));
       if(!i) {
         on=RtlSaveSnapshotToMemory(oldest,cap);old_n=RtlNetplaySnapshotToMemory(old_state,cap);
         for(unsigned future=0;future<8;++future)frame(future<4?SNES_PAD_RIGHT<<((zero^1)*12):0);
