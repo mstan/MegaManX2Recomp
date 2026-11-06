@@ -50,7 +50,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       g_ram[X2_COOP_ENERGY+3]=0xc4; /* Small real reserve reaches native depletion in this bounded run. */
       g_ram[X2_COOP_BODY+0x28]=128;
     }
-    check(X2CoopContextSelect(&coop_context,g_ram,0),"Bubble prerequisite restores world projection");g_ram[0x1fd0]|=2;
+    check(X2CoopContextSelect(&coop_context,g_ram,coop_context.anchor),"Bubble prerequisite restores the actual world owner");g_ram[0x1fd0]|=2;
     unsigned casters=dual?3:1u<<caster;
     for(unsigned select=0;select<2;++select) {
       coop_bubble_enemy_place(enemy,caster,false,false);
