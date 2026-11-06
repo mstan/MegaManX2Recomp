@@ -344,7 +344,8 @@ def continue_sigma_case(driver, profile, entrant=0):
                 for i in range(0, len(pool), 64) if pool[i]]
 
     def observe():
-        return dict(state=list(driver.read(0xd0, 4)), control=driver.byte(0x9da),
+        body=driver.read(0x9d8,0x70)
+        return dict(state=list(driver.read(0xd0, 4)), control=body[2], sequence=body[0x6f], pose=body[0x17],
                     camera=[driver.word(0x1e5d), driver.word(0x1e60)], actors=actors())
 
     result = dict(passed=False, scope='First original Sigma combat; complete ending remains unqualified',
@@ -405,7 +406,8 @@ def continue_sigma_final_case(driver, profile, coop=False, entrant=0, rescued=Fa
                      x=int.from_bytes(pool[i+5:i+7],'little'),y=int.from_bytes(pool[i+8:i+10],'little'))
                 for i in range(0,len(pool),64) if pool[i]]
     def observe():
-        return dict(state=list(driver.read(0xd0,4)),control=driver.byte(0x9da),
+        body=driver.read(0x9d8,0x70)
+        return dict(state=list(driver.read(0xd0,4)),control=body[2],sequence=body[0x6f],pose=body[0x17],
                     camera=[driver.word(0x1e5d),driver.word(0x1e60)],actors=actors())
     result=dict(passed=False,rescued=rescued,
                 assists=['Original initialized64HP final form reduced to1 before real native projectile damage',
