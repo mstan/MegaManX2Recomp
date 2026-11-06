@@ -46,6 +46,8 @@ static void coop_pickup_sizes_check(void) {
       unsigned lives=g_ram[0x1fb3],d=0x1518;
       while(d<0x1818 && g_ram[d])d+=48;
       check(d<0x1818,"remaining-size drop uses a free original item slot");
+      printf("pickup-size contact prerequisite: stock=%u seat=%u current=%u collector=%u,%u other=%u,%u\n",
+          stock,seat,coop_context.current,coop_word(collector+5),coop_word(collector+8),coop_word(other+5),coop_word(other+8));
       /* Original01:D2B9..D2C2 chooses8 for subtype&7F==0 and2 otherwise.
        * Bit7 controls the drop's persistence, not its size. */
       memset(g_ram+d,0,48);g_ram[d]=1;g_ram[d+10]=(uint8_t)kind;g_ram[d+11]=(uint8_t)(large?128:129);
@@ -59,6 +61,8 @@ static void coop_pickup_sizes_check(void) {
       result.hp=collector[0x27]&127;result.lives=g_ram[0x1fb3];
       for(unsigned w=0;w<X2_COOP_ENERGY_BYTES/2;++w)result.energy[w]=(uint16_t)(coop_word(energy+w*2)&0x3fff);
       memcpy(result.tanks,g_ram+0x1fb6,4);
+      const uint8_t *observed_other=(seat^1)==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat^1].energy;
+      printf("pickup-size other inventory: stock=%u current=%u first=%04x->%04x\n",stock,coop_context.current,other_energy[0],coop_word(observed_other)&0x3fff);
       printf("native pickup size: roster=%u seat=%u kind=%u large=%u scenario=%u stock=%u updates=%u lock=%u HP=%u energy=%04x/%04x tanks=%02x/%02x/%02x/%02x lives=%u/%u\n",
           coop_context.players[0].character,seat,kind,large,scenario,stock,frames,locked,result.hp,result.energy[0],result.energy[1],
           result.tanks[0],result.tanks[1],result.tanks[2],result.tanks[3],result.lives,lives);
