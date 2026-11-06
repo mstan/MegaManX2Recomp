@@ -4906,6 +4906,10 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE")) {
+        printf("Bubble simultaneous held-input failure mask: %02x\n",coop_bubble_precharge_fail);
+        check(!coop_bubble_precharge_fail,"two held Bubble charges retain the matched native reserve and shot history in both rosters");
+      }
     }
   }
   return result;

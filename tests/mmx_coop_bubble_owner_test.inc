@@ -34,6 +34,7 @@ static void coop_bubble_enemy_place(unsigned enemy,unsigned caster,bool stock,bo
     memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);break;
   }
 }
+static unsigned coop_bubble_precharge_fail;
 static void coop_bubble_owner_check(unsigned enemy) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   BubbleOwnerSample *expected=calloc(2u*960,sizeof(*expected));
@@ -41,6 +42,8 @@ static void coop_bubble_owner_check(unsigned enemy) {
   check(n,"native Bubble owner source saves");
   unsigned base_x[2]={coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(1)+5)};
   unsigned base_y[2]={coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+8)};
+  BubbleOwnerSample prepared[2];
+  bool precharge=getenv("MMX2_BUBBLE_PRECHARGE_PROBE")!=NULL;
   for(unsigned scene=0;scene<5;++scene) {
     unsigned caster=scene==4?0:scene/2,lane=scene==4?2:scene%2;
     if(enemy && scene==4)continue;
@@ -83,6 +86,21 @@ static void coop_bubble_owner_check(unsigned enemy) {
       check((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57]>=192,"native held input reaches genuine charged Bubble readiness");
     printf("Bubble genuine pre-release: roster=%u scene=%u held=%u clocks=%u/%u\n",
         coop_context.players[0].character,scene,held_ticks,(stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x57],stock?0:coop_hurt_body(caster^1)[0x57]);
+    if(!lane)coop_bubble_sample(prepared+caster,caster,stock);
+    if(precharge) {
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat))) {
+        BubbleOwnerSample actual;coop_bubble_sample(&actual,seat,stock);
+        unsigned owner=stock?caster:seat;
+        printf("Bubble matched held-charge: roster=%u scene=%u seat=%u original=%u clock=%u input=%04x energy=%04x/%04x mask=%03x/%03x\n",
+            coop_context.players[0].character,scene,owner,stock,(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57],
+            coop_word((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))+0x36),actual.energy,prepared[owner].energy,actual.mask,prepared[owner].mask);
+        if(dual && (actual.energy!=prepared[owner].energy || actual.mask!=prepared[owner].mask))
+          coop_bubble_precharge_fail|=1u<<(coop_context.players[0].character*2+seat);
+      }
+      if(dual)coop_combat_replay("simultaneous held native Bubble inputs and reserve state survive actual rollback");
+      if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"held Bubble reference restores its co-op attachment");
+      continue;
+    }
     unsigned active[2]={0},other_changed=0,peak[2]={0},initial_hp=g_ram[enemy+0x27]&127,hit=0;
     if(enemy)check(initial_hp && g_ram[enemy],"charged shield target retains its genuine native HP through preparation");
     coop_item_probe_slot=~0u;coop_world_updates=0;
