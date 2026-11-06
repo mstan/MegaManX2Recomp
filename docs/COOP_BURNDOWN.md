@@ -4177,3 +4177,29 @@ frozen X1 b7e3178/f77a4bd: MmxZeroSlideHold requires standing_blocked, i.e.
 a real low ceiling. Native open-room dash-to-walk turnaround is not that
 contract. Remove that probe rather than recording a false implementation gap.
 Only a genuine constrained passage can qualify ZER011/025/026.
+
+
+E69 closes DMG-003 and DMG-018 without a product fix. Windows0507867,
+SHA256f0d421c2889ad7095e9b06c4fc5c3fc5ec87345944a40a23a79d0a40dccb3de5.
+`friendly-native-special-server-result.json` child0,34 charged native weapon
+cases across both seats/rosters; native clockC8 before actual release, live
+offensive geometry, unchanged unprotected teammate HP/hurt/immunity/status
+and actual rollback. Crystal's charged time effect correctly has no attack
+box: native reserve1C00->1900 and original shared flags/time register changes
+establish activation. Both original Zero beam phases explicitly intersect
+the teammate; both sabers also retain positive native enemy-hit/death lanes.
+Two common completion markers. Combine with E67's36 normal cases, retained
+without rerun. This qualifies friendly-fire behavior, not all weapon fidelity.
+
+`zero-native-threshold-server-result.json` child0/two markers uses the real
+original stage1 boss/checkpoint4. Both genuine full charge/beam sequences
+retire before a real tagged saber; actual original parent damage is limited
+to2, taking legal12->10. Native recovery restores12 (394/380 observations),
+then original code spawns live4B/HP12 after397/383 frames in the two rosters.
+Lives2/2, stage1 and actual successor rollback pass. Legal parent12HP, aim,
+protection and moving the party back to original safe floor after contact
+bypass setup/traversal only. Never supply native recovery, successor or death
+results. Existing E06 Zero native final kills/real returns cover remaining
+defeat paths; no repeat of those accepted fights. The earlier16->14 hit did
+not reach the threshold, so its failed oracle is superseded, not an I finding.
+Current174PASS/14I/160U=174open;63 closures from237-open baseline.

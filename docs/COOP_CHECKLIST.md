@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-05.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**348 acceptance items: 172 passed, 176 open**
-(14 known implementation gaps; 162 partial/unverified).
+**348 acceptance items: 174 passed, 174 open**
+(14 known implementation gaps; 160 partial/unverified).
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
 
@@ -31,7 +31,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
 | WPN: Native X2 weapons and special effects | 33 | 12 | 21 | 0 | 21 |
-| DMG: Contact, capture, damage and death | 17 | 8 | 9 | 0 | 9 |
+| DMG: Contact, capture, damage and death | 17 | 10 | 7 | 0 | 7 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 8 | 12 | 0 | 12 |
 | CAM: Shared and independent camera policy | 16 | 6 | 10 | 4 | 6 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
@@ -40,7 +40,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | MAP: Systematic authored campaign routes | 56 | 0 | 56 | 0 | 56 |
 | NET: Current-state, rewind, rollback and online play | 30 | 14 | 16 | 8 | 8 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **348** | **172** | **176** | **14** | **162** |
+| **Total** | **348** | **174** | **174** | **14** | **160** |
 
 ## Next implementation/evaluation queue
 
@@ -219,7 +219,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 
 - [x] **DMG-001** (PASS) Real native enemy contact damages only the overlapping seat in checked class17 cases. Evidence/gap: E02 X1: G006.
 - [x] **DMG-002** (PASS) Both seats damage original normal-stage boss parents in qualified reward fixtures. Evidence/gap: E06 X1: G006,G008.
-- [ ] **DMG-003** (U) Player shots, original Zero beams and saber cannot damage the teammate. Evidence/gap: Dedicated complete friendly-fire qualification remains. X1: G006,G008.
+- [x] **DMG-003** (PASS) Player shots, original Zero beams and saber cannot damage the teammate. Evidence: E67/E69 real native attack geometry crosses an unprotected teammate:36 normal and34 charged weapon cases across both seats/rosters, charged Crystal native time-effect activation, both original Zero beams and saber, actual positive hostile saber hit and rollback. HP/hurt/immunity stay unchanged; no runtime fix. X1: G006,G008.
 - [x] **DMG-004** (PASS) Overlapping players independently walk/jump/dash without player-to-player blocking. Evidence/gap: E52, both rosters/OSes: twelve individual comparisons and nine simultaneous input cases per roster each advance24 native world updates. Each seat retains its own measured solo X/Y, velocities and action with either an overlapping or separated teammate, including both directions and simultaneous matching/opposed directions. Native walk displacement, vertical jump rise and ground-dash velocity are witnessed; actual rollback and common fresh/reset/plugin tails pass. X1: G006.
 - [x] **DMG-005** (PASS) Each hurt actor retains native immunity/knockback/flicker, including after the other seat dies. Evidence/gap: E59 native32-case Windows comparison covers both rosters/victims/sides and living/already-dead/during-recoil/during-blink teammate deaths. Full first native protection interval through expiry, real re-contact, inventory/lives and actual rollback pass. Contact onset/later terrain and guest pacing remain separate. X1: G049,G079.
 - [x] **DMG-006** (PASS) A real fatal enemy contact hands ordinary control to the survivor without a life charge. Evidence/gap: E02 X1: G048.
@@ -233,7 +233,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **DMG-015** (U) A native capture pins/releases only its victim and retains ownership as the partner approaches. Evidence/gap: X2 capture-handler qualification remains. X1: G009.
 - [ ] **DMG-016** (U) Two capture objects retain different victims; destroying one releases only its own captive. Evidence/gap: Multiple-victim case remains. X1: G009,G010.
 - [ ] **DMG-017** (U) Two attackers share native enemy HP/immunity/hit history without duplicate responses. Evidence/gap: Sequential damage is insufficient. X1: G007,G008.
-- [ ] **DMG-018** (U) Real Zero final hits advance native boss defeat scripts without undead zero-HP states. Evidence/gap: Preserve native transformations/scripted HP restoration. X1: G050.
+- [x] **DMG-018** (PASS) Real Zero final hits advance native boss defeat scripts without undead zero-HP states. Evidence: E69 actual full Zero combo/saber crosses legal native cocoon12HP threshold12->10; original recovery returns12 and spawns live4B/HP12 after397/383 frames in both rosters. Lives/stage/actual rollback and common tails pass. Retain prior E06 original Zero native final-kill/return evidence; no custom HP/death result is supplied. X1: G050.
 
 ### OBJ — Platforms, solid mechanisms and vehicles
 
@@ -587,3 +587,6 @@ Optional non-forced cleanup of redundant private QA runtimes/replays was blocked
 - **E67 partial:** DMG-003 remains U pending charged/special variants. `friendly-native-server-result.json` exits0 at3283918, SHA2569de5e1f4855d6b0c585533e72aaa1e0be557ab28efb0cbe0366b78167611cda8, two completion markers. Actual native input produces initialized offensive boxes for nine normal weapons in both seats/rosters (36 cases). A living unprotected teammate is positioned at each actual offensive box; HP, immunity and hurt state stay unchanged. Both genuine Zero beam sequences and tagged saber also cross the teammate, with actual rollback; restoring the identical saber against a real hostile gives positive native hit/death evidence. No runtime change or new I finding. Charged Crystal is a native time effect, so an offensive-projectile requirement for it is a rejected oracle, not a defect.
 
 - **E68 partial:** RES-009 now has two of four actual locations qualified. `tank-cursor-site2-server-result.json` exits0 at90ea7c6, SHA2569f4409692a8583180362e78eb7a473ec867258739b0592e8b05a06632d3f796e; two markers. Original stage4 record29:E28F/sub20 grants C0->E0 and8E/8E/80/00, matching detached original. Four real acquisitions cover either collector/roster. Five genuine health drops fill the new slot2 to8A. All eight personal-menu uses first select actual original cursor26 (22+2*slot), consume only that tank, heal only the owner and retain the two full14-unit prerequisites; original compaction cannot disguise a different selection with that distinct fill. Actual grant/refill/menu/stage rollback, private inventory and eight native stage-persistence checks pass. Internal decrement/healing-state samplers were not reached and were removed; native cursor-before-input plus distinct native buffers establish the selection. Remaining stage3/stage5 fixtures are unverified.
+
+
+- **E69:** DMG-003 and DMG-018 pass on Windows, product9929f22 unchanged. Source0507867, QA SHA256f0d421c2889ad7095e9b06c4fc5c3fc5ec87345944a40a23a79d0a40dccb3de5. `friendly-native-special-server-result.json` child0/two markers completes34 charged weapon cases (Zero buster uses its separately tested original combo). Native charge clockC8 precedes release; initialized offensive geometry crosses the unprotected teammate for every offensive kind. Charged Crystal has no offensive box: actual reserve1C00->1900 and original shared time-effect flags/timer confirm activation while teammate HP/hurt/immunity remain unchanged. First/second genuine Zero beams have explicit overlap samples and X3 timing, and both actual tagged sabers retain positive enemy-hit/death and rollback lanes. Combine with E67's36 unchanged normal cases without repeating them. `zero-native-threshold-server-result.json` child0/two markers: real charge/two beams/saber applies the parent's native limited2 damage12->10, native HP recovery12 is observed394/380 times, then live4B/HP12 spawns after397/383 frames for the two rosters; lives2/2 and stage1 remain. Actual successor rollback passes. Legal12HP/aim/protection and post-hit safe positioning are explicit prerequisites; no recovery/successor/defeat flag is written. Retain prior E06 Zero native final kills/real returns for the other defeat paths.174PASS/14I/160U (174open),63 closures from237-open baseline; no newly proven defect or deferred-list addition.
