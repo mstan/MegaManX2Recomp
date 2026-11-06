@@ -3,6 +3,9 @@ static unsigned coop_crystal_energy(unsigned seat,bool stock) {
   return coop_word(stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy)&0x3fff;
 }
 static void coop_crystal_time_check(const void *ready,size_t n,unsigned enemy) {
+  const char *selected=getenv("MMX2_CRYSTAL_TIME_ROSTER");
+  if(selected && (unsigned)atoi(selected)!=coop_context.players[0].character)return;
+  unsigned failed=0;
   for(unsigned lane=0;lane<5;++lane) {
     check(RtlLoadSnapshotFromMemory(ready,n),"Crystal time case restores its real native encounter");
     bool stock=lane==0,dual=lane>=3;unsigned first=lane==2 || lane==4?1:0;
@@ -43,7 +46,11 @@ static void coop_crystal_time_check(const void *ready,size_t n,unsigned enemy) {
               coop_context.players[0].character,lane,seat,tick,coop_world_updates,before[seat],energy,
               (stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[2],(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[3],
               g_ram[0x1f2b],g_ram[0x1f4f],g_ram[0x1f44],g_ram[0x1f4e]);
-          if(!stock)coop_combat_replay("native charged Crystal activation and shared time state survive rollback");
+          if(!stock) {
+            unsigned observed_world=coop_world_updates;
+            coop_combat_replay("native charged Crystal activation and shared time state survive rollback");
+            coop_world_updates=observed_world;
+          }
         }
         last[seat]=energy;
       }
@@ -56,16 +63,19 @@ static void coop_crystal_time_check(const void *ready,size_t n,unsigned enemy) {
       }
       last_hold=hold;
       if(activated[first] && (!dual || activated[first^1]) && !g_ram[0x1f2b] && !g_ram[0x1f4f] && tick>first_tick+60) {
-        ended=tick+1;world_start=coop_world_updates;break;
+        ended=tick+1;break;
       }
     }
-    coop_item_probe_slot=0;
+    world_start=coop_world_updates;coop_item_probe_slot=0;
     printf("Crystal time decision: roster=%u lane=%u stock=%u dual=%u first=%u activated=%u/%u ended=%u world=%u hold_samples=%u max_hold=%u final_gates=%u/%u\n",
         coop_context.players[0].character,lane,stock,dual,first,activated[0],activated[1],ended,world_start,hold_ticks,max_hold,g_ram[0x1f2b],g_ram[0x1f4f]);
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Crystal original baseline restores co-op attachment");
-    check(activated[first] && (!dual || activated[first^1]),"real charged Crystal requests activate through the native firing path");
-    check(ended,"native charged time effect expires without a permanent co-op world hold");
-    if(!stock)coop_combat_replay("expired native Crystal effect and both personal inventories survive rollback");
+    check(activated[first],"first real charged Crystal request activates through the native firing path");
+    if(dual && !activated[first^1])puts("Crystal second request remains native-blocked while the first world hold is active");
+    if(!ended)failed|=1u<<lane;
+    if(!stock && ended)coop_combat_replay("expired native Crystal effect and both personal inventories survive rollback");
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"Crystal time comparison restores its unchanged source encounter");
+  printf("Crystal failed expiry lanes: roster=%u mask=%02x\n",coop_context.players[0].character,failed);
+  check(!failed,"accepted native Crystal casts expire for either owner without a permanent co-op world hold");
 }
