@@ -16,11 +16,16 @@ static void coop_zero_scripted_hit_check(const void *ready,size_t n,unsigned bos
   coop_hurt_charge_prepare_frame(boss,zero,SNES_PAD_LEFT<<(zero*12));
   for(unsigned tick=0;tick<300 && z->charge<201;++tick)coop_hurt_charge_prepare_frame(boss,zero,fire);
   check(z->charge==201,"actual held input reaches the original full Zero charge");
-  for(unsigned tick=0;tick<18;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);
+  coop_hurt_charge_prepare_frame(boss,zero,0);
+  for(unsigned tick=0;tick<180 && z->burst;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);
+  check(z->combo==1 && z->ready && !z->burst,"first actual burst completes before requesting the second");
   coop_hurt_charge_prepare_frame(boss,zero,fire);
-  for(unsigned tick=0;tick<28;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);
+  for(unsigned tick=0;tick<180 && z->burst;++tick)coop_hurt_charge_prepare_frame(boss,zero,0);
   for(unsigned tick=0;tick<180 && (z->shot_mask || coop_hurt_body(zero)[0x7d]);++tick)
     coop_hurt_charge_prepare_frame(boss,zero,0);
+  printf("Zero parent combo prerequisite: roster=%u charge=%u combo=%u ready=%u burst=%u air=%u mask=%03x lock=%u bossHP=%u action=%02x facing=%02x/%02x\n",
+      coop_context.players[0].character,z->charge,z->combo,z->ready,z->burst,z->air,z->shot_mask,coop_hurt_body(zero)[0x7d],
+      g_ram[boss+0x27]&127,coop_hurt_body(zero)[2],coop_hurt_body(zero)[0x69],coop_hurt_body(zero)[0x11]);
   check(z->combo==2 && z->ready && !z->burst && !z->shot_mask && (g_ram[boss+0x27]&127)==32,
       "both genuine preparatory beams retire away from the undamaged original parent");
   g_ram[boss+0x27]=(uint8_t)((g_ram[boss+0x27]&128)|16);
