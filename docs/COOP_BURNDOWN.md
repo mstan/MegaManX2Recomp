@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **348 items,
-169 bounded passes, 179 open** (14 known implementation gaps and 165 partial/
+170 bounded passes, 178 open** (14 known implementation gaps and 164 partial/
 unverified). The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps 82 actual reference
 failure classes, including later fixes through 7592a20. This is a retrospective
 classification of existing evidence, not 348 equal-sized work units or new
@@ -3960,3 +3960,48 @@ rollback, inventories/lives and proper survival of a fired native beam.
 Current Windows QA SHA2567557cbf18f6948a3d017ad3835544801bf2c81018a9145b1f99c9e671bc4f1e8
 builds successfully; `hurt-charge-server-job.json` is queued/running, not
 accepted. No extra OS pass, general harness or old-state conversion is added.
+
+
+## E63: original Zero hurt/charge and cancellation accepted (2026-11-05)
+
+ZER-027 passes on Windows. Final test-only5446b17 QA:
+a62b8f9aa452273be725a1d5e4773a3d0568268ddc30a82bac11fe67fd94bef9.
+`hurt-charge-final-build-result.json` and guarded
+`hurt-charge-final-server-result.json` child exit0.24 actual cases,12 per
+roster: thresholds21/81/141/201 held and released during recoil (16 cases),
+genuine grounded/airborne burst windup, grounded saber and a live fired beam
+(two cases each). Both original Zero seats take actual class17 contact damage;
+29 completed controllers begin and finish in native0E hurt per case. Every
+pending charge stays frozen without burst/slash, then all16 actual releases
+create a new native projectile. Ground/air windup and saber clear, the tagged
+blade retires, and both already-fired beams remain alive at cancellation.
+HP14,lives2,both living actors/private inventories, actual hurt rollback and
+common fresh-process/reset/plugin tails all pass. Both wrapper completion
+markers are present. No result charge, hurt, damage or cancellation state is
+supplied; positions/protection prepare the genuine attacks/contact only.
+
+Oracle source is the frozen original X1 contract7592a20 lines775..779:
+ordinary hurt retains charge with no growth/firing, then resumes hold/release.
+Other non-playable attack state cancels. The first failed check incorrectly
+latched at HP loss: original hurt begins inside a subsequent controller
+update. Record actual entry9430 and completion94C1; a transition from entry00
+or08 into0E legitimately advances the charge first. Thresholds settle at23/
+83/143 (P2 Zero) or24/84/144 (P1 Zero), with full201 capped, then remain exact
+through all29 steady hurt updates. Release input is sent once actual recoil
+starts, not merely after HP loss.
+
+The second failed witness used an arbitrary distance from shooter to infer
+emission. Same-world ordinary-release controls and actual slot masks show
+both seats create native partial shots, including P1 after hurt. Use a newly
+active owned native slot (or actual emitted full beam/native enemy damage),
+not proximity. Diagnostic buildd783374 passes; final5446b17 removes those
+control snapshot/release traces and still passes all24 cases, proving the
+controls are not a required preparation. Raw rejected and passing logs and
+exact source/binary identities remain in the existing checks directory.
+No gameplay defect or production change is established from either rejected
+oracle. Stop further attribution/tooling for this resolved decision.
+
+These ordinary0E results do not qualify captures, ground-shock stun, script,
+menu, death or stage-clear fire-lock variants; their existing DMG/ZER/SCN
+contracts remain open. Product9929f22 and X2RS19/X2CC10 remain unchanged.
+Ledger170 passed/178 open (14I/164U),59 closures from237-open baseline.
