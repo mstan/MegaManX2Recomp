@@ -57,7 +57,7 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
       uint64_t port_start=0;audio_trace_copy_port_events(0,0,NULL,NULL,&port_start);
       AudioTraceStats audio_start;audio_trace_get_stats(&audio_start);
       unsigned prior=coop_item_probe_slot;coop_item_probe_slot=~0u;
-      unsigned world=coop_world_updates,hardware=0,count=0,active=0,last=~0u,kind=g_ram[target+10];bool replayed=false;size_t effect_n=0;
+      unsigned world=coop_world_updates,hardware=0,count=0,active=0,last=~0u,kind=g_ram[target+10];bool replayed=false;size_t effect_n=0;unsigned burst=0;
       for(;count<360;++count) {
         unsigned ticks=0;
         do {frame(count?0:SNES_PAD_Y<<((stock?0:seat)*12));++ticks;++hardware;}while(coop_world_updates==world && ticks<16);
@@ -72,7 +72,11 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
         if(state!=last) {
           snprintf(path,sizeof(path),"%s-r%u-p%u-stock%u-s%04x.ppm",prefix,coop_context.players[0].character,seat,stock,state);coop_vehicle_picture(path);last=state;
         }
-        if(!stock && !replayed && b[2]==0x58 && b[3]>=4) {
+        if(state==0x0458 && burst<6) {
+          snprintf(path,sizeof(path),"%s-r%u-p%u-stock%u-burst%u.ppm",prefix,coop_context.players[0].character,seat,stock,burst);coop_vehicle_picture(path);
+          printf("Paired Giga burst frame: roster=%u seat=%u stock=%u burst=%u world=%u group=%02x pose=%02x image=%02x visible=%02x xy=%u,%u\n",coop_context.players[0].character,seat,stock,burst,count,b[0x40],b[0x41],b[0x42],b[0xe],coop_word(b+5),coop_word(b+8));++burst;
+        }
+        if(!stock && !replayed && b[2]==0x58 && b[3]==4) {
           effect_n=RtlSaveSnapshotToMemory(effect,cap);check(effect_n,"paired Giga retains an actual active-effect checkpoint");replayed=true;
         }
         bool finished=active && b[2]!=0x58;active+=b[2]==0x58;
