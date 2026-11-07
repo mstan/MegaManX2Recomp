@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,180 passes,104 open** (18 known implementation gaps and86 partial/
+items,180 passes,104 open** (19 known implementation gaps and85 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4597,3 +4597,63 @@ until final qualification/cleanup. No release while acceptance remains open.
 
 Current284 active=180PASS+18I+86U=104open;64 historical OUT unchanged. Continue
 other unverified co-op checks before fixing the18 deferred gaps.
+
+
+## E82: native P2 dash flame retires before becoming visible
+
+VIS-010 moves U to I; no runtime fix. Actual original and co-op native controls
+perform21 grounded dash observations in each80-frame lane. Source0e48a7a,
+QA SHA25649ab0270a2fc0ec3d6081afd89012898a3cb4743655fedb2184c1a957d35c2d7;
+`dash-flame-build-fixed-result.json` child0 and
+`dash-flame-windows-{job,result}.json`/`dash-flame-windows.log` retain the
+exact Windows commands/identity/host telemetry. The native repro intentionally
+exits1 after both rosters, failure mask0A (P2 in each assignment). Common
+stock/fresh/reset/plugin observations run before the final intentional failure;
+only one common marker is present, so no complete success/resume-tail claim.
+
+The actual native flame is shared small-actor class0B in1818..1D18, not a
+private auxiliary. Detached original X supplies9 live samples,8 visible and9
+within32 horizontal/24 vertical pixels of its creator. Both roster P1 dashes
+supply the same9/8/9 observations and8 actual native00:D42A flame draw calls.
+P2 produces only one uninitialized actor sample,0 visible and0 draw calls in
+either roster, then retires. It never reaches the visible group60 native flame
+witness, whereas P1/original do. Both P1 characters work and both P2 characters
+fail, including native X, so imported Zero body pixels do not explain the loss.
+Native class31 dash dust continues to draw for either seat. The precise shared
+world-effect creator/lifetime repair remains for the deferred implementation
+phase; the trace does not assign an unverified root cause.
+
+`dash-flame.r{0,1}-l{0,1,2}.ppm` retain actual342x224 frames at tick9 (l0
+original, l1 P1, l2 P2). Their PNG copies preserve identical RGB data. Visual
+inspection confirms the original/P1 flame and missing P2 X flame. Actual
+active-dash and later retirement canonical rollback pass in all four co-op
+lanes. Damage protection is the only native-state assistance during input;
+no flame, activation, visibility, retirement or outcome flag is supplied.
+The narrow native draw observer is read-only. Original compiled drawing does
+not traverse that interpreter hook, so its draw-call count0 is not treated as
+absence; native original actor visibility and actual image are the reference.
+
+The first auxiliary-only probe (ae7e0ad, QA
+c15c40b1abd8262e6d4d58e875a04bbdc196b1971de4c98bc91e446aa69be9b2,
+`dash-art-windows-result.json`0/two markers) observes no dash auxiliary in
+original or either co-op seat and earns no pass. The bounded source trace
+(b3659a6, QA ec11d1eecea5a16cbfd6cf762a602972f1f70623a2ae830b7607d8b40a8652df,
+`dash-source-windows-result.json`0/two markers) identifies shared class0B/31.
+Those assumptions/discovery are not product findings by themselves; the final
+matched original/visible-lifetime repro above is decisive. Broad trace storage
+was removed from the test once the source was identified. A Windows near macro
+compiler collision was corrected in the QA identifier, not runtime behavior.
+An initial auto-rotated SERVER build lacked this local workspace/tool path;
+subsequent build/run are explicitly local Windows, with measured admission.
+
+Full native pixel/facing, other-owner weapon-upload interference and both-seat
+retirement/lifecycle fidelity remain required after repair. Do not credit these
+untested lanes from the positive P1 reference or from diagnostic exit codes.
+A bounded focus check redirected inconclusive projectile/renderer design to
+this actual native dash evaluation; stop that broader exploration for now.
+
+Current284 active=180PASS+19I+85U=104open;64 historical OUT unchanged. Runtime
+9929f22/X2RS19/X2CC10 and dependencies/ROMs/settings remain unchanged. Continue
+remaining U checks before fixing all19 deferred gaps. Isolated native profiles
+auto-cleaned; retain the small logs/jobs/six image pairs under build-coop-checks
+until final qualification/cleanup. E80/E81 central push completed150.1s/exit0.
