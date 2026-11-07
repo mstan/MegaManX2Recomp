@@ -5831,3 +5831,38 @@ Production src/, CMake/pins remain9929f22/X2RS19/X2CC10. Current284 active=
 190PASS+25I+69U=94open;64OUT. The heavier already-running charge workload is a
 concrete candidate for NAT-013/NET-009 interrupted-state sampling; no suspended
 point or acceptance is claimed until its real serialized pass flags prove it.
+
+
+## E103 partial: real interrupted terrain and owned-object futures match
+
+NAT-013/NET-009 stay U; this adds positive interrupted-state evidence rather
+than another rejected scene search. Reuse E102's actual heavy normal Burner
+fire during native charging. The E77 serialized X2RS19 pass decoder observes
+real frame boundaries without changing clocks, return frames, pass flags,
+contacts or completion results. No additional encounter/room is introduced.
+
+Source98902b3, frozen build-coop-title/mmx_burner_98902b3.exe SHA256
+e45adba90f7627bfa210e19c1a91ce5e6c38da5e2ce4b80f5b8b3384b14acaa7.
+burner-continuation-build-result.json0; burner-continuation-result.json0,
+two common completion markers/fresh-reset-plugin tail. Both rosters reach
+five distinct native continuation identities: terrain C31D/pass1 and2,
+owned D107/pass1 and2, and D0A0/pass2. X-first sees20 terrain/100 owned live
+observations; Zero-first sees24/100. Actual partner current1/world anchor0
+and CPU PC/stack at interrupted native D9B0/CB91/CEA5/FA22/D15D/CB6F/D254/D1A4
+are recorded in the existing log. These are native continuations, not a
+snapshot of a zero-pass completed update.
+
+Every newly observed identity passes current-state validation, actual native
+snapshot save/load, exact eight-frame canonical future equality, and actual
+rollback replay. The source is restored before the existing owner comparison
+continues. All E102 charged owner/cancel models still match; no product code
+or state format changes. The only new code reuses the existing decoder/replay
+inside an opt-in QA check, allocating no persistent profile or new framework.
+
+Controller/contact/draw/solid/item flags remain zero at sampled boundaries.
+Do not count those unobserved contracts as passes or infer non-applicability.
+The proven terrain/owned paths should be reused rather than sampled again.
+Stop further sampling/matrices/longer waits and do not revive E77's rejected
+ordinary/height-map encounter searches. Remaining kinds need a concrete actual
+interrupted point or an independently justified shared-handler disposition.
+Current284=190PASS+25I+69U=94open,64OUT unchanged. Defer25 known repairs as before.

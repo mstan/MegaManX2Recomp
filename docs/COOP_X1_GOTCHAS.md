@@ -154,3 +154,7 @@ E102 resolves WPN-025 for G008/G011/G023: native charged Burner movement,
 wall contact, creator-only cancellation and trails match their owner controls
 in both Windows rosters/facings, including one reversing while the other
 continues. Independent charged fidelity WPN-024 retains its own scope.
+
+E103 partially qualifies G001/G071 interrupted-state behavior: actual terrain
+and owned-object pass1/2 save/load and rollback futures match in both rosters.
+NAT-013/NET-009 remain U for the other unobserved continuation kinds.

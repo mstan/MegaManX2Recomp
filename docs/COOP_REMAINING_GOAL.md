@@ -133,6 +133,16 @@ The existing heavy charging sequence may supply a real suspended native pass
 for NAT-013/NET-009; sample actual flags with the old minimal check before
 making any continuation claim. Do not repeat E77's rejected ordinary/boss runs.
 
+E103 supplies real NAT-013/NET-009 interrupted terrain/owned-object evidence
+from the already-evaluated heavy Burner sequence.98902b3/QA
+e45adba90f7627bfa210e19c1a91ce5e6c38da5e2ce4b80f5b8b3384b14acaa7,
+burner-continuation build/result0/two markers. Both rosters validate/load and
+retain exact8-frame canonical futures/rollback at C31D pass1/2, D107 pass1/2
+and D0A0 pass2 (five distinct identities each). Controller/contact/draw/solid/
+item remain unobserved, so both rows stay U. Reuse the covered paths; stop
+more sampling/matrices/longer waits or E77 encounter searches. Continue other
+independent U criteria before the final25-gap repair phase.
+
 ## Resume the existing work
 
 - Workspace: `G:/Temp/Codex/mmx2-coop`, branch `feat/x2-coop`.
