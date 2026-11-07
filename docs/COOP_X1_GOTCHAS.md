@@ -263,3 +263,12 @@ arena, both seats/rosters. Native height response, floor progression, lives
 and actual rollback pass. Stop unchanged generic/late landing reruns; claw
 top, collapsing/drop, custom elevator, boss-body and friendly-projectile
 mechanisms retain separate open rows. No new production fix or content audit.
+
+E119 adds real fallen-role capsule evidence for G047/G056/G058/G059: native
+pit-fallen X remains unavailable to Zero-only contact/Select, while living X
+completes the original movie without reviving fallen Zero or changing his
+reserves. E120 finds the distinct active-script fatal gap: XHP0 during actual
+capsule ownership enters whole-party death despite ZeroHP5, then spends a
+life and restarts/heals both. SCN-016 moves U->I; defer the repair and stop
+unchanged role/fatal reruns. The native capsule is not a generic contact-retry
+fixture, and the position-assisted fatality is not a route/placement audit.

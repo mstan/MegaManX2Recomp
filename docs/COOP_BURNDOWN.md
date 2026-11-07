@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,199 passes,85 open** (31 acceptance items awaiting known repairs and54
+items,199 passes,85 open** (32 acceptance items awaiting known repairs and53
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -6545,3 +6545,86 @@ retain their separate contracts. No broad mechanism or full-game coverage
 claim replaces those checks. Production src/, CMake/pins and X2RS19/X2CC10
 remain9929f22. Current284=199PASS+31I+54U=85open;64OUT. Continue independent U
 before the deferred repair phase.
+
+
+## E119: real fallen roles retain native capsule eligibility
+
+SCN-016's unavailable-role subset qualifies on Windows, both rosters. Reuse
+the existing stage8 arm-room capsule and E22's actual gap at1392/616, with
+the survivor on native floor1439/687. Only position, positive starting HP
+and private reserve prerequisites are prepared. No HP0, fallen status, grant,
+script result or retry flag is supplied. Each real native pit fatality reaches
+Y800/HP0 after45 frame calls (including the fatal call), with the survivor
+owning the world and lives2 unchanged. No new location/content sweep.
+
+With X fallen, Zero makes actual capsule contact while X holds Select for320
+updates. The original pod stays waiting2, grant00 and movie flag0; X cannot
+rejoin, take the role or charge a life. Observations include30 active native
+death-body flag samples and290 hidden-body samples; this is state/eligibility
+evidence, not a new death-art/audio claim. Zero then walks1449->1442 through
+real input, and X's private reserves remain unchanged.
+
+With Zero fallen, living X acquires the original arm grant02, follows291
+native recorded-command entries/hash2646c86bcbe5e9e3, completes814 movie
+updates and returns to1439/687/action0. Every one of3000 actual dialogue/
+movie/release frame observations preserves Zero FALLEN/HP0, living X ownership
+and team lives. Zero's private reserves remain unchanged at completion. No
+fallen actor is healed by the fixture. Prior death alone does not establish
+fatal onset during an already-active script; E120 evaluates that separately.
+
+Source3258abc, frozen build-coop-title/mmx_capsule_roles_3258abc.exe SHA256
+6cb0a4179b338e0f7a5757a97703b5719aff667e157123ff1b5f915d121d1346.
+capsule-role-build-result.json0; capsule-role-{x,zero}-result.json0, each with
+two completion markers/full fresh-process/reset/plugin tails. Exact jobs/raw
+logs use the same role prefixes. Fourteen actual fatal/refusal/movie/release
+rollback checks pass across both role jobs. Production remains unchanged.
+
+## E120: active capsule fatality incorrectly retries the whole party
+
+SCN-016 moves U->I, no PASS credit or production fix. Start the actual arm
+capsule's native dialogue under X ownership, before its grant. Serialized
+current X2RS19 scene flags are21/22 (capsule kind32 plus the owning seat),
+X is in native action1E, and a real pre-hazard dialogue rollback passes. Place
+only X at1392 and the current native camera fatal boundaryYmax+256=796;
+preserve its action, locks, positive HP and all script/result flags. This is
+an explicit hazard-position assist during a real script, not a normal-route
+or natural-fall claim. The existing native camera damage path kills X in
+one update. It does not require supplying a death or damage result.
+
+Both rosters produce XHP0 while Zero retainsHP5. Both context statuses stay
+ALIVE and original mode enters4/6 with the dead X still owning the world.
+Native1F24/1F36/1F63 are00 at that point; capsule ownership remains the
+separate active scene. Give the existing3000-frame capsule completion budget
+and normal Fire confirmations, then test late survivor movement. The game
+instead performs a whole-party retry, spends a life2->1 and heals/restarts
+both actors; Zero goes5->16, failing personal-HP retention. The combined
+HP/reserve gate is false; separate ammunition loss is not established. The
+capsule grant remains00, so no wrong-grant defect is attributed. Eventual
+post-retry movement is not correct survivor recovery.
+
+Source corroboration: pit_boundary is registered before the native00:990E
+health gate, but returns on life.scene before calling late settle_deaths.
+Controller/terrain settlement already preceded this camera damage. The
+measured HP0 owner therefore reaches canonical death/retry without the
+required living-party handoff. Repair must settle the fatal role, preserve
+healthy Zero/private resources/lives and release or cancel native capsule
+ownership safely. No repair is attempted before the agreed I phase.
+
+Final source6b3de77, frozen
+build-coop-title/mmx_capsule_interrupt_6b3de77.exe SHA256
+d9024ff8b6cf8b928f6ec976fad5c30d30028dd88a1e728be665a1de7e4a1e6d.
+capsule-fatal-witness-build-result.json0; capsule-fatal-witness-result.json1
+only at the intended final recovery assertion, after both rosters. Four
+actual pre-fatal/bad-outcome rollback checks pass. Only one base completion
+marker is present; this expected failing job does not establish the common
+fresh-process/reset/plugin tail. E119's independent passing role jobs retain
+that evidence. The earlier9a4a1a3/capsule-interrupt-result.json1 reproduces
+the same retry/life loss without the explicit healthy-survivor/resource print.
+
+Audited e120-cleanup.json removes that inactive superseded executable,
+32,432,017bytes. Retain both final role/fatal binaries, exact source/jobs and
+needed raw logs for the repair phase; existing wrappers clean disposable
+profiles. Stop unchanged capsule role/fatal reruns until repair. Original
+ROMs, owner saves/settings, source src/, CMake/pins and X2RS19/X2CC10 remain
+unchanged9929f22. Current284=199PASS+32I+53U=85open;64OUT. Continue the
+remaining independent U checks before the deferred repair phase.
