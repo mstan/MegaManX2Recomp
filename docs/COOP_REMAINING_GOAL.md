@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:190PASS,25I and69U (94open).
+The current active ledger is284 co-op criteria:190PASS,26I and68U (94open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -58,7 +58,7 @@ plus shared render-count-dependent netplay checksum defect VIS-017
 (beads-8wg.2.201), plus native follow-up charged-buster art VIS-011 and
 P2 X pre-emission charge-effect loss VIS-014, plus E97 heavy-scene native
 gameplay slowdown REL-012 and E100 lost native partner-deflection caller result
-WPN-003 (25 known gaps total), and add newly confirmed gameplay
+WPN-003 plus E104 missing Zero saber sound ZER-012 (26 known gaps total), and add newly confirmed gameplay
 defects to that list for the final fix pass. Retain their stable IDs and
 acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps
@@ -142,6 +142,17 @@ and D0A0 pass2 (five distinct identities each). Controller/contact/draw/solid/
 item remain unobserved, so both rows stay U. Reuse the covered paths; stop
 more sampling/matrices/longer waits or E77 encounter searches. Continue other
 independent U criteria before the final25-gap repair phase.
+
+E104 confirms ZER-012 as a deferred implementation gap: actual saber44 active/
+19 offensive frames and natural retirement produce0 sound requests/SPC events
+in both rosters.56-frame PCM payloads are byte-identical to non-silent idle
+controls (29904 stereo frames each), while real charge/beam requests are
+written/applied/read at the correct emission phases. e3760ab/QA
+811d3266eca8ae1812bd78ea600bd7bed0ec79feb60cff143446d7233c224484,
+zero-audio-build0/run1 intentionally after both rosters. Broader original
+waveform, ownership/spatial and movement-audio requirements remain; no audio
+pass or X2-only regression claim. Defer repair with the other25 gaps and stop
+further audio matrices. Current26I/68U; continue independent U decisions.
 
 ## Resume the existing work
 

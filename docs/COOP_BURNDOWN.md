@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,190 passes,94 open** (25 known implementation gaps and69 partial/
+items,190 passes,94 open** (26 known implementation gaps and68 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5866,3 +5866,53 @@ Stop further sampling/matrices/longer waits and do not revive E77's rejected
 ordinary/height-map encounter searches. Remaining kinds need a concrete actual
 interrupted point or an independently justified shared-handler disposition.
 Current284=190PASS+25I+69U=94open,64OUT unchanged. Defer25 known repairs as before.
+
+
+## E104: actual Zero saber has no attack sound
+
+ZER-012 moves U to I; no pass credit. Native charge/beam requests positively
+reach the original X2 SPC, while a genuine saber swing adds no sound in either
+roster. Use the existing native grounded charge/beam preparation: real Fire201,
+first burst emission8, second emission10 and actual beam retirement before the
+original combo accepts the saber. Move real harmful actors away as in the
+qualified friendly-saber isolation; no attack, sound, damage or audio sample
+is supplied. Match idle and actual Fire/saber from the same current snapshot.
+
+The actual tagged saber stays active44 frames, with19 offensive hitbox frames,
+then retires naturally. Both idle and saber lanes run56 frames and generate
+29904 native stereo PCM frames at32040Hz. Both have0 guest sound-ring commands,
+0 CPU port requests/applies and0 SPC reads; port histories are empty rather
+than dropped/overwritten. The two PCM payloads are byte-identical per roster,
+including real non-silent background music (ranges -9018..9428 / -8952..8782).
+PCM SHA256 X-first fad2d2ee5e002f374de15ac5fa25b15ec91a56e51027f8e6bcaebfc20ed0a0ae;
+Zero-first91d0f555c3d49e48dab9e4b5e486cd202b02926841e1b911ea537493740f7798.
+
+Positive controls preserve actual queue2 charging, queue3 charge stop and
+queue1 beam requests. Each command is written to port0, applied and read by
+the real SPC; command arguments travel on port1. Both beam request1 events
+align with genuine first/second8/10 emission. Native DSP sample production
+continues with dummy speaker output; absence is not an audio-disable result.
+This proves a missing saber SFX, not complete original-X3 waveform/panning
+or movement-audio fidelity. Those requirements remain part of ZER-012.
+
+Source start_slash/active-saber code issues no sound request, and the tagged
+projectile skips the ordinary native projectile updater. The frozen X1
+start_slash also has no explicit SFX request; do not mislabel this as a newly
+introduced X2-only regression. It is an implementation omission against the
+existing Zero attack-audio contract, which still requires repair.
+
+Windows sourcee3760ab, build-coop-title/mmx_zero_audio_e3760ab.exe SHA256
+811d3266eca8ae1812bd78ea600bd7bed0ec79feb60cff143446d7233c224484.
+zero-audio-build-result.json0; zero-audio-result.json intentionally1 at the
+explicit saber-sound guard AFTER both rosters and positive controls. One common
+completion marker precedes the focused checks; no fresh/resume/plugin tail is
+claimed for this intentionally failing check. Existing E103 production/pin
+qualification remains unchanged. Retain four small WAVs and ten port CSVs at
+build-coop-checks/zero-audio.roster{0,1}-*, plus the raw log/job/results and frozen
+QA. Disposable wrapper profiles are gone; original ROMs/saves/settings untouched.
+
+Defer the actual sound implementation and original phase/ownership/spatial
+qualification with the other25 known gaps. Stop audio matrices now the defect
+is demonstrated. Production src/, CMake/pins remain9929f22/X2RS19/X2CC10.
+Current284=190PASS+26I+68U=94open;64OUT. Continue remaining independent U decisions
+before the final26-gap fix/validation phase and required release gates.

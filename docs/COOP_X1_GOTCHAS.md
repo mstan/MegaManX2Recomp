@@ -158,3 +158,8 @@ continues. Independent charged fidelity WPN-024 retains its own scope.
 E103 partially qualifies G001/G071 interrupted-state behavior: actual terrain
 and owned-object pass1/2 save/load and rollback futures match in both rosters.
 NAT-013/NET-009 remain U for the other unobserved continuation kinds.
+
+E104 records ZER-012 as deferred I: actual tagged saber swings in both rosters
+produce no sound command/SPC traffic and exactly the idle PCM, despite positive
+charge/beam sound controls. Preserve original phase/ownership/spatial fidelity
+for the final repair; no broader audio acceptance follows.
