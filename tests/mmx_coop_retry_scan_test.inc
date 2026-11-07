@@ -16,11 +16,27 @@ static void coop_retry_sample(void) {
     coop_retry_record=(CoopRetryRecord){record,flag,d,r[3],r[4],coop_word(r+5)&8191,coop_word(r+1)&8191};break;
   }
 }
+/* Ordinary P2 world ownership is reached by a real P1 withdrawal. A P1
+ * ground rejoin restores P1 ownership; do not manufacture a two-body owner. */
+static void coop_retry_owner(unsigned owner) {
+  if(coop_context.anchor==owner)return;
+  check(owner==1 && coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,"P2 retry ownership starts from both living players");
+  unsigned lives=g_ram[0x1fb3],held=0,beam=0;frame(0);
+  for(;held<240 && coop_context.players[0].status==X2_COOP_ALIVE;++held) {
+    for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)coop_hurt_body(seat)[0x28]=128;
+    frame(SNES_PAD_SELECT);
+  }
+  check(coop_context.players[0].status==X2_COOP_ABSENT && coop_context.anchor==1,"real P1 Select withdrawal gives P2 native world ownership");
+  for(;beam<180 && coop_context.players[0].transport.phase;++beam){coop_hurt_body(1)[0x28]=128;frame(0);}
+  frame(0);
+  check(beam<180 && coop_context.players[0].status==X2_COOP_ABSENT && coop_context.players[1].status==X2_COOP_ALIVE && coop_context.anchor==1 && g_ram[0x1fb3]==lives,"P2 owns the actual playable world after completed departure without a life charge");
+  printf("Native retry P2 owner: roster=%u withdrawal=%u beam=%u owner=%u lives=%u\n",coop_context.players[0].character,held,beam,coop_context.anchor,lives);
+}
 static bool coop_retry_approach(bool stock,unsigned owner) {
   unsigned updates=0;
   for(;updates<300 && !coop_retry_record.rom;++updates){
     coop_retry_sample();if(coop_retry_record.rom)break;
-    if(stock)g_ram[X2_COOP_BODY+0x28]=128;else for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
+    if(stock)g_ram[X2_COOP_BODY+0x28]=128;else for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)coop_hurt_body(seat)[0x28]=128;
     unsigned pad=SNES_PAD_RIGHT|((updates%60)<16?SNES_PAD_B:0);frame(stock?pad:pad|(pad<<12));
   }
   coop_retry_sample();
@@ -37,8 +53,8 @@ static void coop_retry_scan_check(void) {
   for(unsigned wide=0;wide<2;++wide)for(unsigned lane=0;lane<3;++lane){
     bool stock=!lane;if(stock && coop_context.players[0].character!=X2_COOP_X)continue;unsigned owner=lane?lane-1:x;
     check(RtlLoadSnapshotFromMemory(source,n),"retry scanner restores its actual original source");check(X2Display_SetFixedAspect(wide?"16:9":"native"),"retry scanner selects one representative native or wide view");
-    check(X2CoopContextSelect(&coop_context,g_ram,owner),"retry scanner projects its chosen actual owner");coop_context.anchor=(uint8_t)owner;
-    if(stock)check(X2CoopRuntimeDetach(),"retry scanner reference uses original single-player simulation");
+    if(stock){check(X2CoopContextSelect(&coop_context,g_ram,x),"native retry reference projects original X");coop_context.anchor=(uint8_t)x;check(X2CoopRuntimeDetach(),"retry scanner reference uses original single-player simulation");}
+    else coop_retry_owner(owner);
     for(unsigned settle=0;settle<4;++settle)frame(0);
     coop_retry_wanted=stock?0:coop_retry_reference[wide].rom;coop_retry_record=(CoopRetryRecord){0};
     check(coop_retry_approach(stock,owner),"the pre-retry approach genuinely allocates the original encounter record");CoopRetryRecord before=coop_retry_record;
@@ -49,7 +65,7 @@ static void coop_retry_scan_check(void) {
     unsigned lives=g_ram[0x1fb3],stage=g_ram[0x1fad];coop_retry_wanted=before.rom;coop_retry_record=(CoopRetryRecord){0};
     /* Zero HP prepares the already-qualified native retry. It supplies no
      * life decrement, loader, stream cursor, record flag or allocation. */
-    if(stock)g_ram[X2_COOP_BODY+0x27]=0;else for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x27]=0;
+    if(stock)g_ram[X2_COOP_BODY+0x27]=0;else for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)coop_hurt_body(seat)[0x27]=0;
     unsigned elapsed=0,cleared=0;
     for(;elapsed<2400;++elapsed){
       frame(0);cleared+=!(g_ram[before.ram]&1);bool ready=g_ram[0x1fad]==stage && g_ram[0xd1]==4 && g_ram[0xd2]==4 && g_ram[0x1fb3]+1==lives;
@@ -57,7 +73,7 @@ static void coop_retry_scan_check(void) {
       if(ready)break;
     }
     check(elapsed<2400,"native retry returns controlled grounded actors and charges exactly one life");
-    if(!stock){check(X2CoopContextSelect(&coop_context,g_ram,owner),"post-retry approach retains the requested world owner");coop_context.anchor=(uint8_t)owner;}
+    if(!stock)coop_retry_owner(owner);
     bool found=coop_retry_approach(stock,owner),same=found && coop_retry_same(before,coop_retry_record),passed=cleared && same;
     printf("Native retry scanner decision: stock=%u roster=%u owner=%u wide=%u elapsed=%u flag_clear_samples=%u found=%u same=%u checkpoint=%u lives=%u/%u\n",stock,coop_context.players[0].character,owner,wide,elapsed,cleared,found,same,g_ram[0x1fb4],g_ram[0x1fb3],lives);
     if(stock){check(passed,"original native retry rearms and reallocates the same encounter record");check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"retry scanner restores its co-op attachment");}
