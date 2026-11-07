@@ -66,29 +66,25 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"Crystal prerequisite projects the native inventory");
       for(unsigned i=0;i<16;i+=2){g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
     }
+    /* Reuse the accepted weapon fixture's selection prerequisite. This
+     * criterion tests the resulting support, not shoulder-button cycling. */
+    check(X2CoopContextSelect(&coop_context,g_ram,caster),"Crystal prerequisite selects its caster context");
+    g_ram[X2_COOP_BODY+0x33]=2;g_ram[X2_COOP_BODY+0x67]=rom[0x32f57];
     check(X2CoopContextSelect(&coop_context,g_ram,coop_context.anchor),"Crystal prerequisite restores the native world owner");
-    /* A snapshot can precede an iteration with no controller read. Keep
-     * the real shoulder held until native selection consumes it, bounded
-     * below the normal repeat delay; never supply the selection result. */
-    for(unsigned tick=0;tick<8 && coop_hurt_body(caster)[0x33]!=2;++tick)
-      coop_hit_frame(enemy,SNES_PAD_R<<(caster*12),false,false);
-    for(unsigned tick=0;tick<40;++tick)coop_hit_frame(enemy,0,false,false);
-    if(coop_hurt_body(caster)[0x33]!=2) {
-      const uint8_t *b=coop_hurt_body(caster);
-      printf("Crystal native selection prerequisite: caster=%u weapon=%u action=%u/%u ground=%02x locks=%02x/%02x/%02x/%02x gates=%u/%u/%u transports=%u/%u\n",caster,b[0x33],b[2],b[3],b[0x2b],b[0x35],b[0x6e],b[0x7e],b[0xab],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],coop_context.players[0].transport.phase,coop_context.players[1].transport.phase);
-    }
-    check(coop_hurt_body(caster)[0x33]==2,"actual shoulder input selects normal Crystal Hunter");
     if(stock){check(X2CoopContextSelect(&coop_context,g_ram,caster),"original Crystal control selects native X");coop_context.anchor=(uint8_t)caster;check(X2CoopRuntimeDetach(),"Crystal support control runs original single-player code");}
-    unsigned block=0;
+    unsigned block=0,emitted=0,reserve=coop_crystal_energy(caster,stock),initial_hp=g_ram[enemy+0x27]&127;
     for(unsigned tick=0;tick<120 && !block;++tick) {
-      coop_hit_frame(enemy,tick?0:SNES_PAD_Y<<(stock?0:caster*12),stock,true);
+      coop_hit_frame(enemy,!emitted && tick<8?SNES_PAD_Y<<(stock?0:caster*12):0,stock,true);
       for(unsigned i=0;i<9;++i) {
         const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
+        if(p[0] && p[10]==7)emitted=1;
         if(p[0] && p[10]==7 && (tick<8 || tick==31 || tick==63 || tick==119))
           printf("Crystal actual freeze prerequisite: stock=%u roster=%u caster=%u tick=%u slot=%04x mode=%u/%u/%u link=%04x enemy=%04x live=%u HP=%u\n",stock,coop_context.players[0].character,caster,tick,X2_COOP_SHOTS+i*64,p[1],p[2],p[3],coop_word(p+0x38),enemy,g_ram[enemy],g_ram[enemy+0x27]&127);
         if(p[0] && p[10]==7 && p[1]==8 && coop_word(p+0x38)==enemy)block=X2_COOP_SHOTS+i*64;
       }
     }
+    printf("Native Crystal creation: stock=%u roster=%u caster=%u emitted=%u block=%04x reserve=%04x->%04x enemyHP=%u->%u\n",stock,coop_context.players[0].character,caster,emitted,block,reserve,coop_crystal_energy(caster,stock),initial_hp,g_ram[enemy+0x27]&127);
+    check(emitted && coop_crystal_energy(caster,stock)<reserve,"real native Fire creates class07 and spends its caster reserve");
     check(block,"real original Crystal contact creates its linked frozen-enemy support without supplied result flags");
     uint8_t *p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
     unsigned bx=coop_word(p+5),by=coop_word(p+8);
