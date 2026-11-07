@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,180 passes,104 open** (20 known implementation gaps and84 partial/
+items,181 passes,103 open** (20 known implementation gaps and83 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4708,3 +4708,64 @@ Windows is the sole new gameplay qualification OS. Disposable profiles clean
 up automatically; retain small evidence logs/jobs and ten image pairs in
 build-coop-checks until final qualification/cleanup. Continue other U checks
 before implementing the20 deferred gaps. E82 central sync completed141.4s/0.
+
+
+## E84: clean Unicode install startup and settings accepted on Windows SERVER
+
+REL-008 passes. Reuse the identified desktop host in retained native QA
+`mmx_valid_tank_party_4d3545e.exe`, SHA256
+ a351cd88ff49cfdbbe88020c4c64fedc50aa520135879665886af7252d95f61e.
+The production src/ implementation remains9929f22; the relevant native host,
+resource/path/settings code and framework pins are unchanged. This executable's
+`--desktop` dispatch uses the actual compiled game/desktop host. The test uses
+`--no-launcher --config config.ini --rom mmx2.sfc` from its clean install, not
+the QA mechanic entry. Final public catalog/package isolation, physical
+controls and owner launcher workflow remain separate acceptance gates.
+
+Measured SERVER headroom admits the bounded Windows run while this PC's
+CPU is occupied. `server-unicode-install-file-{job,result}.json`,
+`server-unicode-install-file.log` and `server-unicode-install.py` preserve the
+recipe and exact source/executable identity. Job child0. The new install is
+`G:/Temp/Codex/mmx2-unicode-20261106-` plus U+96EA/U+1F680 (CJK and non-BMP).
+All EXE, SDL3/libiconv DLLs, game/source ROMs and preloaded catalog live inside
+that directory. The X2 argument is install-relative; the actual X3 resource
+path includes the Unicode directory and filename. Both source hashes are
+verified before launch. No existing user install, saves or settings is used.
+
+The first normal desktop launch parses scale4/fullscreen0/audio1, initializes
+SDL-Software and logs original X3 Zero ready, P1 Zero/P2 X. Existing TCP
+DebugClient/FrameDriver perform bounded native Start/input and observe actual
+mode4/4, initialized body2 and Right movement4000 to4024. The actual capture
+shows original Zero and X with separate HUD columns. No gameplay result,
+player position or native grant flag is supplied. The host exits normally at
+its6000-frame budget. The second cold launch reads the same scale4/fullscreen0,
+activates the same source/roster, then exits normally at180 frames. Both exits
+rewrite config while retaining scale4, window mode and zero QA output volume;
+preloaded state retains co-op enabled, P1 Zero and the full UTF-8 donor path.
+Widescreen stays enabled in the copied profile; this does not qualify final
+fresh-package Fit defaults (REL-013). Debug stepping/wall time are not runtime
+performance evidence (REL-012).
+
+Local retained evidence is `build-coop-checks/server-unicode-evidence/`:
+result.json, both native logs, written config/state files, command journal and
+unicode-gameplay.bmp. BMP SHA256
+963ab04c29c4d35d6d4970cc52e084139430c948626b048079c25ec34f585b0a;
+visual inspection confirms both characters in actual gameplay. The two earlier
+inline transport attempts hit Windows command-length limits before launching
+anything; SCP of the prepared script resolves that prerequisite. Those failures
+are not game findings or qualification runs.
+
+After evidence retrieval and both clean child exits, audited native PowerShell
+cleanup verifies ownership/containment, no reparse points/nested repositories
+or live private game. It removes the Unicode install (22 files/41336928 bytes),
+remote export (10 files/206412 bytes) and temporary remote helper scripts without
+Force. The original SERVER staging/ROMs/accepted binaries remain untouched.
+`server-unicode-cleanup.log` retains the completed cleanup. Local evidence is
+small and remains for final qualification/cleanup.
+
+Current284 active=181PASS+20I+83U=103open;64 historical OUT unchanged. No Linux
+pass, runtime implementation or release. Continue U evaluation before the20
+accumulated fixes. The native overlap visual check is prepared; its original
+queued build completed and sourcecf49d48 corrects both pixel copies to use the
+actual PPU row pitch. The corrected build remains queued under measured local
+CPU pressure. No VIS-015 pass or defect is credited before actual evaluation.

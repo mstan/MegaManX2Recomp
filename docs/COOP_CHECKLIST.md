@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-06.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 180 passed, 104 open**
-(20 known implementation gaps; 84 partial/unverified).
+**284 co-op acceptance items: 181 passed, 103 open**
+(20 known implementation gaps; 83 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -41,12 +41,12 @@ No complete campaign acceptance or release-ready package is claimed.
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 9 | 6 |
-| REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **284** | **180** | **104** | **20** | **84** |
+| REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 0 | 11 |
+| **Total** | **284** | **181** | **103** | **20** | **83** |
 
 ## Next implementation/evaluation queue
 
-E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008). E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010). E83 adds earned P2 X armor loss under Zero world ownership (VIS-009), now20 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017). E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
+E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008). E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010). E83 adds earned P2 X armor loss under Zero world ownership (VIS-009), now20 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017); E84 qualifies clean Unicode-folder native startup/settings (REL-008). E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
 
 VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts. Exhaustive native pattern/route audits are retired; remaining checks target distinct co-op interactions. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. E40 qualifies ordinary shared-screen catch-up and the real-pit distinction. E41 qualifies original scripted counterpart departure/arrival beams and retains ordinary rescue, clearance, resources and actual pit guards. E42 qualifies voluntary departure/rejoin beams while retaining89/90-frame enrollment, resources and native vehicle ownership. E43 qualifies explicit native odd midpoints under both world owners. E44 qualifies authored Chaser Up+Jump exit against stock with either pilot, resources, other-seat controls and rollback on both OSes. E47 qualifies authored Rabbit admission. Next evaluate remaining vehicle destruction/pilot death and terrain/crush/fall behavior using the existing native host; original sequences7C/7D remain unidentified and must not receive guessed poses.
 
@@ -453,7 +453,7 @@ These56 generic route/content audits are outside the co-op task. Applicable co-o
 - [ ] **REL-005** (U) Owner's actual controller drives only its assigned player while the other uses keyboard. Evidence/gap: No physical-controller handoff yet. X1: G003,G074.
 - [ ] **REL-006** (U) Reassignment/reconnect clears old held input; unassigned devices cannot drive the other seat. Evidence/gap: Mapper/debug tests are not physical device ownership. X1: G003,G074.
 - [ ] **REL-007** (U) Normal-window/audio prepared tests offer reproducible switches, expectations and persisted owner observations. Evidence/gap: Owner handoff remains. X1: G074.
-- [ ] **REL-008** (U) A clean non-ASCII install starts, finds game/source paths and preserves settings. Evidence/gap: Target X1 path/startup failures. X1: G074.
+- [x] **REL-008** (PASS) A clean non-ASCII install starts, finds game/source paths and preserves settings. Evidence: E84 real Windows SERVER desktop host in a fresh CJK/non-BMP install directory containing its EXE/DLLs/ROMs/catalog; full UTF-8 X3 path activates original Zero. Native mode4/4/body2 and actual Right move4000 to4024; screenshot shows both characters. Two clean launches/exits rewrite config while preserving scale4, normal window, muted QA audio, co-op roster/feature and UTF-8 donor path. Uses identified unchanged desktop host via --no-launcher/relative ROM; final public catalog/package/controls remain separate gates. Owned remote copies cleaned after evidence retrieval. X1: G074.
 - [ ] **REL-009** (U) The delivered Windows package includes co-op/runtime dependencies and works without development library paths. Evidence/gap: Delivered Windows co-op package has not yet been validated in isolation; no duplicate Linux package pass. X1: G074.
 - [ ] **REL-010** (U) Native progress/saves/settings survive enable/disable, restart and replacement deliveries. Evidence/gap: Disposable snapshots are a separate contract. X1: G073,G074.
 - [x] **REL-011** (PASS) Current code builds/runs qualified native/standalone checkpoints on Windows/Linux with portable implementations. Evidence/gap: E02,E08 X1: G001,G070.
