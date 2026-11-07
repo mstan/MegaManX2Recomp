@@ -3,7 +3,7 @@
  * Existing E113 pictures/R refusal are not repeated. */
 static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
   enum { TICKS=512 };
-  CoopMineSample expected[TICKS];uint8_t hp_expected[TICKS][2];
+  CoopMineSample expected[TICKS];uint8_t hp_expected[TICKS][2],counter_expected[TICKS][2];
   unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
   for(unsigned contact=0;contact<3;++contact)for(unsigned lane=0;lane<2;++lane) {
     bool stock=!lane;
@@ -45,8 +45,8 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
       unsigned hp=g_ram[enemy+0x27]&127;if(hp<min_hp)min_hp=hp;
       live+=actual.mask!=0;retired+=tick>=384 && !actual.mask;
       for(unsigned slot=0;slot<9;++slot)if((actual.mask&(1u<<slot)) && actual.shot[slot][10]==0x16)++charged;
-      if(stock){expected[tick]=actual;hp_expected[tick][0]=(uint8_t)hp;hp_expected[tick][1]=g_ram[enemy+1];}
-      else if(memcmp(&actual,&expected[tick],sizeof(actual)) || hp!=hp_expected[tick][0] || g_ram[enemy+1]!=hp_expected[tick][1]) {
+      if(stock){expected[tick]=actual;hp_expected[tick][0]=(uint8_t)hp;hp_expected[tick][1]=g_ram[enemy+1];counter_expected[tick][0]=body[0x35];counter_expected[tick][1]=body[0x7d];}
+      else if(memcmp(&actual,&expected[tick],sizeof(actual)) || hp!=hp_expected[tick][0] || g_ram[enemy+1]!=hp_expected[tick][1] || body[0x35]!=counter_expected[tick][0] || body[0x7d]!=counter_expected[tick][1]) {
         if(first==~0u) {
           first=tick;printf("Charged Mine functional mismatch: roster=%u contact=%u world=%u mask=%03x/%03x energy=%04x/%04x HP=%u/%u\n",coop_context.players[0].character,contact,tick+1,actual.mask,expected[tick].mask,actual.energy,expected[tick].energy,hp,hp_expected[tick][0]);
           for(unsigned slot=0;slot<9;++slot)for(unsigned k=0;k<24;++k)if(actual.shot[slot][k]!=expected[tick].shot[slot][k])printf("Charged Mine model difference: slot=%u field_index=%u original=%02x private=%02x\n",slot,k,expected[tick].shot[slot][k],actual.shot[slot][k]);
@@ -58,7 +58,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
       }
     }
     printf("Charged Mine functional decision: roster=%u stock=%u caster=%u contact=%u live=%u class16=%u retired=%u HP=%u/%u mismatch=%u replayed=%u\n",coop_context.players[0].character,stock,caster,contact,live,charged,retired,initial,min_hp,mismatch,replayed);
-    /* 08:E5E6 retires on native visibility loss; a contact-stopped Mine
+    /* 08:E5E6 retires on native visibility loss; a contact-positioned Mine
      * may remain in this bounded arena. Require natural free-flight retirement
      * and exact original presence/response history for the contact lane. */
     check(live && charged && (contact || retired),"actual charged Mine emits its native family with original retirement behavior");
@@ -68,6 +68,12 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     }
     if(contact==1)check(initial>8 && min_hp>0 && min_hp<initial,"actual charged Mine contact damages the real native hostile");
     check(!mismatch,"either X seat preserves original charged Mine models, reserve, enemy damage and lifecycle");
+    if(contact!=1) {
+      coop_charged_native_frame(SNES_PAD_R<<shift,14);
+      for(unsigned tick=0;tick<3;++tick)coop_charged_native_frame(0,14);
+      printf("Charged Mine retired switch: roster=%u stock=%u contact=%u weapon=%u counters=%u/%u\n",coop_context.players[0].character,stock,contact,body[0x33],body[0x35],body[0x7d]);
+      check(!body[0x33] && !body[0x35] && !body[0x7d],"native charged Mine retirement releases its owner counters and actual shoulder selection");
+    }
     if(!stock) {
       X2CoopContextCapture(&coop_context,g_ram);
       check(!memcmp(other_energy,coop_context.players[caster^1].energy,sizeof(other_energy)) && !coop_mine_sample(caster^1,false).mask,"charged Mine damage/retirement preserve counterpart inventory and its empty pool");
