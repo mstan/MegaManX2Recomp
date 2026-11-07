@@ -21,6 +21,8 @@ static CoopBurnerSample coop_burner_sample(unsigned seat,bool stock) {
 }
 static void coop_burner_owner_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  size_t rs=X2CoopRuntimeStateSize();uint8_t *continuation=getenv("MMX2_BURNER_CONTINUATION_PROBE")?malloc(rs):NULL;
+  check(!getenv("MMX2_BURNER_CONTINUATION_PROBE") || continuation,"actual native continuation observation allocates");
   CoopBurnerSample (*expected)[2][329]=calloc(2,sizeof(*expected));
   check(saved && expected,"charged Burner comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n,"charged Burner source saves its actual safe ground");
@@ -49,7 +51,7 @@ static void coop_burner_owner_check(void) {
     for(unsigned tick=0;tick<329;++tick) {
       unsigned input=tick<201?(stock?SNES_PAD_Y:dual?SNES_PAD_Y|(SNES_PAD_Y<<12):SNES_PAD_Y<<(caster*12)):0;
       if(tick==209)input=stock?(cancel_mask?reverse:0):(cancel_mask&1?reverse:0)|(cancel_mask&2?reverse<<12:0);
-      unsigned world=coop_world_updates;do {frame(input);}while(coop_world_updates==world);
+      unsigned world=coop_world_updates;do {frame(input);if(!stock)coop_continuation_sample(continuation,rs,tick,lane);}while(coop_world_updates==world);
       check(coop_world_updates==world+1,"charged Burner samples advance one actual native world update");
       for(unsigned owner=0;owner<2;++owner)if(dual || owner==caster) {
         unsigned cancel=(cancel_mask>>owner)&1;CoopBurnerSample actual=coop_burner_sample(owner,stock);
@@ -102,5 +104,9 @@ static void coop_burner_owner_check(void) {
     }
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original charged Burner reference restores co-op attachment");
   }
-  coop_item_probe_slot=0;check(RtlLoadSnapshotFromMemory(saved,n),"charged Burner comparison restores untouched source");free(saved);free(expected);
+  if(continuation) {
+    unsigned roster=coop_context.players[0].character;const unsigned *o=coop_continuation_observed[roster];
+    printf("Native Burner continuation coverage: roster=%u distinct=%u controller=%u terrain=%u owned=%u contact=%u draw=%u solid=%u item=%u\n",roster,coop_continuation_distinct[roster],o[0],o[1],o[2],o[3],o[4],o[5],o[6]);
+  }
+  coop_item_probe_slot=0;check(RtlLoadSnapshotFromMemory(saved,n),"charged Burner comparison restores untouched source");free(saved);free(expected);free(continuation);
 }
