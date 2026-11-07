@@ -1372,6 +1372,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_bubble_owner_test.inc"
 #include "mmx_coop_stage_reset_test.inc"
 #include "mmx_coop_retry_scan_test.inc"
+#include "mmx_coop_wind_test.inc"
 #include "mmx_coop_dash_art_test.inc"
 #include "mmx_coop_armor_visual_test.inc"
 #include "mmx_coop_overlap_visual_test.inc"
@@ -4230,6 +4231,7 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  if(getenv("MMX2_WIND_PROBE")){check(!rematch && stage==1 && boss_kind==0x3b,"force prerequisite reuses the original cocoon encounter");coop_wind_phase_probe(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_BUBBLE_BOSS_PROBE")) {coop_bubble_owner_check(boss);goto restore_source;}
   if(getenv("MMX2_SHARED_BOSS_HIT_PROBE")) {coop_shared_hit_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FINALHIT_PROBE")) {
@@ -4649,6 +4651,7 @@ static void coop_native_check(unsigned roster) {
     bool dash_art_focus=getenv("MMX2_DASH_ART_PROBE")!=NULL;
     bool stage_reset_focus=getenv("MMX2_STAGE_RESET_PROBE")!=NULL;
     bool retry_scan_focus=getenv("MMX2_RETRY_SCAN_PROBE")!=NULL;
+    bool wind_focus=getenv("MMX2_WIND_PROBE")!=NULL;
     bool rewind_focus=getenv("MMX2_REWIND_UI_PROBE")!=NULL;
     bool bubble_focus=getenv("MMX2_BUBBLE_OWNER_PROBE")!=NULL;
     bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
@@ -4658,7 +4661,8 @@ static void coop_native_check(unsigned roster) {
     bool giga_focus=getenv("MMX2_LIFECYCLE_GUARD_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
-    bool focused=retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=wind_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    if(wind_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),"native force prerequisite requires the original boss setup");
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
