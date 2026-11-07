@@ -4,6 +4,13 @@ enum { COOP_NATIVE_SHOT_PIXELS=256*128,COOP_NATIVE_SHOT_FRAMES=96 };
 static uint16_t coop_native_charged_pixels[COOP_NATIVE_SHOT_FRAMES][COOP_NATIVE_SHOT_PIXELS];
 static uint8_t coop_native_charged_pose[COOP_NATIVE_SHOT_FRAMES][64];
 static unsigned coop_native_charged_missing,coop_native_charged_x,coop_native_charged_y;
+static unsigned coop_native_charged_cost;
+static bool coop_charged_native_ready(const uint8_t *body,unsigned weapon) {
+  /* Native Silk's held collector stays at8C/08, independently observed in
+   * the original control and retained friendly-fire runs. C8 is not its
+   * frame-boundary release prerequisite. Do not supply either clock. */
+  return weapon==6?body[0x57]>=140 && body[0x58]>=8:body[0x57]>=200;
+}
 static unsigned coop_charged_native_weapon(void) {
   const char *v=getenv("MMX2_CHARGED_NATIVE_WEAPON");unsigned weapon=v?(unsigned)atoi(v):0;
   check(weapon<=16 && !(weapon&1),"native charged reference selects a supported original weapon");return weapon;
@@ -111,14 +118,15 @@ static void coop_charged_native_reference(void) {
   unsigned hold=coop_charged_native_hold(),weapon=coop_charged_native_weapon();coop_charged_native_armor();
   coop_charged_native_inventory(weapon);coop_charged_native_select(weapon,0,true);
   g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
+  unsigned reserve=weapon?coop_word(g_ram+X2_COOP_ENERGY+weapon-2)&0x3fff:0;
   unsigned charged_updates=0,charged_hardware=0;
   for(;charged_updates<(weapon?600u:hold);++charged_updates) {
     charged_hardware+=coop_charged_native_frame(SNES_PAD_Y,weapon);
-    if(weapon && g_ram[X2_COOP_BODY+0x57]>=200){++charged_updates;break;}
+    if(weapon && coop_charged_native_ready(g_ram+X2_COOP_BODY,weapon)){++charged_updates;break;}
   }
   printf("Native charged hold: stock=1 weapon=%u updates=%u hardware=%u clock=%u\n",weapon,charged_updates,charged_hardware,g_ram[X2_COOP_BODY+0x57]);
   coop_charged_native_aux_sample(-1);
-  if(weapon)check(g_ram[X2_COOP_BODY+0x57]>=200,"actual original held Fire reaches native C8 special-weapon charge");
+  if(weapon)check(coop_charged_native_ready(g_ram+X2_COOP_BODY,weapon),"actual original held Fire reaches its native charged release state");
   unsigned frames=0,peak=0,pending=0,classes=0;
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
     bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d);by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
@@ -130,6 +138,12 @@ static void coop_charged_native_reference(void) {
   }
   printf("Native charged original prerequisite: weapon=%u classes=%08x visible=%u peak=%u pending=%u\n",weapon,classes,frames,peak,pending);
   check((weapon?classes:classes&14) && frames>=8 && peak>(weapon?0u:36u),"actual original Fire produces visible charged native growth and flight");
+  if(weapon) {
+    unsigned remaining=coop_word(g_ram+X2_COOP_ENERGY+weapon-2)&0x3fff;
+    check(reserve>remaining && reserve-remaining>0x100,"original charged emission spends more than the initial normal one-unit shot");
+    coop_native_charged_cost=reserve-remaining;
+    printf("Native charged reserve: stock=1 weapon=%u before=%04x after=%04x cost=%04x\n",weapon,reserve,remaining,coop_native_charged_cost);
+  }
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original reference restores untouched source");free(saved);
 }
 static void coop_charged_native_check(void) {
@@ -149,14 +163,16 @@ static void coop_charged_native_check(void) {
    * preserves the same native256 clipping window as the stock reference. */
   unsigned other=x^1;uint8_t *idle=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
   coop_place(idle,coop_native_charged_x-64,coop_native_charged_y);memcpy(idle+0x22,idle+5,2);memcpy(idle+0x24,idle+8,2);memset(idle+0x1a,0,4);idle[4]=idle[7]=0;
+  const uint8_t *energy=x==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[x].energy;
+  unsigned reserve=weapon?coop_word(energy+weapon-2)&0x3fff:0;
   unsigned charged_updates=0,charged_hardware=0;
   for(;charged_updates<(weapon?600u:hold);++charged_updates) {
     charged_hardware+=coop_charged_native_frame(SNES_PAD_Y<<(x*12),weapon);
-    if(weapon && body[0x57]>=200){++charged_updates;break;}
+    if(weapon && coop_charged_native_ready(body,weapon)){++charged_updates;break;}
   }
   printf("Native charged hold: stock=0 weapon=%u roster=%u updates=%u hardware=%u clock=%u\n",weapon,coop_context.players[0].character,charged_updates,charged_hardware,body[0x57]);
   coop_charged_native_aux_sample((int)x);
-  if(weapon)check(body[0x57]>=200,"actual co-op held Fire reaches native C8 special-weapon charge");
+  if(weapon)check(coop_charged_native_ready(body,weapon),"actual co-op held Fire reaches its native charged release state");
   unsigned changed=0,model=0,visible=0,compared=0,first=~0u;uint16_t actual[COOP_NATIVE_SHOT_PIXELS];
   static const unsigned fields[]={0,1,2,3,10,0x16,0x17,0x18,0x31,0x32};
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
@@ -178,5 +194,10 @@ static void coop_charged_native_check(void) {
   }
   printf("Native charged art decision: weapon=%u roster=%u seat=%u hold=%u facing=%u frames=96 equal_model=%u model_differences=%u visible=%u different_pictures=%u first=%u\n",weapon,coop_context.players[0].character,x,hold,coop_charged_native_face(),compared,model,visible,changed,first);
   check(visible>=8,"private charged comparison witnesses actual charged art");if(changed)coop_native_charged_missing|=1u<<coop_context.players[0].character;
+  if(weapon) {
+    unsigned remaining=coop_word(energy+weapon-2)&0x3fff;
+    printf("Native charged reserve: stock=0 weapon=%u roster=%u before=%04x after=%04x cost=%04x/%04x\n",weapon,coop_context.players[0].character,reserve,remaining,reserve-remaining,coop_native_charged_cost);
+    check(reserve>=remaining && reserve-remaining==coop_native_charged_cost,"actual charged special emission retains the original reserve debit");
+  }
   check(RtlLoadSnapshotFromMemory(saved,n),"native charged comparison restores its original source");free(saved);
 }
