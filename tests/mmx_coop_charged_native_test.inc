@@ -15,6 +15,16 @@ static void coop_charged_native_inventory(unsigned weapon) {
   g_ram[X2_COOP_ENERGY+weapon-2]=0;g_ram[X2_COOP_ENERGY+weapon-1]=0xdc;
   g_ram[X2_COOP_BODY+0x33]=(uint8_t)weapon;
   g_ram[X2_COOP_BODY+0x67]=g_snes->cart->rom[0x32f56+weapon/2];
+  check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"charged special observes the existing native world boundary");
+}
+static unsigned coop_charged_native_frame(unsigned input,unsigned weapon) {
+  if(!weapon){frame(input);return 1;}
+  unsigned prior=coop_item_probe_slot,world=coop_world_updates,hardware=0;
+  coop_item_probe_slot=~0u;
+  do {frame(input);++hardware;}while(coop_world_updates==world && hardware<16);
+  coop_item_probe_slot=prior;
+  if(coop_world_updates!=world+1)check(false,"charged special samples one real native world update");
+  return hardware;
 }
 static unsigned coop_charged_native_hold(void) {
   const char *v=getenv("MMX2_CHARGED_NATIVE_HOLD");unsigned n=v?(unsigned)atoi(v):201;
@@ -91,15 +101,20 @@ static void coop_charged_native_reference(void) {
   coop_native_charged_x=coop_word(g_ram+X2_COOP_BODY+5);coop_native_charged_y=coop_word(g_ram+X2_COOP_BODY+8);
   unsigned hold=coop_charged_native_hold(),weapon=coop_charged_native_weapon();coop_charged_native_armor();
   coop_charged_native_inventory(weapon);g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
-  for(unsigned tick=0;tick<hold;++tick)frame(SNES_PAD_Y);
+  unsigned charged_updates=0,charged_hardware=0;
+  for(;charged_updates<(weapon?600u:hold);++charged_updates) {
+    charged_hardware+=coop_charged_native_frame(SNES_PAD_Y,weapon);
+    if(weapon && g_ram[X2_COOP_BODY+0x57]>=200){++charged_updates;break;}
+  }
+  printf("Native charged hold: stock=1 weapon=%u updates=%u hardware=%u clock=%u\n",weapon,charged_updates,charged_hardware,g_ram[X2_COOP_BODY+0x57]);
   coop_charged_native_aux_sample(-1);
-  if(weapon)check(g_ram[X2_COOP_BODY+0x57]>=192,"actual original held Fire reaches full native special-weapon charge");
+  if(weapon)check(g_ram[X2_COOP_BODY+0x57]>=200,"actual original held Fire reaches native C8 special-weapon charge");
   unsigned frames=0,peak=0,pending=0,classes=0;
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
     bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d);by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
     coop_charged_first_pose(coop_native_charged_pose[tick],-1);const uint8_t *p=coop_native_charged_pose[tick];
     if(p[0]){if(p[10]<32)classes|=1u<<p[10];pending+=(p[0x17]&128)!=0;}
-    frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y:0);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
+    coop_charged_native_frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y:0,weapon);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
     if(tick<16)printf("Native charged original sample: tick=%u live=%u class=%02x modes=%u/%u/%u group=%02x pose=%02x attr=%02x tile=%02x opaque=%u\n",tick,p[0],p[10],p[1],p[2],p[3],p[0x16],p[0x17],p[0x11],p[0x18],opaque);
 
   }
@@ -123,9 +138,14 @@ static void coop_charged_native_check(void) {
    * preserves the same native256 clipping window as the stock reference. */
   unsigned other=x^1;uint8_t *idle=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
   coop_place(idle,coop_native_charged_x-64,coop_native_charged_y);memcpy(idle+0x22,idle+5,2);memcpy(idle+0x24,idle+8,2);memset(idle+0x1a,0,4);idle[4]=idle[7]=0;
-  for(unsigned tick=0;tick<hold;++tick)frame(SNES_PAD_Y<<(x*12));
+  unsigned charged_updates=0,charged_hardware=0;
+  for(;charged_updates<(weapon?600u:hold);++charged_updates) {
+    charged_hardware+=coop_charged_native_frame(SNES_PAD_Y<<(x*12),weapon);
+    if(weapon && body[0x57]>=200){++charged_updates;break;}
+  }
+  printf("Native charged hold: stock=0 weapon=%u roster=%u updates=%u hardware=%u clock=%u\n",weapon,coop_context.players[0].character,charged_updates,charged_hardware,body[0x57]);
   coop_charged_native_aux_sample((int)x);
-  if(weapon)check(body[0x57]>=192,"actual co-op held Fire reaches full native special-weapon charge");
+  if(weapon)check(body[0x57]>=200,"actual co-op held Fire reaches native C8 special-weapon charge");
   unsigned changed=0,model=0,visible=0,compared=0,first=~0u;uint16_t actual[COOP_NATIVE_SHOT_PIXELS];
   static const unsigned fields[]={0,1,2,3,10,0x16,0x17,0x18,0x31,0x32};
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
@@ -136,7 +156,7 @@ static void coop_charged_native_check(void) {
       ++different_model;printf("Native charged descriptor observation: roster=%u tick=%u field=%02x original=%02x private=%02x\n",coop_context.players[0].character,tick,fields[i],coop_native_charged_pose[tick][fields[i]],pose[fields[i]]);
     }
     model+=different_model!=0;
-    frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y<<(x*12):0);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
+    coop_charged_native_frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y<<(x*12):0,weapon);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
     for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)differences+=actual[i]!=coop_native_charged_pixels[tick][i];
     changed+=differences!=0;compared+=!different_model;
     if(differences && first==~0u){
