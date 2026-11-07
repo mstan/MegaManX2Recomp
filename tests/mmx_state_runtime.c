@@ -2897,6 +2897,10 @@ static void coop_chaser_check(void) {
         coop_vehicle_picture(path);
       }
       size_t mn=RtlSaveSnapshotToMemory(mounted,cap);check(mn>0,"native Chaser driving state saves");
+      if(getenv("MMX2_DASH_ART_PROBE")) {
+        printf("Native dash flame failure mask: %02x\n",coop_dash_missing);
+        check(!coop_dash_missing,"either actual co-op dash creates its native visible flame at its creator in both rosters");
+      }
       if(getenv("MMX2_CHASER_REJOIN_PROBE")) {coop_chaser_rejoin_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_TETHER_PROBE")) {coop_chaser_tether_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_HAZARD_PROBE")) {coop_chaser_hazard_check(seat,mounted,mn);continue;}
@@ -4941,6 +4945,10 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_DASH_ART_PROBE")) {
+        printf("Native dash flame failure mask: %02x\n",coop_dash_missing);
+        check(!coop_dash_missing,"either actual co-op dash creates its native visible flame at its creator in both rosters");
+      }
       if(getenv("MMX2_CHASER_REJOIN_PROBE")) {
         printf("Native Chaser P1 return failure mask: %02x\n",coop_chaser_rejoin_fail);
         check(!coop_chaser_rejoin_fail,"P1 can return to a real cleared native Chaser floor in either roster");
