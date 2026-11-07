@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,180 passes,104 open** (19 known implementation gaps and85 partial/
+items,180 passes,104 open** (20 known implementation gaps and84 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4657,3 +4657,54 @@ Current284 active=180PASS+19I+85U=104open;64 historical OUT unchanged. Runtime
 remaining U checks before fixing all19 deferred gaps. Isolated native profiles
 auto-cleaned; retain the small logs/jobs/six image pairs under build-coop-checks
 until final qualification/cleanup. E80/E81 central push completed150.1s/exit0.
+
+
+## E83: earned P2 X armor stops drawing under Zero world ownership
+
+VIS-009 moves U to I. The existing native class4D leg-capsule fixture actually
+grants shared armor00 to08, completes its652-update original recorded movie
+and returns both players. No armor/grant/demo result is supplied. This reuses
+the accepted native stage7/checkpoint2 setup; traversal/checkpoint positioning
+is assisted, source ROM and capsule results are untouched. Source d801bf0,
+QA SHA256781339f0ae9643334c9f8510fbff4ab666b145bebbe2ee66339c6d2ba4c411d6;
+`earned-armor-{build-result,windows-job,windows-result}.json` and
+`earned-armor-windows.log` retain exact commands/identity/telemetry. The repro
+intentionally exits1 after both rosters, maskE0. One common completion marker
+and common stock/fresh/reset/plugin observations precede the intentional
+failure; no complete success/resume-tail claim is made.
+
+After genuine acquisition, a detached original X reference and either roster
+under X world ownership have initialized/visible armor mask4 and12 original
+00:D42A draw requests for the leg part during12 neutral frames. Actual native
+90-frame X Select withdrawal gives the living Zero world ownership. Fresh
+Select completes safe X return in36 frames. P1 X resumes world ownership and
+retains mask4/12 draws. P2 X returns with Zero owner0: its private leg part
+remains initialized and visible (mask4), but draws0 times in all12 observations.
+The same loss remains after either player's actual native pause open/close.
+P1 X retains the part after those menus; its12-frame observation includes4
+native draw requests while the closing fade continues. This does not claim
+full brightness/fade timing or all-part/pixel fidelity.
+
+`earned-armor.r{0,1}-p{0..4}.ppm` are actual342x224 frames (p0 original,
+p1 acquired/X owner, p2 returned owner, p3/p4 either personal menu). PNG copies
+preserve identical RGB. Visual inspection confirms native armored boots before
+return and P1 X after return, but bare/missing armor for returned P2 X. Actual
+post-return and both menu-result canonical rollback pass in both rosters.
+The read-only draw observer measures native DP+X addresses in the three armor
+slots0AE8/0B08/0B28. Detached original routing is explicitly enabled so its real
+draw requests reach that same observer; no co-op actor behavior is activated.
+
+The original armor presenter00:D3F9 reads those shared auxiliary addresses;
+co-op currently projects X around the native body draw00:D49C..D4A6, then
+restores the world owner. The witnessed missing armor occurs when the latter
+is Zero despite living initialized X armor. Defer the owner-aware armor draw
+repair and complete source pixels, all relevant part layouts/facings, arrival
+and fade/occlusion fidelity during its qualification. Do not treat the existing
+capsule grant pass or initialized flags as proof of visible armor.
+
+Current284 active=180PASS+20I+84U=104open;64 historical OUT unchanged. Runtime
+9929f22/X2RS19/X2CC10 and all dependency/source ROM identities remain unchanged.
+Windows is the sole new gameplay qualification OS. Disposable profiles clean
+up automatically; retain small evidence logs/jobs and ten image pairs in
+build-coop-checks until final qualification/cleanup. Continue other U checks
+before implementing the20 deferred gaps. E82 central sync completed141.4s/0.

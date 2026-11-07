@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:180PASS,19I and85U (104open).
+The current active ledger is284 co-op criteria:180PASS,20I and84U (104open).
 The historical348-row inventory retains64 OUT records (56 generic route
 audits and8 exhaustive boss-pattern audits); these are scope removals, not
 passed tests. RES-009 already passes shared SubTank ownership/fill, both-seat
@@ -38,7 +38,8 @@ time-effect ownership defect WPN-007 and simultaneous Bubble held-charge defect
 WPN-010 and shared short-history rewind presentation defect NET-008
 (beads-8wg.2.200), plus native Chaser safe-return height defect LIF-008
 and the P2 dash-flame visibility/lifetime defect VIS-010
-(19 known gaps total), and add newly confirmed gameplay
+plus earned P2 X armor visibility loss under Zero world ownership VIS-009
+(20 known gaps total), and add newly confirmed gameplay
 defects to that list for the final fix pass. Retain their stable IDs and
 acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps

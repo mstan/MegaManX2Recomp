@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 180 passed, 104 open**
-(19 known implementation gaps; 85 partial/unverified).
+(20 known implementation gaps; 84 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -31,7 +31,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 15 | 2 | 1 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 1 | 7 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 2 | 6 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
 | WPN: Native X2 weapons and special effects | 33 | 13 | 20 | 2 | 18 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 0 | 6 |
@@ -42,11 +42,11 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 9 | 6 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **284** | **180** | **104** | **19** | **85** |
+| **Total** | **284** | **180** | **104** | **20** | **84** |
 
 ## Next implementation/evaluation queue
 
-E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008), E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010), now19 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017). E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
+E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008). E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010). E83 adds earned P2 X armor loss under Zero world ownership (VIS-009), now20 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017). E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
 
 VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts. Exhaustive native pattern/route audits are retired; remaining checks target distinct co-op interactions. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. E40 qualifies ordinary shared-screen catch-up and the real-pit distinction. E41 qualifies original scripted counterpart departure/arrival beams and retains ordinary rescue, clearance, resources and actual pit guards. E42 qualifies voluntary departure/rejoin beams while retaining89/90-frame enrollment, resources and native vehicle ownership. E43 qualifies explicit native odd midpoints under both world owners. E44 qualifies authored Chaser Up+Jump exit against stock with either pilot, resources, other-seat controls and rollback on both OSes. E47 qualifies authored Rabbit admission. Next evaluate remaining vehicle destruction/pilot death and terrain/crush/fall behavior using the existing native host; original sequences7C/7D remain unidentified and must not receive guessed poses.
 
@@ -140,7 +140,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **VIS-006** (PASS) Keep the approved four HP/weapon columns, original badges and empty buster columns. Evidence/gap: E02 X1: G041.
 - [x] **VIS-007** (PASS) Partial/full HP pixels match the native20-case reference. Evidence/gap: E02 X1: G041.
 - [x] **VIS-008** (PASS) All eight personal weapon meters/icons match native pixels after real selection changes. Evidence/gap: E02 X1: G041.
-- [ ] **VIS-009** (U) Native X armor parts retain art, visibility, priority/alignment through arrivals and pause fades. Evidence/gap: Natural armor acquisition/fades remain. X1: G028,G076.
+- [ ] **VIS-009** (I) Native X armor parts retain art, visibility, priority/alignment through arrivals and pause fades. Evidence: E83 genuinely earned native leg armor08 draws in detached original and both X-owned roster scenes (mask4,12 draw calls). Actual90-frame X withdrawal/36-frame return gives Zero world ownership when X is P2: private armor stays initialized/visible mask4, but all native armor draw requests disappear and remain absent after either actual personal menu. Captures confirm missing armored boots. P1 X retains them. Actual return/menu rollback passes. Deferred world-owner armor draw defect; full source pixels/parts/facings/arrival/fade fidelity remains after repair. X1: G028,G076.
 - [ ] **VIS-010** (I) Dash sparks/flames use original art, follow their creator and survive other-body uploads. Evidence: E82 actual grounded dashes in both rosters: detached original X and P1 retain class0B native flame for9 samples/8 visible, with8 actual P1 draw calls; P2 gets one uninitialized sample, zero visible samples/draw calls. Actual captures confirm missing P2 X flame; active/retirement rollback passes. Native class31 dust still draws. No effect/result flags supplied. P2 flame ownership/lifetime defect deferred; full pixel/facing/weapon-upload/retirement fidelity remains for repair qualification. X1: G031,G034.
 - [ ] **VIS-011** (U) All charged-beam kinds and growth/flight/retirement poses preserve partial DMA/inherited bottom-row tiles. Evidence/gap: Normal shots do not cover this. X1: G032.
 - [x] **VIS-012** (PASS) Reused shot slots ignore stale DMA pointers until native animation consumes the new pose request. Evidence/gap: E11; real charged-shot retirement/allocation, both seats/rosters, nine native weapon selections, 12-frame comparison on Windows/Linux. X1: G033.
