@@ -2661,6 +2661,7 @@ static void coop_chaser_tether_check(unsigned seat,const void *mounted,size_t n)
   coop_combat_replay("mounted shared view, tether and original chassis offset survive actual rollback");
   check(RtlLoadSnapshotFromMemory(mounted,n),"Chaser shared view comparison restores its native prerequisite");free(after);
 }
+static void coop_armor_damage_probe(unsigned seat);
 static void coop_chaser_hazard_check(unsigned seat,const void *mounted,size_t n) {
   struct {unsigned first,death,blocked,updates,x,y,vx,vy,hp;} observed[2]={{0}};
   uint16_t history[1024][9]={{0}};uint8_t sampled[1024]={0};
@@ -2957,6 +2958,7 @@ static void coop_chaser_check(void) {
         check(!coop_dash_missing,"either actual co-op dash creates its native visible flame at its creator in both rosters");
       }
       if(getenv("MMX2_CHASER_REJOIN_PROBE")) {coop_chaser_rejoin_check(seat,mounted,mn);continue;}
+      if(getenv("MMX2_CHASER_DAMAGE_PROBE")) {coop_armor_damage_probe(seat);continue;}
       if(getenv("MMX2_CHASER_TETHER_PROBE")) {coop_chaser_tether_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_HAZARD_PROBE")) {coop_chaser_hazard_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_EXIT_PROBE")) {coop_chaser_exit_check(seat,mounted,mn);continue;}
@@ -3047,6 +3049,7 @@ static void coop_armor_damage_probe(unsigned seat) {
   /* Injury and positions prepare a real hostile contact. Native $03:899A
    * counts the complete decreasing blink delays before destruction;120
    * updates observe damage only. Never supply hit/eject/destruction results. */
+  bool chaser=getenv("MMX2_CHASER_DAMAGE_PROBE")!=NULL;
   unsigned expected_other=coop_context.players[seat^1].status;
   unsigned enemy=0,approach=0;
   for(;approach<180 && !enemy;++approach) {
@@ -3075,7 +3078,7 @@ static void coop_armor_damage_probe(unsigned seat) {
   check(ready!=NULL,"native armor destruction comparison allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"native injured armor/contact prerequisite saves");
   uint16_t history[1024][16]={{0}};uint8_t sampled[1024]={0};
-  unsigned damage[2]={0},eject[2]={0},retire[2]={0};
+  unsigned damage[2]={0},eject[2]={0},retire[2]={0},countdown[2]={0};
   for(unsigned lane=0;lane<2;++lane) {
     check(RtlLoadSnapshotFromMemory(ready,n),"native armor destruction restores its exact living prerequisite");
     if(!lane)check(X2CoopRuntimeDetach(),"armor destruction reference uses detached original X");
@@ -3089,7 +3092,7 @@ static void coop_armor_damage_probe(unsigned seat) {
         uint8_t *other=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
         other[0x28]=128;
       }
-      frame(0);b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      frame(chaser?SNES_PAD_LEFT<<(!lane?0:seat*12):0);b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
       const uint8_t *energy=!lane || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
       unsigned steps=coop_world_updates-base;
       uint16_t sample[]={coop_word(g_ram+0xcc8),coop_word(g_ram+0xcca),coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),
@@ -3104,6 +3107,7 @@ static void coop_armor_damage_probe(unsigned seat) {
         check(false,"co-op retains every sampled native armor destruction/ejection result");
       }
       if(!damage[lane] && !sample[4])damage[lane]=steps;
+      if(damage[lane] && g_ram[0xd06] && g_ram[0xd07])++countdown[lane];
       if(!eject[lane] && !(sample[5]&64) && b[2]!=0x2c)eject[lane]=steps;
       if(!retire[lane] && !g_ram[0xcc8])retire[lane]=steps;
       unsigned key=sample[4]|(unsigned)sample[5]<<8|(unsigned)b[2]<<16|(unsigned)g_ram[0xcc8]<<24;
@@ -3122,6 +3126,10 @@ static void coop_armor_damage_probe(unsigned seat) {
     printf("native armor destruction result: stock=%u roster=%u seat=%u damage=%u eject=%u retire=%u lives=%u/%u\n",
         !lane,coop_context.players[0].character,seat,damage[lane],eject[lane],retire[lane],g_ram[0x1fb3],lives);
     check(damage[lane] && eject[lane] && retire[lane],"native hostile damage completes original armor destruction and pilot ejection");
+    if(chaser) {
+      printf("native Chaser depleted-HP decision: stock=%u roster=%u seat=%u damage=%u countdown_samples=%u eject=%u retire=%u HP=%u lives=%u/%u\n",!lane,coop_context.players[0].character,seat,damage[lane],countdown[lane],eject[lane],retire[lane],g_ram[X2_COOP_BODY+0x27]&127,g_ram[0x1fb3],lives);
+      check(countdown[lane],"actual original hostile contact enters the distinct depleted-HP Chaser countdown");
+    }
     check(g_ram[0x1fb3]==lives,"native Rabbit destruction preserves team lives");
     if(!lane)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"armor destruction restores co-op attachment");
     else {
