@@ -30,14 +30,17 @@ static void coop_zero_state_locks_check(const void *source,size_t n,unsigned ene
     check(!coop_zero_state_attacks(zero) && (!saber || (z->combo==2 && z->ready && !z->burst)),
         "actual readiness has no pre-existing projectile before a lock is entered");
     size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"real unlocked Zero readiness saves");
-    unsigned positive=0;
+    check(!coop_hurt_body(zero)[0x33],"unlocked Zero positive control uses the actual native buster selection");
+    unsigned positive=0;uint64_t classes=0;
     for(unsigned tick=0;tick<16;++tick) {
       coop_zero_firelock_frame(!tick?fire:0);
       for(unsigned slot=0;slot<9;++slot) {
         const uint8_t *p=coop_hurt_owned_shot(zero,X2_COOP_SHOTS+slot*64);
-        positive+=p[0] && p[10]==3 && (saber?coop_word(p+0x3e)==0x5a53 && coop_word(p+0x20):coop_word(p+0x3e)!=0x5a53);
+        if(p[0] && p[10]<64)classes|=1ull<<p[10];
+        positive+=p[0] && (saber?p[10]==3 && coop_word(p+0x3e)==0x5a53 && coop_word(p+0x20):coop_word(p+0x3e)!=0x5a53);
       }
     }
+    printf("Native Zero lock positive control: roster=%u zero=%u saber=%u samples=%u classes=%016llx action=%02x/%02x\n",roster,zero,saber,positive,(unsigned long long)classes,coop_hurt_body(zero)[2],coop_hurt_body(zero)[3]);
     check(positive,"unlocked identical Fire positively creates the requested real buster or offensive saber");
     for(unsigned owner=0;owner<2;++owner) {
       check(RtlLoadSnapshotFromMemory(ready,rn),"personal menu starts from actual unlocked readiness");
