@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,179 passes,105 open** (17 known implementation gaps and88 partial/
+items,180 passes,104 open** (18 known implementation gaps and86 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4510,3 +4510,90 @@ X2RS19/X2CC10 and all dependencies/donors remain unchanged. Retain small logs/jo
 under build-coop-checks until the final qualification/cleanup phase; native QA
 profiles are auto-cleaned. Continue remaining U checks before implementing the
 17 deferred gaps and completing release validation.
+
+
+## E80: P1 vehicle return defect confirmed; active script gate passes
+
+LIF-008 moves U to I. No runtime fix is included. Genuine P2 Chaser pilot
+state is reused from the accepted native boarding fixture, in both rosters.
+Source1f909a4, QA SHA256
+5c0f61dffce53e94954c9938fee1777c1bfb7f3ae83d89fa97dfdeb681cd0945;
+`chaser-return-ground-{build-result,windows-job,windows-result}.json` and
+`chaser-return-ground-windows.log` preserve identity/settings/telemetry.
+The native repro intentionally exits1 after both rosters, mask03. Common
+stock/fresh/reset/plugin observations precede the final intentional failure;
+this failure does not claim the complete success/resume tail passed.
+
+The test holds only vehicle XY at its known grounded source, leaving native
+pilot/physics/input/terrain active. A read-only unshifted ground query returns
+823,5520; living P1 actually stands at823,5519 with native ground04 for20
+updates, beside P2 pilot793,5523. P1 then genuinely withdraws. Mounted-return
+lookup from vehicleY+32 finds no landing, while the unshifted query finds clear
+819,5520. Across120 actual P1 Select requests per roster, P1 stays absent in
+all120 observations; pilot/world owner stays1 and lives2/2. Actual blocked-state
+rollback passes. No pilot, roster, eligibility, ownership or return-result flag
+is assigned. This isolates a real safe-return failure; XY assistance does not
+qualify an unassisted vehicle route or exact vehicle dynamics.
+
+`src/x2_coop_runtime.c` uses the same +32 mounted origin for Rabbit and Chaser.
+That offset accommodates Rabbit's raised pilot but starts the Chaser search
+below its actual standing floor. Existing Rabbit return/retained inventory/P2
+pilot checks E12/E13/E15/E47 are reused. Future positive Chaser arrival,
+non-pilot input isolation and pilot drive lanes remain required after repair;
+the new test contains those lanes but the current repro cannot reach them.
+The earlier180-update unsuccessful route search is a rejected prerequisite,
+not separate gameplay evidence. Do not repeat blind route scans.
+
+The distinct active native doorway path passes at source9e21a49, QA
+12fe78d08dbb208fafee18896ef488a6eeea8395c7a5e3dbd63ec4fd97e30e4a:
+`rejoin-script-windows-result.json` child0/two common completion markers.
+Both rosters retain P1 absent/P2 owner1 for251 updates of actual native1F28
+script lock while P1 requests Select. The original script naturally releases;
+a fresh request completes arrival in34 frames without stealing the active
+script. Ordinary P1 ownership resumes only after formation completion, lives
+stay2/2 and actual rollback passes. The fixture is the existing stage2/
+checkpoint2/class23 door, not a new fortress or full-route claim. E16's movie
+Select gating remains reusable. These are partial passes within LIF-008;
+the failed Chaser availability keeps the whole contract open.
+
+Current284 active=179PASS+18I+87U=105open;64 historical OUT unchanged. Add this
+confirmed defect to the deferred end-of-evaluation implementation list.
+
+
+## E81: native stage and retry attack reset accepted
+
+LIF-017 passes at source4229fd0, QA SHA256
+56d4fb96b28a58ef8607db121fdff067a272937145d713780c2597de9b1d1738.
+`stage-reset-{build-result,windows-job,windows-result}.json` and
+`stage-reset-windows.log` retain runnable commands/identity/telemetry. Child
+build and native results0; both common completion markers and fresh/reset/
+plugin tails pass. Windows is the only new gameplay qualification OS.
+
+Both rosters genuinely select Sonic Slicer through native shoulder input,
+charge/release X and Zero, and save with native charged X projectiles plus
+pending original Zero burst. The same busy source then precedes two distinct
+initializers: original different-stage entry and original one-life checkpoint
+retry. Detached original X runs first for each initializer to establish the
+native initial weapon and legitimate auxiliary mask. No tested attack pool,
+pose/combat cache, selection or reset result is cleared by the fixture.
+
+All six lanes settle to grounded initialized actors. Stage2 entry takes373
+frames in original and either roster, lives2/2. Same-stage native retries take
+636 original and670/671 co-op frames, consuming exactly one team life2 to1.
+Both owners' shot pools/counts clear; selected weapon0 matches original.
+Native X auxiliary mask0001 (armor) remains; imported Zero correctly excludes
+X's three armor slots. Private shot commands/weapon locks/Zero combat phases
+clear, Zero selects valid original idle49, actual canonical rollback passes,
+and both fresh post-reset busters render exactly36 opaque pixels without
+stale charged growth. Retain earlier native transition/retry coverage.
+
+HP0 is an explicit retry prerequisite, not evidence for fatal-hit cause;
+the original death controller supplies life decrement/loader/re-enrollment.
+The stage-entry fixture uses the existing original loader/checkpoint hook;
+it never assigns the reset results. Native saves/settings and runtime9929f22,
+X2RS19/X2CC10, dependency pins and source ROMs remain unchanged. Isolated native
+profiles auto-clean; small evidence logs/jobs remain under build-coop-checks
+until final qualification/cleanup. No release while acceptance remains open.
+
+Current284 active=180PASS+18I+86U=104open;64 historical OUT unchanged. Continue
+other unverified co-op checks before fixing the18 deferred gaps.

@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-06.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 179 passed, 105 open**
-(17 known implementation gaps; 88 partial/unverified).
+**284 co-op acceptance items: 180 passed, 104 open**
+(18 known implementation gaps; 86 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -29,7 +29,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | IMP: X3 import and activation | 12 | 12 | 0 | 0 | 0 |
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
-| LIF: Enrollment, withdrawal and restart | 17 | 14 | 3 | 0 | 3 |
+| LIF: Enrollment, withdrawal and restart | 17 | 15 | 2 | 1 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
@@ -42,11 +42,11 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 9 | 6 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **284** | **179** | **105** | **17** | **88** |
+| **Total** | **284** | **180** | **104** | **18** | **86** |
 
 ## Next implementation/evaluation queue
 
-E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008), now17 deferred gaps. E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
+E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008), E80 adds the Chaser safe-return height defect (LIF-008), now18 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017). E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
 
 VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts. Exhaustive native pattern/route audits are retired; remaining checks target distinct co-op interactions. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. E40 qualifies ordinary shared-screen catch-up and the real-pit distinction. E41 qualifies original scripted counterpart departure/arrival beams and retains ordinary rescue, clearance, resources and actual pit guards. E42 qualifies voluntary departure/rejoin beams while retaining89/90-frame enrollment, resources and native vehicle ownership. E43 qualifies explicit native odd midpoints under both world owners. E44 qualifies authored Chaser Up+Jump exit against stock with either pilot, resources, other-seat controls and rollback on both OSes. E47 qualifies authored Rabbit admission. Next evaluate remaining vehicle destruction/pilot death and terrain/crush/fall behavior using the existing native host; original sequences7C/7D remain unidentified and must not receive guessed poses.
 
@@ -100,7 +100,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **LIF-005** (PASS) Simultaneous requests and dead/dying/offscreen guards never remove the last playable actor. Evidence: E79 ten Windows scenes, both rosters:240-frame simultaneous Select and both adaptive-viewport offscreen placements retain an available native body outside transport, one deterministic withdrawal, native ownership and lives2/2. Four real contact fatalities precede180-frame both-seat requests;31 visible-death/149 hidden-fallen samples each retain the actual survivor, no revival/withdrawal or life charge. Actual request/death/fallen rollback and common fresh/reset/plugin tails pass. X1: G046,G047.
 - [x] **LIF-006** (PASS) Voluntary rejoin preserves personal HP, energy and selection without healing either seat. Evidence/gap: E02 X1: G054.
 - [x] **LIF-007** (PASS) P1 withdrawal transfers native world/input ownership to living P2. Evidence/gap: E02 X1: G046.
-- [ ] **LIF-008** (U) P1 rejoin cannot steal a vehicle pilot's or active native script's ownership. Evidence/gap: Vehicle/script variants remain. X1: G026,G047.
+- [ ] **LIF-008** (I) P1 can safely rejoin beside vehicles without stealing a vehicle pilot's or active native script's ownership. Evidence: E80 both rosters confirm a real grounded standing point beside the native P2 Chaser pilot, but the shared mounted-return query starts at vehicle Y+32 and rejects it;120 actual Select requests each leave P1 absent, owner1 and lives2/2. Actual blocked-state rollback passes. Existing Rabbit rejoin/pilot evidence is retained. Native doorway script gate passes251 blocked updates, then34-frame safe arrival after natural release with ownership preserved until completion. Chaser availability defect is deferred; positive Chaser arrival/control isolation remains unqualified. X1: G026,G047.
 - [x] **LIF-009** (PASS) Start from an absent seat cannot rejoin or take the survivor's menu. Evidence/gap: E35 holds absent Start in actual gameplay and the survivor's native menu; only survivor Start opens/closes it, while absent HP/selection/energy and enrollment stay unchanged. Both absent seats/rosters/OSes pass. X1: G003,G046.
 - [x] **LIF-010** (PASS) Select cannot revive a fallen player under the approved X2 policy. Evidence/gap: E02 X1: G047.
 - [x] **LIF-011** (PASS) A fallen actor remains out of play while its living teammate continues. Evidence/gap: E02 X1: G048.
@@ -109,7 +109,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **LIF-014** (PASS) A different-stage native loader adopts fresh living actors in the configured roster. Evidence/gap: E06 X1: G053.
 - [x] **LIF-015** (PASS) The checked native team retry safely reenrolls both actors with full HP. Evidence/gap: E02,E03 X1: G053.
 - [x] **LIF-016** (PASS) Voluntary transport uses original departure/arrival beam art and timing for both characters. Evidence/gap: E42 productac1afcd/current test8e0a0db. Both seats/rosters on Windows/Linux retain enrollment at89 Select updates, withdraw/control-transfer at90, original departure28 updates and safe arrival35 in the measured ordinary case. All seven source poses, four-phase exact source/placement/composed rollback and injured HP5/private energy7/lives retention pass. No controls, shots or menus during transport; held rejoin Select cannot withdraw again without release. Original terrain landing gates return; P1 anchor returns only after formation, with P2 vehicle ownership preserved. Actual door preemption of an arrival passes both entrants/rosters/OSes without a stranded counterpart; core/capsule, Rabbit, authored pit and stage8 regressions pass. Observed facing64 only; broader interruptions remain separate. E21 independently retains native stage-clear departure. X1: G045,G054,G056.
-- [ ] **LIF-017** (U) Stage-start and checkpoint/retry initialization paths clear both players' stale attacks/pose caches and select the proper native initial weapon. Evidence/gap: Existing next-stage/retry evidence is retained; additional checks must exercise a distinct co-op reset/selection path. X1: G053,G076.
+- [x] **LIF-017** (PASS) Stage-start and checkpoint/retry initialization paths clear both players' stale attacks/pose caches and select the proper native initial weapon. Evidence: E81 both rosters enter native different-stage and one-life retry initialization with genuinely pending charged X slicers/Zero burst. Both pools/counters/private combat and locks clear; initial weapon0/legitimate armor auxiliaries match detached original X, Zero selects original idle49. Fresh stage373 frames/lives2/2; retries670/671/lives1/2 versus original636. Both owners' first busters36 opaque pixels, actual rollback and common fresh/reset/plugin tails pass. HP0 prepares the retry prerequisite, not proof of fatal cause; loader setup never writes reset results. Existing transition/retry evidence is retained. X1: G053,G076.
 
 ### RES — Pickups, progression and personal menus
 
