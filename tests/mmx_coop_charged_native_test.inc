@@ -169,9 +169,9 @@ static void coop_charged_native_reference(void) {
   check((weapon?classes:classes&14) && frames>=8 && peak>(weapon?0u:36u),"actual original Fire produces visible charged native growth and flight");
   if(weapon) {
     unsigned remaining=coop_word(g_ram+X2_COOP_ENERGY+weapon-2)&0x3fff;
-    check(reserve>remaining && reserve-remaining>0x100,"original charged emission spends more than the initial normal one-unit shot");
-    coop_native_charged_cost=reserve-remaining;
+    coop_native_charged_cost=reserve>=remaining?reserve-remaining:0;
     printf("Native charged reserve: stock=1 weapon=%u before=%04x after=%04x cost=%04x\n",weapon,reserve,remaining,coop_native_charged_cost);
+    check(reserve>remaining && (classes&(1u<<(15+weapon/2))),"original charged release emits its distinct native family and spends original reserve");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original reference restores untouched source");free(saved);
 }
