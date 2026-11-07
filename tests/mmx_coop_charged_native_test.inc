@@ -7,7 +7,7 @@ static unsigned coop_native_charged_missing;
 static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat) {
   memset(out,0,COOP_NATIVE_SHOT_PIXELS*sizeof(*out));
   if(seat<0) {
-    check(g_ppu->objSize==0,"native charged oracle uses the original8/16 OBJ mode");
+    check(PPU_objSize(g_ppu)==0,"native charged oracle uses the original8/16 OBJ mode");
     for(int o=127;o>=0;--o) {
       unsigned xy=g_ppu->oam[o*2],ta=g_ppu->oam[o*2+1],attr=ta>>8;
       if(((attr>>1)&7)!=2)continue; /* Original buster palette, not body/HUD. */
