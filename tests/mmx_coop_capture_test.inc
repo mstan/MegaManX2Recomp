@@ -14,7 +14,10 @@ static void coop_capture_check(const void *ready,size_t n,unsigned boss) {
         uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
         /* Contact victim overlaps the genuine moving parent; the partner
          * stays96px away. Clear ordinary hurt immunity, never capture state. */
-        unsigned x=bx-(seat==victim?0:96),y=by+14;
+        /* 04:B26D calls the native Cx4 distance helper04:B5B9;
+         * capture requires distance<8, so ordinary hurt-box overlap atY+14
+         * is insufficient. Use the actual parent center. */
+        unsigned x=bx-(seat==victim?0:96),y=by;
         coop_place(b,x,y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
         b[0x27]=(uint8_t)((b[0x27]&128)|g_ram[0x1fd1]);b[0x28]=0;
       }
@@ -35,6 +38,7 @@ static void coop_capture_check(const void *ready,size_t n,unsigned boss) {
       stock,coop_context.players[0].character,victim,elapsed,captured,other_captured,g_ram[boss+2],g_ram[boss+3],g_ram[boss+0x36],
       g_ram[X2_COOP_BODY+2],stock?0:coop_hurt_body(1)[2],g_ram[X2_COOP_BODY+0xa3],stock?0:coop_hurt_body(1)[0xa3]);
     check(captured && !other_captured,"native capture actually acquires the overlapping victim before ownership qualification");
+    if(!stock)coop_combat_replay("active native capture preserves its victim and exact future across rollback");
     unsigned release=0,pinned=0,stolen=0;
     for(unsigned tick=0;tick<480;++tick) {
       if(!stock) {
