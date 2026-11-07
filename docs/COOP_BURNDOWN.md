@@ -5592,3 +5592,46 @@ while the healthy LAN request waits: use the existing original hit/immunity
 lanes and class11 Crystal reflector, observe real native first-contact exits
 and retries plus projectile response/rollback. No new rooms, Crystal-freeze
 fixtures or cadence tooling. This is the next action, not an evaluated result.
+
+
+## E98 partial: real Windows PC/SERVER X-first active match passes
+
+The previously queued SERVER job was admitted with real capacity. Verify its
+live gated process, admit the prepared PC peer, then release both at the same
+future UTC epoch. The two distinct Windows machines use independently verified
+local inputs/catalogs and the same frozen9d50f1c QA SHA256
+55150feadeb46b25003b3d79160dbfadaced1004a4147a427cf054064d6e2766.
+Actual LAN lobby/transport reaches agreed portable-c-v1/profile0,
+transcript844aadcf/qualification58324331 and boot digest e34f522f before gameplay.
+
+| Peer | Ticks | Confirmed | Rollback episodes | Resimulated ticks | Final X positions | HP |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| PC host |720|709|34|44|167/217|16/16|
+| SERVER guest |720|719|34|50|167/217|16/16|
+
+Both complete actual native movement, full original charge201, charged beams,
+saber, both menu owners fully active (mask3), menu closure/original ownership
+and own offline-plan restoration. No digest fork; forced corrupt-row corrections
+and the existing guest delay execute. lan-current-{pc,server}-x-result.json
+child0. Raw PC pair.log and copied lan-current-server-x-pair.log retain the real
+peer completion markers/profile/boot/gameplay observations. Source/runtime/pins
+are unchanged9929f22/X2RS19/X2CC10. No separate-machine claim comes merely from
+the loaded fixture; the real gameplay/rollback above is the measured evidence.
+
+NET-017 remains U until the other roster assignment completes. The X jobs are
+terminal and accepted subcases; reuse them. New lan-current-server-zero-job.json
+is healthy/queued under measured SERVER CPU/RAM pressure; PC Zero is prepared
+but not launched. Both inline commands now have the existing ready/start gate.
+Inspect actual process/result first; remote peer-zero/capacity.ready alone is
+not proof of a live waiting process. After SERVER admission, start the PC Zero
+capacity job, verify both live gates, and release their start.utc files at a
+shared future UTC epoch. Each waits at most300s for release. Retain their exact
+receipts/native logs and compare actual required gameplay/results after both
+finish. Do not rewrap the already gated job scripts or restart a healthy queue.
+
+Remote staging remains G:/Temp/Codex/mmx2-coop-lan-20261107; local staging/inputs
+and immutable X logs remain in the established build-coop-checks paths. Clean
+owned copied binaries/DLLs/ROMs after final LAN disposition, preserving manifests,
+small raw logs/results and the frozen canonical QA. No WAN, independent-view,
+physical-controller or final installed-UI acceptance is inferred. Current ledger
+remains187PASS+24I+73U=97open;64OUT. E96/E97 central push completed126.4s/0.

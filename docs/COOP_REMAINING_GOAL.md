@@ -84,28 +84,28 @@ cases and16 fresh native offline returns. Reuse that acceptance; stop further
 teardown instrumentation/matrices. Physical devices and final installed UI
 workflow remain REL-005/006/016.
 
-The bounded E94 focus check selects NET-017 next: reuse the existing actual
-lobby/active-peer input sequence on this PC and SERVER, both Windows. Require
-native movement, original combat/both menus, confirmed progress and actual
-rollback agreement, not just file loading. The current helper now accepts its
-real LAN host endpoint. Use exact current production-compatible fixtures and
-the same frozen binary on both installations, with independently verified X3
-paths. SERVER measured100% CPU at preparation; queue patiently and prepare the
-bounded job while capacity is unavailable. Prepared/built is not accepted.
-Both loopback current-fixture720-tick prerequisites now pass with actual
-charge201/beams/saber/both menus and rollback (lan-current-fixture-{x,zero}).
-The queued SERVER job is lan-current-server-x-job.json, result/log of the same
-stem. Its inline command creates remote peer-x/capacity.ready only after real
-admission and waits at most300s for peer-x/start.utc before beginning at that
-UTC epoch. Inspect actual result/process/readiness first. Coordinate the prepared
-PC job at the same future epoch once SERVER is admitted; never restart a healthy
-queue or count it as testing. Exact staging/cleanup paths are in E94.
-Same-host current-fixture preparation does not close NET-017/018. Do not repeat
-Linux or expand transport infrastructure. Continue independent U work if real
-test capacity remains unavailable. REL-012 native cadence is now decided by
-E97; stop more cadence instrumentation and defer its repair. Do not infer a
-host timing regression from display counts or count prepared measurements as
-acceptance. Confirmed defects join the24 deferred gaps.
+NET-017 is now partial with actual two-Windows-machine evidence: E98 X-first
+PC/SERVER unified match passes720 ticks, native charge201/beams/saber/both menu
+owners/closure, matching167/217 positions/16HP each, confirmed709/719 and actual
+34 rollback episodes per peer/44 and50 resimulated ticks without a digest fork.
+Current frozen9d50f1c/profile0/transcript844aadcf/boot digest e34f522f agree. Reuse
+this X-first subcase; both X jobs are terminal, not waiting for capacity.
+
+Finish the other roster using the already prepared Zero jobs. The current live
+queued capacity job is lan-current-server-zero-job.json, with result/log of the
+same stem; PC lan-current-pc-zero-job.json is prepared but not launched. Both
+inline scripts are already gated. Verify actual process/result before relying
+on remote peer-zero/capacity.ready. After SERVER admission, launch the PC Zero
+capacity job, verify both actual live waiting gates, then release their start.utc
+files at one future UTC epoch. Gates wait at most300s for release. Do not rewrap
+jobs or duplicate/restart a healthy queue. Inspect actual native gameplay and
+rollback results after both finish; no pass from staging/admission alone.
+Exact physical-host inputs/staging/log/cleanup paths and X results are in E98.
+Keep this on Windows; no duplicate Linux pass. NET-018 WAN, independent-view,
+physical devices and final installed workflow keep their own acceptance scope.
+Continue independent U work while measured capacity is unavailable. REL-012
+is now a confirmed E97 deferred gap; stop more cadence instrumentation. Other
+confirmed defects join the24-gap final repair phase.
 
 While the real LAN request waits, the bounded E97 focus check selects WPN-003
 as the next local decision. Adapt the existing coop_shared_hit_check() original
