@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:200PASS,33I and51U (84open).
+The current active ledger is284 co-op criteria:201PASS,33I and50U (83open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,11 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the33-item repair phase. E111
+remaining independent co-op U checks before the33-item repair phase. E123
+qualifies NET-019 actual final-Zero peer rollback for either entrant in either
+roster: native scene-owned, released/arrival and post-return states are actually
+restored, confirmed and convergent without lost corrections. Stop unchanged
+final-Zero peer scene reruns; retain separate WAN and independent-view gates. E111
 reuses the qualified unchanged door/scene ownership to close SCN-006; stop
 ordinary door reruns/placement inventories. The distinct miniboss SCN-007 remains unverified; E120 interruption
 SCN-016 now waits for the deferred repair phase. E112 closes SCN-009: both/sole
@@ -155,7 +159,7 @@ runs. The rejected stage1 conveyor fixture earns no pass: native map classes
 37/38 do not occur in the original gameplay collision banks. Do not create
 conveyors or add location audits to qualify this X1-derived branch. Generic
 transient/moving-actor safe-join rejection LIF-002 stays separate. Current
-200PASS/33I/51U=84open; continue51 U decisions before the deferred repair phase.
+201PASS/33I/50U=83open; continue50 U decisions before the deferred repair phase.
 
 ## Next independent evaluation
 

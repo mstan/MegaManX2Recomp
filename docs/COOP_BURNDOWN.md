@@ -6783,3 +6783,75 @@ combat and explicitly retains original-matched control, HP, reserves and lives.
 The unused absent-conveyor probe is removed. Stop unchanged conveyor-location,
 moving-floor return and native late-floor landing reruns; continue other U
 criteria before the33-criterion deferred repair phase.
+
+## E123: Actual final-Zero peer rollback qualified
+
+NET-019 passes. Active284=201PASS+33I+50U=83open;64 historical OUT unchanged.
+No deferred repair is removed. Production remains9929f22, X2RS19/X2CC10;
+only the existing real-peer test is extended. Windows is the qualification OS.
+
+Final test source e52560c, frozen Windows QA
+`build-coop-title/mmx_peer_zero_restored_e52560c.exe`, SHA256
+`c18189a9cfd48c305b09d07d0bb453b3ebf53dc5743fe346ba51fc97e56b5838`.
+`peer-zero-restored-build-result.json` and all four
+`peer-zero-restored-{x,zero}-p{1,2}-result.json` exit0. Exact JSON jobs, measured
+host telemetry and both native peer logs remain in the existing ignored QA
+directory. All eight peers print the completion marker, reach8400 ticks,
+confirm beyond scene completion and converge without a digest fork or lost
+input correction. Earlier E99 actual two-machine LAN qualification is reused;
+these local two-process scene cases do not establish WAN or independent views.
+
+Both peers load the original pre-allocation stage5/variant4 native fixture.
+X-first `story-windows-native19-evidence/sty005/saves/save0.sav` SHA256
+`4468d154ba8047b9a78758891642706b9847b97307bea7939f5d317e50dd5264`;
+Zero-first `sty008/saves/save0.sav` SHA256
+`b39a40fd463d7c2f1d1dbafa50276909754ed7bbeae8915f06db3e18761568d1`.
+Actual Select joins P2, actual Right enters the original encounter, and6-on/
+54-off B advances native dialogue. The earlier all-parts collection prerequisite
+selects the rescued branch before connection; no scene, NPC allocation,
+ownership, release, transport or completion result is supplied. Existing offline
+native rescued/fight/ending evidence remains accepted rather than repeating a
+full story matrix over the transport.
+
+The guest pauses actual input sampling110ms at three broad phases and sends
+three-frame Select pulses, below withdrawal duration. Those rows go through the
+real transport. Each host initiates three actual one-tick rewind episodes;
+the guest follows from its next tick. The observer reads state before the
+first real replay callback in each episode, after the backend loads its actual
+snapshot. A follower advancing beyond its previous high tick earns no rewind
+coverage. The host's restored-state masks are1 (owned),6 (released plus partner
+arrival),8 (post-return), combined15 in all four cases:
+
+| P1 roster / entrant | Actual host load ticks | Restored scenes | Native return completes | Confirmed host/guest |
+| --- | --- | --- | ---: | --- |
+| X / P1 | 506,5506,6008 | 41,C1,00 | 5523 | 8392/8399 |
+| X / P2 | 506,5436,6004 | 42,C2,00 | 5459 | 8398/8396 |
+| Zero / P1 | 506,5501,6003 | 41,C1,00 | 5518 | 8399/8396 |
+| Zero / P2 | 506,5436,6004 | 42,C2,00 | 5459 | 8399/8395 |
+
+The owned partner is parked in transport3; released C1/C2 restores its actual
+arrival4, and post-return00 restores both transport0. All native entry/release/
+arrival/completion transitions are observed, but none occurs inside the final
+one-tick replays: transition replay mask0 is reported separately from actual
+restored-state coverage15. Exact-edge replay is not claimed or required for
+the scene-state rollback contract. Continued native execution completes the
+return, retains the correct world anchor, removes NPC68 and releases1F24/
+1F2B/1F63. Both actors remain ALIVE/visible inside the original room at Y447,
+X3633/3665 for P1 ownership and reversed for P2. HP16/16, all18 private reserve
+bytes per player and lives2/2 remain exact. No scene/arrival/resource result is
+rewritten during the run.
+
+Earlier setups supply no additional acceptance or product defect. c8e8bfa
+used only2400 ticks although the native rescued dialogue needs roughly85
+cycles. Its dense forced-row corruption and the8057ee9 full-budget dense run
+saturated correction history. 7081e0c real500ms delays completed the X-first/P1
+scene with transition replay15 and no lost correction; its P2 host-delay case
+completed without the required replay coverage. 29cc334 switched delays to the
+guest and completed P2, but three corrections were lost. Its tick-maximum
+heuristic also misclassified real resimulation extending beyond the prior high
+tick. These are rejected qualification setups, not established co-op defects.
+The final observer uses the registered driver callback for replay identity,
+records only actual rewound loaded states and explicitly rejects lost rows.
+Stop dense forced-misprediction/500ms saturation, exact-edge tick chasing and
+unchanged final-Zero scene reruns. Continue the remaining50 U criteria before
+the33-criterion repair phase; no package/release readiness is claimed.
