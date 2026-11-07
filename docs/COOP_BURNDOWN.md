@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,183 passes,101 open** (20 known implementation gaps and81 partial/
+items,183 passes,101 open** (21 known implementation gaps and80 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5022,3 +5022,65 @@ the obsolete local0525208 QA and remoteef71947/0525208 copies.
 `e87-qa-cleanup.log` retains remote results. The accepted frozen local3199f32
 QA remains; small raw jobs/results/logs and the established development catalog
 remain for ongoing qualification. Disposable local mmx-state profiles are gone.
+
+## E88: repeated rendering changes the shared netplay checksum prefix
+
+VIS-017 moves U->I, with no pass credit or runtime fix. Windows local QA
+sourcecb83b9a, executable SHA256
+57cd7d34cea2f92bc869bfb8b2bcf0fd29b33632a04dd57542466c565260a1f3;
+`render-stock-control-build-result.json` child0 and
+`render-stock-control-local-result.json` intentionally child1. From the same
+actual initialized stage start, two branches run sixteen identical native input
+steps: ordinary drawing versus1..3 additional X2DrawPpuFrame calls per step.
+The detached original X control and co-op both fail canonical equality at
+native256/reference raster. Both retain byte-identical128KiB WRAM, identical
+sampled CPU registers/flags/master clock/resume PC, and identical final native
+pictures (original1224a6a26048cba5; co-opb98c373daecfce42). This establishes a
+checksum contract failure, not a measured native gameplay or visible divergence.
+
+Each actual snapshot is643555 bytes; actual hashed prefix624987. Co-op differs
+at320236 (03->00) and643415. Original differs at320232/320237 and643411/643416.
+X2RS19 begins320384, before X2CC10 at320392 in co-op. The differing bytes are
+PpuRollbackResidue.wsOamMotionGrace: slot20 in co-op,16/21 original, duplicated
+in the final residue. Shared ppu.c:PpuUpdateWidescreenOamHistory counts a new
+scanout at line wrap and decrements grace on repeated identical OAM. ppu.h
+explicitly describes this history as presentation-only and not digested.
+However, X2StateSaveExtra embeds RtlSaveExecutionState's complete residue
+inside the guest blob; RtlNetplaySnapshotHashedBytes excludes only the final
+residue. snes_netplay.c uses that prefix in actual rnet_checksum. This shared
+baseline issue is tracked asbeads-8wg.2.201 under the SNES framework epic.
+Do not discard guest-visible OAM/MMIO state or weaken the equality check when
+fixing it. Repair is deferred with the other implementation gaps.
+
+Four X-first reference-raster composition cases (both facings, normal/foreground
+priority) independently match actual native pictures: different0/original_diff0,
+Zero/X opaque sources889/525; normal mutual417,X edges108,Zero edges472,
+world6683; foreground occlusion889/525,world7680. Their actual rollback checks
+pass. The reference renderer does not export the optional native OBJ RGBA
+capture used by the span-renderer oracle. The corrected test independently
+reads actual native OAM/VRAM4bpp opacity with original OBJ-only scanout colors,
+asserting native8/16-piece mode; it does not fabricate a visibility result.
+Reverse roster composition and span/native/wide future profiles are not
+completed because the first canonical assertion stops the run. No broad
+both-raster acceptance follows, and prior E85 span/wide evidence remains valid.
+
+Rejected prerequisites remain distinct: c7b8ddf/QAd817362f stopped at the empty
+optional reference RGBA export. 9e608c0/QA7c90e738 repeated full
+CaptureSimulationFrame preparation, which is outside the renderer-only contract.
+537258e/QA6ea6051f correctly called X2DrawPpuFrame alone and exposed the same
+canonical mismatch. The finalcb83b9a adds the original control and bounded raw
+snapshot diagnostics, identifying the carrier. Small job/result/log evidence
+and four raw snapshots (about2.5MiB total) remain underbuild-coop-checks.
+No per-frame evidence pipeline or renderer replacement was added.
+
+X1 G077's MmxRendererCaptureLine incremental prefix recovery is source-backed
+non-applicable: X2 has no mmx_renderer.c or raster capture-line journal;
+X2DrawPpuFrame scans the live PPU using SimpleHdma. Native/reference256 and
+span/native256/wide342 remain the actual supported profiles; host policy forces
+span for widened views. Keep profile widths fixed during future comparisons,
+since X2 deliberately uses simulation margins for spawning. Do not introduce
+an X1 capture mechanism solely to reproduce its old failure.
+
+Current284 active=183PASS+21I+80U=101open,64 historical OUT. Production src/,
+CMake and dependency pins remain unchanged from9929f22 (X2RS19/X2CC10).
+Continue other U checks before implementing the21 deferred gaps; Windows only.
