@@ -16,7 +16,7 @@ static void coop_hunter_password_redirect(CpuState *cpu,uint32_t pc) {
     coop_hunter_password_entry=0;
     /* Navigation assist only: both native modal routines have the same
      * PHP/PHD/RTS caller contract. Encode/validate/decode stay original. */
-    interp_bridge_pre_opcode_redirect(0x00edcb);
+    interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xedcb);
   }
 }
 static void coop_hunter_password_pad(unsigned input) {
