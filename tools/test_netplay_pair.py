@@ -68,9 +68,12 @@ def main():
     p.add_argument("--force-mispredict", type=int, default=0, help="Inject corrupt late rows with the shared validation knob")
     p.add_argument("--guest-force-mispredict", type=int, help="Use a different guest injection interval to exercise overlapping corrections")
     p.add_argument("--door-entry", type=int, choices=(1, 2), help="Cross the authored final doorway with this entrant")
+    p.add_argument("--scene-late-ticks", help="Three comma-separated sample ticks for real500ms follower delays")
     p.add_argument("--zero-scene", type=int, choices=(1, 2), help="Replay final-Zero ownership/release/return for this entrant")
     p.add_argument("--roster", choices=("x", "zero"), default="zero", help="Host-agreed P1 character")
     args = p.parse_args()
+    if args.scene_late_ticks and not args.zero_scene:
+        p.error("Scene delay ticks require the final-Zero gate")
     if args.zero_scene and (args.door_entry or args.teardown or args.plan_gate):
         p.error("Choose the distinct final-Zero scene gate without another gameplay schedule")
     if not args.fixture and not args.plan_gate and not args.teardown:
@@ -138,6 +141,8 @@ def main():
                 env["MMX2_NETPLAY_PAIR_DOOR"] = str(args.door_entry)
             if args.zero_scene:
                 env["MMX2_NETPLAY_ZERO_SCENE"] = str(args.zero_scene)
+                if args.scene_late_ticks:
+                    env["MMX2_NETPLAY_ZERO_LATE"] = args.scene_late_ticks
             log = (work / "pair.log").open("wb")
             logs.append(log)
             processes.append(subprocess.Popen([str(peer_exe), str(args.rom)], cwd=work,

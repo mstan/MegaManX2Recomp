@@ -165,7 +165,10 @@ static void coop_netplay_pair(const char *rom) {
   unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=zero_scene?8400:720;int delayed=0;started=SDL_GetTicks();
   while(snes_netplay_sim_tick()<limit && SDL_GetTicks()-started<(zero_scene?120000u:45000u)) {
     if(guest && frames==40 && !delayed) {SDL_Delay(110);delayed=1;}
-    if(snes_netplay_needs_local_sample())snes_netplay_stage_local(zero_scene?pair_zero_pad(snes_netplay_sim_tick(),guest):pair_pad(snes_netplay_sim_tick(),guest,door));
+    if(snes_netplay_needs_local_sample()) {
+      if(zero_scene)pair_zero_delay(snes_netplay_sim_tick(),guest);
+      snes_netplay_stage_local(zero_scene?pair_zero_pad(snes_netplay_sim_tick(),guest):pair_pad(snes_netplay_sim_tick(),guest,door));
+    }
     if(snes_netplay_poll_admit()) {
       if(zero_scene)pair_zero_replay(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());
       else NetplayReplayFrame(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());

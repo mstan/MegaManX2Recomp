@@ -1,17 +1,32 @@
 /* NET-019: observe actual forward/replayed frames of the existing peer gate.
  * Observer state is never serialized or used to choose simulation inputs. */
 static unsigned pair_zero_entrant,pair_zero_high,pair_zero_started,pair_zero_events[2],pair_zero_last;
+static unsigned pair_zero_late[3],pair_zero_late_done;
 static uint8_t *pair_zero_data;
 static size_t pair_zero_size;
 static uint16_t pair_zero_pad(unsigned tick,int seat) {
   /* Same native join/follower/Right and6-on/54-off B dialogue sequence as
    * test_zero_approach.py. No controller, actor or scene result is supplied. */
-  if(tick<6)return seat==1?SNES_PAD_SELECT:0;
-  if(tick<96)return 0;
-  if(tick<120)return pair_zero_entrant==2 && seat==0?SNES_PAD_RIGHT:0;
-  if(tick<480)return seat==(int)pair_zero_entrant-1?SNES_PAD_RIGHT:0;
-  if(tick<7680 && (tick-480)%60<6)return seat==(int)pair_zero_entrant-1?SNES_PAD_B:0;
-  return 0;
+  uint16_t pad=0;
+  if(tick<6)pad=seat==1?SNES_PAD_SELECT:0;
+  else if(tick<96)pad=0;
+  else if(tick<120)pad=pair_zero_entrant==2 && seat==0?SNES_PAD_RIGHT:0;
+  else if(tick<480)pad=seat==(int)pair_zero_entrant-1?SNES_PAD_RIGHT:0;
+  else if(tick<7680 && (tick-480)%60<6)pad=seat==(int)pair_zero_entrant-1?SNES_PAD_B:0;
+  /* A short follower Select pulse is below the90-frame withdrawal hold and
+   * is ignored during the native captured scene. Its true network row must
+   * arrive late, so reconciliation crosses the nearby scene transition. */
+  if(seat!=(int)pair_zero_entrant-1)for(unsigned i=0;i<3;++i)
+    if(pair_zero_late[i] && tick>=pair_zero_late[i] && tick<pair_zero_late[i]+3)pad|=SNES_PAD_SELECT;
+  return pad;
+}
+static void pair_zero_delay(unsigned tick,int seat) {
+  if(seat==(int)pair_zero_entrant-1)return;
+  for(unsigned i=0;i<3;++i)if(pair_zero_late[i] && !(pair_zero_late_done&(1u<<i)) && tick>=pair_zero_late[i] && tick<pair_zero_late[i]+3) {
+    pair_zero_late_done|=1u<<i;
+    printf("PAIR_ZERO_DELAY peer=%d sample_tick=%u target=%u milliseconds=500\n",seat,tick,pair_zero_late[i]);fflush(stdout);
+    SDL_Delay(500);
+  }
 }
 static unsigned pair_zero_scene(X2CoopContext *state) {
   if(X2CoopRuntimeStateSave(pair_zero_data,pair_zero_size)!=pair_zero_size ||
@@ -46,6 +61,11 @@ static void pair_zero_prepare(unsigned entrant,const X2CoopContext *initial) {
    * the accepted offline route. Never write the scene/actor/return result. */
   memset(g_ram+0x1fd6,128,3);
   pair_zero_entrant=entrant;pair_zero_high=pair_zero_started=pair_zero_last=0;pair_zero_events[0]=pair_zero_events[1]=0;
+  memset(pair_zero_late,0,sizeof(pair_zero_late));pair_zero_late_done=0;
+  const char *late=getenv("MMX2_NETPLAY_ZERO_LATE");
+  if(late)check(sscanf(late,"%u,%u,%u",pair_zero_late,pair_zero_late+1,pair_zero_late+2)==3 &&
+      pair_zero_late[0]>120 && pair_zero_late[0]+8<pair_zero_late[1] && pair_zero_late[1]+8<pair_zero_late[2] && pair_zero_late[2]<7600,
+      "final-Zero peer delays target three bounded input-sampling ticks");
   pair_zero_size=X2CoopRuntimeStateSize();pair_zero_data=malloc(pair_zero_size);check(pair_zero_data!=NULL,"final-Zero peer observer allocates");
   X2CoopContext state;check(!pair_zero_scene(&state),"final-Zero ownership starts unset before frame0");
 }
