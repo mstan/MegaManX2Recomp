@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:202PASS,35I and47U (82open).
+The current active ledger is284 co-op criteria:202PASS,36I and46U (82open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the35-item repair phase. E123
+remaining independent co-op U checks before the36-item repair phase. E123
 qualifies NET-019 actual final-Zero peer rollback for either entrant in either
 roster: native scene-owned, released/arrival and post-return states are actually
 restored, confirmed and convergent without lost corrections. Stop unchanged
@@ -575,3 +575,15 @@ and the prepared Chaser section without a damaging hostile fail prerequisites,
 not co-op behavior. Stop those variants and require positive native witnesses.
 Counts remain202PASS/35I/47U=82open. Continue independent U checks before the
 repair phase; exact results/identities are in COOP_BURNDOWN.md E127-E129.
+
+## E130 current checkpoint
+
+DMG-015 is now a deferred I: actual capture loses the victim's struggle input
+when world projection changes. Valid native fixed-owner grab/escape controls
+pass in both owners/rosters; assisted projection preserves capture fields and
+collision profile at a completed native wait boundary, but victim release
+fails160 updates versus original18. This is not an authored transfer test.
+No whole capture pass was earned. DMG-016 multiple captors remains U; stop
+capture/handler-search variants until repair. Active202PASS/36I/46U=82open.
+Continue remaining independent U checks before repairs/dependent final gates.
+See COOP_BURNDOWN.md E130 for exact original/control/failure identities.

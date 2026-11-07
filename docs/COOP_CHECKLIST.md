@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 202 passed, 82 open**
-(35 acceptance items awaiting known repairs; 47 partial/unverified).
+(36 acceptance items awaiting known repairs; 46 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -35,7 +35,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 5 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 3 | 4 |
 | WPN: Native X2 weapons and special effects | 33 | 17 | 16 | 11 | 5 |
-| DMG: Contact, capture, damage and death | 17 | 11 | 6 | 0 | 6 |
+| DMG: Contact, capture, damage and death | 17 | 11 | 6 | 1 | 5 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 0 | 8 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 4 | 5 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 14 | 2 | 1 | 1 |
@@ -43,25 +43,25 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **202** | **82** | **35** | **47** |
+| **Total** | **284** | **202** | **82** | **36** | **46** |
 
 ## Next implementation/evaluation queue
 
-E126 closes WPN-013 native Silk debris and completed health/energy collection
-ownership, both seats/rosters, simultaneous casts and actual active-piece
-rollback. WPN-012 moves U->I: charged models/debit match, but P1 loses18 native
-edge pixels and P2 has the existing pre-emission charge loss. Full damage,
-cancellation and rendering acceptance stays with the deferred repair.
-Current202PASS/35I/47U=82open. Continue independent U checks before repairs;
-stop unchanged Silk interaction/art reruns. E123 final-Zero peer, E124 Burner
-and E125 rejected Slicer prerequisites retain their separate dispositions.
+E130 moves DMG-015 U->I for lost native victim escape input after the world
+projection changes. Four original/co-op fixed-owner cases genuinely grab,
+pin through partner approach and release; that is a qualified subset, not a
+complete G009 pass. The valid assisted-projection cases keep the victim pinned
+and partner free but ignore the victim's struggle for160 updates versus18 in
+original/fixed-owner controls, both rosters. No authored scene-transfer claim.
+Current202PASS/36I/46U=82open. Defer capture binding repair; stop unchanged
+capture and handler-search variants until repair. DMG-016 two captors stays U.
+Continue remaining independent U checks, then repairs and dependent final gates.
 
-E128 qualifies Zero ordinary-buster/saber refusal in actual personal menus and
-dying/fallen states; E129 strengthens and requalifies the stage-clear shot
-filter. ZER-028 remains U for capture/other scripts. Counts remain202/35I/47U.
-E127 rejects the original Crystal growth/flight oracle and a Chaser contact
-setup without an active damaging hostile; neither establishes a co-op defect
-or pass. Stop those setup variants and require positive native prerequisites.
+E128 personal-menu/death Zero locks and E129 corrected stage-clear shot refusal
+remain qualified subsets; ZER-028 capture/other-script locks stay U. Stop their
+unchanged reruns. E127 rejected Crystal flight and Chaser no-hostile setups
+remain unqualified; E126 Silk ownership PASS/rendering I, E123 final-Zero peer,
+E124 Burner and E125 rejected Slicer prerequisites retain their dispositions.
 
 E92 adds VIS-011 native follow-up charged-buster bitmap corruption and VIS-014 missing P2 X pre-emission charge effect. E94 qualifies NET-024 cancel/disconnect and fresh native offline return. E95 qualifies generic native carry timing OBJ-007. E96 qualifies representative solid collision OBJ-009. E97 adds REL-012 heavy-scene native game slowdown to the final fix list. E99 qualifies actual two-machine Windows matches NET-017. E100 adds WPN-003 lost native partner-deflection result to the deferred list. E101 qualifies native Mine creator steering/coexistence/contact WPN-028. E102 qualifies charged Speed Burner movement/collision/trail/cancellation ownership WPN-025. E104 confirms missing actual saber SFX ZER-012. E106 reconciles NAT-015/SCN-005 using accepted unchanged capsule/story handlers. E107 qualifies the actual shared Violen part award STY-009. E108 qualifies the distinct Agile award STY-011. E109 qualifies the distinct Serges award STY-010. E110 qualifies native part retry/stage/password persistence STY-012. E111 reuses qualified native door/scene ownership to close SCN-006. E112 qualifies SCN-009 intro completion and native next-stage entry with both/sole rosters. E113 adds charged Bubble overlap-color, Spin Wheel growth and Sonic Slicer arc-rendering gaps. E114 adds charged Strike Chain hook-detail loss WPN-021. E116 completes charged Mine mechanics, leaving WPN-027 I for the existing VIS-014 charge effect. E118 closes OBJ-005 natural late height-map landing; E120 adds SCN-016 active-capsule fatality causing a whole-party retry despite healthy Zero; E121 adds WPN-032 missing P2 X Giga radial streaks; E122 closes OBJ-012 actual moving-floor returns. E123 closes NET-019 actual final-Zero peer rollback; current34 repair criteria/49U. Implementation-gap findings earn no pass credit. E88 shared render-count checksum defect VIS-017 remains deferred (beads-8wg.2.201).
 
@@ -253,7 +253,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **DMG-012** (U) Ground shock/stun affects each eligible grounded body and releases both on the native countdown. Evidence/gap: Authored X2 stun remains. X1: G013.
 - [ ] **DMG-013** (U) Native wind obeys each body's facing/height and advances the source timer once. Evidence/gap: Authored X2 force remains. X1: G002,G011.
 - [ ] **DMG-014** (U) Water/current/vortex/conveyor forces affect eligible bodies without replaying world updates. Evidence/gap: Native force and arrival/in-play flags remain. X1: G011,G012.
-- [ ] **DMG-015** (U) A native capture pins/releases only its victim and retains ownership as the partner approaches. Evidence/gap: E115 source-binds class34 pinning04:B5F4/08:DBAC, but two detached original position assists never acquire a grab in3600 frame calls each. No co-op result or defect follows. Stop these class34 placement/clock variants; unused probe removed. Actual victim retention/release remains unverified. X1: G009.
+- [ ] **DMG-015** (I) A native capture pins/releases only its victim and retains ownership as the partner approaches. Evidence: E130 actual class34/subtype2 child selects the projected victim at construction and drags it to parent; both actual native owners/rosters match original pin16/escape-release18 with HP5/9, lives2 and active/released rollback. G009 also requires retention across projection changes. Valid assisted switch at completed00:8100/8103 wait preserves parent/victim fields and restores selected collision profile; both rosters retain victim8/partner-free8 post-switch but ignore actual victim struggle for160 updates, grab81 remains, release0. Original/fixed-owner release18. This is a native victim-input binding gap, not an authored transfer test or a full pass. Final f7e728f expected assertion1 after both rosters; no fulltail inferred. Defer repair; stop unchanged capture variants. DMG-016 remains separate. X1: G009.
 - [ ] **DMG-016** (U) Two capture objects retain different victims; destroying one releases only its own captive. Evidence/gap: Multiple-victim case remains. X1: G009,G010.
 - [x] **DMG-017** (PASS) Two attackers preserve shared native enemy HP, immunity and hit/lifecycle history. Evidence: E74 original two-bullet single-owner reference matches one real bullet per co-op owner, either attack order/roster, for96 actual native world updates. The fatal enemy case and initialized32HP boss match HP, damage-table, native hurt timer35 and lifecycle state; boss32->31 has60 live immunity samples in every lane. Actual hit rollback and common tails pass. X1: G008,G048,G049.
 - [x] **DMG-018** (PASS) Real Zero final hits advance native boss defeat scripts without undead zero-HP states. Evidence: E69 actual full Zero combo/saber crosses legal native cocoon12HP threshold12->10; original recovery returns12 and spawns live4B/HP12 after397/383 frames in both rosters. Lives/stage/actual rollback and common tails pass. Retain prior E06 original Zero native final-kill/return evidence; no custom HP/death result is supplied. X1: G050.

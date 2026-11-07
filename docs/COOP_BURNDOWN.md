@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,202 passes,82 open** (35 acceptance items awaiting known repairs and47
+items,202 passes,82 open** (36 acceptance items awaiting known repairs and46
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -7079,3 +7079,76 @@ This strengthens the stage-clear subset; capture/other script locks remain U.
 Stop unchanged departure reruns and1F36/1E marker variants. Current ledger
 stays284=202PASS+35I+47U=82open,64 historical OUT. No new full closure, runtime
 repair, source-ROM/save/settings change or release-readiness claim.
+
+## E130: Actual capture exposes a victim escape-input ownership gap
+
+DMG-015 U->I, not PASS. Active284=202PASS+36I+46U=82open;64 historical
+OUT unchanged. No runtime repair or independent-root-cause count is claimed.
+Windows only; production9929f22/X2RS19/X2CC10/pins remain unchanged. DMG-016
+multiple captors is a separate U. Defer capture binding repair and stop
+unchanged capture/handler-search variants until that phase.
+
+The native class34/subtype2 child, rather than parent-center overlap, supplies
+the positive grab prerequisite. Actual04:B317 allocation records its parent;
+B22F initializes a120-update drag, B735 copies the projected victim, B538
+carries that body, B547 waits for the destination, and parentB5F4/08:DBAC
+sets the actual forced96 capture. Ordinary damage protection prevents hurt
+from interfering; the grab predicate checks positiveHP/no hurt-lock and does
+not test that protection timer. No child/target/grab/forced-action/escape/
+release result is supplied. Existing native door inputs select real owners;
+no anchor assignment is used to manufacture the initial victim.
+
+Source4352683, frozen mmx_capture_native_victim_4352683.exe, SHA256
+7a154413cc77f30b33538fd41fc813acd549cb9e9be683d2ce3cdf347bb595e5.
+capture-native-victim and capture-native-owner0 results both0, with two common
+completion markers and fresh/reset/plugin tails each. Default entry actually
+selects owner1; existing P1-entry option selects owner0. Original/co-op traces
+from the same actual child source match the remaining drag/acquisition:
+
+| Roster | Native owner | Dragged samples | Capture acquisition |
+| --- | ---: | ---: | ---: |
+| X-first | P2 | 30 | 31 |
+| Zero-first | P2 | 24 | 25 |
+| X-first | P1 | 46 | 47 |
+| Zero-first | P1 | 30 | 31 |
+
+All four fixed-owner controls pin16 updates while the partner approaches to8px,
+then actual directional struggle releases at18, clears grab bit0 (81->80)
+and restores the victim. HP5/9, lives2 and active/released canonical rollback
+pass. These are bounded fixed-owner results; G009 also requires the original
+victim to survive a changed world projection, as in the frozen X1 reference.
+They do not establish the whole acceptance criterion or multiple captures.
+
+Final sourcef7e728f, frozen mmx_capture_valid_projection_f7e728f.exe, SHA256
+287eb370ef73cb00a40562dd159b3f86a860d3a1b64df024688ad67aab48b459.
+capture-valid-projection build0/result1 at the intended final capture assertion
+AFTER both rosters. No full fresh/reset/plugin tail is inferred from this
+expected-failing run. Original/fixed-owner lanes still release18. The third
+lane changes world projection1->0 after8 actual pinned updates, at the original
+completed-frame wait008100/008103 with controller pass0 (wait0 both cases).
+Context projection plus the existing RuntimeStateLoaded collision-profile
+hook preserves the complete64-byte native parent and victim action/forced
+fields. This is an assisted projection prerequisite, not evidence of an
+authored mid-capture scene transfer. Current-state validation/canonical replay
+across that valid projection passes; it does not make the wrong future correct.
+
+Both roster cases then retain the actual victim pinned8 and partner free8
+through the post-switch neutral interval, but real victim struggle never
+releases it in160 updates: pinned160, stolen0, release0, parentgrab81, HP5/9,
+lives2. Native04:B668 reads projected0A12/0A13 instead of the stored victim's
+input. Repair must retain the actual victim through drag, pin, struggle and
+release regardless of world projection; then qualify both directions/rosters,
+resources/lives and active/switch/released rollback. Do not weaken G009 to
+fixed-owner pinning or treat this as an authored-transfer qualification.
+
+Rejected source6425bc4/QA9e011ff016add2e136886e66cc2738780da069c8393632638c121f99d137d0bc
+observed only16 updates of a120-update drag and attempted to retarget an
+already selected child. Its original capture prerequisite fails before co-op.
+Sourceffb8f51/QAa583c14035cadccb8cc5c846c6b8fe67109f92699a713edb2a1a9dfdda6ee689
+omits the selected collision-profile restore; the second roster reaches the
+existing geometry guard. Reject that extension as an incomplete test setup,
+not independent product evidence. Finalf7e728f fixes the setup and establishes
+the failure with valid profiles, unchanged capture fields and post-switch
+retention checks. Exact ignored jobs/results/logs and source commits remain.
+E115 parent placement/clock attempts remain rejected and are not rerun.
+No source ROM, owner save/setting, delivered package or release gate changes.
