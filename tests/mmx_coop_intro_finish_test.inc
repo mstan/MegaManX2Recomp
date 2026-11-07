@@ -16,6 +16,13 @@ static unsigned coop_intro_head(unsigned parent) {
 }
 static uint8_t *coop_intro_finish_ready;
 static size_t coop_intro_finish_ready_size;
+static bool coop_intro_finish_roster(unsigned lane) {
+  for(unsigned seat=0;seat<2;++seat) {
+    unsigned expected=lane<2 || seat==(lane==3?1u:0u)?X2_COOP_ALIVE:X2_COOP_ABSENT;
+    if(coop_context.players[seat].status!=expected)return false;
+  }
+  return true;
+}
 static void coop_intro_finish_aim(unsigned head,unsigned shooter,bool stock) {
   unsigned hx=coop_word(g_ram+head+5),hy=coop_word(g_ram+head+8),cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
@@ -124,6 +131,7 @@ static void coop_intro_finish_check(void) {
     }
     printf("Native intro killing blow: stock=%u roster=%u lane=%u elapsed=%u killed=%u head=%u/%u/%u hp=%u result=%02x completion=%u lives=%u/%u\n",stock,coop_context.players[0].character,lane,elapsed,killed,g_ram[head],g_ram[head+1],g_ram[head+2],g_ram[head+0x27]&127,g_ram[0x1f36],g_ram[0x1fd2],g_ram[0x1fb3],lives);
     check(killed && g_ram[0x1fb3]==lives,"real native projectile supplies the authored intro head killing blow");
+    if(!stock)check(coop_intro_finish_roster(lane),"actual killing blow retains the selected both-or-sole roster");
     unsigned awards=0,prior=g_ram[0x1fd2];
     for(elapsed=0;elapsed<3000;++elapsed) {
       coop_hunter_award_frame(elapsed%12==0?SNES_PAD_B:0,stock);
@@ -132,6 +140,7 @@ static void coop_intro_finish_check(void) {
     }
     printf("Native intro result: stock=%u roster=%u lane=%u elapsed=%u awards=%u flag=%u mode=%u/%u/%u stage=%u lives=%u/%u\n",stock,coop_context.players[0].character,lane,elapsed,awards,g_ram[0x1fd2],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x1fad],g_ram[0x1fb3],lives);
     check(elapsed<3000 && awards==1 && g_ram[0x1fd2] && g_ram[0x1fb3]==lives,"native intro events award completion once and reach original stage selection");
+    if(!stock)check(coop_intro_finish_roster(lane),"actual intro completion neither revives a withdrawn actor nor drops a living partner");
     if(!stock)coop_combat_replay("original intro completion and stage-selection continuation survive rollback");
     /* Select a real next stage through native menu input. No loader, stage,
      * result, completion or progression value is supplied after the hit. */
