@@ -21,7 +21,12 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:183PASS,21I and80U (101open).
+The current active ledger is284 co-op criteria:184PASS,21I and79U (100open).
+E91 qualifies WPN-002 simultaneous charged busters against each owner's solo
+lane, both rosters/facings through actual pending uploads/growth/flight/retirement
+and current-state rollback. VIS-011 independent native-art fidelity remains U.
+E90 leaves WPN-033 applicable but unverified after its detached original
+shot prerequisite fails; stop further room/input/fixture variants for that attempt.
 E89 qualifies the supported unified launch-plan agreement/refusal subset of
 NET-020, both rosters, before simulation frame0. Keep NET-020 partial U until
 the required independent-camera options/agreement are implemented and tested;

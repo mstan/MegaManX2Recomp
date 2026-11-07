@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,183 passes,101 open** (21 known implementation gaps and80 partial/
+items,184 passes,100 open** (21 known implementation gaps and79 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5180,3 +5180,37 @@ another U decision using the working active scene. Retain the final source,
 small raw jobs/results/logs and frozen875cf8d reproducer for later prerequisite
 resolution; superseded copies are disposable. No runtime/pin change.
 Current284 active remain183PASS+21I+80U=101open;64 historical OUT.
+
+
+## E91: simultaneous charged native busters preserve each owner's art and lifecycle
+
+WPN-002 passes, Windows local sourcefda4dd5, frozen executable SHA256
+299650ef7ca11a7a94749770e7b9b68b0f7463f32f1eae5624ae1526fcd1feb2.
+charged-pair-build-result.json and charged-pair-local-result.json both child0,
+with both common completion markers and unchanged fresh/reset/plugin tails.
+The existing active native scene provides60 lanes: one shooter per seat, then
+both together, for five charge/armor prerequisites, both facings and both
+rosters. Real Y holds22/82/142/201/201 frames; only the final tier supplies arm
+armor. No charge, shot, upload, pose, movement or retirement result is assigned.
+The actual release runs96 updates. At update29, a genuine additional Zero Fire
+requests the second original charged beam after the201-frame charge tiers.
+
+All40 owner comparisons match their own same-seat, same-character solo lane
+on every release update: native lifecycle, position/velocity, bounds, pose,
+tile/directory, actual private RGB15 pixels/geometry/priority and live count.
+Failure mask00; no mismatches. Actual classes00/01/03 occur; the charged class03
+has5..6 sampled poses, with1 pending-upload sample in the native X release
+lanes and Zero82-frame lanes. The22-frame cases have8 poses and13..15 pending
+samples. Visible samples31..64 per release; every lane reaches genuine native
+retirement (23..35 empty samples after update60). Both Zero full-charge beam
+emissions are visible. Sixty actual rollback comparisons at release updates
+1/10/40 pass; these replay actual canonical simulation and art state rather
+than relying on object presence or assertions alone.
+
+This decides simultaneous interference using each owner's own solo control.
+It does not replace the independent original Cx4/OAM art oracle required by
+VIS-011, or qualify all charged special weapons. Those U criteria remain.
+Production src/, CMake and pins remain9929f22/X2RS19/X2CC10. Keep the final
+frozen QA and small jobs/results/logs for ongoing affected checks; no owner
+saves/settings are used. Current284 active=184PASS+21I+79U=100open;64 OUT.
+Continue U evaluation before the accumulated21-gap implementation phase.

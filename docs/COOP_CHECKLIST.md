@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-06.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 183 passed, 101 open**
-(21 known implementation gaps; 80 partial/unverified).
+**284 co-op acceptance items: 184 passed, 100 open**
+(21 known implementation gaps; 79 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -33,7 +33,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 3 | 4 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
-| WPN: Native X2 weapons and special effects | 33 | 13 | 20 | 2 | 18 |
+| WPN: Native X2 weapons and special effects | 33 | 14 | 19 | 2 | 17 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 0 | 6 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 8 | 12 | 0 | 12 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 4 | 5 |
@@ -42,7 +42,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 9 | 6 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 0 | 11 |
-| **Total** | **284** | **183** | **101** | **21** | **80** |
+| **Total** | **284** | **184** | **100** | **21** | **79** |
 
 ## Next implementation/evaluation queue
 
@@ -187,7 +187,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 ### WPN — Native X2 weapons and special effects
 
 - [x] **WPN-001** (PASS) Native busters create/move their own shots without consuming the other pool/firing command. Evidence/gap: E02 X1: G004.
-- [ ] **WPN-002** (U) Simultaneous full-charge native busters retain all short-upload/growth/flight poses. Evidence/gap: Normal buster samples are insufficient. X1: G032.
+- [x] **WPN-002** (PASS) Simultaneous full-charge native busters retain all short-upload/growth/flight poses. Evidence: E91 Windows40 per-owner comparisons across both rosters/facings, actual22/82/142/201-frame charge inputs and arm-armor prerequisites. Every sampled native lifecycle/position/velocity/pose/tile/directory and actual private RGB15 picture matches that same owner's single-shooter lane through96 release updates, including Zero's second beam. Real pending uploads, visible growth/flight and retirement are witnessed;60 actual rollback checks and common fresh/reset/plugin tails pass. Broader original-art fidelity remains VIS-011. X1: G032.
 - [ ] **WPN-003** (U) Hit, immune, reflected and blocked shots preserve the native first-contact opportunity. Evidence/gap: Explicit native response cases remain. X1: G007.
 - [x] **WPN-004** (PASS) Native shot-pool saturation, retirement and reallocation preserve the other player's attacks. Evidence: E73 real repeated fire reaches the original three-shot ceiling for either owner in both rosters. The counterpart still fires; native offscreen cleanup clears only the selected pool/counter, reallocation preserves the counterpart, and both pools stay empty after final retirement. Actual rollback and fresh/reset/plugin tails pass. No live flags/counters/allocation outcomes supplied. X1: G004,G033.
 - [x] **WPN-005** (PASS) Crystal Hunter: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
@@ -643,3 +643,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E89 partial:** NET-020 supported unified launch agreement/refusal passes both rosters through the real Windows waiting room, commit/activation and rollback transport, source83284d5/QA7af708b27caa6f0fd1bf86c5ebb47d885055a0abe8ceaf2191dfbe78636ed4e7. All four plan-{agree,refuse}-{x,zero} jobs child0, eight native peers. Guest conflicting preferences adopt host21:9; actual later guest view change produces mod_set_not_agreed on both sides before frame0. Local verified X3 paths and exact offline plans survive. No gameplay is simulated; no two-machine claim. Independent-camera options/agreement remain unimplemented/unqualified, so NET-020 stays U and the ledger remains183PASS+21I+80U=101open. No runtime fix.
 
 - **E90 partial:** WPN-033 remains U. Actual original class07 frozen-target support/carry callers establish applicability;70 accepted normal/charged flight cases establish no rider result. Final875cf8d original control natively initializes class10/HP4/row1 but emits no Crystal and spends no reserve; crystal-active-native-local-result.json child1 is a rejected prerequisite, not a co-op defect. Stop fixture variants and advance another U decision.183PASS+21I+80U=101open; production unchanged.
+
+- **E91:** WPN-002 passes. Sourcefda4dd5/QA SHA256299650ef7ca11a7a94749770e7b9b68b0f7463f32f1eae5624ae1526fcd1feb2; charged-pair-build/local-result.json child0, two common markers.40 per-owner comparisons, both rosters/facings,96 release samples each, zero state/picture mismatches. Actual pending uploads/growth/flight/retirement and Zero first/second beams are observed;60 genuine active-state rollback checks pass. This qualifies simultaneous interference, not a new independent original-art oracle; VIS-011 remains U. Runtime/pins unchanged.184PASS+21I+79U=100open.
