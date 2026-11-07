@@ -910,6 +910,7 @@ static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
   return hash;
 }
 #include "mmx_coop_pool_pressure_test.inc"
+#include "mmx_coop_charged_pair_test.inc"
 static void coop_reused_shot_check(void) {
   const size_t cap=2u*1024u*1024u;
   uint8_t *saved=malloc(cap),*retired=malloc(cap),*ready=malloc(cap);
@@ -4663,7 +4664,8 @@ static void coop_native_check(unsigned roster) {
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
     bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
-    bool focused=crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool charged_pair_focus=getenv("MMX2_CHARGED_PAIR_PROBE")!=NULL;
+    bool focused=charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4700,6 +4702,7 @@ static void coop_native_check(unsigned roster) {
     if(intro_focus)coop_intro_arrival_check();
     if(giga_focus)coop_contact_check();
     if(crystal_rider_focus)coop_contact_check();
+    if(charged_pair_focus)coop_charged_pair_check();
     if(vertical_focus)coop_vertical_check();
     if(voluntary_focus)coop_withdraw_check();
     if(midpoint_focus) {coop_midpoint_check();coop_vertical_check();}
@@ -4964,6 +4967,10 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_CHARGED_PAIR_PROBE")) {
+        printf("Native charged-pair failure mask: %02x\n",coop_charged_pair_bad);
+        check(!coop_charged_pair_bad,"simultaneous native charged-buster poses and pixels match each own single-shooter control");
+      }
       if(getenv("MMX2_CRYSTAL_RIDER_PROBE")) {
         printf("Native Crystal support failure mask: %02x\n",coop_crystal_rider_missing);
         check(!coop_crystal_rider_missing,"actual native frozen-enemy support admits creator and teammate riders in both rosters");
