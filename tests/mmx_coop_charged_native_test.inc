@@ -22,7 +22,9 @@ static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned 
   memset(out,0,COOP_NATIVE_SHOT_PIXELS*sizeof(*out));
   if(seat<0) {
     check(PPU_objSize(g_ppu)==0,"native charged oracle uses the original8/16 OBJ mode");
-    for(int o=127;o>=0;--o) {
+    unsigned first=PPU_objPriority(g_ppu)?(g_ppu->oamaddl&254):0;
+    for(int rank=127;rank>=0;--rank) {
+      unsigned o=(first+(unsigned)rank)&127;
       unsigned xy=g_ppu->oam[o*2],ta=g_ppu->oam[o*2+1],attr=ta>>8;
       unsigned palette=(attr>>1)&7;if(!(palettes&(1u<<palette)))continue; /* Observed native shot palette, not body/HUD. */
       unsigned high=g_ppu->highOam[o/4]>>(o%4*2),side=high&2?16:8;
@@ -42,15 +44,18 @@ static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned 
     /* Native charge particles share the beam palette. Preserve their real
      * OAM output on both sides instead of misclassifying them as shot pixels. */
     coop_charged_grid(out,bx,by,-1,palettes);
-    for(size_t i=g_ppu->extraObjectCount;i-- >0;) {
-    const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot<108+seat*9 || o->oamSlot>=117+seat*9)continue;
-    for(unsigned dy=0;dy<o->height;++dy)for(unsigned dx=0;dx<o->width;++dx) {
-      int x=o->x+(int)dx,y=o->y+(int)dy,gx=x-bx+64,gy=y-by+64;
-      if(x<0 || x>=256 || y<0 || y>=224 || gx<0 || gx>=256 || gy<0 || gy>=128)continue;
-      unsigned c=o->pixels[dy*o->stride+dx];if(c&32768)out[gy*256+gx]=(uint16_t)c;
+    PpuExtraObject shots[9];size_t count=0;
+    for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
+      const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot>=108+seat*9 && o->oamSlot<117+seat*9){check(count<9,"native charged private planes stay bounded");shots[count++]=*o;}
+    }
+    unsigned first=PPU_objPriority(g_ppu)?(g_ppu->oamaddl&254):0;
+    for(unsigned gy=0;gy<128;++gy) {
+      int y=by+(int)gy-64;uint16_t depth[256]={0};uint64_t order[256];memset(order,255,sizeof(order));
+      PpuComposeExtraObjects(shots,count,y,bx-64,256,first,depth,out+gy*256,order);
+      for(unsigned gx=0;gx<256;++gx){int x=bx+(int)gx-64;if(x<0 || x>=256 || y<0 || y>=224)out[gy*256+gx]=0;}
     }
   }
-  }
+
   unsigned opaque=0;for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)opaque+=(out[i]&32768)!=0;return opaque;
 }
 static void coop_charged_first_pose(uint8_t out[64],int seat) {
@@ -113,7 +118,11 @@ static void coop_charged_native_check(void) {
     frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y<<(x*12):0);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
     for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)differences+=actual[i]!=coop_native_charged_pixels[tick][i];
     changed+=differences!=0;compared+=!different_model;
-    if(differences && first==~0u){first=tick;printf("Native charged art first mismatch: roster=%u seat=%u tick=%u pixels=%u model_fields=%u original=%u/%u/%u/%02x/%02x private=%u/%u/%u/%02x/%02x\n",coop_context.players[0].character,x,tick,differences,different_model,coop_native_charged_pose[tick][0],coop_native_charged_pose[tick][1],coop_native_charged_pose[tick][2],coop_native_charged_pose[tick][0x16],coop_native_charged_pose[tick][0x17],pose[0],pose[1],pose[2],pose[0x16],pose[0x17]);}
+    if(differences && first==~0u){
+      unsigned native_only=0,private_only=0,color=0;
+      for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)if(actual[i]!=coop_native_charged_pixels[tick][i]){native_only+=!actual[i];private_only+=!coop_native_charged_pixels[tick][i];color+=actual[i] && coop_native_charged_pixels[tick][i];}
+      printf("Native charged pixel difference: roster=%u tick=%u native_only=%u private_only=%u color=%u original_attr=%02x private_attr=%02x first_slot=%u\n",coop_context.players[0].character,tick,native_only,private_only,color,coop_native_charged_pose[tick][0x11],pose[0x11],PPU_objPriority(g_ppu)?(g_ppu->oamaddl&254):0);
+      first=tick;printf("Native charged art first mismatch: roster=%u seat=%u tick=%u pixels=%u model_fields=%u original=%u/%u/%u/%02x/%02x private=%u/%u/%u/%02x/%02x\n",coop_context.players[0].character,x,tick,differences,different_model,coop_native_charged_pose[tick][0],coop_native_charged_pose[tick][1],coop_native_charged_pose[tick][2],coop_native_charged_pose[tick][0x16],coop_native_charged_pose[tick][0x17],pose[0],pose[1],pose[2],pose[0x16],pose[0x17]);}
   }
   printf("Native charged art decision: roster=%u seat=%u hold=%u facing=%u frames=96 equal_model=%u model_differences=%u visible=%u different_pictures=%u first=%u\n",coop_context.players[0].character,x,hold,coop_charged_native_face(),compared,model,visible,changed,first);
   check(visible>=8,"private charged comparison witnesses actual charged art");if(changed)coop_native_charged_missing|=1u<<coop_context.players[0].character;
