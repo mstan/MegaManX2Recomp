@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:198PASS,29I and57U (86open).
+The current active ledger is284 co-op criteria:198PASS,30I and56U (86open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the29-gap repair phase. E111
+remaining independent co-op U checks before the30-gap repair phase. E111
 reuses the qualified unchanged door/scene ownership to close SCN-006; stop
 ordinary door reruns/placement inventories. Next scene checks are distinct
 miniboss SCN-007 and interruption SCN-016. E112 closes SCN-009: both/sole
@@ -69,6 +69,15 @@ applicable cancellation stay U. Standalone Silk and left-facing Wheel original
 visibility prerequisites are rejected, without product-failure claims; stop
 those fixture variants. No completed weapon-fidelity or fresh/plugin pass is
 inferred from the expected final picture failures. Production remains9929f22.
+E114 adds WPN-021 charged Chain hook-detail loss: all9 native models96/96
+and paired debit0100 agree but42 pixels are missing at12. Stop unchanged
+Chain-art reruns; latched ownership WPN-022 stays separate. Burner fidelity
+stays U because its first trail X7/X8 difference is the accepted E102 bound,
+not an isolated new art failure. VIS-016 also remains U: two stage11 class59
+assists never activate its authored record. Its body-priority write is coupled
+to a captured-player script; establish applicability/visible roles before
+assuming a stage-global broadcast. Stop those teleport/hook variants; unused
+probe removed, exact history/raw rejections retained. No runtime fix this batch.
 This correction supersedes earlier instructions that made every baseline row
 or full native campaign coverage mandatory. The active checklist is authoritative.
 
@@ -88,7 +97,8 @@ P2 X pre-emission charge-effect loss VIS-014, plus E97 heavy-scene native
 gameplay slowdown REL-012 and E100 lost native partner-deflection caller result
 WPN-003 plus E104 missing Zero saber sound ZER-012, plus E113 charged
 Bubble overlap-color WPN-009, Spin Wheel growth WPN-015 and Sonic Slicer
-arc-rendering WPN-018 (29 known gaps total), and add newly confirmed gameplay
+arc-rendering WPN-018, plus E114 charged Chain hook-detail loss WPN-021
+(30 known gaps total), and add newly confirmed gameplay
 defects to that list for the final fix pass. Retain their stable IDs and
 acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps

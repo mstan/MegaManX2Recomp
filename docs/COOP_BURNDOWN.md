@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,198 passes,86 open** (29 known implementation gaps and57 partial/
+items,198 passes,86 open** (30 known implementation gaps and56 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -6323,3 +6323,63 @@ Audited e113-cleanup.json removes five exact inactive superseded QA EXEs,
 162,037,953 bytes; current defect/refusal binaries, source, raw logs and small
 image evidence remain. Existing wrappers clean disposable runtime profiles.
 Current284=198PASS+29I+57U=86open;64OUT. Continue independent U before repairs.
+
+
+## E114: charged Chain hook detail is a deferred rendering gap
+
+WPN-021 moves U->I; no new PASS or production repair. Windows sourcea6f6e01,
+frozen mmx_charged_special_a6f6e01.exe SHA256
+bf35db02e0e345419d58c95c07a48524842b842bbee284597eb5980a73c3b9d5.
+charged-chain-family-build-result.json0; charged-chain-family-result.json1
+solely at the final native-picture gate. Matched prepared world/RNG, actual
+shoulder input/C8 release and real charged class15 emission retain all9 slots'
+24 lifecycle/position/velocity/pose/tile/geometry fields for96 world updates
+in both X seats. Total hold/release debit is0100 in each original/co-op pair.
+This includes the initial ordinary shot; a greater-than-one-unit assumption
+was invalid and rejected before co-op in the earlier charged-chain-matched run.
+The corrected prerequisite requires its distinct charged family and native
+debit, rather than supplying a charge/shot or guessing the ammo cost.
+
+P1 first differs at12:42 native pixels are absent, with matching descriptors,
+group47/pose8F. Its hook detail is missing in the inspected original/private
+charged-chain-family.w12.r0.png pair, away from clipping edges. P1 differs in36
+pictures; P2 in37 including the existing84-pixel VIS-014 charge-particle loss
+at0. Defer this charged-art repair with the existing VIS-011/native-special
+work. Actual latched creator motion/hurt/withdrawal WPN-022 and the remaining
+WPN-021 damage/cancellation criteria are not accepted by this picture check.
+No full fresh-process/reset/plugin or new rollback pass is inferred from the
+expected final assertion failure. Stop unchanged Chain art reruns.
+
+WPN-024 remains U. The same frozen binary in charged-burner-native-result.json1
+reaches genuine C8/class17 and paired total debit0400 in both X seats. Models
+match73/96 native updates. First difference28 is one trail X coordinate,
+original7 versus co-op8, at the accepted E102 world-bound policy. Ten/eleven
+pictures differ; P2 first0 is already VIS-014. These differing positions do
+not isolate an additional intrinsic-art defect. Reuse accepted E102 creator
+movement/cancellation and retain the separate full-fidelity requirement.
+
+VIS-016 remains U after two rejected event approaches; no priority defect is
+attributed. Source leads are class3E via00:FD90 ->01:CA9A, actual stage7
+record29:F083 (7424,5040), and class59 via00:FE17 ->15:F000, stage11 record
+29:FD28 (3200,3200). Native08:957D initializes priority from06:AF78; stage11
+starts20. Class59's15:F029..F02B writes30 to the projected body immediately
+before08:DCDD applies its script locks. That is a scene-specific body context,
+not proof that every active or visible player should share a global change.
+Role/visibility eligibility must be established before a propagation decision.
+
+The existing secret-room fixture genuinely enrolls both players, but its
+location/camera assist never activates the pending class59 record. In the
+second attempt entryFC0A stays0 after360 actual OAM observations, actors end
+2346,3071 /2358,3071, camera2098,2975, both priorities20. The first attempt also
+used an opcode hook inside a compiled initializer, which cannot observe that
+instruction. Neither supplies the tested priority change. Stop these
+teleport/hook substitutions, remove the unused probe (81597d5), and retain
+84de7ab/a02452f exact history and raw stage-priority{,-oam} logs. There is no
+new scene inventory or priority propagation implementation from this attempt.
+Tests return exactly to a6f6e01 after removal; no rerun of closed checks is
+needed for deleting this unqualified setup. Production src/, CMake, pins,
+X2RS19/X2CC10 remain9929f22. QA stays Windows-only, muted/focus-preserving.
+Audited e114-cleanup.json removes both inactive rejected priority executables,
+64,835,368 bytes; current charged-art QA, source and needed raw/image evidence
+remain. Original ROMs, owner saves/settings are preserved.
+Current284=198PASS+30I+56U=86open;64OUT. Continue U before deferred repairs.

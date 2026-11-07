@@ -234,3 +234,13 @@ loss is existing VIS-014. Mine matches post-emission pictures and native active
 R refusal; damage/remaining lifecycle fidelity keeps WPN-027 U. Rejected Silk
 and facing1 Wheel original controls do not establish defects. Stop unchanged
 art reruns and further standalone Silk clock/room/input variants.
+
+
+E114 adds WPN-021 under G008/G031/G032: genuine charged class15, identical
+native world/RNG, all9 models96/96 and debit0100, but42 hook pixels missing
+at P1 frame12; native/private images confirm the shape loss. Defer repair,
+without claiming latched ownership/damage/cancellation. Burner X7/X8-bound
+samples add no isolated art defect. G037/VIS-016 remains U: rejected class59
+event approaches never change priority, and a captured-body write alone does
+not establish shared-stage eligibility. Unused probe removed; stop those
+teleport/hook variants and retain exact history/raw rejection evidence.
