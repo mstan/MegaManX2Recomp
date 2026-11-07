@@ -2,6 +2,14 @@
 extern void X2DrawPpuFrame(void);
 #include "common_rtl.h"
 #include "snes/dma.h"
+static unsigned overlap_priority_input_active,overlap_priority_input;
+static void coop_overlap_priority_input(CpuState *cpu,uint32_t pc) {
+  (void)pc;if(!overlap_priority_input_active || ((cpu->D+cpu->X)&65535)!=X2_COOP_BODY)return;
+  /* A display input at the real native draw boundary, after animation has
+   * set its attributes. No pixel, visibility or success result is supplied. */
+  for(unsigned seat=0;seat<2;++seat) {uint8_t *body=coop_hurt_body(seat);body[0x11]=(uint8_t)((body[0x11]&~0x30u)|overlap_priority_input);}
+}
+
 /* Same native palette/HDMA/scanout as X2DrawPpuFrame, with only the
  * comparison's Zero plane removed through the existing extra-object API. */
 static void coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
@@ -29,6 +37,7 @@ static void coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
 static void coop_overlap_visual_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*frozen=malloc(cap);
   check(source && frozen,"native overlap visual sources allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native overlap source saves");
+  check(interp_bridge_add_pre_opcode_hook(0x00d42a,coop_overlap_priority_input),"native display-priority input registers after animation");
   unsigned character_x=coop_context.players[0].character==X2_COOP_X?0:1;
   unsigned origin_x=coop_word(coop_hurt_body(character_x)+5),origin_y=coop_word(coop_hurt_body(character_x)+8);
   for(unsigned facing=0;facing<2;++facing)for(unsigned obscured=0;obscured<2;++obscured) {
@@ -38,10 +47,13 @@ static void coop_overlap_visual_check(void) {
       uint8_t *body=coop_hurt_body(seat);coop_place(body,origin_x,origin_y);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);body[4]=body[7]=0;body[0x28]=128;
       /* Controlled native OBJ priority is an input to composition. This
        * does not qualify authored priority propagation (VIS-016). */
-      body[0x11]=(uint8_t)((body[0x11]&~0x30u)|(obscured?0:0x20));
+
     }
     frame(0);
     for(unsigned tick=0;tick<8;++tick)frame(0);
+    overlap_priority_input=obscured?0:0x20;overlap_priority_input_active=1;
+    frame(0);frame(0);overlap_priority_input_active=0;
+
     const uint8_t *body=coop_hurt_body(character_x);int cx=(int)coop_word(body+5)-(int)coop_word(g_ram+0x1e5d),cy=(int)coop_word(body+8)-(int)coop_word(g_ram+0x1e60);
     int x0=cx-48,y0=cy-56,w=96,h=80;unsigned width=256+g_ppu->extraLeftRight*2,left=g_ppu->extraLeftRight;
     check(x0>=0 && x0+w<256 && y0>=0 && y0+h<224,"actual overlapping players fit the original native comparison region");
@@ -50,6 +62,7 @@ static void coop_overlap_visual_check(void) {
     for(unsigned i=0;i<4;++i) {pictures[i]=malloc(bytes);check(pictures[i]!=NULL,"native overlap control allocates");}
     for(unsigned i=0;i<2;++i) {raw[i]=malloc(bytes);check(raw[i]!=NULL,"native source OBJ pixels allocate");}
     size_t fn=RtlSaveSnapshotToMemory(frozen,cap);check(fn,"actual overlapped frame saves before presentation controls");
+    unsigned rendered_zero_priority=255;
     for(unsigned kind=0;kind<5;++kind) {
       check(RtlLoadSnapshotFromMemory(frozen,fn),"native overlap renders one identical frozen frame");PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);memset(capture,0,bytes);
       if(kind>=2) {
@@ -58,7 +71,7 @@ static void coop_overlap_visual_check(void) {
             PpuSetOverlayOamRange(g_ppu,0,kind==2?127:128),"existing OBJ capture removes native X from the comparison");
       }
       if(kind==4){ppu_write(g_ppu,0x2c,0x10);ppu_write(g_ppu,0x2d,0);}
-      PpuExtraObject zero_plane={0};coop_overlap_visual_draw(kind,&zero_plane);
+      PpuExtraObject zero_plane={0};coop_overlap_visual_draw(kind,&zero_plane);if(!kind)rendered_zero_priority=zero_plane.priority;
       if(kind<4)for(unsigned row=0;row<224;++row)memcpy(pictures[kind]+(size_t)row*width,g_ppu->renderBuffer+(size_t)row*g_ppu->renderPitch,width*4);
       if(kind==2)memcpy(raw[1],capture,bytes);
       if(kind==4) {
@@ -79,7 +92,7 @@ static void coop_overlap_visual_check(void) {
       if(xp && zp && xcolor!=zcolor)++mutual;else if(xp && !zp)++x_only;else if(!xp && zp)++zero_only;else if(!xp && !zp)++world;
       for(unsigned i=0;i<2;++i)if(raw[i][at]>>24) {++source_pixels[i];uint32_t color=raw[i][at]&0xffffff;occluded[i]+=color!=bg && (i?xcolor:zcolor)==bg;}
     }
-    printf("Native overlap visual decision: roster=%u facing=%u obscured=%u different=%u original_diff=%u mutual=%u X_edges=%u Zero_edges=%u world=%u sources=%u/%u occluded=%u/%u priorities=%u/%u\n",coop_context.players[0].character,facing,obscured,different,changed,mutual,x_only,zero_only,world,source_pixels[0],source_pixels[1],occluded[0],occluded[1],(coop_hurt_body(0)[0x11]>>4)&3,(coop_hurt_body(1)[0x11]>>4)&3);
+    printf("Native overlap visual decision: roster=%u facing=%u obscured=%u different=%u original_diff=%u mutual=%u X_edges=%u Zero_edges=%u world=%u sources=%u/%u occluded=%u/%u priorities=%u/%u rendered_Zero_priority=%u\n",coop_context.players[0].character,facing,obscured,different,changed,mutual,x_only,zero_only,world,source_pixels[0],source_pixels[1],occluded[0],occluded[1],(coop_hurt_body(0)[0x11]>>4)&3,(coop_hurt_body(1)[0x11]>>4)&3,rendered_zero_priority);
     check(!changed,"frozen overlap redraw matches the actual native gameplay pixels");
     check(source_pixels[0] && source_pixels[1],"independent controls capture both actual source character sprites");
     check(!different,"native X stays in front only at opaque overlap while transparent edges and actual world remain intact");
