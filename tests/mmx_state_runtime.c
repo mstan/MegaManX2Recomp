@@ -2447,7 +2447,7 @@ static void coop_capsule_probe(void) {
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
     if(getenv("MMX2_JOIN_CLEARANCE_PROBE")) {
-      check(arms || body_capsule,"negative enrollment reuses actual arm/body-room geometry");coop_join_clearance_check(body_capsule);
+      check(arms || body_capsule,"negative enrollment reuses actual arm/body-room geometry");coop_join_clearance_check(getenv("MMX2_JOIN_HAZARD_CLASS")?2:body_capsule);
       check(RtlLoadSnapshotFromMemory(saved,n),"negative enrollment restores the original co-op scene");free(saved);return;
     }
     if(getenv("MMX2_ARMOR_PIT_PROBE")) {
