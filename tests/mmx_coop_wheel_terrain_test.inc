@@ -14,7 +14,7 @@ static void coop_wheel_float(unsigned caster,bool stock) {
 }
 static void coop_wheel_terrain_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);
-  check(source,"Wheel terrain source allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual native body-room terrain saves");
+  check(source!=NULL,"Wheel terrain source allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual native body-room terrain saves");
   unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
   uint8_t initial[COOP_WHEEL_CELLS],native_final[COOP_WHEEL_CELLS];unsigned native_cost=0;
   for(unsigned lane=0;lane<3;++lane) {
@@ -30,6 +30,8 @@ static void coop_wheel_terrain_check(void) {
     uint8_t start[COOP_WHEEL_CELLS],after[COOP_WHEEL_CELLS];coop_wheel_map(start);
     if(!lane) {
       memcpy(initial,start,sizeof(initial));
+      for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && abs((int)coop_word(g_ram+d+5)-1600)<256 && coop_word(g_ram+d+8)>=800 && coop_word(g_ram+d+8)<1250)
+        printf("Native Wheel area actor: slot=%04x class=%02x subtype=%02x modes=%u/%u xy=%u,%u HP=%u\n",d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127);
       for(unsigned y=0;y<12;++y) {printf("Native Wheel source row: y=%u",1024+y*16);for(unsigned x=0;x<8;++x)printf(" %02x",start[y*8+x]);puts("");}
     } else check(!memcmp(initial,start,sizeof(initial)),"Wheel firing starts from the identical original collision cells");
     const uint8_t *energy=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
