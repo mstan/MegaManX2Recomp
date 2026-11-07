@@ -37,6 +37,11 @@ static void coop_capture_child_check(const void *source,size_t n,unsigned boss) 
         coop_place(b,coop_word(captive+5)-96,coop_word(captive+8));memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;
       }
     }
+    uint8_t energy_before[2][X2_COOP_ENERGY_BYTES];
+    if(!stock) {
+      X2CoopContextCapture(&coop_context,g_ram);
+      for(unsigned seat=0;seat<2;++seat)memcpy(energy_before[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
+    }
     unsigned dragged=0;
     for(unsigned tick=0;tick<240 && !captured && !foreign;++tick) {
       /* The actual child has120 native drag updates. B538 carries the
@@ -59,17 +64,30 @@ static void coop_capture_child_check(const void *source,size_t n,unsigned boss) 
       coop_combat_replay("observed native capture eligibility outcome retains canonical rollback");continue;
     }
     if(!stock)coop_combat_replay("actual active native capture retains victim ownership across rollback");
-    unsigned pinned=0,stolen=0,released=0;
+    unsigned pinned=0,stolen=0,released=0,post_pinned=0,post_free=0;
     for(unsigned tick=0;tick<160;++tick) {
       if(lane==2 && tick==8) {
         /* X1 G009 varies the projected world actor while the original
          * captor is holding its victim. This is an assisted projection
          * prerequisite, not an authored scene-transfer qualification.
          * Preserve all native grab/forced-action/escape fields. */
+        unsigned idle_wait=0;
+        for(;idle_wait<16;++idle_wait) {
+          unsigned pc=(unsigned)interp_bridge_lle_resume_pc();
+          if((pc==0x008100 || pc==0x008103) && !X2CoopRuntimeController()->pass)break;
+          frame(0);
+        }
+        check(idle_wait<16,"capture projection changes only at the original completed-frame wait loop");
+        uint8_t native_parent[64];memcpy(native_parent,g_ram+boss,64);
+        uint8_t action=coop_hurt_body(victim)[2],forced=coop_hurt_body(victim)[0xa3];
         X2CoopContextCapture(&coop_context,g_ram);
         check(X2CoopContextSelect(&coop_context,g_ram,other),"active capture selects the other ordinary native world projection");
         coop_context.anchor=(uint8_t)other;
-        printf("Native active capture projection: roster=%u victim=%u old_owner=%u new_owner=%u grab=%02x forced=%02x/%02x\n",coop_context.players[0].character,victim,owner,coop_context.anchor,g_ram[boss+0x36],coop_hurt_body(victim)[0xa3],coop_hurt_body(other)[0xa3]);
+        X2CoopRuntimeStateLoaded(); /* Existing restore hook applies the selected character's collision profile. */
+        check(!memcmp(native_parent,g_ram+boss,64) && coop_hurt_body(victim)[2]==action && coop_hurt_body(victim)[0xa3]==forced,
+            "projection preserves native captor and actual victim lock fields");
+        printf("Native active capture projection: roster=%u victim=%u old_owner=%u new_owner=%u idle_wait=%u grab=%02x action=%02x/%02x forced=%02x/%02x\n",coop_context.players[0].character,victim,owner,coop_context.anchor,idle_wait,g_ram[boss+0x36],coop_hurt_body(victim)[2],coop_hurt_body(other)[2],coop_hurt_body(victim)[0xa3],coop_hurt_body(other)[0xa3]);
+        coop_combat_replay("valid active-capture projection and native collision profile retain canonical rollback");
       }
       if(!stock) {
         const uint8_t *captive=coop_hurt_body(victim);uint8_t *b=coop_hurt_body(other);
@@ -78,15 +96,22 @@ static void coop_capture_child_check(const void *source,size_t n,unsigned boss) 
       unsigned input=tick>=16 && (tick%4)<2?((tick&4)?SNES_PAD_LEFT:SNES_PAD_RIGHT):0;
       frame(input<<((stock?0:victim)*12));
       v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(victim);
+      if(lane==2 && tick>=8 && tick<16) {
+        post_pinned+=(g_ram[boss+0x36]&1) && coop_capture_child_locked(v);
+        post_free+=!coop_capture_child_locked(coop_hurt_body(other));
+      }
       if(g_ram[boss+0x36]&1) {
         pinned+=coop_capture_child_locked(v);
         if(!stock)stolen+=coop_capture_child_locked(coop_hurt_body(other));
       } else if(!coop_capture_child_locked(v)) {released=tick+1;break;}
     }
-    printf("Native capture child ownership: stock=%u roster=%u lane=%u victim=%u pinned=%u stolen=%u release=%u grab=%02x forced=%02x HP=%u otherHP=%u lives=%u/%u sequence=%02x pose=%02x\n",stock,coop_context.players[0].character,lane,victim,pinned,stolen,released,g_ram[boss+0x36],v[0xa3],v[0x27]&127,stock?0:coop_hurt_body(other)[0x27]&127,g_ram[0x1fb3],lives,v[0x3c],v[0x17]);
+    printf("Native capture child ownership: stock=%u roster=%u lane=%u victim=%u pinned=%u stolen=%u release=%u post_pinned=%u post_free=%u grab=%02x forced=%02x HP=%u otherHP=%u lives=%u/%u sequence=%02x pose=%02x\n",stock,coop_context.players[0].character,lane,victim,pinned,stolen,released,post_pinned,post_free,g_ram[boss+0x36],v[0xa3],v[0x27]&127,stock?0:coop_hurt_body(other)[0x27]&127,g_ram[0x1fb3],lives,v[0x3c],v[0x17]);
     if(stock)check(pinned && !stolen && released,"original capture pins before actual directional struggle releases its victim");
     else {
-      if(!pinned || stolen || !released || g_ram[0x1fb3]!=lives)coop_capture_child_missing|=1u<<(coop_context.players[0].character*2+victim);
+      X2CoopContextCapture(&coop_context,g_ram);bool resources=true;
+      for(unsigned seat=0;seat<2;++seat)resources=resources && !memcmp(energy_before[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
+      if(!pinned || stolen || !released || g_ram[0x1fb3]!=lives || !resources || (v[0x27]&127)!=5 ||
+          (coop_hurt_body(other)[0x27]&127)!=9 || (lane==2 && (post_pinned!=8 || post_free!=8)))coop_capture_child_missing|=1u<<(coop_context.players[0].character*2+victim);
       coop_combat_replay("actual capture release and counterpart preserve canonical rollback");
     }
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original grab control restores co-op attachment");
