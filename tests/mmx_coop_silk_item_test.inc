@@ -25,12 +25,13 @@ static CoopSilkSample coop_silk_sample(unsigned caster,bool stock) {
 static void coop_silk_item_check(void) {
   enum { TICKS=512 };
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);
-  CoopSilkSample *expected=calloc(TICKS,sizeof(*expected));
+  CoopSilkSample *references=calloc(2*TICKS,sizeof(*references));
   CoopSilkSample single_final[2];
-  check(source && expected,"Silk collector comparison allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);
+  check(source && references,"Silk collector comparison allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);
   check(n,"Silk source saves the actual grounded native world");
   const unsigned materials[]={0,5,6};
-  for(unsigned mi=0;mi<3;++mi)for(unsigned caster=0;caster<2;++caster)for(unsigned lane=0;lane<(materials[mi]?3u:4u);++lane) {
+  for(unsigned mi=0;mi<3;++mi)for(unsigned lane=0;lane<(materials[mi]?3u:4u);++lane)for(unsigned caster=0;caster<2;++caster) {
+    CoopSilkSample *expected=references+caster*TICKS;
     unsigned material=materials[mi];bool dual=lane>=2,dual_control=!material && lane==2;
     check(RtlLoadSnapshotFromMemory(source,n),"Silk lane restores identical original ground and RNG");
     unsigned anchor=coop_context.anchor;
@@ -60,6 +61,7 @@ static void coop_silk_item_check(void) {
     /* Observe from the first held Fire. Native collectors already create
      * pieces/refill before an ordinary201-update charge sample would start. */
     CoopSilkSample previous=coop_silk_sample(caster,stock);
+    uint8_t caster_start[X2_COOP_ENERGY_BYTES];memcpy(caster_start,previous.energy,sizeof(caster_start));
     unsigned initial_hp=previous.hp,initial_first=coop_word(previous.energy)&0x3fff;
     unsigned lives=g_ram[0x1fb3],peak=0,pieces=0,gains=0,mismatch=0,replayed=0,other_peak=0,held_after_release=0,flight=0,retired=0,air=0;
     uint8_t other_energy[X2_COOP_ENERGY_BYTES];
@@ -124,13 +126,18 @@ static void coop_silk_item_check(void) {
       CoopSilkSample other=coop_silk_sample(caster^1,false);
       if(dual) {
         check(other_peak==8 && (material || held_after_release),"both real Silk collectors coexist and either first release preserves the counterpart's native future");
-        const CoopSilkSample *final=single_final+caster;
-        check(previous.hp==final->hp && other.hp==final->hp &&
-            !memcmp(previous.energy,final->energy,sizeof(previous.energy)) && !memcmp(other.energy,final->energy,sizeof(other.energy)),
+        const CoopSilkSample *final=single_final+caster,*other_final=single_final+(caster^1);
+        if(material==6) {
+          unsigned live0=0,live1=0;for(unsigned slot=0;slot<9;++slot){live0+=previous.shots[slot][0]!=0;live1+=other.shots[slot][0]!=0;}
+          printf("Silk dual refill state: caster=%u active=%u/%u lock=%u current=%u\n",caster,live0,live1,g_ram[0x1f2b],coop_context.current);
+          for(unsigned w=0;w<X2_COOP_ENERGY_BYTES;w+=2)printf("Silk dual refill meter: caster=%u meter=%u initial=%04x/%04x actual=%04x/%04x reference=%04x/%04x\n",caster,w/2,coop_word(caster_start+w),coop_word(other_energy+w),coop_word(previous.energy+w),coop_word(other.energy+w),coop_word(final->energy+w),coop_word(other_final->energy+w));
+        }
+        check(previous.hp==final->hp && other.hp==other_final->hp &&
+            !memcmp(previous.energy,final->energy,sizeof(previous.energy)) && !memcmp(other.energy,other_final->energy,sizeof(other.energy)),
             "simultaneous Silk attack/refill retains each caster's native final private resources");
       } else check(other.hp==5 && !memcmp(other_energy,other.energy,sizeof(other_energy)),"Silk collection preserves the noncollector HP and every private reserve");
     }
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Silk original reference restores co-op");
   }
-  check(RtlLoadSnapshotFromMemory(source,n),"Silk comparison restores untouched source");free(source);free(expected);
+  check(RtlLoadSnapshotFromMemory(source,n),"Silk comparison restores untouched source");free(source);free(references);
 }
