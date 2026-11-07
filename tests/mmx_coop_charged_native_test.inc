@@ -149,12 +149,12 @@ static void coop_charged_native_reference(void) {
   printf("Native charged hold: stock=1 weapon=%u updates=%u hardware=%u clock=%u\n",weapon,charged_updates,charged_hardware,g_ram[X2_COOP_BODY+0x57]);
   coop_charged_native_aux_sample(-1);
   if(weapon)check(coop_charged_native_ready(g_ram+X2_COOP_BODY,weapon),"actual original held Fire reaches its native charged release state");
-  unsigned frames=0,peak=0,pending=0,classes=0;
+  unsigned frames=0,peak=0,pending=0,material=g_ram[0x1f1b];uint64_t classes=0;
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
     bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d);by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
     coop_charged_first_pose(coop_native_charged_pose[tick],-1);const uint8_t *p=coop_native_charged_pose[tick];
     coop_charged_all_poses(coop_native_charged_all[tick],-1);
-    if(p[0]){if(p[10]<32)classes|=1u<<p[10];pending+=(p[0x17]&128)!=0;}
+    if(p[0]){if(p[10]<64)classes|=1ull<<p[10];pending+=(p[0x17]&128)!=0;}
     unsigned input=tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y:0;
     /* Silk's native collector requires held Fire while its pieces form;
      * then release the gathered attack. Releasing at8C cancels the pieces. */
@@ -168,13 +168,16 @@ static void coop_charged_native_reference(void) {
     if(tick<16)printf("Native charged original sample: tick=%u live=%u class=%02x modes=%u/%u/%u group=%02x pose=%02x attr=%02x tile=%02x opaque=%u\n",tick,p[0],p[10],p[1],p[2],p[3],p[0x16],p[0x17],p[0x11],p[0x18],opaque);
 
   }
-  printf("Native charged original prerequisite: weapon=%u classes=%08x visible=%u peak=%u pending=%u\n",weapon,classes,frames,peak,pending);
+  printf("Native charged original prerequisite: weapon=%u classes=%016llx visible=%u peak=%u pending=%u material=%u\n",weapon,(unsigned long long)classes,frames,peak,pending,material);
   check((weapon?classes:classes&14) && frames>=8 && peak>(weapon?0u:36u),"actual original Fire produces visible charged native growth and flight");
   if(weapon) {
     unsigned remaining=coop_word(g_ram+X2_COOP_ENERGY+weapon-2)&0x3fff;
     coop_native_charged_cost=reserve>=remaining?reserve-remaining:0;
     printf("Native charged reserve: stock=1 weapon=%u before=%04x after=%04x cost=%04x\n",weapon,reserve,remaining,coop_native_charged_cost);
-    check(reserve>remaining && (classes&(1u<<(15+weapon/2))),"original charged release emits its distinct native family and spends original reserve");
+    /* Native06:B990 selects Silk's material aliases1F..22; all dispatch to
+     * 01:A122. Preserve their real class instead of assuming only class12. */
+    unsigned family=weapon==6 && material<5?g_snes->cart->rom[0x33990+material]:15+weapon/2;
+    check(reserve>remaining && (classes&(1ull<<family)),"original charged release emits its distinct native family and spends original reserve");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original reference restores untouched source");free(saved);
 }
