@@ -24,7 +24,7 @@ static void coop_charged_pair_check(void) {
   check(n,"charged-pair comparison saves the actual safe scene");
   static const unsigned holds[]={22,82,142,201,201};
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1;
-  bool followup=getenv("MMX2_CHARGED_PAIR_FOLLOWUP")!=NULL;
+  bool followup=getenv("MMX2_CHARGED_PAIR_FOLLOWUP")!=NULL;unsigned samples=followup?240:96;
   for(unsigned facing=0;facing<2;++facing)for(unsigned tier=0;tier<5;++tier) {
     if(followup && tier!=4)continue;
     check(RtlLoadSnapshotFromMemory(saved,n),"charged-pair tier restores the identical native scene");
@@ -35,7 +35,7 @@ static void coop_charged_pair_check(void) {
       b[0x69]=(uint8_t)((b[0x69]&191)|(facing?64:0));b[0x28]=128;
     }
     size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"charged-pair facing and armor prerequisites save");
-    CoopChargedSample expected[2][96];unsigned classes[2]={0},poses[2][128]={{0}};
+    CoopChargedSample expected[2][240];unsigned classes[2]={0},poses[2][128]={{0}};
     unsigned visible[2]={0},pending[2]={0},retired[2]={0},mismatches[2]={0};
     for(unsigned lane=0;lane<3;++lane) {
       check(RtlLoadSnapshotFromMemory(ready,rn),"charged-pair lane restores the same pre-input state");
@@ -44,7 +44,7 @@ static void coop_charged_pair_check(void) {
       for(unsigned tick=0;tick<holds[tier];++tick)frame(input);
       if(tier>=3 && (mask&(1u<<zero)))check(coop_context.players[zero].zero_combat.charge==201,
           "real held input reaches original Zero's full native charge");
-      for(unsigned tick=0;tick<96;++tick) {
+      for(unsigned tick=0;tick<samples;++tick) {
         unsigned fire=tick==29 && tier>=3 && (mask&(1u<<zero))?SNES_PAD_Y<<(zero*12):0;
         if(followup && tick==29 && (mask&(1u<<(zero^1))))fire|=SNES_PAD_Y<<((zero^1)*12);
         frame(fire);
@@ -56,7 +56,7 @@ static void coop_charged_pair_check(void) {
             unsigned different=sample.picture!=e->picture || sample.state!=e->state || sample.opaque!=e->opaque || sample.live!=e->live;
             if(different && !mismatches[seat])printf("Native charged-pair first mismatch: roster=%u facing=%u tier=%u seat=%u tick=%u live=%u/%u opaque=%u/%u picture=%016llx/%016llx state=%016llx/%016llx\n",
                 coop_context.players[0].character,facing,tier,seat,tick,sample.live,e->live,sample.opaque,e->opaque,(unsigned long long)sample.picture,(unsigned long long)e->picture,(unsigned long long)sample.state,(unsigned long long)e->state);
-            mismatches[seat]+=different;visible[seat]+=sample.opaque!=0;retired[seat]+=tick>60 && !sample.live;
+            mismatches[seat]+=different;visible[seat]+=sample.opaque!=0;retired[seat]+=tick>samples-36 && !sample.live;
             for(unsigned slot=0;slot<9;++slot) {
               const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:coop_context.players[seat].shots+slot*64;
               if(!b[0])continue;if(b[10]<32)classes[seat]|=1u<<b[10];
