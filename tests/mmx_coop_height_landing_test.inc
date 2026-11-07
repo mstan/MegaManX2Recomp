@@ -22,6 +22,9 @@ static void coop_height_landing_check(const void *ready,size_t n) {
     if(stock) {
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"original height-floor Jump projects X");coop_context.anchor=(uint8_t)seat;
       check(X2CoopRuntimeDetach(),"late landing reference runs the original single-player helper");
+      /* Reuse E100's original-code routing switch so an interior opcode
+       * observer can run; co-op remains detached and no response is replaced. */
+      X2CoopControllerSetRoutingEnabled(true);
     }
     unsigned prior=coop_item_probe_slot;coop_item_probe_slot=~0u;
     unsigned settled=0;
