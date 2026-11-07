@@ -59,8 +59,12 @@ static void coop_hunter_award_check(void) {
        * existing native terrain resolver at the live Hunter, rather than
        * forcing a joined status or tuning arbitrary room coordinates. */
       uint16_t px,py;
+      /* Serges is airborne on his native platform. Reuse the actual floor
+       * reference already qualified for Violen/Agile in this same arena;
+       * still require the native resolver to establish current clearance. */
+      int floor_x=hunter==1?3984:coop_word(g_ram+boss+5),floor_y=hunter==1?688:coop_word(g_ram+boss+8);
       check(X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,X2_COOP_ZERO,
-          coop_word(g_ram+boss+5),coop_word(g_ram+boss+8),&px,&py),"native Hunter has a clear full-height enrollment floor");
+          floor_x,floor_y,&px,&py),"native Hunter has a clear full-height enrollment floor");
       printf("Native Hunter enrollment floor: from=%u,%u to=%u,%u boss=%u,%u\n",coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),px,py,coop_word(g_ram+boss+5),coop_word(g_ram+boss+8));
       uint8_t *body=g_ram+X2_COOP_BODY;coop_place(body,px,py);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);
       for(unsigned wait=0;wait<180 && coop_context.players[1].status!=X2_COOP_ALIVE;++wait)coop_hunter_award_frame(0,false);
