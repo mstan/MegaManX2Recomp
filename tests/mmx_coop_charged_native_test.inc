@@ -80,7 +80,7 @@ static void coop_charged_native_reference(void) {
     bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d);by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
     coop_charged_first_pose(coop_native_charged_pose[tick],-1);const uint8_t *p=coop_native_charged_pose[tick];
     if(p[0]){if(p[10]<32)classes|=1u<<p[10];pending+=(p[0x17]&128)!=0;}
-    frame(0);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
+    frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y:0);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
     if(tick<16)printf("Native charged original sample: tick=%u live=%u class=%02x modes=%u/%u/%u group=%02x pose=%02x attr=%02x tile=%02x opaque=%u\n",tick,p[0],p[10],p[1],p[2],p[3],p[0x16],p[0x17],p[0x11],p[0x18],opaque);
 
   }
@@ -110,7 +110,7 @@ static void coop_charged_native_check(void) {
       ++different_model;printf("Native charged descriptor observation: roster=%u tick=%u field=%02x original=%02x private=%02x\n",coop_context.players[0].character,tick,fields[i],coop_native_charged_pose[tick][fields[i]],pose[fields[i]]);
     }
     model+=different_model!=0;
-    frame(0);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
+    frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y<<(x*12):0);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
     for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)differences+=actual[i]!=coop_native_charged_pixels[tick][i];
     changed+=differences!=0;compared+=!different_model;
     if(differences && first==~0u){first=tick;printf("Native charged art first mismatch: roster=%u seat=%u tick=%u pixels=%u model_fields=%u original=%u/%u/%u/%02x/%02x private=%u/%u/%u/%02x/%02x\n",coop_context.players[0].character,x,tick,differences,different_model,coop_native_charged_pose[tick][0],coop_native_charged_pose[tick][1],coop_native_charged_pose[tick][2],coop_native_charged_pose[tick][0x16],coop_native_charged_pose[tick][0x17],pose[0],pose[1],pose[2],pose[0x16],pose[0x17]);}
