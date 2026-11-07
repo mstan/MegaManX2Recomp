@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:185PASS,23I and76U (99open).
+The current active ledger is284 co-op criteria:186PASS,23I and75U (98open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -65,6 +65,9 @@ existing records without gratuitously expanding the inventory. A rejected approa
 
 ## Next independent evaluation
 
+E95 qualifies OBJ-007 generic native carry before camera reads: both rosters,
+both/either/sole riders,320 samples with zero late carry/target mismatches.
+Reuse that acceptance; distinct claw/elevator/vehicle rows remain open.
 E94 qualifies NET-024 with eight actual Windows cancel/disconnect/leaver/roster
 cases and16 fresh native offline returns. Reuse that acceptance; stop further
 teardown instrumentation/matrices. Physical devices and final installed UI

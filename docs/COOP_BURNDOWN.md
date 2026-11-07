@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,185 passes,99 open** (23 known implementation gaps and76 partial/
+items,186 passes,98 open** (23 known implementation gaps and75 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5438,3 +5438,41 @@ future epoch after actual admission; keep both job receipts/logs and do not
 claim a pass from staging or a queue declaration. Local and remote remaining
 job files are lan-current-{pc,server}-{x,zero}-job.json. Recheck authoritative
 process/result/readiness before resuming, never restart a healthy pending run.
+
+
+## E95: generic native rider carry precedes actual camera consumption
+
+OBJ-007 passes. Reuse the existing real type2C horizontal-platform fixture;
+seed only its ordinary descriptor, let its original07:DC5A initializer run and
+start the test actors airborne above it. No support, carry or camera result is
+injected. Both rosters run five cases: both riders, either rider with a nearby
+non-rider, and either sole survivor after real Select withdrawal. Native airborne
+landing/80 world updates preserve the established support/carry/non-rider checks.
+
+The observer reads actual body X and the consumed CPU A at native horizontal
+camera checkpoints00:DEA1/DEAC, then compares them with the same frame's final
+living actors.32 steady frames per case supply320 samples. Every actor position
+already includes that frame's carry when the camera reads it; late counts0/0.
+Every native camera target equals the actual living party's original odd-midpoint
+rule or sole actor, target mismatches0. Riders move8px with the platform;
+nearby non-riders stay still. The sole P2 case naturally retains world owner1.
+All10 actual active-platform rollback checks pass, plus two common completion
+markers and the existing fresh/reset/plugin tail. This qualifies the affected
+generic carry path, not distinct claws/elevators/vehicles or their placements.
+
+Windows source002889f, frozen QA SHA256
+2b4769b5d9a30439868b3e14f545692a39307d9c7102449d197b08af16665f48.
+platform-camera-coop-build-result.json and platform-camera-coop-local-result.json
+child0. Actual decisions remain in platform-camera-coop-local.log. First draft
+d792d53 already passed all five X-first co-op cases, but an optional detached
+reference did not reach its camera checkpoint. That rejected reference supplies
+no original-parity or product-failure verdict. The final direct co-op gate keeps
+all actual rider/camera assertions and covers both rosters; it does not claim
+an original single-player timing comparison.
+
+Production src/, CMake and dependency pins remain9929f22/X2RS19/X2CC10; no
+implementation gap added or repaired. Current284 active=186PASS+23I+75U=98open;
+64 historical OUT. E94 central push completed127.2s/0. NET-017 remains queued
+through measured SERVER CPU/RAM pressure with the exact prepared Windows jobs;
+no separate-machine gameplay has run or gained acceptance credit. Keep working
+through U checks before the final23-gap implementation/validation phase.
