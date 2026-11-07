@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:198PASS,31I and55U (86open).
+The current active ledger is284 co-op criteria:199PASS,31I and54U (85open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -87,7 +87,16 @@ effect still blocks full fidelity; no new independent defect or pass credit.
 Reuse E113 art/active-R evidence and stop unchanged Mine reruns. Source2fd82e4
 and the Windows charged-mine-projected job pass including fresh/reset/plugin.
 The test-only cached P2 body read is corrected without weakening its counter
-checks. Continue the remaining55 U criteria before the31-item repair phase.
+checks. Continue the remaining54 U criteria before the31-item repair phase.
+E117 leaves WPN-022 U after two original Chain prerequisites reject the
+stage1 wall setup. Stop those placement/clock variants; unused probe removed.
+E118 closes OBJ-005 with six actual original/co-op Jump/landing cases through
+the late class45 handler, both seats/rosters, plus accepted E95 generic landing.
+Native height response, ongoing floor/lives and actual rollback pass; reuse
+this evidence and stop unchanged generic/late landing reruns. Distinct claw
+top, collapsing/drop, custom elevator, standable boss and friendly-projectile
+contracts remain separate. Current Windows height-native job passes its
+fresh/reset/plugin tail; no production change or duplicate Linux gate.
 This correction supersedes earlier instructions that made every baseline row
 or full native campaign coverage mandatory. The active checklist is authoritative.
 
@@ -171,7 +180,7 @@ Final source9f0c630/QA9abffcafc9f1d24081f5a0499b436cb36320b1a89910aa659888ca5dea
 mine-final build/result0, two common markers/fresh-reset-plugin tail. Stop
 more normal-Mine tooling or rooms. E116 now completes charged-Mine functional
 qualification; WPN-027 is I only for the existing VIS-014 charge effect.
-Continue the remaining55 U before the31-item repair phase.
+Continue the remaining54 U before the31-item repair phase.
 
 E102 qualifies WPN-025 charged Speed Burner ownership: real native charge/
 release, original wall contact, creator-only reversal cancellation, all four

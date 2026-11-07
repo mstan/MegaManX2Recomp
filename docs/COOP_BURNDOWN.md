@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,198 passes,86 open** (31 acceptance items awaiting known repairs and55
+items,199 passes,85 open** (31 acceptance items awaiting known repairs and54
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -6470,4 +6470,78 @@ identities and needed passing/diagnostic logs; existing wrappers clean their
 disposable runtime profiles. Original ROMs, owner saves/settings and delivery
 folders remain untouched. Production src/, CMake/pins and X2RS19/X2CC10 remain
 9929f22. Current284=198PASS+31I+55U=86open;64OUT. Continue independent U checks
+before the deferred repair phase.
+
+
+## E117: original Chain latch prerequisites reject the wall setup
+
+WPN-022 remains U. Native normal class0C dispatches to01:9816 and its phase6
+pull01:9990 writes the player directly; charged class15/01:A6A4 uses01:A7FD.
+The native terrain latch must actually occur before creator ownership, force
+or release can qualify. Existing flight/picture evidence does not supply it.
+
+Two assists reuse the earlier stage1 wall area. In222161e the original X at
+176 has only3 live normal-chain updates, no phase6 latch/pull and unchanged
+X176. Early retirement does not establish its cause or a co-op failure. The
+9d0aa04 X144 correction fails the original solid-floor prerequisite before
+Fire. Neither reaches a charged/co-op latch case. Stop these placement/clock
+variants; source identification is not a gameplay result. Remove the unused
+probe49be080 and reuse a positively qualified setup for the next decision.
+
+chain-native-build-result.json0 /chain-native-result.json1, QA SHA256
+dfb6f501903a3f290e76d3b9b0d049e15d845eb47e9ea3f85a6298767b8bb0e4;
+chain-clear-build-result.json0 /chain-clear-result.json1, QA
+962ffae23864c275a06b1d077c25094dfdaf8de00d57f2163641930a034c0d73.
+Exact source/job identities and raw logs remain. Audited e117-cleanup.json
+removes both inactive rejected executables,64,861,828bytes. No production
+change or broader Chain/terrain inventory follows.
+
+## E118: generic and late player-landing adapters qualify
+
+OBJ-005 passes. Reuse E95's actual airborne landing/carry on the generic
+08:CC7F/CD2E path. E33/E36 establish real class45 support/enrollment but had
+not explicitly witnessed either seat jumping and naturally landing through
+its distinct late helper. Reuse their already-qualified authored stage8/
+checkpoint3 live class3C arena and actual class45 floor0D58 for that decision.
+No new room, content sweep or support harness is introduced.
+
+Two original X controls and four co-op seat/roster cases start from actual
+height-map support04, press native Jump for20 world updates, then descend
+and land under original physics. No in-flight placement, standing/support
+result, velocity, height map or actor result is supplied. Disposable player
+protection only keeps the independent boss from interrupting this support
+check. No damage, victory, kill or complete boss-pattern claim follows.
+
+Every jump has54px rise,18 rising samples and actual landing after38 native
+world updates. The floor phase progresses on all38 samples, lives stay2/2
+and original/co-op finish with support04. Observe native05:87C8 after its
+Y write and before STA support04; every case has one actual post-airborne
+landing response and0 bad Y results. That point precedes87CB's adapter owner/
+return swap. Original controls use E100's existing interpreter-routing switch
+with co-op detached, so the interior observer runs without replacing physics.
+Both co-op seats use the existing late projection adapter. Four actual
+landing/shared-floor eight-frame rollback checks match.
+
+| Roster / control | Seat | Native Y start/min/landing | World updates |
+| --- | ---: | --- | ---: |
+| X-first original X | 0 |1477/1423/1465|38|
+| X-first co-op X | 0 |1477/1423/1465|38|
+| X-first co-op Zero | 1 |1475/1421/1464|38|
+| Zero-first original X | 1 |1475/1421/1464|38|
+| Zero-first co-op Zero | 0 |1477/1423/1464|38|
+| Zero-first co-op X | 1 |1475/1421/1464|38|
+
+Windows sourcef84efe3, frozen build-coop-title/mmx_height_f84efe3.exe SHA256
+14c89867f14d50b7e36c59d6a19e7ca2fa8528d07e505b3d7b55e1ea3034d721.
+height-native-build-result.json0 and height-native-result.json0, two common
+completion markers/full fresh-process/reset/plugin tail; exact job/raw log
+use the same height-native prefix. Source worlds restore before the common
+gates. No duplicate Linux pass. Stop unchanged generic/late landing reruns.
+
+This qualifies the general player-landing adapter and the distinct late
+height-map adapter. Claw-top OBJ-003, collapsing/drop OBJ-004, custom elevators
+OBJ-006, standable boss bodies OBJ-008 and friendly-projectile support WPN-033
+retain their separate contracts. No broad mechanism or full-game coverage
+claim replaces those checks. Production src/, CMake/pins and X2RS19/X2CC10
+remain9929f22. Current284=199PASS+31I+54U=85open;64OUT. Continue independent U
 before the deferred repair phase.
