@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,182 passes,102 open** (20 known implementation gaps and82 partial/
+items,183 passes,101 open** (20 known implementation gaps and81 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4952,3 +4952,73 @@ is needed. The native cocoon request62339 remains live/queued; actual local
 and SERVER CPU pressure continue to gate starts. Both use the existing queue
 without terminating unrelated work or forcing reservations. E86 central sync
 completed181.2s/0. No new criterion passes, implementation gaps or runtime fixes.
+
+
+## E87: actual native/wide checkpoint record rearming accepted
+
+CAM-007 passes on the local Windows PC. QA source3199f32, executable SHA256
+59b220f96ae229fbcd0b82a3d6146ffc0bc17c9bf4776d7b68f2bb068a7dee6c;
+`retry-owner-build-result.json` and `retry-qualified-local-result.json` child0.
+The qualified log has two common completion markers, ten native decisions,
+eight pre-retry and eight post-retry canonical future replays, and no failure.
+Fresh-process active-state replay, repeated hardware resets, native boot,
+mod enable/disable/resource/roster policies and resume tails all pass.
+
+Ten cases are two detached original controls (native256 and16:9 width342),
+plus eight co-op cases (both views, both rosters and both reachable ordinary
+world owners). The real native record is29:D637, its five-byte WRAM entry
+FA0C, class11/sub00 with original373/872 coordinates. The test reads the
+original enemy's +0C link and source ROM data; no record/scan/allocation flag
+or decrement is supplied. The actor is actually native-visible/in range
+before retry. Only HP0 prepares the existing native team-wipe prerequisite.
+The loader clears the consumed flag for284 observed frames at native width
+and248 at16:9, then actual native logic reallocates the same source record.
+All spawn identities match and lives2->1 in every case. Original and sole-P2
+retry take636 calls; both-player/P1-owner co-op retry takes670. These counts
+are behavior observations, not runtime performance measurements.
+
+P1-owner cases retain both living players. Ordinary P2 ownership is reached
+through real P1 Select:90 eligible calls withdraw and28 finish the departure,
+without a life charge. P2 is the sole active player during that approach;
+only living bodies receive the zero-HP wipe prerequisite. Native retry genuinely
+returns both actors; another real withdrawal prepares P2 ownership for the
+post-retry approach. The same source record and life rule survive both.
+All sixteen actual eight-frame canonical pre/post replays pass.
+
+The earlier0525208 local run completed original and P1-owner native-width
+retry, then stopped at the QA geometry guard after manually switching to
+a two-living-body P2 world owner. That preparation bypassed the production
+projection/lifecycle policy. Ordinary P1 ground rejoin restores P1 ownership;
+3199f32 instead uses the real reachable Select withdrawal path, retains the
+geometry guard and supplies no owner/result flags. This is a fixture correction,
+not a gameplay geometry finding or a narrowed retry contract.
+
+The first3199f32 run (`retry-owner-local-result.json` child1) already passed
+all ten cases, failure mask00, all sixteen replays and fresh/reset tails. Its
+late mod assertion used `mods/preloaded`, which intentionally exposes only
+widescreen at this development stage. The local qualified co-op fixture is
+`build-coop-checks/session-profile/mods/preloaded`, as used by earlier accepted
+Windows jobs. Correcting that environment path, with the identical frozen
+executable, yields the fully passing qualified run. No public catalog/release
+acceptance is claimed; REL-004/009 and other final-package gates remain U.
+
+The queued force probe also ended child1 before any force observation: without
+MMX2_STAGE_BOSS it selected native2/2/class23, so its explicit cocoon1/4/class3B
+guard rejected the setup. No wind, facing/height, timer or co-op result follows.
+Its manual secondary-owner setup was also unsuitable. The unqualified prototype
+is reverted after retaining source0525208 and the small recipe/result/log;
+no additional wind instrumentation or location matrix is retained. NAT-014/
+DMG-013 remain U until an actual original personal-force handler/phase is
+identified. Source-only Hunter award findings remain preparation, not passes.
+
+Current284 active=183PASS+20I+81U=101open,64 historical OUT. Production src/,
+CMake and pins are unchanged from9929f22 (X2RS19/X2CC10). This is one accepted
+co-op criterion, not ten counted items. Continue U evaluation before the20
+accumulated implementation fixes. No Linux repetition or release readiness.
+
+E87 cleanup: after both processes/requests became terminal, exact native
+PowerShell removal (no Force, no live owned process/reparse target) removed
+the obsolete local0525208 QA and remoteef71947/0525208 copies.
+`e87-qa-cleanup.log` retains remote results. The accepted frozen local3199f32
+QA remains; small raw jobs/results/logs and the established development catalog
+remain for ongoing qualification. Disposable local mmx-state profiles are gone.

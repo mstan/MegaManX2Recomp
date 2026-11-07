@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:182PASS,20I and82U (102open).
+The current active ledger is284 co-op criteria:183PASS,20I and81U (101open).
 The historical348-row inventory retains64 OUT records (56 generic route
 audits and8 exhaustive boss-pattern audits); these are scope removals, not
 passed tests. RES-009 already passes shared SubTank ownership/fill, both-seat
