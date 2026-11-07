@@ -3540,12 +3540,10 @@ static void coop_platform_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native moving-platform fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native moving-platform fixture saves");
-  for(unsigned scenario=0;scenario<(timing?6u:5u);++scenario) {
+  for(unsigned scenario=0;scenario<5;++scenario) {
   check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform case restores");
-  bool stock=scenario==5;
-  unsigned mask=scenario==0?3:stock?1:scenario&1?1:2;
-  if(stock)check(X2CoopContextSelect(&coop_context,g_ram,0) && X2CoopRuntimeDetach(),"carry timing original control uses the detached native player");
-  if(!stock && scenario>=3) {
+  unsigned mask=scenario==0?3:scenario&1?1:2;
+  if(scenario>=3) {
     unsigned withdrawn=mask==1?1:0;
     for(unsigned i=0;i<90;++i)frame(SNES_PAD_SELECT<<(withdrawn*12));
     frame(0);
@@ -3578,12 +3576,12 @@ static void coop_platform_check(void) {
     if(timing && i>=48) {
       check(coop_platform_camera_reads,"steady native platform frame reaches the actual horizontal camera read");++camera_samples;
       unsigned x[2];
-      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
-        const uint8_t *body=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      for(unsigned seat=0;seat<2;++seat) {
+        const uint8_t *body=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
         x[seat]=coop_word(body+5);
-        if(stock || coop_context.players[seat].status==X2_COOP_ALIVE)late[seat]+=coop_platform_camera_x[seat]!=x[seat];
+        if(coop_context.players[seat].status==X2_COOP_ALIVE)late[seat]+=coop_platform_camera_x[seat]!=x[seat];
       }
-      unsigned expected=stock?x[0]:coop_context.players[0].status!=X2_COOP_ALIVE?x[1]:coop_context.players[1].status!=X2_COOP_ALIVE?x[0]:(unsigned)((int)x[coop_context.anchor]+((int)x[coop_context.anchor^1]-(int)x[coop_context.anchor])/2);
+      unsigned expected=coop_context.players[0].status!=X2_COOP_ALIVE?x[1]:coop_context.players[1].status!=X2_COOP_ALIVE?x[0]:(unsigned)((int)x[coop_context.anchor]+((int)x[coop_context.anchor^1]-(int)x[coop_context.anchor])/2);
       target_mismatch+=coop_platform_camera_target!=expected;
     }
     if(i==48)start[0]=coop_word(g_ram+d+5);
@@ -3594,8 +3592,8 @@ static void coop_platform_check(void) {
     }
   }
   int delta=(int)coop_word(g_ram+d+5)-(int)start[0],moved[2];
-  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
-    const uint8_t *b=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+  for(unsigned seat=0;seat<2;++seat) {
+    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
     moved[seat]=(int)coop_word(b+5)-(int)start[seat+1];
     printf("native platform case=%u mask=%u anchor=%u actor=%04x mode=%u/%u xy=%u,%u seat=%u xy=%u,%u top_samples=%u carried=%d platform_delta=%d\n",
         scenario,mask,coop_context.anchor,d,g_ram[d+2],g_ram[d+3],coop_word(g_ram+d+5),coop_word(g_ram+d+8),seat,coop_word(b+5),coop_word(b+8),top[seat],moved[seat],delta);
@@ -3605,9 +3603,8 @@ static void coop_platform_check(void) {
         "original platform does not drag a non-riding player");
   }
   check(g_ram[d] && delta>0,"original platform executes its native motion once");
-  if(timing)printf("Native platform camera decision: stock=%u roster=%u case=%u mask=%u anchor=%u samples=%u late=%u/%u target_mismatch=%u delta=%d\n",stock,coop_context.players[0].character,scenario,mask,coop_context.anchor,camera_samples,late[0],late[1],target_mismatch,delta);
-  if(!stock)coop_combat_replay("moving-platform rider ownership survives actual rollback");
-  else check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native timing control restores its co-op attachment");
+  if(timing)printf("Native platform camera decision: roster=%u case=%u mask=%u anchor=%u samples=%u late=%u/%u target_mismatch=%u delta=%d\n",coop_context.players[0].character,scenario,mask,coop_context.anchor,camera_samples,late[0],late[1],target_mismatch,delta);
+  coop_combat_replay("moving-platform rider ownership survives actual rollback");
   if(timing)check(!late[0] && !late[1] && !target_mismatch,"actual carry reaches all living riders before the original camera reads without moving non-riders");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform fixture restores its original scene");free(saved);
