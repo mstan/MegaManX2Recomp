@@ -43,6 +43,7 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
       fputs("world,hardware,action,phase,radius,intensity,pending,effects,freeze,global4e,hp,retired\n",f);
       /* The same neutral source distinguishes ordinary two-body landing
        * requests from sounds attributable to the cast, without guessed callers. */
+      size_t cn=RtlSaveSnapshotToMemory(effect,cap);check(cn,"paired Giga saves the projected original or cooperative control");
       uint64_t neutral_start=0;audio_trace_copy_port_events(0,0,NULL,NULL,&neutral_start);
       for(unsigned i=0;i<4;++i)frame(0);
       AudioTracePortEvent *neutral=malloc(AUDIO_TRACE_PORT_RING*sizeof(*neutral));check(neutral!=NULL,"paired Giga neutral sound control allocates");uint64_t neutral_oldest,neutral_total;
@@ -52,8 +53,7 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
       free(neutral);
       printf("Paired Giga neutral audio: roster=%u caster=%u stock=%u command09=%u effect_commands=%u body_action=%u\n",coop_context.players[0].character,seat,stock,neutral09,neutral_effect,g_ram[X2_COOP_BODY+2]);
       check(neutral09==(stock?1u:2u) && !neutral_effect && g_ram[X2_COOP_BODY+2]!=0x58,"same native source produces its ordinary09 sounds without a Giga cast");
-      check(RtlLoadSnapshotFromMemory(paired,pn),"paired Giga returns from its neutral control to the identical pre-Fire source");
-      if(stock) {check(X2CoopContextSelect(&coop_context,g_ram,seat),"neutral original control reprojects its caster");coop_context.anchor=(uint8_t)seat;X2CoopControllerSetRoutingEnabled(true);}
+      check(RtlLoadSnapshotFromMemory(effect,cn),"paired Giga returns from its neutral control to the identical projected pre-Fire source");
       uint64_t port_start=0;audio_trace_copy_port_events(0,0,NULL,NULL,&port_start);
       AudioTraceStats audio_start;audio_trace_get_stats(&audio_start);
       unsigned prior=coop_item_probe_slot;coop_item_probe_slot=~0u;
