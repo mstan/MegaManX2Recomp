@@ -39,8 +39,9 @@ static void coop_hunter_password_check(bool stock,unsigned expected) {
   for(unsigned i=0;i<16;++i)check(code[i]<8,"native password digit has original keypad range");
   printf("Native part password code:");for(unsigned i=0;i<16;++i)printf("%u",code[i]);puts("");
   coop_hunter_password_pad(SNES_PAD_START);
-  for(elapsed=0;elapsed<240 && g_ram[0x1e58];++elapsed)frame(0);
-  check(!g_ram[0x1e58],"normal Start leaves the native password display");
+  for(elapsed=0;elapsed<240 && (g_ram[0x1e58] || g_ram[0xd1] || g_ram[0xd2]);++elapsed)frame(0);
+  check(elapsed<240 && !g_ram[0x1e58] && !g_ram[0xd1] && !g_ram[0xd2],"normal Start fully returns from the native password modal caller");
+  frame(0);frame(0);
   /* Discard inventory and the game's cached password. The transcript must
    * be re-entered with native buttons, and the native decoder must supply
    * the restored parts. Original user saves/settings are isolated. */
@@ -49,7 +50,7 @@ static void coop_hunter_password_check(bool stock,unsigned expected) {
   check(interp_bridge_add_pre_opcode_hook(0x00ef41,coop_hunter_password_redirect),"password navigation uses the original input modal");
   g_ram[0xd0]=2;g_ram[0xd1]=4;g_ram[0xd2]=10;g_ram[0xd3]=8;g_ram[0x1f36]=128;
   for(elapsed=0;elapsed<2400;++elapsed) {frame(0);if(!coop_hunter_password_entry && g_ram[0x1e58] && g_ram[0x1e59]==4)break;}
-  printf("Native part password input: stock=%u roster=%u elapsed=%u modal=%u/%u cursor=%u,%u mask=%u\n",stock,coop_context.players[0].character,elapsed,g_ram[0x1e58],g_ram[0x1e59],g_ram[0x1e5c],g_ram[0x1e5f],coop_hunter_parts_mask());
+  printf("Native part password input: stock=%u roster=%u elapsed=%u modal=%u/%u cursor=%u,%u mask=%u entry=%u mode=%u/%u/%u\n",stock,coop_context.players[0].character,elapsed,g_ram[0x1e58],g_ram[0x1e59],g_ram[0x1e5c],g_ram[0x1e5f],coop_hunter_parts_mask(),coop_hunter_password_entry,g_ram[0xd1],g_ram[0xd2],g_ram[0xd3]);
   check(elapsed<2400 && !coop_hunter_parts_mask() && !g_ram[0x1e5c] && !g_ram[0x1e5f],"native password entry starts with discarded progress and its original first cell");
   for(unsigned i=0;i<16;++i) {
     check(g_ram[0x1e5c]==i%4 && g_ram[0x1e5f]==i/4,"native cursor owns the requested password cell");
