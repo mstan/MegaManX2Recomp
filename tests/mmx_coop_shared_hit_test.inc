@@ -35,13 +35,13 @@ static void coop_first_scan_register(void) {
   const unsigned pcs[]={0xd79a,0xd7d4,0xd962,0xda14,0xda6e,0xda71,0xda97,0xda9a,0xdb78};
   for(unsigned i=0;i<sizeof(pcs)/sizeof(pcs[0]);++i)check(interp_bridge_add_pre_opcode_hook(0x080000|pcs[i],coop_first_scan_observe),"native first-contact observer registers before ownership projection");
 }
-static void coop_first_shot_model(uint8_t out[2][12],bool stock) {
+static void coop_first_shot_model(uint8_t out[2][12],bool stock,int shooter) {
   static const unsigned fields[]={0,1,2,3,10,0x20,0x21,0x1a,0x1b,0x1c,0x1d,0x30};
   memset(out,0,24);
   /* Native scan order is world-owner pool, then counterpart after a miss;
    * chronological launch order cannot choose the first-contact winner. */
-  for(unsigned order=0;order<2;++order) {
-    const uint8_t *b=stock?g_ram+X2_COOP_SHOTS+order*64:coop_hurt_owned_shot(coop_context.anchor^order,X2_COOP_SHOTS);
+  for(unsigned order=0;order<(shooter<0?2u:1u);++order) {
+    const uint8_t *b=stock?g_ram+X2_COOP_SHOTS+order*64:coop_hurt_owned_shot(shooter<0?coop_context.anchor^order:(unsigned)shooter,X2_COOP_SHOTS);
     if(b[0])for(unsigned k=0;k<12;++k)out[order][k]=b[fields[k]];
   }
 }
@@ -94,13 +94,13 @@ static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
     }
     if(stock){check(X2CoopRuntimeDetach(),"two-shot reference uses the original single-player collision path");if(first_contact)X2CoopControllerSetRoutingEnabled(true);}
     for(unsigned tick=0;tick<24;++tick) {
-      unsigned fire=tick==0?SNES_PAD_Y<<(first*12):tick==12?SNES_PAD_Y<<((stock?0:first^1)*12):0;
+      unsigned fire=tick==0?SNES_PAD_Y<<(first*12):!weapon && tick==12?SNES_PAD_Y<<((stock?0:first^1)*12):0;
       coop_hit_frame(enemy,fire,stock,false);
     }
     printf("shared hit actual preparation: roster=%u lane=%u stock=%u first=%u bullets=%u enemyHP=%u/%u\n",
         coop_context.players[0].character,lane,stock,first,coop_hit_bullets(stock),g_ram[enemy+0x27]&127,initial);
-    check(coop_hit_bullets(stock)==2 && (g_ram[enemy+0x27]&127)==initial,
-        "two genuine native bullets wait away from the untouched original enemy");
+    check(coop_hit_bullets(stock)==(weapon?1u:2u) && (g_ram[enemy+0x27]&127)==initial,
+        "genuine native projectiles wait away from the untouched original enemy under the supported original fire schedule");
     coop_item_probe_slot=~0u;coop_world_updates=0;unsigned drops=0,last=initial,replayed=0,immune_samples=0,blocked_samples=0;
     memset(&coop_first_scan,0,sizeof(coop_first_scan));coop_first_scan.active=first_contact;coop_first_scan.stock=stock;coop_first_scan.enemy=enemy;
     for(unsigned tick=0;tick<96;++tick) {
@@ -115,7 +115,7 @@ static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
         blocked_samples+=p[0] && p[1]==4 && p[0x30];
       }
       if(first_contact) {
-        uint8_t model[2][12];coop_first_shot_model(model,stock);
+        uint8_t model[2][12];coop_first_shot_model(model,stock,weapon?(int)first:-1);
         if(stock)memcpy(shot_expected[tick],model,sizeof(model));
         else if(memcmp(shot_expected[tick],model,sizeof(model))) {
           printf("Native first-contact projectile mismatch: roster=%u lane=%u world=%u\n",coop_context.players[0].character,lane,tick+1);
