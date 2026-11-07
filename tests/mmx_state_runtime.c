@@ -580,7 +580,9 @@ static void coop_shoryuken_check(const void *ready,size_t n) {
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"native Shoryuken qualification restores the original stage");
 }
+#include "mmx_coop_giga_pair_test.inc"
 static void coop_giga_target_check(const void *ready,size_t n,unsigned target) {
+  if(getenv("MMX2_GIGA_PAIRED")){coop_giga_pair_check(ready,n,target);return;}
   unsigned reference_hp=0,reference_hits=0,reference_retired=0;
   bool trace=getenv("MMX2_GIGA_TRACE")!=NULL;
   if(trace && coop_context.players[0].character!=X2_COOP_X)return;
