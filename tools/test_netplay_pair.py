@@ -14,15 +14,20 @@ def main():
     p.add_argument("--rom", type=Path, required=True)
     p.add_argument("--catalog", type=Path, required=True)
     p.add_argument("--x3", type=Path, required=True)
-    p.add_argument("--fixture", type=Path, required=True)
+    p.add_argument("--fixture", type=Path)
+    p.add_argument("--plan-gate", choices=("agree", "refuse"), help="Check the real host plan before simulation frame0")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--force-mispredict", type=int, default=0, help="Inject corrupt late rows with the shared validation knob")
     p.add_argument("--guest-force-mispredict", type=int, help="Use a different guest injection interval to exercise overlapping corrections")
     p.add_argument("--door-entry", type=int, choices=(1, 2), help="Cross the authored final doorway with this entrant")
     p.add_argument("--roster", choices=("x", "zero"), default="zero", help="Host-agreed P1 character")
     args = p.parse_args()
-    for key in ("exe", "rom", "catalog", "x3", "fixture"):
+    if not args.fixture and not args.plan_gate:
+        p.error("--fixture is required for gameplay checks")
+    for key in ("exe", "rom", "catalog", "x3"):
         setattr(args, key, getattr(args, key).resolve(strict=True))
+    if args.fixture:
+        args.fixture = args.fixture.resolve(strict=True)
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=True)
     catalog = args.catalog / "packages"
@@ -33,6 +38,8 @@ def main():
         for seat in range(2):
             work = root / f"peer{seat}"
             work.mkdir(exist_ok=True)
+            if (work / args.exe.name).exists() or (work / "catalog").exists():
+                raise RuntimeError(f"Use a fresh output directory: {work}")
             shutil.copytree(catalog, work / "catalog/packages", dirs_exist_ok=True)
             # Separate installations, as on two PCs: caches and LAN discovery
             # registry paths must not accidentally be shared by the harness.
@@ -45,12 +52,17 @@ def main():
             env.update(MMX2_NETPLAY_PAIR_ROOT=str(work / "catalog"),
                        MMX2_NETPLAY_PAIR_PORT=str(port),
                        MMX2_COOP_ZERO_ROM=str(args.x3),
-                       MMX2_NETPLAY_FIXTURE=str(args.fixture),
                        MMX2_NETPLAY_PAIR_ROSTER=args.roster,
                        SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                        SNESRECOMP_REWIND_INTERVAL="1", MMX_REPLAY_RECORD="0",
                        SNESRECOMP_RUNAHEAD="0",
                        SNESRECOMP_LLE_BOUNCE="1")
+            if args.fixture:
+                env["MMX2_NETPLAY_FIXTURE"] = str(args.fixture)
+            if args.plan_gate:
+                donor = work / "local-zero.sfc"
+                shutil.copy2(args.x3, donor)
+                env.update(MMX2_NETPLAY_PLAN_GATE=args.plan_gate, MMX2_COOP_ZERO_ROM=str(donor))
             interval = args.guest_force_mispredict if seat and args.guest_force_mispredict is not None else args.force_mispredict
             if interval:
                 env["RNET_RB_FORCE_MISPREDICT"] = str(interval)
@@ -78,15 +90,19 @@ def main():
     results = []
     for seat, process in enumerate(processes):
         log = (root / f"peer{seat}/pair.log").read_text(errors="replace")
-        lines = [line for line in log.splitlines() if line.startswith("PAIR_RESULT")]
+        lines = [line for line in log.splitlines() if line.startswith("PLAN_RESULT" if args.plan_gate else "PAIR_RESULT")]
         print(f"Peer {seat}: exit={process.returncode}; log={root / f'peer{seat}/pair.log'}")
         print("\n".join(lines if lines else log.splitlines()[-18:]))
         if args.door_entry:
             print("\n".join(line for line in log.splitlines() if line.startswith("PAIR_DOOR")))
-        ok &= process.returncode == 0 and "X2 NETPLAY PAIR CHECKS PASSED" in log
+        ok &= process.returncode == 0 and ("X2 NETPLAY PLAN CHECKS PASSED" if args.plan_gate else "X2 NETPLAY PAIR CHECKS PASSED") in log
         if lines:
             results.append(dict(item.split("=", 1) for item in lines[0].split()[1:]))
     if len(results) == 2:
+        if args.plan_gate:
+            ok &= all(r["roster"] == args.roster and r["case"] == args.plan_gate and
+                      r["tick"] == "0" and r["finished"] == "0" for r in results)
+            raise SystemExit(0 if ok else 1)
         ok &= all(results[0][key] == results[1][key] for key in ("roster", "frames", "x", "hp"))
         ok &= all(r["roster"] == args.roster for r in results)
         ok &= all(int(r["confirmed"]) >= int(r["frames"]) - 70 for r in results)

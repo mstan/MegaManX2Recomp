@@ -22,14 +22,20 @@ static void coop_netplay_pair(const char *rom) {
   const char *root=getenv("MMX2_NETPLAY_PAIR_ROOT"),*x3=getenv("MMX2_COOP_ZERO_ROM");
   const char *fixture=getenv("MMX2_NETPLAY_FIXTURE"),*coop="megaman-x2.coop";
   int guest=getenv("MMX2_NETPLAY_PAIR_GUEST")!=NULL;
+  const char *plan_gate=getenv("MMX2_NETPLAY_PLAN_GATE");
+  bool refuse=plan_gate && !strcmp(plan_gate,"refuse");
+  check(!plan_gate || refuse || !strcmp(plan_gate,"agree"),"peer plan gate is bounded");
   const char *expected=getenv("MMX2_NETPLAY_PAIR_ROSTER");if(!expected)expected="zero";
   check(!strcmp(expected,"x") || !strcmp(expected,"zero"),"peer roster is one supported character assignment");
   unsigned roster=!strcmp(expected,"zero")?X2_COOP_ZERO:X2_COOP_X,zero=roster==X2_COOP_ZERO?0:1;
   unsigned door=getenv("MMX2_NETPLAY_PAIR_DOOR")?(unsigned)atoi(getenv("MMX2_NETPLAY_PAIR_DOOR")):0;
   check(door<=2,"peer doorway entrant is a real seat");
-  check(root && x3 && fixture && snes_mod_runtime_initialize_c(root,"megaman-x2-us",
+  check(root && x3 && (fixture || plan_gate) && snes_mod_runtime_initialize_c(root,"megaman-x2-us",
       "f3246755f608a1e1dc9c848b61da3b824c7853b29b3be40df6fc7f2793a887ed"),"pair catalog initializes");
   const RecompLauncherCModProvider *base=snes_mod_runtime_launcher_provider_c();
+  if(plan_gate)check(base->feature_set_option(base->ctx,coop,"coop","player1",guest?(!strcmp(expected,"x")?"zero":"x"):expected) &&
+      base->feature_set_option(base->ctx,coop,"coop","online-view","native"),
+      "plan gate starts with genuinely conflicting guest roster and native view preferences");
   check(base->feature_resource_set_path(base->ctx,coop,"coop","x3-rom",x3) &&
         base->feature_enable(base->ctx,coop,"coop",0) &&
         base->feature_enable(base->ctx,"megaman-x2.enhancement.widescreen","widescreen",0) &&
@@ -69,21 +75,46 @@ static void coop_netplay_pair(const char *rom) {
     SDL_Delay(2);
   }
   check(launch.enabled && launch.local_slot==guest && launch.max_slots==2,"lobby maps each peer to its own seat");
-  check(mods->commit_netplay(mods->ctx,rom),"room plan validates before activation");
-  snes_mod_runtime_activate_plugins_c();char role[16],view[32],reason[256];
+  char role[16],view[32],reason[256];
   check(snes_mod_runtime_feature_option_value_c(coop,"coop","player1",role,sizeof(role)) && !strcmp(role,expected) &&
         snes_mod_runtime_feature_option_value_c(coop,"coop","online-view",view,sizeof(view)) && !strcmp(view,"21:9"),
+        "real waiting room adopts the host roster and view before commit");
+  if(plan_gate && refuse && guest)check(mods->feature_set_option(mods->ctx,coop,"coop","online-view","native"),
+      "stale guest plan changes a supported option after waiting-room agreement");
+  check(mods->commit_netplay(mods->ctx,rom),"room plan validates before activation");
+  snes_mod_runtime_activate_plugins_c();
+  check(snes_mod_runtime_feature_option_value_c(coop,"coop","player1",role,sizeof(role)) && !strcmp(role,expected) &&
+        snes_mod_runtime_feature_option_value_c(coop,"coop","online-view",view,sizeof(view)) && !strcmp(view,plan_gate && refuse && guest?"native":"21:9"),
         "guest adopts host roster and fixed view through real lobby");
-  check(RtlLoadSnapshot(fixture),"same current-build gameplay fixture loads before connecting");
+  if(!plan_gate)check(RtlLoadSnapshot(fixture),"same current-build gameplay fixture loads before connecting");
   check(X2NetplayReady(reason,sizeof(reason)),"actual capabilities prepare before frame0");
-  X2CoopContext initial=pair_context();
-  check(initial.players[0].character==roster && initial.players[0].status==X2_COOP_ALIVE &&
-      initial.players[1].status==X2_COOP_ALIVE,"agreed fixture contains both living players");
+  X2CoopContext initial={0};if(!plan_gate)initial=pair_context();
+  check(plan_gate || (initial.players[0].character==roster && initial.players[0].status==X2_COOP_ALIVE &&
+      initial.players[1].status==X2_COOP_ALIVE),"agreed fixture contains both living players when gameplay is requested");
   SnesHostLaunchResult result;snes_host_app_apply_launch(&launch,&result);
   char plan[2048];snes_mod_runtime_effective_set_c(plan,sizeof(plan));
   snes_netplay_rb_set_modset(plan,snes_mod_runtime_check_set_c,snes_mod_runtime_adopt_set_c);
   snes_netplay_rb_set_replay_frame(NetplayReplayFrame);
   check(!snes_netplay_start(&result.net_cfg),"real gameplay rollback session starts");
+  if(plan_gate) {
+    int admitted=0;started=SDL_GetTicks();
+    while(SDL_GetTicks()-started<15000 && !snes_netplay_refusal() && !admitted) {
+      if(snes_netplay_needs_local_sample())snes_netplay_stage_local(0);
+      admitted=snes_netplay_poll_admit();if(!admitted)SDL_Delay(2);
+    }
+    const char *rejection=snes_netplay_refusal();
+    printf("PLAN_RESULT roster=%s seat=%d case=%s admitted=%d tick=%u finished=%u refusal=%s view=%s\n",
+        expected,guest,plan_gate,admitted,snes_netplay_sim_tick(),snes_netplay_frames_finished(),rejection?rejection:"none",view);
+    check(!snes_netplay_sim_tick() && !snes_netplay_frames_finished(),"plan decision precedes actual simulation frame0");
+    check(refuse?(!admitted && rejection && (!strcmp(rejection,"mod_set_not_agreed") || !strcmp(rejection,"mod_set_mismatch"))):
+        (admitted && !rejection),"actual transport agrees the host plan or refuses the incompatible stale plan");
+    char local_source[4096];
+    check(snes_mod_runtime_resource_path_c(coop,"coop","x3-rom",local_source,sizeof(local_source)) && !strcmp(local_source,x3),
+        "room agreement preserves this installation's own verified local source path");
+    snes_netplay_shutdown();snes_host_lobby_shutdown();X2NetplayShutdown();gi.netplay_mode_changed(0);
+    snes_mod_runtime_effective_set_c(plan,sizeof(plan));check(!strcmp(plan,offline),"plan gate restores each peer's own offline settings");
+    puts("X2 NETPLAY PLAN CHECKS PASSED");return;
+  }
   size_t state_size=X2CoopRuntimeStateSize();uint8_t *data=malloc(state_size);
   check(data!=NULL,"live pair inspection allocates");
   unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=720;int delayed=0;started=SDL_GetTicks();
