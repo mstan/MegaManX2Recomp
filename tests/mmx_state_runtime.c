@@ -1372,6 +1372,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_bubble_owner_test.inc"
 #include "mmx_coop_stage_reset_test.inc"
 #include "mmx_coop_dash_art_test.inc"
+#include "mmx_coop_armor_visual_test.inc"
 #include "mmx_coop_rewind_ui_test.inc"
 #include "mmx_coop_lifecycle_guard_test.inc"
 static void coop_zero_combat_check(unsigned zero) {
@@ -2566,6 +2567,7 @@ static void coop_capsule_probe(void) {
     check(coop_context.anchor==x && coop_context.players[zero].status==X2_COOP_ALIVE && z[0x0e] &&
         (z[0x27]&127)==5 && energy==7,"capsule keeps X ownership and returns its living partner with personal inventory");
   } else if(!secret)check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
+  if(cooperative && getenv("MMX2_ARMOR_VISUAL_PROBE"))coop_earned_armor_visual_check(x);
   check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
       "original capsule-location probe restores the co-op scene");free(saved);
 }
@@ -2897,6 +2899,10 @@ static void coop_chaser_check(void) {
         coop_vehicle_picture(path);
       }
       size_t mn=RtlSaveSnapshotToMemory(mounted,cap);check(mn>0,"native Chaser driving state saves");
+      if(getenv("MMX2_ARMOR_VISUAL_PROBE")) {
+        printf("Native earned armor visibility failure mask: %02x\n",coop_armor_visual_missing);
+        check(!coop_armor_visual_missing,"earned native X armor remains drawn after return and either personal menu in both rosters");
+      }
       if(getenv("MMX2_DASH_ART_PROBE")) {
         printf("Native dash flame failure mask: %02x\n",coop_dash_missing);
         check(!coop_dash_missing,"either actual co-op dash creates its native visible flame at its creator in both rosters");
@@ -4945,6 +4951,10 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_ARMOR_VISUAL_PROBE")) {
+        printf("Native earned armor visibility failure mask: %02x\n",coop_armor_visual_missing);
+        check(!coop_armor_visual_missing,"earned native X armor remains drawn after return and either personal menu in both rosters");
+      }
       if(getenv("MMX2_DASH_ART_PROBE")) {
         printf("Native dash flame failure mask: %02x\n",coop_dash_missing);
         check(!coop_dash_missing,"either actual co-op dash creates its native visible flame at its creator in both rosters");
