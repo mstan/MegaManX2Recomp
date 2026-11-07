@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,199 passes,85 open** (32 acceptance items awaiting known repairs and53
+items,202 passes,82 open** (35 acceptance items awaiting known repairs and47
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -6926,3 +6926,64 @@ stop this default-ground placement and CB5F instrumentation. WPN-019 requires
 a positively established original authored solid contact before a new matched
 comparison. Existing E113 charged Slicer models and its separate WPN-018 art
 repair remain accepted/open respectively; unchanged art is not rerun.
+
+## E126: Native Silk ownership passes; charged rendering remains a repair
+
+WPN-013 U->PASS; WPN-012 U->I. Active284=202PASS+35I+47U=82open;
+64 historical OUT unchanged. One completed criterion and one deferred rendering
+criterion; I counts contracts rather than independent root causes. Windows
+only. Production9929f22/X2RS19/X2CC10/pins remain unchanged.
+
+Mechanics source1a98f6f, frozen `mmx_silk_complete_1a98f6f.exe`, SHA256
+`ff69729cee0905c7fcdc5b29d772349fe946672c52e95c6b0b75734f97079386`.
+Ignored QA silk-complete build/result both exit0, two common completion markers,
+fresh-process canonical replay/reset/plugin tails. All lanes run512 native
+world updates, both casters/rosters. Single-owner shot/item/private-resource
+histories match exactly; inactive slots are canonical zero. Canonical reserve
+amounts exclude native HUD dirty80/shared unlockC0, with unlock40 checked
+separately. Native00:D624/00:D67B and context capture/select establish that
+interface; no unexplained actor-field difference is masked. Lives stay2 and
+a quiet partner retains HP5/all reserves. Existing canonical8-frame replay
+loads actual eight-piece state and a later256-update state in every co-op
+lane; observer world counts exclude discarded replay.
+
+Ordinary material0 creates8 pieces,170 flight samples and64 late retired
+samples. Paired two-caster references preserve the shared native initial-shot
+PRNG history. Releasing the other caster at200 versus protected240 retains
+the protected owner's raw shots/resources/body through240 (184 active samples),
+with both peak8. The native controller blocks attempted Jump; airborne behavior
+is not claimed. Distinct health5/energy6 casts stop actual Fire after each
+owner's8 pieces appear (142 held updates). Both waves finish naturally, no
+pieces/pending1F2B. Health8->16 and weapon reserve0400->1400 match each owner's
+own single reference, including all9 meters/fractions for concurrent casts.
+
+Initial valid HP/resources/positions and material1F1B select prerequisites;
+both seats use actual shoulder selection. Authored room entrance is bypassed.
+No allocation/refill/grant/charge/lifecycle result or success flag is supplied.
+Materials0..4 share01:A122 through native aliases12/1F/20/21/22 in06:B990;
+5/6 take distinct refill branches. Representative handler coverage suffices,
+without a location audit. Damage/art/cancellation stays separate in WPN-012.
+
+Charged art sourcef50e008, frozen `mmx_silk_paired_f50e008.exe`, SHA256
+`b57f066b72b7c4fd2defd034bc81eaef6daf733e5af7e6a4c32f2d24e9cd6356`.
+silk-paired-art-result exits1 at the intended final picture assertion after
+both rosters; no full fresh/reset/plugin tail is inferred for that run.
+Original material2/class20 reaches8C/08 at141 native updates, holds Fire64
+sampled updates then releases. All9 slots/24 fields match96/96, total debit
+0300 (1C00->1900) matches both X seats. Original visible96/peak2379 pixels.
+P1 first differs at17:18 missing pixels, no extra/wrong-color pixels;79 pictures
+differ. First difference is a narrow edge strip (comparison-grid189..191,
+60..74), so intrinsic texture corruption is not established. P2 first loses92
+pre-emission pixels consistent with VIS-014; later differences have not been
+independently assigned a cause. Native/private PPMs and inspected lossless
+PNGs remain in ignored QA. Full damage/cancellation/facing/rendering acceptance
+stays with repair. Stop unchanged Silk art/interaction reruns.
+
+Rejected dropped-item, immediate-release, raw HUD-flag, airborne/held-phase,
+unpaired initial-shot RNG and ongoing512-update refill comparisons establish
+no product defect. Exact source/job/result/log identities remain in ignored QA.
+Earlier4f08e31 continuous single-caster5/6 passes are retained as partial evidence;
+its16/64 replay checkpoints predate collectors and earn no active-piece credit.
+The final completed-wave result supplies actual8-piece replay and disposition.
+Continue47 independent U checks before35 deferred repair criteria and release
+gates. No source ROM, owner save/setting or delivered package was changed.

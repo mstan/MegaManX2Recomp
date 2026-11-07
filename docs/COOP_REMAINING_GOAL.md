@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:201PASS,34I and49U (83open).
+The current active ledger is284 co-op criteria:202PASS,35I and47U (82open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the34-item repair phase. E123
+remaining independent co-op U checks before the35-item repair phase. E123
 qualifies NET-019 actual final-Zero peer rollback for either entrant in either
 roster: native scene-owned, released/arrival and post-return states are actually
 restored, confirmed and convergent without lost corrections. Stop unchanged
@@ -554,3 +554,12 @@ At final delivery, provide concise user-visible fixes and measured outcomes,
 final acceptance counts/dispositions, links to the existing evidence/checklist,
 the verified current artifact or concrete owner handoff, known limitations and
 any retained temporary data requiring later cleanup.
+
+## E126 current checkpoint
+
+WPN-013 native Silk ownership passes in both seats/rosters, simultaneous casts
+and active-piece rollback. WPN-012 stays deferred for confirmed rendering
+differences despite matching models/debit; remaining damage/cancellation/full
+fidelity is required with repair. Stop unchanged Silk interaction/art reruns.
+Continue47 partial/unverified criteria before35 repair criteria and final
+release gates. Exact identities/prerequisites are in COOP_BURNDOWN.md E126.

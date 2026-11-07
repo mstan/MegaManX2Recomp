@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-07.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 201 passed, 83 open**
-(34 acceptance items awaiting known repairs; 49 partial/unverified).
+**284 co-op acceptance items: 202 passed, 82 open**
+(35 acceptance items awaiting known repairs; 47 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -34,7 +34,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 5 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 3 | 4 |
-| WPN: Native X2 weapons and special effects | 33 | 16 | 17 | 10 | 7 |
+| WPN: Native X2 weapons and special effects | 33 | 17 | 16 | 11 | 5 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 0 | 6 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 0 | 8 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 4 | 5 |
@@ -43,17 +43,18 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **201** | **83** | **34** | **49** |
+| **Total** | **284** | **202** | **82** | **35** | **47** |
 
 ## Next implementation/evaluation queue
 
-E123 closes NET-019 actual final-Zero peer rollback in all four owner/roster
-cases. E124 moves WPN-024 U->I for the existing VIS-014 P2 X charge-particle
-loss; its right-facing post-emission art/models match the original. E125 leaves
-WPN-019 U after the original setup fails to establish a solid-boundary contact.
-Current201PASS/34I/49U=83open. Reuse the qualified scene-state restores;
-stop unchanged final-Zero peer and Burner art reruns. Stop the rejected Slicer
-ground/hook variants; continue other U criteria.
+E126 closes WPN-013 native Silk debris and completed health/energy collection
+ownership, both seats/rosters, simultaneous casts and actual active-piece
+rollback. WPN-012 moves U->I: charged models/debit match, but P1 loses18 native
+edge pixels and P2 has the existing pre-emission charge loss. Full damage,
+cancellation and rendering acceptance stays with the deferred repair.
+Current202PASS/35I/47U=82open. Continue independent U checks before repairs;
+stop unchanged Silk interaction/art reruns. E123 final-Zero peer, E124 Burner
+and E125 rejected Slicer prerequisites retain their separate dispositions.
 
 E92 adds VIS-011 native follow-up charged-buster bitmap corruption and VIS-014 missing P2 X pre-emission charge effect. E94 qualifies NET-024 cancel/disconnect and fresh native offline return. E95 qualifies generic native carry timing OBJ-007. E96 qualifies representative solid collision OBJ-009. E97 adds REL-012 heavy-scene native game slowdown to the final fix list. E99 qualifies actual two-machine Windows matches NET-017. E100 adds WPN-003 lost native partner-deflection result to the deferred list. E101 qualifies native Mine creator steering/coexistence/contact WPN-028. E102 qualifies charged Speed Burner movement/collision/trail/cancellation ownership WPN-025. E104 confirms missing actual saber SFX ZER-012. E106 reconciles NAT-015/SCN-005 using accepted unchanged capsule/story handlers. E107 qualifies the actual shared Violen part award STY-009. E108 qualifies the distinct Agile award STY-011. E109 qualifies the distinct Serges award STY-010. E110 qualifies native part retry/stage/password persistence STY-012. E111 reuses qualified native door/scene ownership to close SCN-006. E112 qualifies SCN-009 intro completion and native next-stage entry with both/sole rosters. E113 adds charged Bubble overlap-color, Spin Wheel growth and Sonic Slicer arc-rendering gaps. E114 adds charged Strike Chain hook-detail loss WPN-021. E116 completes charged Mine mechanics, leaving WPN-027 I for the existing VIS-014 charge effect. E118 closes OBJ-005 natural late height-map landing; E120 adds SCN-016 active-capsule fatality causing a whole-party retry despite healthy Zero; E121 adds WPN-032 missing P2 X Giga radial streaks; E122 closes OBJ-012 actual moving-floor returns. E123 closes NET-019 actual final-Zero peer rollback; current34 repair criteria/49U. Implementation-gap findings earn no pass credit. E88 shared render-count checksum defect VIS-017 remains deferred (beads-8wg.2.201).
 
@@ -206,8 +207,8 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **WPN-009** (I) Bubble Splash: charged timing, damage, geometry, art/palette and cancellation match native. Evidence: E113 both X seats match all9 slots/24 native lifecycle, position, velocity, descriptor and geometry fields for96 world updates and paired reserve debit, but charged pictures differ in12 frames per roster. P1 first mismatch at65 is one overlap pixel, original RGB206/115/239 versus private49/156/140. P2 first-frame charge-particle loss is already VIS-014. This color/order discrepancy is deferred; full damage/cancellation fidelity is not claimed. X1: G008,G031,G032.
 - [ ] **WPN-010** (I) Bubble Splash: native orbit/shield effects stay around their creator with correct contact/duration, including simultaneous casts. Evidence: E75 matched single-caster quiet traces, native contact/depletion and rollback pass. Two real held charges reach clockC8/actions4000 in201 input frames, but each reserve falls to00E0 versus its same-caster control0240; live-shot history also diverges before release. Both seats/both rosters reproduce (failure mask0F). Defer the simultaneous-cast defect to the final implementation phase; no runtime fix or full charged-art fidelity acceptance. X1: G008,G011,G023.
 - [x] **WPN-011** (PASS) Silk Shot: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
-- [ ] **WPN-012** (U) Silk Shot: charged timing, damage, geometry, art/palette and cancellation match native. Evidence/gap: E113 rejects the standalone buster-oracle setup before co-op: original remains8C/08 even at600 native updates; its class12 transient gives only one visible frame. Retained E69 likewise records Silk8C, not generic C8. No complete collector/release or co-op-fidelity result follows. Stop this fixture variant; qualify the actual native collector/attack path without guessed charge clocks. X1: G008,G031,G032.
-- [ ] **WPN-013** (U) Silk Shot: Debris/pull/pickup interactions preserve creator/collector ownership and one world update. Evidence/gap: Authored special interaction/coexistence remains. X1: G008,G011,G023.
+- [ ] **WPN-012** (I) Silk Shot: charged timing, damage, geometry, art/palette and cancellation match native. Evidence: E126 actual material2/class20 uses native held collector/release; all9-slot/24-field models match96 updates in both X seats, paired debit0300. P1 first differs at17 with18 missing pixels in a narrow viewport-edge strip;79 pictures differ. No intrinsic texture root cause is established. P2 first loses92 pre-emission pixels, the existing VIS-014 family. Defer the confirmed rendering criterion and remaining damage/cancellation/full fidelity; no pass or independent-root-cause count. E113 immediate-release prerequisite is superseded; stop unchanged Silk art reruns. X1: G008,G031,G032.
+- [x] **WPN-013** (PASS) Silk Shot: Debris/pull/pickup interactions preserve creator/collector ownership and one world update. Evidence: E126 Windows1a98f6f, silk-complete result0/two completion markers. Material0 debris and distinct health5/energy6 run512 native world updates per lane, both casters/rosters. Single-owner active-shot/shared-item/private-resource histories match canonical native references. Both8-piece casts coexist; staggered release preserves the counterpart, and completed simultaneous refill waves match each owner's own native HP/all9 reserve reference with no pieces/pending refill. Actual active8-piece/post-action rollback, quiet partner resources/lives2, fresh/reset/plugin pass. Material selector bypasses room entry only; no grant/result supplied. X1: G008,G011,G023.
 - [x] **WPN-014** (PASS) Spin Wheel: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
 - [ ] **WPN-015** (I) Spin Wheel: charged timing, damage, geometry, art/palette and cancellation match native. Evidence: E113 matched original/co-op world and RNG, actual shoulder selection/C8 charge: all9 slots/24 fields match for96 world updates and total hold/release debit0400 matches. Charged class13 loses outer wheel detail; P1 first mismatch16 is353 missing native pixels,75 different pictures. P2 has76 differences including existing VIS-014 at0. Native/private images confirm the distinct charged-art failure. Defer repair and remaining acceptance; no full damage/cancellation/facing pass. X1: G008,G031,G032.
 - [ ] **WPN-016** (U) Spin Wheel: Native terrain/block destruction, contact and retirement run once. Evidence/gap: Authored special interaction/coexistence remains. X1: G008,G011,G023.
