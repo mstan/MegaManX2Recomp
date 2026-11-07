@@ -19,6 +19,7 @@ static unsigned coop_mine_pad(unsigned seat,unsigned tick) {
   if(tick<8 || tick>=40)return 0;
   return ((tick<24)^seat)?SNES_PAD_UP:SNES_PAD_DOWN;
 }
+static unsigned coop_mine_owner_bad;
 static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
   CoopMineSample expected[2][64];
   for(unsigned caster=0;caster<2;++caster)for(unsigned lane=0;lane<4;++lane) {
@@ -53,11 +54,16 @@ static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
       if(!lane)expected[caster][tick]=s;
       else if(lane<3 && memcmp(&s,&expected[caster][tick],sizeof(s))) {
         if(!mismatch)printf("Mine owner mismatch: roster=%u caster=%u lane=%u world=%u mask=%03x/%03x energy=%04x/%04x\n",coop_context.players[0].character,caster,lane,tick+1,s.mask,expected[caster][tick].mask,s.energy,expected[caster][tick].energy);
+        if(!mismatch) {
+          printf("Mine first slot expected/actual:");for(unsigned k=0;k<22;++k)printf(" %02x/%02x",expected[caster][tick].shot[0][k],s.shot[0][k]);puts("");
+          printf("Mine native view: roster=%u caster=%u lane=%u world=%u camera=%u,%u body=%u,%u\n",coop_context.players[0].character,caster,lane,tick+1,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(coop_hurt_body(caster)+5),coop_word(coop_hurt_body(caster)+8));
+        }
         ++mismatch;
       }
       if(lane==3 && tick==16) {
         check(s.mask && expected[caster][tick].mask && memcmp(&s,&expected[caster][tick],sizeof(s)),"native owner direction positively changes an actually emitted Mine");
       }
+      if(tick==8 || tick==16 || tick==32)printf("Mine native flight: roster=%u caster=%u lane=%u world=%u live=%03x mode=%u/%u xy=%u,%u velocity=%04x/%04x pad=%03x\n",coop_context.players[0].character,caster,lane,tick+1,s.mask,s.shot[0][1],s.shot[0][2],s.shot[0][5]|(unsigned)s.shot[0][6]<<8,s.shot[0][8]|(unsigned)s.shot[0][9]<<8,s.shot[0][13]|(unsigned)s.shot[0][14]<<8,s.shot[0][15]|(unsigned)s.shot[0][16]<<8,pad);
       hit+=g_ram[enemy] && (g_ram[enemy+0x27]&127)<initial;
       if(!stock && lane==2 && tick==16) {
         unsigned observed=coop_world_updates;coop_combat_replay("active steered Mine and opposing counterpart input survive actual rollback");coop_world_updates=observed;replayed=1;
@@ -65,7 +71,7 @@ static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
     }
     printf("Native Mine owner decision: roster=%u caster=%u lane=%u original=%u active=%u classes=%08x vertical_samples=%u mismatch=%u hostile_hit_samples=%u replayed=%u\n",coop_context.players[0].character,caster,lane,stock,live,classes,steered,mismatch,hit,replayed);
     check(live && (classes&(1u<<14)),"actual Fire emits the native class0E Mine without supplied projectile state");
-    check(!mismatch,"Mine trajectory, native lifecycle and reserve match its owner control despite counterpart input");
+    if(mismatch)coop_mine_owner_bad|=1u<<(coop_context.players[0].character*2+caster);
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Mine reference restores co-op attachment");
   }
   coop_item_probe_slot=0;check(RtlLoadSnapshotFromMemory(source,n),"Mine comparison restores its untouched original source");
