@@ -1,0 +1,81 @@
+/* WPN-033: real Crystal Hunter contact must create the native support. */
+static unsigned coop_crystal_rider_slot,coop_crystal_rider_stock,coop_crystal_rider_active;
+static unsigned coop_crystal_rider_top[2],coop_crystal_rider_carry[2],coop_crystal_rider_missing;
+static int coop_crystal_original_top;
+static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
+  if(!coop_crystal_rider_active || cpu->D!=coop_crystal_rider_slot)return;
+  unsigned seat=coop_crystal_rider_stock?0:coop_context.current;
+  if((pc&65535)==0xcce7) {
+    ++coop_crystal_rider_top[seat];
+    if(coop_crystal_rider_stock)coop_crystal_original_top=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+cpu->D+8);
+  }
+  if((pc&65535)==0xcd2e)++coop_crystal_rider_carry[seat];
+}
+static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) {
+  check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe),"real Crystal support result observation registers");
+  unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
+  for(unsigned lane=0;lane<5;++lane) {
+    bool stock=!lane;if(stock && coop_context.players[0].character!=X2_COOP_X)continue;
+    unsigned caster=stock?x:(lane-1)/2,rider=stock?0:((lane-1)&1?caster^1:caster);
+    check(RtlLoadSnapshotFromMemory(ready,n),"native Crystal rider case restores the actual unfrozen enemy");
+    for(unsigned seat=0;seat<2;++seat) {
+      check(X2CoopContextSelect(&coop_context,g_ram,seat),"Crystal prerequisite projects the native inventory");
+      for(unsigned i=0;i<16;i+=2){g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
+    }
+    check(X2CoopContextSelect(&coop_context,g_ram,coop_context.anchor),"Crystal prerequisite restores the native world owner");
+    for(unsigned tick=0;tick<41;++tick)coop_hit_frame(enemy,tick?0:SNES_PAD_R<<(caster*12),false,false);
+    check(coop_hurt_body(caster)[0x33]==2,"actual shoulder input selects normal Crystal Hunter");
+    if(stock){check(X2CoopContextSelect(&coop_context,g_ram,caster),"original Crystal control selects native X");coop_context.anchor=(uint8_t)caster;check(X2CoopRuntimeDetach(),"Crystal support control runs original single-player code");}
+    unsigned block=0;
+    for(unsigned tick=0;tick<120 && !block;++tick) {
+      coop_hit_frame(enemy,tick?0:SNES_PAD_Y<<(stock?0:caster*12),stock,true);
+      for(unsigned i=0;i<9;++i) {
+        const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
+        if(p[0] && p[10]==7 && (tick<8 || tick==31 || tick==63 || tick==119))
+          printf("Crystal actual freeze prerequisite: stock=%u roster=%u caster=%u tick=%u slot=%04x mode=%u/%u/%u link=%04x enemy=%04x live=%u HP=%u\n",stock,coop_context.players[0].character,caster,tick,X2_COOP_SHOTS+i*64,p[1],p[2],p[3],coop_word(p+0x38),enemy,g_ram[enemy],g_ram[enemy+0x27]&127);
+        if(p[0] && p[10]==7 && p[1]==8 && coop_word(p+0x38)==enemy)block=X2_COOP_SHOTS+i*64;
+      }
+    }
+    check(block,"real original Crystal contact creates its linked frozen-enemy support without supplied result flags");
+    uint8_t *p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
+    unsigned bx=coop_word(p+5),by=coop_word(p+8);
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+      uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+      coop_place(b,seat==rider?bx:bx-80,seat==rider?by-80:coop_word(b+8));
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
+    }
+    coop_crystal_rider_slot=block;coop_crystal_rider_stock=stock;coop_crystal_rider_active=1;
+    memset(coop_crystal_rider_top,0,sizeof(coop_crystal_rider_top));memset(coop_crystal_rider_carry,0,sizeof(coop_crystal_rider_carry));
+    unsigned eligible=0,landed=0,retained=0;int min_dy=999,max_dy=-999;unsigned start_x=0,block_x=0;
+    for(unsigned tick=0;tick<80;++tick) {
+      p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
+      if(!p[0] || p[10]!=7 || p[1]!=8)break;
+      uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(rider);
+      /* Horizontal approach only, until the first actual top contact. The
+       * fall and every subsequent carry update remain entirely native. */
+      if(!landed){b[5]=p[5];b[6]=p[6];memcpy(b+0x22,b+5,2);}
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
+      frame(0);p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(rider);
+      int dy=(int)coop_word(b+8)-(int)coop_word(p+8);if(dy<min_dy)min_dy=dy;if(dy>max_dy)max_dy=dy;
+      eligible+=abs((int)coop_word(b+5)-(int)coop_word(p+5))<=8 && abs(dy-coop_crystal_original_top)<=10;
+      if(coop_crystal_rider_top[rider] && !landed){landed=tick+1;start_x=coop_word(b+5);block_x=coop_word(p+5);}
+      if(landed) {
+        retained+=abs(dy-coop_crystal_original_top)<=2 && (b[0x2b]&4);
+        if(tick+1>=landed+12)break;
+      }
+    }
+    coop_crystal_rider_active=0;p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
+    const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(rider);
+    printf("Native Crystal rider decision: stock=%u roster=%u caster=%u rider=%u block=%04x top=%u/%u carry=%u/%u landed=%u retained=%u eligible=%u relativeY=%d..%d original_top=%d delta=%d/%d\n",stock,coop_context.players[0].character,caster,rider,block,coop_crystal_rider_top[0],coop_crystal_rider_top[1],coop_crystal_rider_carry[0],coop_crystal_rider_carry[1],landed,retained,eligible,min_dy,max_dy,coop_crystal_original_top,landed?(int)coop_word(b+5)-(int)start_x:0,landed?(int)coop_word(p+5)-(int)block_x:0);
+    if(stock) {
+      check(landed && retained>=8 && coop_crystal_rider_top[0],"original native Crystal support genuinely catches and retains its falling rider");
+      check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Crystal support control restores co-op attachment");
+    } else {
+      check(eligible,"co-op rider genuinely crosses the original support height within its native horizontal footprint");
+      if(!landed || retained<8 || !coop_crystal_rider_top[rider])coop_crystal_rider_missing|=1u<<(coop_context.players[0].character*4+lane-1);
+      coop_combat_replay("actual frozen enemy support and rider ownership survive rollback");
+    }
+  }
+  check(RtlLoadSnapshotFromMemory(ready,n),"Crystal support comparison restores its unfrozen source");
+}

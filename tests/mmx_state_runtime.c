@@ -91,6 +91,7 @@ static void coop_rabbit_check(void);
 #include "mmx_coop_hurt_test.inc"
 #include "mmx_coop_crystal_time_test.inc"
 #include "mmx_coop_shared_hit_test.inc"
+#include "mmx_coop_crystal_rider_test.inc"
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
@@ -120,6 +121,7 @@ static void coop_contact_check(void) {
   if(getenv("MMX2_BUBBLE_OWNER_PROBE")) {coop_bubble_owner_check(coop_enemy);free(ready);return;}
   if(getenv("MMX2_CRYSTAL_TIME_PROBE")) {coop_crystal_time_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_SHARED_HIT_PROBE")) {coop_shared_hit_check(ready,n,coop_enemy);free(ready);return;}
+  if(getenv("MMX2_CRYSTAL_RIDER_PROBE")) {coop_crystal_rider_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_HURT_PROBE")) {coop_hurt_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_HURT_CHARGE_PROBE")) {coop_hurt_charge_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_DEATH_OVERLAP_PROBE")) {coop_death_overlap_check(ready,n,coop_enemy);free(ready);return;}
@@ -4660,7 +4662,8 @@ static void coop_native_check(unsigned roster) {
     bool giga_focus=getenv("MMX2_LIFECYCLE_GUARD_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
-    bool focused=render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
+    bool focused=crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4696,6 +4699,7 @@ static void coop_native_check(unsigned roster) {
     if(vehicle_focus)coop_vehicle_check();
     if(intro_focus)coop_intro_arrival_check();
     if(giga_focus)coop_contact_check();
+    if(crystal_rider_focus)coop_contact_check();
     if(vertical_focus)coop_vertical_check();
     if(voluntary_focus)coop_withdraw_check();
     if(midpoint_focus) {coop_midpoint_check();coop_vertical_check();}
@@ -4960,6 +4964,10 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_CRYSTAL_RIDER_PROBE")) {
+        printf("Native Crystal support failure mask: %02x\n",coop_crystal_rider_missing);
+        check(!coop_crystal_rider_missing,"actual native frozen-enemy support admits creator and teammate riders in both rosters");
+      }
       if(getenv("MMX2_RETRY_SCAN_PROBE")){printf("Native retry scanner failure mask: %02x\n",coop_retry_bad);check(!coop_retry_bad,"same-stage native retry rearms both native/wide scans with either owner in both rosters");}
       if(getenv("MMX2_ARMOR_VISUAL_PROBE")) {
         printf("Native earned armor visibility failure mask: %02x\n",coop_armor_visual_missing);
