@@ -149,3 +149,8 @@ E101 resolves WPN-028 for G008/G011/G023: genuine native Mine creator steering,
 simultaneous ownership, representative terrain/enemy detonation/retirement and
 actual rollback qualify in both Windows rosters. Reuse the existing evidence;
 charged fidelity and other projectile/support handlers retain their own rows.
+
+E102 resolves WPN-025 for G008/G011/G023: native charged Burner movement,
+wall contact, creator-only cancellation and trails match their owner controls
+in both Windows rosters/facings, including one reversing while the other
+continues. Independent charged fidelity WPN-024 retains its own scope.

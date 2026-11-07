@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,189 passes,95 open** (25 known implementation gaps and70 partial/
+items,190 passes,94 open** (25 known implementation gaps and69 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5788,3 +5788,46 @@ this representative interaction decision does not close art/audio or other
 weapons. Production src/, CMake and dependency pins remain9929f22/X2RS19/X2CC10.
 Current284 active=189PASS+25I+70U=95open;64OUT. Continue independent U criteria,
 then implement/validate the25 deferred gaps before the final release gates.
+
+
+## E102: charged Speed Burner stays with its creator
+
+WPN-025 passes, Windows both rosters/facings. Reuse the native grounded host,
+real weapon16 selection/full reserve/arm-armor prerequisites and actual held
+Fire201/release. Observe28 native body fields plus20 fields per live owned
+shot and private reserve. Native class17 dispatches02:B04C; its02:B10C copies
+only the currently projected creator position. Ground dash08:AC7E accepts
+opposite-direction cancellation at08:ACE1/ACE7. No movement, collision, dash,
+trail or termination result is supplied.
+
+The initial c63f3ec/QA2244008b0f2185609b82b7d6cb3abe872b3dc798dce2d54105f41d6cae6e72f9
+raw329-world comparison exits1. It includes unrelated initial class0E fire
+while charging (different camera retirement/brief contact flags), and native
+left X8 fractional-X/VX versus the accepted shared-screen constraint's reset.
+These observations are retained, not charged-phase failures or new pass credit.
+constrain_player intentionally clears fraction/VX after a camera/tether clamp.
+Native original parity ends at that known policy boundary; strict same-owner
+quiet models continue through it. Charged readiness/reserve and every actual
+charged phase remain mandatory. Do not revive ordinary-fire/camera comparison
+as a substitute for charged-owner qualification.
+
+Final sourceb6dcda6, frozen build-coop-title/mmx_burner_b6dcda6.exe SHA256
+b767876bfb3496ee3aa742f527275d7a059109e10a4b16726e198495273df55e.
+burner-cancel-build-result.json0 and burner-cancel-result.json0, two common
+completion markers/fresh-reset-plugin tail.64 per-owner decisions cover original
+or same-owner quiet controls and all four dual cancellation masks. Every
+charged comparison matches. Native peak speed0475; real rightward wall flags
+have2 positive samples, ending at222/224 (19/21 dash and21/23 trail samples).
+The free left native dash runs48 updates/50 trail samples, ending251. Actual
+reverse input at209 ends only its creator at210,7 dash/9 trail samples and
+31/32px movement. With one cancelling owner, the counterpart follows its full
+uncancelled quiet control; a quiet counterpart never enters dash or owns a
+class17 trail. Actual readiness/dash/cancel rollback all pass.
+
+This closes representative charged movement/collision/trail/cancellation
+ownership. Independent charged timing/damage/art/palette fidelity WPN-024
+stays U. No new room or general framework; stop further WPN-025 tooling.
+Production src/, CMake/pins remain9929f22/X2RS19/X2CC10. Current284 active=
+190PASS+25I+69U=94open;64OUT. The heavier already-running charge workload is a
+concrete candidate for NAT-013/NET-009 interrupted-state sampling; no suspended
+point or acceptance is claimed until its real serialized pass flags prove it.

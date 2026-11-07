@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:189PASS,25I and70U (95open).
+The current active ledger is284 co-op criteria:190PASS,25I and69U (94open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -119,7 +119,19 @@ natural retirement, matching96-world original enemy lifecycle and rollback.
 Final source9f0c630/QA9abffcafc9f1d24081f5a0499b436cb36320b1a89910aa659888ca5dea8777b9;
 mine-final build/result0, two common markers/fresh-reset-plugin tail. Stop
 more Mine tooling or rooms. Charged fidelity WPN-027 stays U. Continue the
-other70U before repairing the25 deferred gaps; no production fix this batch.
+other69U before repairing the25 deferred gaps; no production fix this batch.
+
+E102 qualifies WPN-025 charged Speed Burner ownership: real native charge/
+release, original wall contact, creator-only reversal cancellation, all four
+dual cancellation masks and rollback, both rosters/facings. b6dcda6/QA
+b767876bfb3496ee3aa742f527275d7a059109e10a4b16726e198495273df55e,
+burner-cancel build/result0, two common markers. Strict charged-phase owner
+models match; native original parity excludes the already-qualified shared
+screen X8 constraint. Ordinary initial-fire/preparation caveats are retained;
+independent charged fidelity WPN-024 remains U. Stop more WPN-025 matrices.
+The existing heavy charging sequence may supply a real suspended native pass
+for NAT-013/NET-009; sample actual flags with the old minimal check before
+making any continuation claim. Do not repeat E77's rejected ordinary/boss runs.
 
 ## Resume the existing work
 
