@@ -1,9 +1,18 @@
 /* WPN-032: paired original/co-op casts from one post-selection snapshot.
  * Compare native world updates rather than counting repeated display frames. */
+static bool coop_giga_pair_observing;
+static unsigned coop_giga_pair_landing[2],coop_giga_pair_failures;
+static void coop_giga_pair_sound(CpuState *cpu,uint32_t pc) {
+  if(!coop_giga_pair_observing)return;
+  unsigned seat=X2CoopRuntimeAttached()?coop_context.current:coop_context.anchor;
+  ++coop_giga_pair_landing[seat];
+  printf("Paired Giga native09 caller: roster=%u current=%u pc=%06x action=%02x/%02x support=%02x xy=%u,%u\n",coop_context.players[0].character,seat,(unsigned)pc,g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],g_ram[X2_COOP_BODY+0x5e],coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8));
+}
 static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
   const size_t cap=2u*1024u*1024u;uint8_t *paired=malloc(cap),*effect=malloc(cap);
   check(paired && effect,"paired Giga checkpoint allocates");
   check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"paired Giga observes existing world boundary");
+  check(interp_bridge_add_pre_opcode_hook(0x08998f,coop_giga_pair_sound) && interp_bridge_add_pre_opcode_hook(0x089a37,coop_giga_pair_sound),"paired Giga observes original landing sound callers");
   const char *prefix=getenv("MMX2_COOP_SCREENSHOT");check(prefix!=NULL,"paired Giga has an evidence prefix");
   bool all_equal=true;
   for(unsigned seat=0;seat<2;++seat) {
@@ -26,8 +35,8 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
     check(cycles<64,"paired Giga selects with native shoulder input");
     for(unsigned i=0;i<8;++i)frame(0);
     size_t pn=RtlSaveSnapshotToMemory(paired,cap);check(pn,"paired Giga saves its common post-selection pre-Fire world");
-    uint8_t reference[360][10]={{0}};unsigned reference_count=0,reference_hp=0,reference_retired=0;
-    uint8_t commands[2][256][3];unsigned command_count[2]={0};
+    bool effect_equal=true;uint8_t reference[360][10]={{0}};unsigned reference_count=0,reference_hp=0,reference_retired=0;
+    uint8_t commands[2][256];unsigned command_count[2]={0};bool sound_delivery=true;
     for(unsigned lane=0;lane<2;++lane) {
       bool stock=!lane;
       if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"paired Giga restores attachment");
@@ -41,6 +50,7 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
       FILE *f=fopen(path,"w");check(f!=NULL,"paired native Giga trace opens");
       fputs("world,hardware,action,phase,radius,intensity,pending,effects,freeze,global4e,hp,retired\n",f);
       uint64_t port_start=0;audio_trace_copy_port_events(0,0,NULL,NULL,&port_start);
+      memset(coop_giga_pair_landing,0,sizeof(coop_giga_pair_landing));coop_giga_pair_observing=true;
       AudioTraceStats audio_start;audio_trace_get_stats(&audio_start);
       unsigned prior=coop_item_probe_slot;coop_item_probe_slot=~0u;
       unsigned world=coop_world_updates,hardware=0,count=0,active=0,last=~0u,kind=g_ram[target+10];bool replayed=false;size_t effect_n=0;
@@ -53,7 +63,7 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
         uint8_t sample[10]={b[2],b[3],b[0x4e],b[0x8b],(uint8_t)(b[0x87]&32),g_ram[0x1f4f],g_ram[0x1f2b],g_ram[0x1f4e],(uint8_t)hp,(uint8_t)retired};
         fprintf(f,"%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u\n",count,hardware,sample[0],sample[1],sample[2],sample[3],sample[4],sample[5],sample[6],sample[7],sample[8],sample[9]);
         if(stock)memcpy(reference[count],sample,sizeof(sample));
-        else if(count>=reference_count || memcmp(reference[count],sample,sizeof(sample)))all_equal=false;
+        else if(count>=reference_count || memcmp(reference[count],sample,sizeof(sample)))effect_equal=false;
         unsigned state=b[2]|(unsigned)b[3]<<8;
         if(state!=last) {
           snprintf(path,sizeof(path),"%s-r%u-p%u-stock%u-s%04x.ppm",prefix,coop_context.players[0].character,seat,stock,state);coop_vehicle_picture(path);last=state;
@@ -65,11 +75,11 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
         if(finished) {
           ++count;
           if(stock){reference_count=count;reference_hp=hp;reference_retired=retired;}
-          else {if(count!=reference_count)all_equal=false;check(hp==reference_hp && retired==reference_retired,"paired Giga retains original target outcome");}
+          else {if(count!=reference_count)effect_equal=false;check(hp==reference_hp && retired==reference_retired,"paired Giga retains original target outcome");}
           break;
         }
       }
-      coop_item_probe_slot=prior;fclose(f);
+      coop_item_probe_slot=prior;coop_giga_pair_observing=false;fclose(f);
       check(active && count<360 && !g_ram[0x1f2b] && !g_ram[0x1f4f],"paired Giga returns from the native effect");
       AudioTraceStats end;audio_trace_get_stats(&end);uint64_t start=0,samples=0;
       snprintf(path,sizeof(path),"%s-r%u-p%u-stock%u.wav",prefix,coop_context.players[0].character,seat,stock);
@@ -78,19 +88,30 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
       unsigned copied=audio_trace_copy_port_events(port_start,AUDIO_TRACE_PORT_RING,events,&oldest,&total);
       check(oldest<=port_start && total-port_start==copied,"paired Giga retains complete sound delivery");
       snprintf(path,sizeof(path),"%s-r%u-p%u-stock%u-ports.csv",prefix,coop_context.players[0].character,seat,stock);f=fopen(path,"w");check(f!=NULL,"paired Giga command trace opens");fputs("sample,frame,type,port,value\n",f);
+      unsigned delivered[3][256]={{0}};
       for(unsigned i=0;i<copied;++i) {
         fprintf(f,"%llu,%u,%u,%u,%u\n",(unsigned long long)(events[i].sample_idx-start),events[i].frame,events[i].type,events[i].port,events[i].val);
-        if(events[i].port==0) {unsigned at=command_count[lane]++;check(at<256,"paired Giga command count bounded");commands[lane][at][0]=events[i].type;commands[lane][at][1]=events[i].port;commands[lane][at][2]=events[i].val;}
+        if(events[i].port==0) {
+          unsigned type=events[i].type,value=events[i].val;
+          if(value && (type==AUDIO_TRACE_EV_CPU_PORT_WRITE || type==AUDIO_TRACE_EV_CPU_PORT_APPLY || type==AUDIO_TRACE_EV_SPC_PORT_READ))++delivered[type==AUDIO_TRACE_EV_CPU_PORT_WRITE?0:type==AUDIO_TRACE_EV_CPU_PORT_APPLY?1:2][value];
+          if(type==AUDIO_TRACE_EV_CPU_PORT_WRITE && value!=9) {unsigned at=command_count[lane]++;check(at<256,"paired Giga command count bounded");commands[lane][at]=(uint8_t)value;}
+        }
       }
       fclose(f);free(events);
+      for(unsigned value=1;value<256;++value)if(delivered[0][value]!=delivered[1][value] || delivered[0][value]!=delivered[2][value])sound_delivery=false;
+      unsigned native09=coop_giga_pair_landing[0]+coop_giga_pair_landing[1];
+      bool landing09=delivered[0][9]==native09 && coop_giga_pair_landing[seat]==1 && (stock?coop_giga_pair_landing[seat^1]==0:coop_giga_pair_landing[seat^1]==1);
+      sound_delivery&=landing09 && delivered[0][86]==1 && delivered[0][87]==1;
+      printf("Paired Giga sound attribution: roster=%u caster=%u stock=%u native09=%u/%u delivered09=%u effect56=%u effect57=%u delivery_equal=%u\n",coop_context.players[0].character,seat,stock,coop_giga_pair_landing[0],coop_giga_pair_landing[1],delivered[0][9],delivered[0][86],delivered[0][87],sound_delivery);
       printf("Paired native Giga: roster=%u seat=%u character=%u stock=%u world=%u hardware=%u active=%u samples=%llu commands=%u replay=%u\n",coop_context.players[0].character,seat,coop_context.players[seat].character,stock,count,hardware,active,(unsigned long long)samples,command_count[lane],replayed);
       if(!stock) {check(replayed,"paired Giga reached its active-effect checkpoint");check(RtlLoadSnapshotFromMemory(effect,effect_n),"paired Giga restores actual active effect after finishing audio capture");coop_combat_replay("paired Giga active effect survives actual rollback");}
     }
-    bool audio_equal=command_count[0]==command_count[1] && !memcmp(commands[0],commands[1],command_count[0]*3);
-    printf("Paired native Giga comparison: roster=%u seat=%u native_updates=%u commands_equal=%u cumulative_effect_equal=%u\n",coop_context.players[0].character,seat,reference_count,audio_equal,all_equal);
-    all_equal&=audio_equal;
+    bool audio_equal=command_count[0]==command_count[1] && !memcmp(commands[0],commands[1],command_count[0]);
+    printf("Paired native Giga comparison: roster=%u seat=%u native_updates=%u commands_equal=%u effect_equal=%u\n",coop_context.players[0].character,seat,reference_count,audio_equal,effect_equal);
+    all_equal&=audio_equal && sound_delivery && effect_equal;
   }
   if(!X2CoopRuntimeAttached())check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"paired Giga restores source attachment");
   check(RtlLoadSnapshotFromMemory(ready,n),"paired Giga restores its source encounter");free(paired);free(effect);
-  check(all_equal,"paired Giga effect cadence and sound delivery match original native execution");
+  if(!all_equal)coop_giga_pair_failures|=1u<<coop_context.players[0].character;
+  if(coop_context.players[0].character==X2_COOP_ZERO)check(!coop_giga_pair_failures,"paired Giga effect cadence and attributed sound delivery match original native execution in both rosters");
 }
