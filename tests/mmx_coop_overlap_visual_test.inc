@@ -35,6 +35,8 @@ static void coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
 }
 
 static void coop_overlap_visual_check(void) {
+  bool reference=getenv("MMX2_OVERLAP_REFERENCE")!=NULL;int prior=snesrecomp_desktop_new_renderer();
+  if(reference){snesrecomp_desktop_set_new_renderer(0);check(X2Display_SetFixedAspect("native"),"reference overlap selects the supported native view");}
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*frozen=malloc(cap);
   check(source && frozen,"native overlap visual sources allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native overlap source saves");
   check(interp_bridge_add_pre_opcode_hook(0x00d42a,coop_overlap_priority_input),"native display-priority input registers after animation");
@@ -54,6 +56,7 @@ static void coop_overlap_visual_check(void) {
     overlap_priority_input=obscured?0:0x20;overlap_priority_input_active=1;
     frame(0);frame(0);overlap_priority_input_active=0;
 
+    check(!reference || (!(g_ppu->renderFlags&kPpuRenderFlags_NewRenderer) && !g_ppu->extraLeftRight),"actual overlap uses the selected reference raster");
     const uint8_t *body=coop_hurt_body(character_x);int cx=(int)coop_word(body+5)-(int)coop_word(g_ram+0x1e5d),cy=(int)coop_word(body+8)-(int)coop_word(g_ram+0x1e60);
     int x0=cx-48,y0=cy-56,w=96,h=80;unsigned width=256+g_ppu->extraLeftRight*2,left=g_ppu->extraLeftRight;
     check(x0>=0 && x0+w<256 && y0>=0 && y0+h<224,"actual overlapping players fit the original native comparison region");
@@ -102,4 +105,5 @@ static void coop_overlap_visual_check(void) {
     for(unsigned i=0;i<4;++i)free(pictures[i]);for(unsigned i=0;i<2;++i)free(raw[i]);free(capture);free(original);
   }
   check(RtlLoadSnapshotFromMemory(source,n),"native overlap visual check restores original gameplay");free(source);free(frozen);
+  if(reference){snesrecomp_desktop_set_new_renderer(prior);check(X2Display_SetFixedAspect(NULL),"reference overlap restores adaptive rendering");PreparePpuFrame();}
 }
