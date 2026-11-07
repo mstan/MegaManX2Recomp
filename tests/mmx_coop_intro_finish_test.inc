@@ -3,14 +3,14 @@
 static unsigned coop_intro_parent(void) {
   unsigned found=0;
   for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==14 && !g_ram[d+11]) {
-    check(!found,"intro owns only one authored boss controller");found=d;
+    if(found)check(false,"intro owns only one authored boss controller");found=d;
   }
   return found;
 }
 static unsigned coop_intro_head(unsigned parent) {
   unsigned found=0;
   for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==14 && g_ram[d+11]==10 && coop_word(g_ram+d+12)==parent) {
-    check(!found,"intro owns only one native vulnerable head");found=d;
+    if(found)check(false,"intro owns only one native vulnerable head");found=d;
   }
   return found;
 }
@@ -26,17 +26,28 @@ static void coop_intro_finish_check(void) {
     g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=2;
     check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"intro completion selects original checkpoint2 without editing its records");
     g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
-    unsigned elapsed=0,parent=0,head=0;
+    unsigned elapsed=0,parent=0,head=0,approach=0;
     for(;elapsed<3000;++elapsed) {coop_hunter_award_frame(0,stock);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
     check(elapsed<3000 && g_ram[0x1fb4]==2,"original intro loader acquires its authored final checkpoint");
     for(elapsed=0;elapsed<1800;++elapsed) {
-      coop_hunter_award_frame(0,stock);parent=coop_intro_parent();head=parent?coop_intro_head(parent):0;
+      /* The automatic partner may join on the upper ledge beside the
+       * authored shaft. Use actual directional input for both players to
+       * follow checkpoint2's original X7304 drop, rather than requiring
+       * a stationary partner to fall from its safely resolved ledge. */
+      unsigned input=0;
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+        if(!stock && coop_context.players[seat].status!=X2_COOP_ALIVE)continue;
+        const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);unsigned px=coop_word(body+5);
+        if(px>7306)input|=SNES_PAD_LEFT<<(seat*12);else if(px<7302)input|=SNES_PAD_RIGHT<<(seat*12);
+      }
+      approach+=input!=0;coop_hunter_award_frame(input,stock);parent=coop_intro_parent();head=parent?coop_intro_head(parent):0;
       bool ready=parent && head && (g_ram[head+0x27]&127)==32 && !g_ram[0x1f24] && !g_ram[0x1f45] && !g_ram[0x1f63] &&
           g_ram[X2_COOP_BODY+1]==2 && !g_ram[X2_COOP_BODY+2];
       if(!stock)ready&=coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE;
       if(ready)break;
     }
     printf("Native intro completion prerequisite: stock=%u roster=%u lane=%u elapsed=%u parent=%04x/%u/%u head=%04x/%u/%u hp=%u xy=%u,%u camera=%u,%u body=%u/%u flags=%02x/%02x/%02x seats=%u/%u complete=%u\n",stock,coop_context.players[0].character,lane,elapsed,parent,g_ram[parent+1],g_ram[parent+2],head,g_ram[head+1],g_ram[head+2],g_ram[head+0x27]&127,coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[0x1f24],g_ram[0x1f45],g_ram[0x1f63],coop_context.players[0].status,coop_context.players[1].status,g_ram[0x1fd2]);
+    printf("Native intro approach: frames=%u current=%u anchor=%u actors=%u,%u/%u,%u\n",approach,coop_context.current,coop_context.anchor,coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8));
     check(parent && head && elapsed<1800 && !g_ram[0x1fd2],"authored full32HP intro head is playable before any completion award");
     unsigned link=coop_word(g_ram+parent+12),record=link>=0xf800?coop_word(g_ram+link+3):0;
     check(record==0xd616,"intro completion owns the actual original29:D616 parent record");
