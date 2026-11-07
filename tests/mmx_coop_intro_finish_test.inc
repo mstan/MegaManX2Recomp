@@ -14,19 +14,23 @@ static unsigned coop_intro_head(unsigned parent) {
   }
   return found;
 }
+static uint8_t *coop_intro_finish_ready;
+static size_t coop_intro_finish_ready_size;
 static void coop_intro_finish_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);check(source!=NULL,"intro completion source allocates");
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"intro completion source saves");
-  unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
+  unsigned roster=coop_context.players[0].character,x=roster==X2_COOP_X?0:1;
+  if(!coop_intro_finish_ready){coop_intro_finish_ready=malloc(cap);check(coop_intro_finish_ready!=NULL,"actual original intro arena snapshot allocates");}
   for(unsigned lane=0;lane<4;++lane) {
     bool stock=!lane;if(stock && x)continue;unsigned owner=lane==3?1:0,shooter=stock?0:lane==2?0:1;
     check(RtlLoadSnapshotFromMemory(source,n),"intro completion lane restores its original source");
     if(stock) {check(X2CoopContextSelect(&coop_context,g_ram,x),"original intro completion uses X");coop_context.anchor=(uint8_t)x;check(X2CoopRuntimeDetach(),"intro completion reference runs original single-player code");}
+    unsigned elapsed=0,parent=0,head=0,approach=0;
+    if(stock) {
     memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=0;g_ram[0x1fad]=0;g_ram[0x1fae]=0;
     g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=2;
     check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"intro completion selects original checkpoint2 without editing its records");
     g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
-    unsigned elapsed=0,parent=0,head=0,approach=0;
     for(;elapsed<3000;++elapsed) {coop_hunter_award_frame(0,stock);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
     check(elapsed<3000 && g_ram[0x1fb4]==2,"original intro loader acquires its authored final checkpoint");
     for(elapsed=0;elapsed<1800;++elapsed) {
@@ -46,11 +50,28 @@ static void coop_intro_finish_check(void) {
       if(!stock)ready&=coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE;
       if(ready)break;
     }
+    } else {
+      /* Reuse the genuinely initialized original full-HP arena. This
+       * bypasses the earlier shaft approach; it never supplies an actor,
+       * linked head, victory, completion award or next-stage result. */
+      check(coop_intro_finish_ready_size && X2CoopRuntimeDetach(),"co-op arena setup detaches before loading the original world");
+      check(RtlLoadSnapshotFromMemory(coop_intro_finish_ready,coop_intro_finish_ready_size),"co-op arena setup restores the original live full-HP encounter");
+      check(X2CoopContextInit(&coop_context,g_ram,roster) && X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"existing activation initializes the selected roster in the live native arena");
+      for(elapsed=0;elapsed<180;++elapsed) {
+        coop_hunter_award_frame(0,false);parent=coop_intro_parent();head=parent?coop_intro_head(parent):0;
+        if(parent && head && (g_ram[head+0x27]&127)==32 && coop_context.players[0].status==X2_COOP_ALIVE &&
+            coop_context.players[1].status==X2_COOP_ALIVE && !coop_context.players[0].transport.phase && !coop_context.players[1].transport.phase)break;
+      }
+    }
     printf("Native intro completion prerequisite: stock=%u roster=%u lane=%u elapsed=%u parent=%04x/%u/%u head=%04x/%u/%u hp=%u xy=%u,%u camera=%u,%u body=%u/%u flags=%02x/%02x/%02x seats=%u/%u complete=%u\n",stock,coop_context.players[0].character,lane,elapsed,parent,g_ram[parent+1],g_ram[parent+2],head,g_ram[head+1],g_ram[head+2],g_ram[head+0x27]&127,coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[0x1f24],g_ram[0x1f45],g_ram[0x1f63],coop_context.players[0].status,coop_context.players[1].status,g_ram[0x1fd2]);
     printf("Native intro approach: frames=%u current=%u anchor=%u actors=%u,%u/%u,%u\n",approach,coop_context.current,coop_context.anchor,coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8));
     check(parent && head && elapsed<1800 && !g_ram[0x1fd2],"authored full32HP intro head is playable before any completion award");
     unsigned link=coop_word(g_ram+parent+12),record=link>=0xf800?coop_word(g_ram+link+3):0;
     check(record==0xd616,"intro completion owns the actual original29:D616 parent record");
+    if(stock) {
+      coop_intro_finish_ready_size=RtlSaveSnapshotToMemory(coop_intro_finish_ready,cap);
+      check(coop_intro_finish_ready_size,"original pre-kill full-HP arena saves for actual co-op activation");
+    }
     unsigned lives=g_ram[0x1fb3];
     if(lane>=2) {
       unsigned withdrawn=owner^1,held=0;frame(0);
@@ -104,4 +125,5 @@ static void coop_intro_finish_check(void) {
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"intro completion reference restores co-op attachment");
   }
   check(RtlLoadSnapshotFromMemory(source,n),"intro completion restores the original scene and progress");free(source);
+  if(roster==X2_COOP_ZERO){free(coop_intro_finish_ready);coop_intro_finish_ready=NULL;coop_intro_finish_ready_size=0;}
 }
