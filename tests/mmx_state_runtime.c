@@ -918,6 +918,7 @@ static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
 #include "mmx_coop_charged_pair_test.inc"
 #include "mmx_coop_charged_native_test.inc"
 #include "mmx_coop_charged_mine_test.inc"
+#include "mmx_coop_chain_latch_test.inc"
 static void coop_reused_shot_check(void) {
   const size_t cap=2u*1024u*1024u;
   uint8_t *saved=malloc(cap),*retired=malloc(cap),*ready=malloc(cap);
@@ -4735,6 +4736,7 @@ static void coop_native_check(unsigned roster) {
     bool pickup_focus=getenv("MMX2_PICKUP_SIZES_PROBE")!=NULL;
     bool zero_audio_focus=getenv("MMX2_ZERO_AUDIO_PROBE")!=NULL;
     bool burner_focus=getenv("MMX2_BURNER_OWNER_PROBE")!=NULL;
+    bool chain_focus=getenv("MMX2_CHAIN_LATCH_PROBE")!=NULL;
     bool friendly_focus=getenv("MMX2_FRIENDLY_FIRE_PROBE")!=NULL;
     bool pool_focus=getenv("MMX2_POOL_PRESSURE_PROBE")!=NULL;
     bool overlap_visual_focus=getenv("MMX2_OVERLAP_VISUAL_PROBE")!=NULL;
@@ -4758,7 +4760,7 @@ static void coop_native_check(unsigned roster) {
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
     bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
     bool intro_finish_focus=getenv("MMX2_INTRO_FINISH_PROBE")!=NULL;
-    bool focused=intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=chain_focus || intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4810,6 +4812,7 @@ static void coop_native_check(unsigned roster) {
     if(refill_focus || pickup_focus)coop_pickup_check();
     if(zero_audio_focus)coop_zero_audio_check(zero);
     if(burner_focus)coop_burner_owner_check();
+    if(chain_focus)coop_chain_latch_check();
     if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
     if(pool_focus)coop_pool_pressure_check();
     if(stage_reset_focus)coop_stage_reset_check();
@@ -5070,6 +5073,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
+      if(getenv("MMX2_CHAIN_LATCH_PROBE"))check(!coop_chain_owner_bad,"native normal/charged latched Chain motion retains its creator in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
       if(getenv("MMX2_MINE_OWNER_PROBE")) {check(!coop_mine_owner_bad,"native Mine creator input and lifecycle match controls in both rosters");check(coop_mine_terrain_positive==3,"original and co-op Mines genuinely reach native terrain response");}
       if(getenv("MMX2_FIRST_CONTACT_PROBE"))check(!coop_first_return_missing,"native first-contact caller A/V results survive owner projection");
