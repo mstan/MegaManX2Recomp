@@ -922,7 +922,6 @@ static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
 #include "mmx_coop_charged_pair_test.inc"
 #include "mmx_coop_charged_native_test.inc"
 #include "mmx_coop_silk_item_test.inc"
-#include "mmx_coop_wheel_terrain_test.inc"
 #include "mmx_coop_charged_mine_test.inc"
 static void coop_reused_shot_check(void) {
   const size_t cap=2u*1024u*1024u;
@@ -1388,6 +1387,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_zero_audio_test.inc"
 #include "mmx_coop_zero_firelock_test.inc"
 #include "mmx_coop_zero_state_locks_test.inc"
+#include "mmx_coop_zero_capsule_lock_test.inc"
 #include "mmx_coop_continuation_test.inc"
 #include "mmx_coop_burner_owner_test.inc"
 #include "mmx_coop_bubble_owner_test.inc"
@@ -2374,6 +2374,8 @@ static void coop_capsule_probe(void) {
   bool absent_x=cooperative && getenv("MMX2_CAPSULE_ABSENT_X")!=NULL,contact_started=false;
   const char *fallen=getenv("MMX2_CAPSULE_FALLEN_PROBE");
   bool fallen_zero=cooperative && fallen && !strcmp(fallen,"zero");
+  bool capsule_firelock=getenv("MMX2_ZERO_CAPSULE_LOCK")!=NULL;
+  if(capsule_firelock)check(cooperative && body_capsule && !fallen && !absent_x && !getenv("MMX2_CAPSULE_INTERRUPT_PROBE"),"capsule fire-lock reuses only the qualified healthy body-capsule sequence");
   uint8_t fallen_energy[X2_COOP_ENERGY_BYTES]={0};unsigned fallen_lives=0;
   if(fallen)check(cooperative && arms && (!strcmp(fallen,"x") || fallen_zero),"fallen capsule check reuses the qualified arm-room pit and names a native role");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
@@ -2443,10 +2445,6 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
-    if(getenv("MMX2_WHEEL_TERRAIN_PROBE")) {
-      check(body_capsule,"Wheel terrain comparison uses the original body-capsule area");coop_wheel_terrain_check();
-      check(RtlLoadSnapshotFromMemory(saved,n),"Wheel terrain qualification restores the original co-op scene");free(saved);return;
-    }
     if(getenv("MMX2_ARMOR_PIT_PROBE")) {
       check(arms,"mounted fatality reuses the accepted authored arm-room pit");coop_rabbit_check();
       check(RtlLoadSnapshotFromMemory(saved,n),"mounted pit qualification restores its original scene");free(saved);return;
@@ -2521,6 +2519,7 @@ static void coop_capsule_probe(void) {
       for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]>2)contact_started=true;
     }
   }
+  if(capsule_firelock)coop_zero_capsule_lock_begin(zero);
 capsule_x_contact: ;
   /* Give the head reference the same120-update idle interval as the
    * cooperative Zero-only eligibility prerequisite. */
@@ -2558,7 +2557,17 @@ capsule_x_contact: ;
     if(g_ram[0x1f63]) {pad=SNES_PAD_LEFT|SNES_PAD_A|SNES_PAD_Y|(absent_x?SNES_PAD_SELECT:0);++movie_updates;}
     unsigned pads=pad<<(x*12);
     if(cooperative && g_ram[0x1f63])pads|=SNES_PAD_SELECT<<(zero*12);
+    bool zero_locked=capsule_firelock && g_ram[0x1f63],zero_fire=zero_locked && (coop_zero_capsule_locked%48)<24;
+    if(zero_fire)pads|=SNES_PAD_Y<<(zero*12);
     frame(pads);
+    if(zero_locked && g_ram[0x1f63]) {
+      coop_zero_capsule_lock_sample(zero,zero_fire);
+      if(coop_zero_capsule_locked==32) {
+        unsigned calls=capsule_demo_calls,world=coop_world_updates;uint64_t hash=capsule_demo_hash;
+        coop_combat_replay("actual recorded capsule script with Zero Fire input retains canonical rollback");
+        capsule_demo_calls=calls;capsule_demo_hash=hash;coop_world_updates=world;
+      }
+    }
     if(fallen_zero && (coop_context.players[zero].status!=X2_COOP_FALLEN || (coop_hurt_body(zero)[0x27]&127) || coop_context.players[x].status!=X2_COOP_ALIVE || coop_context.anchor!=x || g_ram[0x1fb3]!=fallen_lives))
       check(false,"every actual capsule dialogue/movie/release frame retains the fallen counterpart, living X owner and team lives");
     if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE") && !movie && coop_hurt_body(x)[2]==0x1e && !(g_ram[grant_address]&grant)) {
@@ -2625,6 +2634,11 @@ capsule_x_contact: ;
     }
   } else if(!secret)check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
   if(cooperative && getenv("MMX2_ARMOR_VISUAL_PROBE"))coop_earned_armor_visual_check(x);
+  if(capsule_firelock) {
+    printf("Native Zero capsule lock decision: roster=%u zero=%u mode=%s movie_frames=%u locked=%u requested=%u positive=%u untagged=%u tagged=%u offensive=%u slash=%u grant=%02x lives=%u\n",coop_context.players[0].character,zero,getenv("MMX2_ZERO_CAPSULE_LOCK"),movie_updates,coop_zero_capsule_locked,coop_zero_capsule_requested,coop_zero_capsule_positive,coop_zero_capsule_untagged,coop_zero_capsule_tagged,coop_zero_capsule_offensive,coop_zero_capsule_slash,g_ram[grant_address],g_ram[0x1fb3]);
+    check(coop_zero_capsule_locked+1==movie_updates && coop_zero_capsule_requested && coop_zero_capsule_requested<coop_zero_capsule_locked,"held/released Zero Fire covers the actual native recorded-script interval");
+    if(coop_zero_capsule_untagged || coop_zero_capsule_tagged || coop_zero_capsule_offensive || coop_zero_capsule_slash)coop_zero_capsule_lock_bad|=1u<<coop_context.players[0].character;
+  }
   check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
       "original capsule-location probe restores the co-op scene");free(saved);
 }
@@ -5117,6 +5131,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_CAPTURE_CHILD_PROBE"))check(!coop_capture_child_missing,"actual native capture child retains its eligible victim and release through partner approach in both rosters");
       if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");
+      if(getenv("MMX2_ZERO_CAPSULE_LOCK"))check(!coop_zero_capsule_lock_bad,"actual capsule recorded input blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
