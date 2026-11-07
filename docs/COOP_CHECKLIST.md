@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 183 passed, 101 open**
-(20 known implementation gaps; 81 partial/unverified).
+(21 known implementation gaps; 80 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -31,7 +31,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 15 | 2 | 1 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 2 | 5 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 3 | 4 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
 | WPN: Native X2 weapons and special effects | 33 | 13 | 20 | 2 | 18 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 0 | 6 |
@@ -42,7 +42,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 9 | 6 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 0 | 11 |
-| **Total** | **284** | **183** | **101** | **20** | **81** |
+| **Total** | **284** | **183** | **101** | **21** | **80** |
 
 ## Next implementation/evaluation queue
 
@@ -148,7 +148,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **VIS-014** (U) Auxiliary/impact/dash/retirement effects stay with their creator through lifecycle exits. Evidence/gap: Selected primary shots only are qualified. X1: G034.
 - [x] **VIS-015** (PASS) X/Zero overlap follows intended character priority in either roster, preserving transparency/world occlusion. Evidence: E85 Windows native eight-scene check, both rosters/facings and normal/foreground priorities. Actual gameplay equals frozen unmodified redraw; independent X/Zero/world controls show X in front at417 opaque intersections,108/472 separate outline pixels and untouched background. Low priority preserves889/525 source pixels while the native background occludes all of them. Eight actual rollback futures and common fresh/reset/plugin/resume tails pass. Controlled priority is applied at native draw after animation; authored priority propagation and the other renderer/fallback remain VIS-016/017. X1: G038.
 - [ ] **VIS-016** (U) Authored stage sprite-priority changes reach the partner on the same frame. Evidence/gap: Initial copied priority is insufficient. X1: G037.
-- [ ] **VIS-017** (U) Both existing raster implementations remain correct and fall back safely after partial capture failure. Evidence/gap: Other renderer/fallback remains. X1: G070,G077.
+- [ ] **VIS-017** (I) Both existing raster implementations preserve correct pictures and native future under repeated rendering; applicable partial-capture fallback stays safe. Evidence/gap: E88 actual renderer-only redraws change the netplay checksum prefix through shared presentation-only OAM motion grace in detached original and co-op controls (beads-8wg.2.201). Measured RAM, sampled CPU and final native pixels match. Both-backend qualification remains incomplete; X2 has no X1 incremental raster-capture path, so G077's prefix-recovery mechanism is source-backed non-applicable here. No renderer replacement or runtime fix. X1: G070,G077.
 - [ ] **VIS-018** (U) Hidden/offscreen OAM, wrapping coordinates and large sprites cannot leak into wide/independent views. Evidence/gap: Broader OAM/view cases remain. X1: G039.
 
 ### ZER — Original X3 Zero combat and animations
