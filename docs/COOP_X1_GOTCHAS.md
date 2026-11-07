@@ -283,3 +283,14 @@ still omit P2 X's alternating radial streaks while preserving the circle;
 WPN-032 moves U->I and awaits the final repair phase. Four visible-sphere
 rollbacks and Windows fresh/reset/plugin pass; no full visual pass or new
 independent root cause is claimed. Stop unchanged Giga/audio reruns.
+
+
+E122 closes G012/G045's applicable moving-floor return row OBJ-012. Both
+seats/rosters really withdraw and return onto the original class45 height
+field, receive native support and resume original-matched directional motion,
+with private HP/reserves/lives and actual rollback retained. Windows isolated
+and common fresh/reset/plugin pass. The X1 conveyor branch has no original
+X2 map classes37/38 in the gameplay collision banks; the rejected fixture is
+not a gameplay pass. Reuse E33/E118; no per-location or fabricated-conveyor
+qualification. Generic transient/moving supports remain rejected enrollment
+inputs and LIF-002's remaining hazard checks stay open.

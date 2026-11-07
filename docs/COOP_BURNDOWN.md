@@ -6705,3 +6705,81 @@ model/audio job passes, but its visual review prompted the final six-frame
 capture and visible-sphere replay. Final source adds no gameplay instrumentation
 or production changes. Intermediate EXEs/captures are disposable; final evidence,
 exact jobs, CSVs and logs stay in the existing ignored QA directory.
+
+
+## E122: Actual moving-floor withdrawal/return qualified
+
+OBJ-012 passes. Active284=200PASS+33I+51U=84open;64 historical OUT unchanged.
+No I criterion is repaired or removed. Production remains9929f22, X2RS19/
+X2CC10; no implementation, duplicate Linux gate, package or release claim.
+
+Final test source5ed77a8, frozen Windows QA
+`build-coop-title/mmx_height_return_isolated_5ed77a8.exe`, SHA256
+`f232f44c44161b88b5a53499e49d02d695336a19a217ca7b9fefbbfcf1de82bd`.
+`height-return-isolated-build-result.json` and
+`height-return-isolated-result.json` exit0. The latter has both completion
+markers, the common fresh-process/reset/plugin tail and eight actual rollback
+checks. Exact jobs/logs remain beside them in the existing ignored QA directory.
+The original ROM/dependency identities remain unchanged.
+
+This reuses E118's established stage8/checkpoint3/class3C live arena and native
+class45 at0D58. Actual held Select withdraws the selected seat in90 hardware
+calls; its departure completes in30. A new real Select request finds a genuine
+live height-map landing and starts phase4 after one request in all four cases.
+No player position, arrival/support, phase, floor map/phase, death or success
+result is supplied. Each arrival beam completes in36 hardware calls. Native
+05:87C8 subsequently supplies16/15/16/16 actual returned-body Y responses,
+zero incorrect lower-byte Y writes, support2C:04 and a still-live advancing
+floor. The earlier E33 door-return and E118 Jump/original-floor comparisons
+remain accepted and are reused rather than repeated as new acceptance items.
+
+After returning,16 actual native updates of Right input move the selected body
+exactly18 pixels in all four cases. A detached original control starts from
+that same returned position and advances the same native clock:3915->3933 for
+X-first/P1 X and3931->3949 for the other three cases. Co-op matches each
+original delta, exits with native action04/02, and has no hurt knockback or
+native1F24/1F2B/1F63 lock. Both characters in both physical seats are covered.
+The test never writes that movement or clears a controller action to obtain it.
+Injured HP5/9 and all18 private reserve bytes per player stay exact; both remain
+ALIVE and native team lives stay2/2. Actual arrival-beam and post-return-control
+rollback each replay eight identical canonical future frames and restore the
+source, twice per case. The complete original arena is restored afterward.
+
+Hostile large actors with native contact damage, excluding class45, and the
+native enemy-projectile pool are position-assisted outside the room during
+the focused check. Their controllers/timers remain native; the floor actor,
+height map, support/camera/roster/lifecycle and result flags stay untouched.
+This is an explicit combat/traversal bypass, not another boss-fight or route
+qualification. It prevents incidental contact from replacing the moving-floor
+return question with a hurt-recovery test. No in-case HP healing or resource
+rewrite is used; the injured HP values are initial prerequisites only.
+
+The initial conveyor setup was rejected before any co-op motion result:
+fd84dbd, QA50c56fc065f94fc987aaccc89afe739bd3ee615da0d81176a7ab447374ec879c,
+conveyor-return build0/result1, no qualifying stage1 floor span. Source then
+resolves the applicability: native00:B83A/B840 uses stage*3 and06:8A44 to
+initialize collision09C2/09C4. All gameplay-stage0..13 pointers are in
+16:E000..16:FFFF (13 aliases stage3). Conservatively scanning that entire
+bank remainder, including padding, finds zero class37/38 bytes under the
+native low-six-bit mask. Native floor table08:D1AA points those absent classes
+to D565/D557, which would add signed half-pixel motion at D573. Exact ROM hash,
+pointers, byte range/counts and handler identities are retained in
+`e122-conveyor-applicability.json`. This is a bounded original-game source
+non-applicability finding, not a fabricated conveyor or per-location audit.
+The applicable moving-floor return is independently qualified by the actual
+class45 cases above. Generic moving/transient actors do not gain enrollment
+eligibility; LIF-002 remains open for its distinct negative hazard contracts.
+
+Two intermediate height runs are not product-failure evidence. faa06d6,
+QAac3db372366cf9f8f69e7ca647090ae8fb9ecd94352ebd426e95addae20aeb5d,
+height-return build0/result1, reaches an actual P1 return and proper support
+but its fixed greater-than-eight-pixel Right travel assumption fails.
+840a88c, QA1339d639a7c59cdd0722102d844fa633108d05e7021a3ae0cca1513a96611a15,
+height-return-native build0/result1, shows original/co-op3915->3920 and native
+hurt0E/02. Its extra Left probe is followed by a failed health/reserve gate;
+those combined checks do not separately identify which resource changed.
+They do not establish a co-op return defect. Final5ed77a8 isolates incidental
+combat and explicitly retains original-matched control, HP, reserves and lives.
+The unused absent-conveyor probe is removed. Stop unchanged conveyor-location,
+moving-floor return and native late-floor landing reruns; continue other U
+criteria before the33-criterion deferred repair phase.

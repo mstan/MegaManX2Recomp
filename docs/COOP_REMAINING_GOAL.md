@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:199PASS,33I and52U (85open).
+The current active ledger is284 co-op criteria:200PASS,33I and51U (84open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -87,7 +87,7 @@ effect still blocks full fidelity; no new independent defect or pass credit.
 Reuse E113 art/active-R evidence and stop unchanged Mine reruns. Source2fd82e4
 and the Windows charged-mine-projected job pass including fresh/reset/plugin.
 The test-only cached P2 body read is corrected without weakening its counter
-checks. Continue the remaining52 U criteria before the33-item repair phase.
+checks. Continue the remaining51 U criteria before the33-item repair phase.
 E117 leaves WPN-022 U after two original Chain prerequisites reject the
 stage1 wall setup. Stop those placement/clock variants; unused probe removed.
 E118 closes OBJ-005 with six actual original/co-op Jump/landing cases through
@@ -145,6 +145,18 @@ The circle remains and models agree; this is a rendering repair criterion,
 not a full presentation pass or a newly established independent root cause.
 Stop unchanged Giga/audio reruns until repair. Current199PASS/33I/52U=85open.
 
+
+E122 closes OBJ-012 using actual voluntary withdrawal/return onto class45's
+live moving height field, both seats/rosters. Native floor responses and
+original-matched directional movement, injured HP5/9, both personal nine-meter
+reserves, lives2 and eight rollback checks pass; Windows isolated gate and
+fresh/reset/plugin pass. Reuse E33/E118 and stop unchanged moving-floor return
+runs. The rejected stage1 conveyor fixture earns no pass: native map classes
+37/38 do not occur in the original gameplay collision banks. Do not create
+conveyors or add location audits to qualify this X1-derived branch. Generic
+transient/moving-actor safe-join rejection LIF-002 stays separate. Current
+200PASS/33I/51U=84open; continue51 U decisions before the deferred repair phase.
+
 ## Next independent evaluation
 
 E97 confirms REL-012 native gameplay slowdown and adds it to the deferred I
@@ -200,7 +212,7 @@ Final source9f0c630/QA9abffcafc9f1d24081f5a0499b436cb36320b1a89910aa659888ca5dea
 mine-final build/result0, two common markers/fresh-reset-plugin tail. Stop
 more normal-Mine tooling or rooms. E116 now completes charged-Mine functional
 qualification; WPN-027 is I only for the existing VIS-014 charge effect.
-Continue the remaining52 U before the33-item repair phase.
+Continue the remaining51 U before the33-item repair phase.
 
 E102 qualifies WPN-025 charged Speed Burner ownership: real native charge/
 release, original wall contact, creator-only reversal cancellation, all four
