@@ -4176,6 +4176,7 @@ static unsigned coop_original_stage_award;
 static int coop_original_stage_lives;
 static uint64_t coop_original_password_pixels;
 #include "mmx_coop_zero_finalhit_test.inc"
+#include "mmx_coop_capture_test.inc"
 static void coop_boss_check(bool rematch) {
   if(!getenv("MMX2_BOSS_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
@@ -4315,6 +4316,7 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
+  if(getenv("MMX2_CAPTURE_PROBE")) {check(!rematch && boss_kind==0x34,"capture check uses the source-bound native class34 parent");coop_capture_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FIRELOCK_PROBE")) {check(!rematch && boss_kind==0x38,"actual Zero fire-lock check selects the established native Flame Stag parent");coop_zero_firelock_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_BUBBLE_BOSS_PROBE")) {coop_bubble_owner_check(boss);goto restore_source;}
   if(getenv("MMX2_SHARED_BOSS_HIT_PROBE")) {coop_shared_hit_check(ready,rn,boss);goto restore_source;}
