@@ -2550,6 +2550,11 @@ capsule_x_contact: ;
     frame(pads);
     if(fallen_zero && (coop_context.players[zero].status!=X2_COOP_FALLEN || (coop_hurt_body(zero)[0x27]&127) || coop_context.players[x].status!=X2_COOP_ALIVE || coop_context.anchor!=x || g_ram[0x1fb3]!=fallen_lives))
       check(false,"every actual capsule dialogue/movie/release frame retains the fallen counterpart, living X owner and team lives");
+    if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE") && !movie && entrant[2]==0x1e && !(g_ram[grant_address]&grant)) {
+      check(cooperative && arms,"fatal script check reuses the established native arm capsule");
+      coop_capsule_interrupt_check(x,zero,grant_address);
+      check(RtlLoadSnapshotFromMemory(saved,n),"capsule fatal-interruption check restores source gameplay");free(saved);return;
+    }
     if(secret && movie && body[2]==0x42)++shoryuken_updates;
     if(!movie && g_ram[0x1f63]) {
       movie=true;if(cooperative) {
@@ -2572,6 +2577,7 @@ capsule_x_contact: ;
             d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8));
     }
   }
+  if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(false,"native early capsule dialogue interruption prerequisite was actually reached");
   printf("capsule disposition: coop=%u X=%u upgrades=%02x->%02x movie=%u remaining=%02x effects=%u grants=%u\n",
       cooperative,x,before,g_ram[grant_address],movie,g_ram[0x1f63],capsule_effect_calls,capsule_grant_calls);
   check((g_ram[grant_address]&grant) && !(before&grant) && movie && !g_ram[0x1f63],
@@ -5090,6 +5096,7 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
