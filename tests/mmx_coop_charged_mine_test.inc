@@ -33,7 +33,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
         ++hardware;
       }while(coop_world_updates==world && hardware<16);
       coop_item_probe_slot=prior;
-      check(coop_world_updates==world+1,"charged Mine response samples one actual native world update");
+      if(coop_world_updates!=world+1)check(false,"charged Mine response samples one actual native world update");
       CoopMineSample actual=coop_mine_sample(caster,stock);
       unsigned hp=g_ram[enemy+0x27]&127;if(hp<min_hp)min_hp=hp;
       live+=actual.mask!=0;retired+=tick>=384 && !actual.mask;
@@ -51,7 +51,10 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
       }
     }
     printf("Charged Mine functional decision: roster=%u stock=%u caster=%u contact=%u live=%u class16=%u retired=%u HP=%u/%u mismatch=%u replayed=%u\n",coop_context.players[0].character,stock,caster,contact,live,charged,retired,initial,min_hp,mismatch,replayed);
-    check(live && charged && retired,"actual charged Mine emits its native family and naturally retires");
+    /* 08:E5E6 retires on native visibility loss; a contact-stopped Mine
+     * may remain in this bounded arena. Require natural free-flight retirement
+     * and exact original presence/response history for the contact lane. */
+    check(live && charged && (contact || retired),"actual charged Mine emits its native family with original retirement behavior");
     if(contact)check(initial>8 && min_hp>0 && min_hp<initial,"actual charged Mine contact damages the real native hostile");
     check(!mismatch,"either X seat preserves original charged Mine models, reserve, enemy damage and lifecycle");
     if(!stock) {
