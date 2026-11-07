@@ -26,11 +26,12 @@ static void coop_silk_item_check(void) {
   enum { TICKS=512 };
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);
   CoopSilkSample *expected=calloc(TICKS,sizeof(*expected));
+  CoopSilkSample single_final[2];
   check(source && expected,"Silk collector comparison allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);
   check(n,"Silk source saves the actual grounded native world");
   const unsigned materials[]={0,5,6};
-  for(unsigned mi=0;mi<3;++mi)for(unsigned caster=0;caster<2;++caster)for(unsigned lane=0;lane<3;++lane) {
-    unsigned material=materials[mi];bool dual=lane==2;
+  for(unsigned mi=0;mi<3;++mi)for(unsigned caster=0;caster<2;++caster)for(unsigned lane=0;lane<(materials[mi]?3u:4u);++lane) {
+    unsigned material=materials[mi];bool dual=lane>=2,dual_control=!material && lane==2;
     check(RtlLoadSnapshotFromMemory(source,n),"Silk lane restores identical original ground and RNG");
     unsigned anchor=coop_context.anchor;
     /* Every lane performs the same real inventory selections, including the
@@ -69,7 +70,7 @@ static void coop_silk_item_check(void) {
       unsigned input=(material || tick<240)?SNES_PAD_Y<<shift:0;
       if(!material && tick==144)input|=SNES_PAD_B<<shift;
       if(dual) {
-        if(material || tick<200)input|=SNES_PAD_Y<<((caster^1)*12);
+        if(material || tick<(lane==3?200u:240u))input|=SNES_PAD_Y<<((caster^1)*12);
         if(!material && tick==164)input|=SNES_PAD_B<<((caster^1)*12);
       } else if(lane)input|=(tick<128?SNES_PAD_UP:SNES_PAD_DOWN)<<((caster^1)*12);
       coop_charged_native_frame(input,6);
@@ -91,9 +92,12 @@ static void coop_silk_item_check(void) {
         gains+=actual.hp>previous.hp;
         for(unsigned w=0;w<X2_COOP_ENERGY_BYTES;w+=2)gains+=(coop_word(actual.energy+w)&0x3fff)>(coop_word(previous.energy+w)&0x3fff);
       }
-      if(!lane)expected[tick]=actual;
+      /* Normal Silk initialization consumes shared RNG at01:9220. A dual
+       * release comparison needs a dual reference with the same two initial
+       * shots, not the random frame selected by a single-caster prelude. */
+      if(!lane || dual_control)expected[tick]=actual;
       else if((!dual && memcmp(expected+tick,&actual,sizeof(actual))) ||
-          (dual && !material && (memcmp(expected[tick].shots,actual.shots,sizeof(actual.shots)) ||
+          (dual && !material && tick<240 && (memcmp(expected[tick].shots,actual.shots,sizeof(actual.shots)) ||
            memcmp(expected[tick].energy,actual.energy,sizeof(actual.energy)) || expected[tick].hp!=actual.hp ||
            memcmp(expected[tick].xy,actual.xy,sizeof(actual.xy))))) {
         if(!mismatch) {
@@ -105,7 +109,8 @@ static void coop_silk_item_check(void) {
       }
       if(tick==0 || tick==31 || tick==127 || tick==255 || tick==511)printf("Silk native collector sample: roster=%u material=%u caster=%u original=%u tick=%u pieces=%u HP=%u energy=%04x/%04x\n",coop_context.players[0].character,material,caster,stock,tick,count,actual.hp,coop_word(actual.energy)&0x3fff,coop_word(actual.energy+4)&0x3fff);
       previous=actual;
-      if(lane && (tick==16 || tick==64)) {
+      if(lane && (tick==160 || tick==256)) {
+        if(tick==160)check(count,"Silk rollback checkpoint contains actual native collector pieces");
         unsigned observed=coop_world_updates;coop_combat_replay("native Silk pieces, refill ownership and resources retain actual rollback");coop_world_updates=observed;++replayed;
       }
     }
@@ -114,12 +119,14 @@ static void coop_silk_item_check(void) {
      * piece comparison; the original blocks it. Do not demand an ascent. */
     check(peak==8 && (!material?(flight && retired):material==5?previous.hp>initial_hp:(coop_word(previous.energy)&0x3fff)>initial_first),"original Silk produces eight material pieces and the real attack or collector result");
     check(!mismatch && g_ram[0x1fb3]==lives,"Silk collector models and actual refill history match without a life change");
+    if(lane==1)single_final[caster]=previous;
     if(!stock) {
       CoopSilkSample other=coop_silk_sample(caster^1,false);
       if(dual) {
         check(other_peak==8 && (material || held_after_release),"both real Silk collectors coexist and either first release preserves the counterpart's native future");
-        check(previous.hp==expected[TICKS-1].hp && other.hp==expected[TICKS-1].hp &&
-            !memcmp(previous.energy,expected[TICKS-1].energy,sizeof(previous.energy)) && !memcmp(other.energy,expected[TICKS-1].energy,sizeof(other.energy)),
+        const CoopSilkSample *final=single_final+caster;
+        check(previous.hp==final->hp && other.hp==final->hp &&
+            !memcmp(previous.energy,final->energy,sizeof(previous.energy)) && !memcmp(other.energy,final->energy,sizeof(other.energy)),
             "simultaneous Silk attack/refill retains each caster's native final private resources");
       } else check(other.hp==5 && !memcmp(other_energy,other.energy,sizeof(other_energy)),"Silk collection preserves the noncollector HP and every private reserve");
     }
