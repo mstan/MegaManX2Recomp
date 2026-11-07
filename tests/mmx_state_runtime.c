@@ -3524,6 +3524,44 @@ static void coop_vehicle_check(void) {
   if(getenv("MMX2_CHASER_CHECK")) {coop_chaser_check();return;}
   coop_rabbit_check();
 }
+/* REL-012: distinguish native world cadence from host throughput. */
+static unsigned coop_cadence_missing;
+static void coop_cadence_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);
+  check(source!=NULL,"native cadence source allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native cadence source saves");
+  unsigned previous=coop_item_probe_slot,counts[3]={0},origin=coop_word(g_ram+X2_COOP_BODY+5);
+  for(unsigned lane=0;lane<3;++lane) {
+    bool stock=lane!=1;
+    check(RtlLoadSnapshotFromMemory(source,n),"native cadence restores the identical pre-workload source");
+    if(stock) {
+      unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
+      check(X2CoopContextSelect(&coop_context,g_ram,x),"native cadence original control selects X");coop_context.anchor=(uint8_t)x;
+      check(X2CoopRuntimeDetach(),"native cadence original control detaches the extra player");
+      /* Keep the same original ISA path/observers on both sides. This
+       * measures guest cadence, not a compiled-versus-interpreted host win. */
+      X2CoopControllerSetRoutingEnabled(true);
+    }
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+      uint8_t *body=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      coop_place(body,origin+32*seat,coop_word(body+8));memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
+    }
+    coop_item_probe_slot=~0u;coop_world_updates=0;uint64_t began=0;
+    for(unsigned tick=0;tick<660;++tick) {
+      if(tick==60){coop_world_updates=0;began=SDL_GetPerformanceCounter();}
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body)[0x28]=128;
+      frame(0);
+    }
+    double ms=1000.0*(SDL_GetPerformanceCounter()-began)/SDL_GetPerformanceFrequency();counts[lane]=coop_world_updates;
+    printf("Native cadence result: roster=%u lane=%u stock=%u hardware_frames=600 world_updates=%u wall_ms=%.3f stage=%u mode=%u/%u HP=%u flags=%u/%u\n",coop_context.players[0].character,lane,stock,counts[lane],ms,g_ram[0x1fad],g_ram[0xd1],g_ram[0xd2],g_ram[X2_COOP_BODY+0x27]&127,g_ram[0x1f24],g_ram[0x1f2b]);fflush(stdout);
+    check(counts[lane] && g_ram[0xd1]==4 && g_ram[0xd2]==4 && (g_ram[X2_COOP_BODY+0x27]&127) && !g_ram[0x1f24] && !g_ram[0x1f2b],"native cadence runs real living gameplay without a supplied freeze");
+    if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native cadence restores the co-op attachment");
+    else check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,"native cadence keeps both actual co-op actors living");
+  }
+  check(counts[0]==counts[2],"matched original cadence repeats exactly after the co-op lane");
+  coop_cadence_missing|=abs((int)counts[1]-(int)counts[0])>1;
+  printf("Native cadence decision: roster=%u original=%u coop=%u difference=%d\n",coop_context.players[0].character,counts[0],counts[1],(int)counts[1]-(int)counts[0]);
+  coop_item_probe_slot=previous;check(RtlLoadSnapshotFromMemory(source,n),"native cadence restores its unchanged source");free(source);
+}
 static unsigned coop_platform_camera_active,coop_platform_camera_reads,coop_platform_camera_x[2],coop_platform_camera_target;
 static void coop_platform_camera_observe(CpuState *cpu,uint32_t pc) {
   (void)pc;if(!coop_platform_camera_active || cpu->D!=0x1e58)return;
@@ -4696,7 +4734,8 @@ static void coop_native_check(unsigned roster) {
     bool charged_pair_focus=getenv("MMX2_CHARGED_PAIR_PROBE")!=NULL;
     bool charged_native_focus=getenv("MMX2_CHARGED_NATIVE_PROBE")!=NULL;
     bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
-    bool focused=platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL;
+    bool focused=cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4727,6 +4766,7 @@ static void coop_native_check(unsigned roster) {
       check(getenv("MMX2_BOSS_CHECK")!=NULL,"focused rematch qualification requires the original encounter gate");
       coop_boss_check(true);
     }
+    if(cadence_focus)coop_cadence_check();
     if(platform_timing_focus)coop_platform_check();
     if(charge_landing_focus)coop_zero_charge_landing_check(zero);
     if(interaction_focus)coop_player_overlap_check();
@@ -4780,6 +4820,7 @@ static void coop_native_check(unsigned roster) {
     check(X2CoopRuntimeDetach(),"co-op runtime detaches after balanced native passes");
     X2ZeroAssetsFree(coop_zero_assets);coop_zero_assets=NULL;
   }
+  if(getenv("MMX2_COOP_CADENCE_PROBE"))check(!coop_cadence_missing,"co-op preserves native hardware-frame world cadence within a single boundary update");
 }
 static void coop_fresh_process_check(void) {
   char error[256];
