@@ -77,5 +77,6 @@ static void coop_hunter_award_check(void) {
     if(!stock)coop_combat_replay("actual acquired Hunter progress and both private owners survive rollback");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Hunter reference restores co-op attachment");
   }
+  check(X2Display_SetFixedAspect(NULL),"Hunter award restores the configured adaptive view");
   check(RtlLoadSnapshotFromMemory(source,n),"Hunter award restores the earlier scene and progression");free(source);free(ready);
 }
