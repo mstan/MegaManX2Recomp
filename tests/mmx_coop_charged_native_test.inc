@@ -3,6 +3,7 @@
 enum { COOP_NATIVE_SHOT_PIXELS=256*128,COOP_NATIVE_SHOT_FRAMES=96 };
 static uint16_t coop_native_charged_pixels[COOP_NATIVE_SHOT_FRAMES][COOP_NATIVE_SHOT_PIXELS];
 static uint8_t coop_native_charged_pose[COOP_NATIVE_SHOT_FRAMES][64];
+static uint8_t coop_native_charged_all[COOP_NATIVE_SHOT_FRAMES][9][64];
 static unsigned coop_native_charged_missing,coop_native_charged_x,coop_native_charged_y;
 static unsigned coop_native_charged_cost;
 static bool coop_charged_native_ready(const uint8_t *body,unsigned weapon) {
@@ -103,6 +104,24 @@ static void coop_charged_first_pose(uint8_t out[64],int seat) {
     if(b[0]){memcpy(out,b,64);return;}
   }
 }
+static void coop_charged_all_poses(uint8_t out[9][64],int seat) {
+  memset(out,0,9*64);
+  for(unsigned slot=0;slot<9;++slot) {
+    const uint8_t *p=seat<0 || (unsigned)seat==coop_context.current?g_ram+X2_COOP_SHOTS+slot*64:coop_context.players[seat].shots+slot*64;
+    if(p[0])memcpy(out[slot],p,64);
+  }
+}
+static void coop_charged_picture_pair(const uint16_t *original,const uint16_t *actual,unsigned weapon) {
+  const char *prefix=getenv("MMX2_CHARGED_NATIVE_EXPORT");if(!prefix)return;
+  char path[1024];check(snprintf(path,sizeof(path),"%s.w%u.r%u.ppm",prefix,weapon,coop_context.players[0].character)<sizeof(path),"native charged comparison picture path fits");
+  FILE *f=fopen(path,"wb");check(f!=NULL,"native charged comparison picture opens");fprintf(f,"P6\n512 128\n255\n");
+  for(unsigned y=0;y<128;++y)for(unsigned side=0;side<2;++side)for(unsigned x=0;x<256;++x) {
+    unsigned p=(side?actual:original)[y*256+x];uint8_t rgb[3]={0};
+    if(p&32768)for(unsigned c=0;c<3;++c)rgb[c]=(uint8_t)((((p>>(c*5))&31)*255+15)/31);
+    fwrite(rgb,1,3,f);
+  }
+  check(!fclose(f),"native charged original/private picture pair saves");
+}
 static void coop_charged_native_reference(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved && !X2CoopRuntimeAttached(),"charged art reference starts in original single-player code");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"charged original source saves");
@@ -133,6 +152,7 @@ static void coop_charged_native_reference(void) {
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
     bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d);by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
     coop_charged_first_pose(coop_native_charged_pose[tick],-1);const uint8_t *p=coop_native_charged_pose[tick];
+    coop_charged_all_poses(coop_native_charged_all[tick],-1);
     if(p[0]){if(p[10]<32)classes|=1u<<p[10];pending+=(p[0x17]&128)!=0;}
     coop_charged_native_frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y:0,weapon);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
     if(tick<16)printf("Native charged original sample: tick=%u live=%u class=%02x modes=%u/%u/%u group=%02x pose=%02x attr=%02x tile=%02x opaque=%u\n",tick,p[0],p[10],p[1],p[2],p[3],p[0x16],p[0x17],p[0x11],p[0x18],opaque);
@@ -191,19 +211,21 @@ static void coop_charged_native_check(void) {
   coop_charged_native_aux_sample((int)x);
   if(weapon)check(coop_charged_native_ready(body,weapon),"actual co-op held Fire reaches its native charged release state");
   unsigned changed=0,model=0,visible=0,compared=0,first=~0u;uint16_t actual[COOP_NATIVE_SHOT_PIXELS];
-  static const unsigned fields[]={0,1,2,3,10,0x16,0x17,0x18,0x31,0x32};
+  static const unsigned fields[]={0,1,2,3,4,5,6,7,8,9,10,11,0x11,0x16,0x17,0x18,0x1a,0x1b,0x1c,0x1d,0x20,0x21,0x31,0x32};
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
     body=x==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[x].body;
     int bx=(int)coop_word(body+5)-(int)coop_word(g_ram+0x1e5d),by=(int)coop_word(body+8)-(int)coop_word(g_ram+0x1e60);
     uint8_t pose[64];coop_charged_first_pose(pose,x);unsigned different_model=0;
-    for(unsigned i=0;i<sizeof(fields)/sizeof(fields[0]);++i)if(pose[fields[i]]!=coop_native_charged_pose[tick][fields[i]]) {
-      ++different_model;printf("Native charged descriptor observation: roster=%u tick=%u field=%02x original=%02x private=%02x\n",coop_context.players[0].character,tick,fields[i],coop_native_charged_pose[tick][fields[i]],pose[fields[i]]);
+    uint8_t all[9][64];coop_charged_all_poses(all,x);
+    for(unsigned slot=0;slot<9;++slot)for(unsigned i=0;i<sizeof(fields)/sizeof(fields[0]);++i)if(all[slot][fields[i]]!=coop_native_charged_all[tick][slot][fields[i]]) {
+      ++different_model;if(!model)printf("Native charged descriptor observation: roster=%u tick=%u slot=%u field=%02x original=%02x private=%02x\n",coop_context.players[0].character,tick,slot,fields[i],coop_native_charged_all[tick][slot][fields[i]],all[slot][fields[i]]);
     }
     model+=different_model!=0;
     coop_charged_native_frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y<<(x*12):0,weapon);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
     for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)differences+=actual[i]!=coop_native_charged_pixels[tick][i];
     changed+=differences!=0;compared+=!different_model;
     if(differences && first==~0u){
+      coop_charged_picture_pair(coop_native_charged_pixels[tick],actual,weapon);
       unsigned native_only=0,private_only=0,color=0;
       for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)if(actual[i]!=coop_native_charged_pixels[tick][i]){native_only+=!actual[i];private_only+=!coop_native_charged_pixels[tick][i];color+=actual[i] && coop_native_charged_pixels[tick][i];}
       printf("Native charged pixel difference: roster=%u tick=%u native_only=%u private_only=%u color=%u original_attr=%02x private_attr=%02x first_slot=%u\n",coop_context.players[0].character,tick,native_only,private_only,color,coop_native_charged_pose[tick][0x11],pose[0x11],PPU_objPriority(g_ppu)?(g_ppu->oamaddl&254):0);
