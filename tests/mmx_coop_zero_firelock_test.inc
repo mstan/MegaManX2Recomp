@@ -32,12 +32,31 @@ static void coop_zero_firelock_check(const void *source,size_t n,unsigned boss) 
   check(RtlLoadSnapshotFromMemory(ready,rn),"native killing blow restores the identical genuinely prepared Zero");
   /* One HP is a kill prerequisite. Original native contact/death code alone
    * must produce HP0, the actual world lock and the departure/result script. */
-  g_ram[boss+0x27]=1;coop_zero_firelock_frame(SNES_PAD_RIGHT<<(x*12));unsigned elapsed=0;
-  for(;elapsed<900 && (g_ram[boss+0x27]&127);++elapsed)coop_hit_frame(boss,elapsed%12==0?SNES_PAD_Y<<(x*12):0,false,true);
-  check(!(g_ram[boss+0x27]&127),"actual native X projectile supplies the boss killing blow before the lock test");
+  unsigned kind=g_ram[boss+10];g_ram[boss+0x27]=1;unsigned elapsed=0,killed=0;
+  for(;elapsed<900 && !killed;++elapsed) {
+    check(g_ram[boss] && g_ram[boss+10]==kind && (g_ram[boss+0x27]&127)==1,
+        "native boss remains the same living one-HP parent until the killing blow");
+    /* Reuse coop_boss_check's qualified position/protection prerequisite.
+     * Keeping only the old body Y is unsafe in this vertical arena. */
+    unsigned bx=coop_word(g_ram+boss+5),by=coop_word(g_ram+boss+8);
+    unsigned cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
+    for(unsigned seat=0;seat<2;++seat) {
+      uint8_t *b=coop_hurt_body(seat);unsigned px=bx-(seat==x?64:112),py=by+14;
+      if(px<cx+24)px=cx+24;if(px>cx+208)px=cx+208;
+      if(py<cy+24)py=cy+24;if(py>cy+208)py=cy+208;
+      coop_place(b,px,py);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+      b[0x27]=(uint8_t)((b[0x27]&128)|g_ram[0x1fd1]);b[0x28]=128;
+    }
+    unsigned pad=elapsed%12==0?SNES_PAD_RIGHT:elapsed%12==1?SNES_PAD_Y:0;
+    frame(pad<<(x*12));
+    check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "both native boss-test actors remain alive through the killing-blow prerequisite");
+    killed=g_ram[boss] && g_ram[boss+10]==kind && !(g_ram[boss+0x27]&127);
+  }
+  check(killed,"actual native X projectile supplies the boss killing blow before the lock test");
   unsigned waited=0;for(;waited<240 && !g_ram[0x1f36] && g_ram[0xd1]==4 && g_ram[0xd2]==4;++waited)coop_zero_firelock_frame(0);
   printf("Native Zero fire-lock prerequisite: roster=%u zero=%u held=%u kill_frames=%u waited=%u HP=%u lock=%02x scene=%u/%u active=%u combo=%u ready=%u slash=%u action=%02x/%02x\n",coop_context.players[0].character,zero,held,elapsed,waited,g_ram[boss+0x27]&127,g_ram[0x1f36],g_ram[0xd1],g_ram[0xd2],X2CoopRuntimeActive(),z->combo,z->ready,z->slash,coop_hurt_body(zero)[2],coop_hurt_body(zero)[3]);
-  check(g_ram[0x1f36] && g_ram[0xd1]==4 && g_ram[0xd2]==4 && !z->slash,"real boss death reaches the native stage-clear lock before departure");
+  check(g_ram[0x1f36] && g_ram[0x1f36]<128 && g_ram[0xd1]==4 && g_ram[0xd2]==4 && !z->slash,"real boss death reaches the native stage-clear lock before departure");
   unsigned locked=0,bypass=0,offensive=0,replayed=0;
   for(unsigned tick=0;tick<20;++tick) {
     unsigned before=g_ram[0x1f36];coop_zero_firelock_frame(tick==0?fire:0);locked+=before!=0;
