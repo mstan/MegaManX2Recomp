@@ -48,12 +48,13 @@ static void coop_zero_capture_lock_check(const void *source,size_t n,unsigned bo
         uint8_t *partner=coop_hurt_body(other);
         coop_place(partner,coop_word(v+5)+8,coop_word(v+8));memcpy(partner+0x22,partner+5,2);memcpy(partner+0x24,partner+8,2);memset(partner+0x1a,0,4);partner[4]=partner[7]=0;
       }
-      bool before=(g_ram[boss+0x36]&1) && coop_capture_child_locked(v),fire=fire_lane && tick>=delay && tick<delay+24;
+      bool before=(g_ram[boss+0x36]&1) || coop_capture_child_locked(v),fire=fire_lane && tick>=delay && tick<delay+24;
       requested+=before && fire;
       if(stock) {g_ram[X2_COOP_BODY+0x28]=128;frame(fire?SNES_PAD_Y:0);}
       else coop_zero_firelock_frame(fire?SNES_PAD_Y<<(zero*12):0);
       unsigned shots=0;for(unsigned slot=0;slot<9;++slot) {const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+slot*64:coop_hurt_owned_shot(zero,X2_COOP_SHOTS+slot*64);shots+=p[0]!=0;}
-      if(before && (g_ram[boss+0x36]&1)) {
+      v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(zero);
+      if(before && ((g_ram[boss+0x36]&1) || coop_capture_child_locked(v))) {
         ++pinned;if(!stock) {stolen+=coop_capture_child_locked(coop_hurt_body(other));slash+=z->slash!=0;}
         for(unsigned slot=0;slot<9;++slot) {const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+slot*64:coop_hurt_owned_shot(zero,X2_COOP_SHOTS+slot*64);if(!p[0])continue;
           if(coop_word(p+0x3e)==0x5a53) {++tagged;offensive+=coop_word(p+0x20)!=0;}else ++untagged;
