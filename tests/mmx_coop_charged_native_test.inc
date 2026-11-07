@@ -154,7 +154,13 @@ static void coop_charged_native_reference(void) {
     coop_charged_first_pose(coop_native_charged_pose[tick],-1);const uint8_t *p=coop_native_charged_pose[tick];
     coop_charged_all_poses(coop_native_charged_all[tick],-1);
     if(p[0]){if(p[10]<32)classes|=1u<<p[10];pending+=(p[0x17]&128)!=0;}
-    coop_charged_native_frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y:0,weapon);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
+    unsigned input=tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y:0;
+    if(weapon && tick==16 && getenv("MMX2_CHARGED_NATIVE_CANCEL"))input=SNES_PAD_R;
+    coop_charged_native_frame(input,weapon);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
+    if(weapon && tick==17 && getenv("MMX2_CHARGED_NATIVE_CANCEL")) {
+      printf("Native charged weapon change: stock=1 from=%u to=%u\n",weapon,g_ram[X2_COOP_BODY+0x33]);
+      check(g_ram[X2_COOP_BODY+0x33]!=weapon,"actual native shoulder input changes weapon during the charged effect");
+    }
     if(tick<16)printf("Native charged original sample: tick=%u live=%u class=%02x modes=%u/%u/%u group=%02x pose=%02x attr=%02x tile=%02x opaque=%u\n",tick,p[0],p[10],p[1],p[2],p[3],p[0x16],p[0x17],p[0x11],p[0x18],opaque);
 
   }
@@ -221,7 +227,13 @@ static void coop_charged_native_check(void) {
       ++different_model;if(!model)printf("Native charged descriptor observation: roster=%u tick=%u slot=%u field=%02x original=%02x private=%02x\n",coop_context.players[0].character,tick,slot,fields[i],coop_native_charged_all[tick][slot][fields[i]],all[slot][fields[i]]);
     }
     model+=different_model!=0;
-    coop_charged_native_frame(tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y<<(x*12):0,weapon);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
+    unsigned input=tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y<<(x*12):0;
+    if(weapon && tick==16 && getenv("MMX2_CHARGED_NATIVE_CANCEL"))input=SNES_PAD_R<<(x*12);
+    coop_charged_native_frame(input,weapon);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
+    if(weapon && tick==17 && getenv("MMX2_CHARGED_NATIVE_CANCEL")) {
+      printf("Native charged weapon change: stock=0 roster=%u from=%u to=%u\n",coop_context.players[0].character,weapon,body[0x33]);
+      check(body[0x33]!=weapon,"actual co-op shoulder input changes weapon during the charged effect");
+    }
     for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)differences+=actual[i]!=coop_native_charged_pixels[tick][i];
     changed+=differences!=0;compared+=!different_model;
     if(differences && first==~0u){
