@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,198 passes,86 open** (26 known implementation gaps and60 partial/
+items,198 passes,86 open** (29 known implementation gaps and57 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4191,7 +4191,8 @@ Only a genuine constrained passage can qualify ZER011/025/026.
 E69 closes DMG-003 and DMG-018 without a product fix. Windows0507867,
 SHA256f0d421c2889ad7095e9b06c4fc5c3fc5ec87345944a40a23a79d0a40dccb3de5.
 `friendly-native-special-server-result.json` child0,34 charged native weapon
-cases across both seats/rosters; native clockC8 before actual release, live
+cases across both seats/rosters; native charge readiness before actual release
+(C8 for most weapons,8C/08 for Silk in the retained raw logs), live
 offensive geometry, unchanged unprotected teammate HP/hurt/immunity/status
 and actual rollback. Crystal's charged time effect correctly has no attack
 box: native reserve1C00->1900 and original shared flags/time register changes
@@ -6253,3 +6254,72 @@ Audited e112-cleanup.json removes six superseded/rejected QA executables,
 194,411,190 bytes, after terminal jobs and exact hash/containment/process checks.
 Accepted final QA, source and raw evidence remain; existing wrappers remove
 their disposable runtime profiles. No owner files or saves are cleanup targets.
+
+
+## E113: charged native pictures reveal three deferred rendering gaps
+
+No production change or new PASS. WPN-009, WPN-015 and WPN-018 move U->I.
+The existing independent original Cx4/OAM/live-VRAM oracle now reuses the
+identical prepared co-op world/RNG prerequisite for a detached original X
+control. Native shoulder input selects each weapon/palette; original held Fire
+reaches C8, then genuine release allocates the charged family. Sample96 real
+world updates, not an assumed NMI cadence. All9 slots match24 occupancy,
+lifecycle, position/fraction, velocity, pose/tile/directory and collision-
+descriptor fields in both X seats. Total hold/release reserve debit matches each
+paired original; it includes the initial ordinary shot, not only the charged
+release. Other native co-op characters are present and idle. This does not
+qualify their charged weapons or the remaining damage/cancellation contracts.
+
+| Candidate | Original charged class | Total debit, paired control | Native/private picture decision |
+| --- | --- | --- | --- |
+| WPN-009 Bubble |11|02E0 X-first;0340 Zero-first|12 different frames per roster. P1 first65: one overlap pixel RGB206/115/239 becomes49/156/140. |
+| WPN-015 Spin Wheel |13|0400|P1 first16:353 native pixels missing from the outer wheel;75 different pictures. P2 has76 differences. |
+| WPN-018 Sonic Slicer |14|0280|P1 first13:153 native pixels missing from the arc;27 different pictures. P2 has28 differences. |
+| WPN-027 Magnet Mine |16|0400|P1 matches96/96 pictures. P2 differs only at0:84 native charge-particle pixels, the existing VIS-014 gap; remaining95 frames match. |
+
+Zero-first first0 differences are the known P2 pre-emission charge effect;
+they are not new weapon defects. The three new failures also have distinct
+P1 post-emission evidence. Native/private PNG pairs under charged-{bubble,
+wheel,slicer}-matched-right.w{4,8,10}.r0 show the actual color/shape losses.
+Missing growth/arc detail and overlap ordering may share work with VIS-011;
+these are acceptance-gap counts, not a claim of three unrelated root causes.
+Defer implementation and the remaining contracts to the final repair phase.
+Stop repeating these measured charged-art cases on unchanged code.
+
+Accepted defect source24eb8c8, mmx_charged_special_24eb8c8.exe,
+SHA2568fe618e683e9eb85d157f554d279bab6ef30aa7d135918069f571d707cb49ccb.
+charged-special-evidence-build-result.json0. The four charged-{bubble,wheel,
+slicer,mine}-matched-right-result.json files exit1 solely at the final native
+picture assertion; their earlier original/selection/charge/geometry/reserve
+checks pass. No full passing process, reset/plugin tail or new rollback gate
+is inferred from these expected failures. Necessary raw logs and actual
+pixel pairs remain in the existing evidence directory.
+
+WPN-027 stays U. A real R request during the active native Mine is refused
+(14->14), rather than cancelling it. Both co-op X seats preserve that native
+refusal, all96 models and paired debit in charged-mine-refusal-result.json1;
+its only final picture failure is existing VIS-014. Sourcee8af50f, frozen
+mmx_charged_special_e8af50f.exe, SHA256
+c204a540ddf41487440222cfc6d3999ef9df85752ef544af9bd337b4e3779ced;
+charged-special-refusal-build-result.json0. The earlier6a1ce5e assumption that
+R must change the native active weapon is a rejected prerequisite, not a defect.
+Charged Mine damage, retirement and other applicable cancellation remain open.
+
+Silk WPN-012 stays U. Original charge140/state08 after201 hardware frames and
+still after600 observed native updates disproves a generic C8-at-boundary
+prerequisite; retained E69 raw logs independently show8C/08 for all Silk cases.
+Its release in this standalone setup produces transient class12/state10 and
+only one visible frame, so the existing positive original-emission gate rejects
+it before co-op. Earlier fixed-duration and C8 waits do not establish an
+implementation gap. Stop further standalone Silk clock/room/input variants;
+resolve its actual native collector/attack prerequisite when returning to it.
+Spin Wheel facing1 likewise rejects its original visibility prerequisite
+(6 visible frames) before co-op; no left-facing acceptance/failure is claimed.
+The older unmatched-world Spin run is superseded by the matched evidence above.
+
+Production src/, CMake, pins and X2RS19/X2CC10 remain9929f22. Automated Windows
+QA stays muted/focus-preserving; no original ROM, owner save or setting changes.
+Audited e113-cleanup.json removes five exact inactive superseded QA EXEs,
+162,037,953 bytes; current defect/refusal binaries, source, raw logs and small
+image evidence remain. Existing wrappers clean disposable runtime profiles.
+Current284=198PASS+29I+57U=86open;64OUT. Continue independent U before repairs.

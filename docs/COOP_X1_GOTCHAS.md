@@ -223,3 +223,14 @@ Original live-arena activation bypasses shaft approach; relative positioning
 and1HP are prerequisites, without supplied victory/progress. Hardware lag must
 not substitute for an observed neutral Select release. Separate shaft/platform
 hazards and during-script deaths stay unverified; stop intro-completion setups.
+
+
+E113 adds WPN-009/015/018 under G008/G031/G032: matched original world/RNG,
+actual shoulder/C8 release, all9 native projectile models96/96 and paired
+reserve debit agree, but Bubble overlap color, Spin growth and Slicer arc
+pixels differ in actual original/private image pairs. These are three deferred
+acceptance gaps; a shared art/order cause remains possible. P2 charge-particle
+loss is existing VIS-014. Mine matches post-emission pictures and native active
+R refusal; damage/remaining lifecycle fidelity keeps WPN-027 U. Rejected Silk
+and facing1 Wheel original controls do not establish defects. Stop unchanged
+art reruns and further standalone Silk clock/room/input variants.
