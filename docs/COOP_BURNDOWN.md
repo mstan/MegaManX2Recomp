@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,186 passes,98 open** (23 known implementation gaps and75 partial/
+items,187 passes,97 open** (23 known implementation gaps and74 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5476,3 +5476,44 @@ implementation gap added or repaired. Current284 active=186PASS+23I+75U=98open;
 through measured SERVER CPU/RAM pressure with the exact prepared Windows jobs;
 no separate-machine gameplay has run or gained acceptance credit. Keep working
 through U checks before the final23-gap implementation/validation phase.
+
+
+## E96: representative native solid collision qualified
+
+OBJ-009 passes. The bounded focus check identifies the already measured affected
+routes, rather than a new list of placements: generic08:CC7F/CD2E support/carry
+uses E02 and current E95 native airborne landing and rider/non-rider cases;
+late class45 height-map05:87AF uses E33/E36. The current height_floor function
+is identical to qualified productad18395 (function-text SHA256
+2e5e7e208b7e45553c47fdd27e111c12c8458633a42eb86e0b953c9e9a580c5f).
+The item-solid01:D822 response and register handling retain9fcda70, with a later
+partner_enabled scene/freeze eligibility guard. Recheck that changed guard on
+the current build using the existing authored moving-claw setup.
+
+Windows source9160087, frozen QA SHA256
+f5cdec2bcc8cecdc6e36c1ba3a1519deaf53f5a0feb8d415bd15970901a2815f.
+solid-current-build-result.json and solid-current-local-result.json child0;
+two common completion markers and actual fresh/reset/plugin tails pass.
+All six both-roster/both-living/either-sole-survivor cases use original authored
+allocation, construction and motion. Positions/protection and held height only
+isolate horizontal collision over the gap; they supply no actor/contact/carry
+or horizontal-boundary result. Actual Right input and original body collision
+leave every living seat16/17px left of the moving claw, with42..48 original
+contacts. Withdrawn seats have0 contacts. Object dispatch equals actual native
+world updates56..60 over64 host frames; the shared object is not replayed.
+All six actual native collision rollback checks pass. Raw native item-side
+records remain in solid-current-local.log.
+
+This resolves the representative generic solid-boundary contract. Claw top/carry,
+custom elevator boarding/latches, vehicle hazards and friendly-projectile riders
+retain their separate open IDs. No per-placement audit, new general fixture,
+renderer reader or duplicate OS pass is added. Production src/, CMake and pins
+remain9929f22/X2RS19/X2CC10. Current284=187PASS+23I+74U=97open;64OUT.
+
+E95 central push completed121.5s/0. The exact NET-017 Windows LAN job remains
+healthy and queued under measured SERVER pressure; keep the existing job rather
+than replacing it. While waiting, the next local decision is REL-012 native game
+cadence: compare matched original/co-op/original world progress over fixed
+hardware-frame windows using the existing native host, before attributing old
+display-count differences to game speed or host performance. Preparation alone
+is not a measured result or acceptance.

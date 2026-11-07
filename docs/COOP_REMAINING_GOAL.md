@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:186PASS,23I and75U (98open).
+The current active ledger is284 co-op criteria:187PASS,23I and74U (97open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -65,6 +65,9 @@ existing records without gratuitously expanding the inventory. A rejected approa
 
 ## Next independent evaluation
 
+E96 qualifies OBJ-009 representative native solid boundaries from current authored
+claw cases and existing generic/height-map evidence. Stop another generic solid
+fixture or placement inventory; distinct open handlers retain their own rows.
 E95 qualifies OBJ-007 generic native carry before camera reads: both rosters,
 both/either/sole riders,320 samples with zero late carry/target mismatches.
 Reuse that acceptance; distinct claw/elevator/vehicle rows remain open.
@@ -91,7 +94,10 @@ PC job at the same future epoch once SERVER is admitted; never restart a healthy
 queue or count it as testing. Exact staging/cleanup paths are in E94.
 Same-host current-fixture preparation does not close NET-017/018. Do not repeat
 Linux or expand transport infrastructure. Continue independent U work if real
-test capacity remains unavailable. Confirmed defects join the23 deferred gaps.
+test capacity remains unavailable. REL-012 native cadence is the next local
+decision, using the existing host and matched original/co-op/original fixed
+hardware-frame windows; do not infer a host timing regression from display
+counts or count prepared measurements as acceptance. Confirmed defects join the23 deferred gaps.
 
 ## Resume the existing work
 

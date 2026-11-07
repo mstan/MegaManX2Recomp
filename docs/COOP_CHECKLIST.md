@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-07.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 186 passed, 98 open**
-(23 known implementation gaps; 75 partial/unverified).
+**284 co-op acceptance items: 187 passed, 97 open**
+(23 known implementation gaps; 74 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -35,18 +35,18 @@ No complete campaign acceptance or release-ready package is claimed.
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
 | WPN: Native X2 weapons and special effects | 33 | 14 | 19 | 2 | 17 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 0 | 6 |
-| OBJ: Platforms, solid mechanisms and vehicles | 20 | 9 | 11 | 0 | 11 |
+| OBJ: Platforms, solid mechanisms and vehicles | 20 | 10 | 10 | 0 | 10 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 4 | 5 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 16 | 14 | 9 | 5 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 0 | 11 |
-| **Total** | **284** | **186** | **98** | **23** | **75** |
+| **Total** | **284** | **187** | **97** | **23** | **74** |
 
 ## Next implementation/evaluation queue
 
-E92 adds VIS-011 native follow-up charged-buster bitmap corruption and VIS-014 missing P2 X pre-emission charge effect. E94 qualifies NET-024 cancel/disconnect and fresh native offline return. E95 qualifies generic native carry timing OBJ-007. Current23 deferred gaps/75U; these findings earn no pass credit. E88 shared render-count checksum defect VIS-017 remains deferred (beads-8wg.2.201).
+E92 adds VIS-011 native follow-up charged-buster bitmap corruption and VIS-014 missing P2 X pre-emission charge effect. E94 qualifies NET-024 cancel/disconnect and fresh native offline return. E95 qualifies generic native carry timing OBJ-007. E96 qualifies representative solid collision OBJ-009. Current23 deferred gaps/74U; these findings earn no pass credit. E88 shared render-count checksum defect VIS-017 remains deferred (beads-8wg.2.201).
 
 E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008). E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010). E83 adds earned P2 X armor loss under Zero world ownership (VIS-009), now20 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017); E84 qualifies clean Unicode-folder native startup/settings (REL-008); E85 qualifies native X/Zero overlap, transparent outlines and world occlusion in both rosters/facings (VIS-015). E87 qualifies native/wide same-stage record rearming and one-life retry (CAM-007), using both rosters and reachable P1/P2 world ownership. The rejected force prerequisite leaves NAT-014/DMG-013 unverified. E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
 
@@ -251,7 +251,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **OBJ-006** (U) Custom elevators keep independent boarding/rider latches. Evidence/gap: Authored caller qualification remains. X1: G014,G019.
 - [x] **OBJ-007** (PASS) Carry reaches each actual rider before camera reads and never moves a non-rider. Evidence: E95 actual native type2C construction, airborne landing and motion; both/either rider with nearby non-rider and either sole survivor through real withdrawal, both rosters.320 native camera samples show the same-frame final rider positions and exact living-party/native camera target, zero late carries/mismatches; riders move8px, non-riders0. All10 actual rollback checks and common fresh/reset/plugin tails pass. Seeded native descriptor covers the affected generic carry path; distinct claw/elevator/vehicle handlers retain their own rows. X1: G017,G018.
 - [ ] **OBJ-008** (U) Applicable standable X2 boss/enemy bodies support and carry actual riders. Evidence/gap: Resolve/test actual X2 callers. X1: G014,G019.
-- [ ] **OBJ-009** (U) Distinct solid-object collision handlers affected by co-op stop either player at native boundaries; representative objects cover shared handlers. Evidence/gap: Validate representative solids for each distinct co-op collision path; repeated placements do not require separate qualification. X1: G021.
+- [x] **OBJ-009** (PASS) Distinct solid-object collision handlers affected by co-op stop either player at native boundaries; representative objects cover shared handlers. Evidence: E96 maps generic08:CC7F/CD2E to E02/E95 native platform landing/carry, late class45 helper05:87AF to unchanged E33/E36 height-map support, and item-solid01:D822 to current Windows six authored moving-claw cases. Both seats/rosters and either sole survivor stop at native gap16/17px; withdrawn seats receive0 contacts, and original object dispatch equals world updates56..60 over64 host frames. Actual rollback/common tails pass. This uses representative affected handlers; distinct claw-top/carry, elevators, vehicles and friendly-projectile support keep their own open contracts. X1: G021.
 - [ ] **OBJ-010** (U) Native sensors/turrets retain the actual tripper for their delayed target response. Evidence/gap: Resolve/test actual X2 sensor callers. X1: G022.
 - [ ] **OBJ-011** (U) Applicable bounce/jump mechanisms retain their triggering seat and ignore nearby non-riders. Evidence/gap: Resolve/test authored mechanisms. X1: G011,G014.
 - [ ] **OBJ-012** (U) Returns onto conveyors/moving floors use native support and resume normal motion. Evidence/gap: Static joins/generic air return are insufficient. X1: G012,G045.
@@ -653,3 +653,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E94:** NET-024 passes on Windows: eight actual cancel/disconnect/leaver/roster cases,16 peer teardowns and16 fresh native offline launches. Actual barrier Escape/peer-disconnect clears transport; each own offline plan/root/current autosave/local X3 source and exact original-to-final personal config survive. Native stage1/HP7 resumes, idle/P2-only input stays128px, P1 Right reaches146px and Fire emits a real projectile. Sourcebd7cc64/QA5c8bb8862a2a037e5535b7efc01fa17598580fc090733b72aabbdc0b79fc22a1 supplies three cases; source0c47496/QAaebf90c4cc5f0725f7271e9e55963720f0311b9040ec1742c301e71afbaeda0f supplies remaining five. All eight child0 and both shared completion markers. Earlier config-rewrite/legacy-renderer/intermediate-config/constant-LAN-seat assumptions are rejected test prerequisites/oracles, not product defects. No literal automatic OS relaunch/UI click, physical-device, separate-machine or final-package acceptance is inferred. Runtime/pins remain9929f22/X2RS19/X2CC10.185PASS+23I+76U=99open;64 historical OUT.
 
 - **E95:** OBJ-007 passes, Windows source002889f/QA2b4769b5d9a30439868b3e14f545692a39307d9c7102449d197b08af16665f48. platform-camera-coop-build/local-result.json child0, two common markers/fresh-reset-plugin tail. Both rosters ? five real both/either/sole-rider cases; native2C constructor/airborne landing and80 updates,32 steady camera samples each.320 samples: late carries0/0 and camera target mismatches0; riders8px/non-riders0, original world owner or actual sole P2 owner, actual rollback10/10. Optional detached-reference attempt in d792d53 never reached its camera checkpoint; rejected prerequisite, no product defect or native timing-parity claim. Direct affected co-op camera/rider assertions all retained. Distinct claw/elevator/vehicle cases remain separate. Runtime/pins unchanged9929f22/X2RS19/X2CC10.186PASS+23I+75U=98open;64OUT.
+
+- **E96:** OBJ-009 passes from the actual handler/evidence mapping and one current guard check. Source9160087/QA f5cdec2bcc8cecdc6e36c1ba3a1519deaf53f5a0feb8d415bd15970901a2815f; solid-current-build/local-result.json child0, two common markers/fresh-reset-plugin tail. Six authored claw scenarios retain living-seat gaps-16/-17,42..48 original contacts, absent-seat0 contacts and exact dispatch/world equality56..60 over64 host frames; actual rollback passes. Generic platform boundaries/carry reuse current E95; class45 height_floor is byte-identical to qualified ad18395 and reuses E33/E36. The original item-solid response/register restoration remains9fcda70; its later scene/freeze eligibility guard is the reason for the current rerun. No new placement inventory or native top/elevator/vehicle/friendly-support acceptance. Runtime9929f22/state19/context10 unchanged.187PASS+23I+74U=97open;64OUT.
