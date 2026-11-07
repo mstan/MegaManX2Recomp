@@ -4940,3 +4940,15 @@ central Dolt endpoint was unavailable after the previous completed push; the
 normal central `bd dolt start` restored port30835 without killing shared work.
 The main issue remains in progress under its existing owner. Continue U
 evaluation; the20 implementation gaps remain deferred.
+
+E86 scheduling update: the SERVER retry request ended with wrapper exit2 and
+`launched_jobs:0`; its final capacity sample has100% CPU/zero free cores,
+then an eight-second capacity-probe timeout. It did not run the game. The
+request is terminal, not an expired observation of running QA. The corrected
+retry now uses `retry-visible-local-job.json`/session82083 on local Windows,
+reusing the frozen0525208 QA above; the ef71947 retry implementation is
+unchanged in that build. No extra executable copy or duplicate qualification
+is needed. The native cocoon request62339 remains live/queued; actual local
+and SERVER CPU pressure continue to gate starts. Both use the existing queue
+without terminating unrelated work or forcing reservations. E86 central sync
+completed181.2s/0. No new criterion passes, implementation gaps or runtime fixes.
