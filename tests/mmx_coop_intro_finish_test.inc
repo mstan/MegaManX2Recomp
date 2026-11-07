@@ -16,6 +16,17 @@ static unsigned coop_intro_head(unsigned parent) {
 }
 static uint8_t *coop_intro_finish_ready;
 static size_t coop_intro_finish_ready_size;
+static void coop_intro_finish_aim(unsigned head,unsigned shooter,bool stock) {
+  unsigned hx=coop_word(g_ram+head+5),hy=coop_word(g_ram+head+8),cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    if(!stock && coop_context.players[seat].status!=X2_COOP_ALIVE)continue;
+    uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+    int px=(int)hx-(seat==shooter?64:112),py=(int)hy+14;
+    if(px<(int)cx+24)px=(int)cx+24;if(px>(int)cx+208)px=(int)cx+208;
+    if(py<(int)cy+24)py=(int)cy+24;if(py>(int)cy+208)py=(int)cy+208;
+    coop_place(body,(unsigned)px,(unsigned)py);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
+  }
+}
 static void coop_intro_finish_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);check(source!=NULL,"intro completion source allocates");
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"intro completion source saves");
@@ -79,8 +90,15 @@ static void coop_intro_finish_check(void) {
     unsigned lives=g_ram[0x1fb3];
     if(lane>=2) {
       unsigned withdrawn=owner^1,held=0;frame(0);
-      for(;held<240 && coop_context.players[withdrawn].status==X2_COOP_ALIVE;++held)coop_hunter_award_frame(SNES_PAD_SELECT<<(withdrawn*12),false);
-      for(elapsed=0;elapsed<180 && coop_context.players[withdrawn].transport.phase;++elapsed)coop_hunter_award_frame(0,false);
+      /* This check owns completion, not avoiding the boss during setup.
+       * Reuse the accepted relative aiming/protection prerequisite while
+       * actual Select and the native beam prepare the sole-player roster. */
+      for(;held<240 && coop_context.players[withdrawn].status==X2_COOP_ALIVE;++held) {
+        coop_intro_finish_aim(head,shooter,false);coop_hunter_award_frame(SNES_PAD_SELECT<<(withdrawn*12),false);
+      }
+      for(elapsed=0;elapsed<180 && coop_context.players[withdrawn].transport.phase;++elapsed) {
+        coop_intro_finish_aim(head,shooter,false);coop_hunter_award_frame(0,false);
+      }
       printf("Native intro sole prerequisite: roster=%u lane=%u held=%u transport_wait=%u withdrawn=%u status=%u phase=%u anchor=%u owner_status=%u lives=%u/%u hp=%u/%u actors=%u,%u/%u,%u locks=%02x/%02x/%02x action=%02x/%02x\n",roster,lane,held,elapsed,withdrawn,coop_context.players[withdrawn].status,coop_context.players[withdrawn].transport.phase,coop_context.anchor,coop_context.players[owner].status,g_ram[0x1fb3],lives,coop_hurt_body(0)[0x27]&127,coop_hurt_body(1)[0x27]&127,coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8),g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+0x6e]);
       check(held<240 && elapsed<180 && coop_context.players[withdrawn].status==X2_COOP_ABSENT && coop_context.anchor==owner &&
           coop_context.players[owner].status==X2_COOP_ALIVE && g_ram[0x1fb3]==lives,"real Select prepares the intro sole-survivor owner without a life charge");
@@ -89,15 +107,7 @@ static void coop_intro_finish_check(void) {
     if(!stock)coop_combat_replay("actual intro parent/head and roster ownership survive rollback");
     g_ram[head+0x27]=1;unsigned killed=0;
     for(elapsed=0;elapsed<900 && !killed;++elapsed) {
-      unsigned hx=coop_word(g_ram+head+5),hy=coop_word(g_ram+head+8),cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
-      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
-        if(!stock && coop_context.players[seat].status!=X2_COOP_ALIVE)continue;
-        uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
-        int px=(int)hx-(seat==shooter?64:112),py=(int)hy+14;
-        if(px<(int)cx+24)px=(int)cx+24;if(px>(int)cx+208)px=(int)cx+208;
-        if(py<(int)cy+24)py=(int)cy+24;if(py>(int)cy+208)py=(int)cy+208;
-        coop_place(body,(unsigned)px,(unsigned)py);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
-      }
+      coop_intro_finish_aim(head,shooter,stock);
       unsigned hp=g_ram[head+0x27]&127,pad=elapsed%12==0?SNES_PAD_RIGHT:elapsed%12==1?SNES_PAD_Y:0;
       coop_hunter_award_frame(pad<<(shooter*12),stock);
       killed=hp==1 && g_ram[head] && g_ram[head+10]==14 && g_ram[head+11]==10 && !(g_ram[head+0x27]&127);
