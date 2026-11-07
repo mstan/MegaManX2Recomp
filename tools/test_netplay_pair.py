@@ -68,7 +68,7 @@ def main():
     p.add_argument("--force-mispredict", type=int, default=0, help="Inject corrupt late rows with the shared validation knob")
     p.add_argument("--guest-force-mispredict", type=int, help="Use a different guest injection interval to exercise overlapping corrections")
     p.add_argument("--door-entry", type=int, choices=(1, 2), help="Cross the authored final doorway with this entrant")
-    p.add_argument("--scene-late-ticks", help="Three comma-separated sample ticks for real500ms guest delays")
+    p.add_argument("--scene-late-ticks", help="Three comma-separated sample ticks for real110ms guest delays")
     p.add_argument("--zero-scene", type=int, choices=(1, 2), help="Replay final-Zero ownership/release/return for this entrant")
     p.add_argument("--roster", choices=("x", "zero"), default="zero", help="Host-agreed P1 character")
     args = p.parse_args()
@@ -168,6 +168,7 @@ def main():
         print(f"Peer {seat}: exit={process.returncode}; log={root / f'peer{seat}/pair.log'}")
         print("\n".join(lines if lines else log.splitlines()[-18:]))
         if args.zero_scene:
+            ok &= "RB correction LOST" not in log
             print("\n".join(line for line in log.splitlines() if line.startswith("PAIR_ZERO")))
             scene_results.extend(dict(item.split("=", 1) for item in line.split()[1:])
                                  for line in log.splitlines() if line.startswith("PAIR_ZERO_RESULT "))
@@ -186,12 +187,14 @@ def main():
     if args.zero_scene:
         ok &= len(scene_results) == 2
         if len(scene_results) == 2:
-            # One actual peer replay per transition is sufficient; both peers
-            # must confirm the scene and converge on the original final state.
+            # Restored-state coverage and replayed transitions are distinct.
+            # The driver must actually rewind from each required scene phase;
+            # both peers confirm all transitions and converge afterward.
             replayed = int(scene_results[0]["replayed"]) | int(scene_results[1]["replayed"])
-            ok &= replayed == 15 and all(int(r["entrant"]) == args.zero_scene and
+            loaded = int(scene_results[0]["loaded"]) | int(scene_results[1]["loaded"])
+            ok &= loaded == 15 and all(int(r["entrant"]) == args.zero_scene and
                                         int(r["confirmed"]) > int(r["last"]) for r in scene_results)
-            print(f"PAIR_ZERO_COVERAGE entrant={args.zero_scene} replayed={replayed}")
+            print(f"PAIR_ZERO_COVERAGE entrant={args.zero_scene} loaded={loaded} replayed={replayed}")
     if len(results) == 2:
         if args.plan_gate:
             ok &= all(r["roster"] == args.roster and r["case"] == args.plan_gate and

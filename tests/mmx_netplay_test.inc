@@ -170,7 +170,7 @@ static void coop_netplay_pair(const char *rom) {
       snes_netplay_stage_local(zero_scene?pair_zero_pad(snes_netplay_sim_tick(),guest):pair_pad(snes_netplay_sim_tick(),guest,door));
     }
     if(snes_netplay_poll_admit()) {
-      if(zero_scene)pair_zero_replay(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());
+      if(zero_scene)pair_zero_forward(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());
       else NetplayReplayFrame(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());
       snes_netplay_finish_frame();++frames;
       /* Observations only, never part of simulation or replay decisions. */
