@@ -84,6 +84,10 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       }
     }
     printf("Native Crystal creation: stock=%u roster=%u caster=%u emitted=%u block=%04x reserve=%04x->%04x enemyHP=%u->%u\n",stock,coop_context.players[0].character,caster,emitted,block,reserve,coop_crystal_energy(caster,stock),initial_hp,g_ram[enemy+0x27]&127);
+    if(!emitted) {
+      const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+      printf("Native Crystal input prerequisite: movie=%02x state=%02x/%02x player=%02x/%02x/%02x weapon=%02x dispatch=%02x held=%04x edge=%04x locks=%02x/%02x/%02x/%02x/%02x/%02x masks=%02x/%02x/%02x/%02x/%02x/%02x reserve=%04x\n",g_ram[0x1f63],g_ram[0xd1],g_ram[0xd2],b[1],b[2],b[3],b[0x33],b[0x67],coop_word(b+0x36),coop_word(b+0x3a),b[0x35],b[0x6e],b[0x7e],b[0xab],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0xffc0],g_ram[0xffc1],g_ram[0xffc2],g_ram[0xffc3],g_ram[0xffc4],g_ram[0xffc5],coop_crystal_energy(caster,stock));
+    }
     check(emitted && coop_crystal_energy(caster,stock)<reserve,"real native Fire creates class07 and spends its caster reserve");
     check(block,"real original Crystal contact creates its linked frozen-enemy support without supplied result flags");
     uint8_t *p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
