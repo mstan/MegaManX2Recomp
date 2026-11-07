@@ -272,3 +272,14 @@ capsule ownership enters whole-party death despite ZeroHP5, then spends a
 life and restarts/heals both. SCN-016 moves U->I; defer the repair and stop
 unchanged role/fatal reruns. The native capsule is not a generic contact-retry
 fixture, and the position-assisted fatality is not a route/placement audit.
+
+
+E121 resolves Giga's old timing/sound ambiguity for G031/G071 with matched
+post-selection original/co-op casts:230 native updates, effect state/radius/
+intensity, target outcome and native sound delivery agree for either caster
+in both rosters. Same-source neutral controls also emit09 (one original/two
+co-op), so that difference is not attributed to Giga. Actual composed frames
+still omit P2 X's alternating radial streaks while preserving the circle;
+WPN-032 moves U->I and awaits the final repair phase. Four visible-sphere
+rollbacks and Windows fresh/reset/plugin pass; no full visual pass or new
+independent root cause is claimed. Stop unchanged Giga/audio reruns.

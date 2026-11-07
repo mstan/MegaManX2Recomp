@@ -6628,3 +6628,80 @@ profiles. Stop unchanged capsule role/fatal reruns until repair. Original
 ROMs, owner saves/settings, source src/, CMake/pins and X2RS19/X2CC10 remain
 unchanged9929f22. Current284=199PASS+32I+53U=85open;64OUT. Continue the
 remaining independent U checks before the deferred repair phase.
+
+
+## E121: Giga native timing/audio resolved; P2 X radial streaks deferred
+
+WPN-032 moves U->I. Active284=199PASS+33I+52U=85open;64 historical OUT
+remain scope removals, not passes. The additional I is one acceptance
+criterion; no independent root cause is established. Production remains9929f22,
+X2RS19/X2CC10. No repair, release or duplicate Linux gate this batch.
+
+The bounded focus audit stopped the unnamed-miniboss lookup and selected the
+existing qualified Giga cast, addressing E35's repeated-radius observation and
+pre-effect09 without another encounter/fixture search. SCN-007 remains U.
+
+Final test source78301c9, Windows frozen QA
+`build-coop-title/mmx_giga_burst_78301c9.exe`, SHA256
+`125bcfb685ce5a8b5f403a82a2947ff29915e8ac9c40e80b973c41b546c87271`.
+`giga-burst-build-result.json` and `giga-burst-result.json` exit0; the latter
+has both completion markers and the common fresh-process/reset/plugin tail.
+These successful machine assertions cover timing/audio/outcome/replay, not a
+full visual acceptance. Actual retained PPU pictures fail that separate gate.
+Original X2/X3 ROM identities and runtime/dependency pins are unchanged.
+
+`MMX2_GIGA_PAIRED=1` reuses `MMX2_GIGA_WORLD_PROBE=1` and the existing trace
+prefix/wrapper. Actual shoulder input selects Giga, then one post-selection,
+pre-Fire snapshot is shared by each original/co-op pair. Detaching the original
+control projects that caster's native X2 body; the original X3 Zero pose
+qualification remains E34, rather than treating detached X art as a Zero oracle.
+A separate snapshot retains the projected control across its neutral replay.
+Both casters in both roster orders execute a real Fire cast without supplying
+phase, radius, effect, damage, death or return results. Reserve, armor, position
+and protection are setup prerequisites, reusing the established living target.
+
+All four pairs match every recorded sample over230 actual native world updates
+(236-237 hardware frames,228 active-action samples). Compared fields are native
+58 action/phase,4E radius,8B intensity,87:20 pending request, shared1F4F effect,
+1F2B freeze/1F4E scratch and native target HP/lifecycle. Native target outcome
+also agrees. The old repeated-radius/presented-frame observation does not
+establish a new Giga controller defect when aligned to the same native source
+and clock. A hardware-frame cadence difference remains explicit and does not
+close the already deferred REL-012 native slowdown criterion.
+Four actual rollback checks now start during visible phase04, replaying the
+same eight-frame canonical future and restoring their source checkpoint.
+
+Both pairs of sound histories retain the actual CPU write, application and
+SPC read of56/57 exactly once each. All non09 command sequences agree, and
+every nonzero command has matching write/apply/read counts. The complete actual
+PCM intervals are retained and nonzero; exact counts/peaks are in
+`e121-audio-summary.json`. PCM bit identity between one and two living bodies
+is not claimed. Crucially, a matched four-frame neutral control produces09
+once original/twice co-op, with no56/57 and no action58; the cast retains exactly
+those respective09 counts. Thus09 is independently present without Giga,
+rather than silently ignored or attributed to a new Giga sound defect.
+
+Full rendered presentation does fail. In Zero-first/P2-X, the independently
+executed original shows alternating blue radial streaks at native updates
+37/39/41 (phase04 burst0/2/4). The actual co-op PPU composition omits those
+streaks on all three frames. The circle, caster301/864 position, visibility
+and recorded effect state remain equal. The adjacent native updates38/40/42
+and both complete cast histories are retained, ruling out an isolated
+first-transition capture. `giga-burst-p2-x-review.png` displays the six pairs;
+raw `giga-burst-r1-p1-stock{0,1}-burst{0..5}.ppm` are authoritative. The
+co-op HUD, second body and shared-camera framing are expected differences;
+whole-scene pixel identity is not the acceptance claim. No speculative renderer
+repair or alias to an existing art root cause is included. Defer WPN-032 with
+the accumulated repairs, reuse the accepted timing/audio/replay evidence and
+stop unchanged Giga/audio reruns until the rendering path changes.
+
+Intermediate traces eef7072/a20b97d/2f129e1 retain the diagnostic history. The
+interior sound hooks were unobserved and supply no source-attribution evidence;
+unused hooks are removed. Existing controller-queue observation was insufficient
+to attribute both nested passes, so it too was replaced by the bounded matched
+neutral control. The unexecuted1e01540 projected-reset issue was caught before
+running and corrected55d38f1; it supplies no product defect. That55d38f1
+model/audio job passes, but its visual review prompted the final six-frame
+capture and visible-sphere replay. Final source adds no gameplay instrumentation
+or production changes. Intermediate EXEs/captures are disposable; final evidence,
+exact jobs, CSVs and logs stay in the existing ignored QA directory.

@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:199PASS,32I and53U (85open).
+The current active ledger is284 co-op criteria:199PASS,33I and52U (85open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the32-item repair phase. E111
+remaining independent co-op U checks before the33-item repair phase. E111
 reuses the qualified unchanged door/scene ownership to close SCN-006; stop
 ordinary door reruns/placement inventories. The distinct miniboss SCN-007 remains unverified; E120 interruption
 SCN-016 now waits for the deferred repair phase. E112 closes SCN-009: both/sole
@@ -87,7 +87,7 @@ effect still blocks full fidelity; no new independent defect or pass credit.
 Reuse E113 art/active-R evidence and stop unchanged Mine reruns. Source2fd82e4
 and the Windows charged-mine-projected job pass including fresh/reset/plugin.
 The test-only cached P2 body read is corrected without weakening its counter
-checks. Continue the remaining53 U criteria before the32-item repair phase.
+checks. Continue the remaining52 U criteria before the33-item repair phase.
 E117 leaves WPN-022 U after two original Chain prerequisites reject the
 stage1 wall setup. Stop those placement/clock variants; unused probe removed.
 E118 closes OBJ-005 with six actual original/co-op Jump/landing cases through
@@ -103,7 +103,7 @@ through the original movie. E120 moves SCN-016 U->I: native X death during
 already-active capsule ownership instead starts canonical whole-party retry
 while Zero still hasHP5, spending a life and restarting/healing both. Do not
 fix it yet; retain the current source6b3de77/fatal-witness reproduction for
-the32-item repair phase. Stop unchanged capsule role/fatal reruns. The
+the33-item repair phase. Stop unchanged capsule role/fatal reruns. The
 distinct miniboss handler SCN-007 remains the only unverified scene row.
 This correction supersedes earlier instructions that made every baseline row
 or full native campaign coverage mandatory. The active checklist is authoritative.
@@ -133,6 +133,17 @@ acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps
 before completing the co-op burndown or releasing. Record findings in the
 existing records without gratuitously expanding the inventory. A rejected approach does not waive a required outcome.
+
+
+E121 resolves the earlier Giga timing/sound uncertainty using matched
+post-selection source snapshots and actual Windows casts. Both casters/rosters
+match230 native updates and native effect/damage/sound delivery; the extra09
+also occurs without Fire in matched neutral controls. Four visible-sphere
+rollbacks and fresh/reset/plugin pass. WPN-032 moves U->I because native P2 X
+radial streaks are missing from actual composed frames at updates37/39/41.
+The circle remains and models agree; this is a rendering repair criterion,
+not a full presentation pass or a newly established independent root cause.
+Stop unchanged Giga/audio reruns until repair. Current199PASS/33I/52U=85open.
 
 ## Next independent evaluation
 
@@ -178,7 +189,7 @@ The completed LAN gate's owned bulk staging has now been audited and removed
 on PC and SERVER; exact peer logs/configs/results/manifests and canonical
 current fixtures/QA remain. All four jobs are terminal. Do not recreate the
 old LAN queue or search for its removed temporary profiles. Continue the
-remaining independent U criteria on Windows before the final25-gap fix pass.
+remaining independent U criteria on Windows before the final33-criterion repair pass.
 
 E101 qualifies WPN-028 native Mine steering/coexistence/terrain/enemy contact
 on Windows, both seats/rosters. Real weapon14/class0D emission and positive
@@ -189,7 +200,7 @@ Final source9f0c630/QA9abffcafc9f1d24081f5a0499b436cb36320b1a89910aa659888ca5dea
 mine-final build/result0, two common markers/fresh-reset-plugin tail. Stop
 more normal-Mine tooling or rooms. E116 now completes charged-Mine functional
 qualification; WPN-027 is I only for the existing VIS-014 charge effect.
-Continue the remaining53 U before the32-item repair phase.
+Continue the remaining52 U before the33-item repair phase.
 
 E102 qualifies WPN-025 charged Speed Burner ownership: real native charge/
 release, original wall contact, creator-only reversal cancellation, all four
