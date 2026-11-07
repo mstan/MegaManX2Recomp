@@ -33,7 +33,10 @@ static void coop_silk_item_check(void) {
     unsigned material=materials[mi];bool dual=lane==2;
     check(RtlLoadSnapshotFromMemory(source,n),"Silk lane restores identical original ground and RNG");
     unsigned anchor=coop_context.anchor;
-    for(unsigned seat=0;seat<2;++seat)if(dual || seat==caster) {
+    /* Every lane performs the same real inventory selections, including the
+     * quiet counterpart. Extra dual-only setup frames would change the
+     * native initial-shot animation clock before the comparison starts. */
+    for(unsigned seat=0;seat<2;++seat) {
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"Silk prerequisite projects its native inventory");
       coop_charged_native_inventory(6);coop_charged_native_armor();
       /* Leave another native weapon injured for the original refill selector. */
@@ -43,7 +46,7 @@ static void coop_silk_item_check(void) {
     }
     unsigned x=coop_word(coop_hurt_body(0)+5),y=coop_word(coop_hurt_body(0)+8);
     for(unsigned seat=0;seat<2;++seat) {
-      uint8_t *b=coop_hurt_body(seat);coop_place(b,seat==caster?x:x-(dual?32:64),y);
+      uint8_t *b=coop_hurt_body(seat);coop_place(b,seat==caster?x:x-64,y);
       memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[0x27]=(uint8_t)(128|((dual || seat==caster)?8:5));b[0x28]=128;
     }
     g_ram[0x1f1b]=(uint8_t)material;
