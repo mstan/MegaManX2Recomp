@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,188 passes,96 open** (25 known implementation gaps and71 partial/
+items,189 passes,95 open** (25 known implementation gaps and70 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5739,3 +5739,52 @@ actual current X/Zero fixtures and small manifests/jobs/results/native logs are
 retained; original ROMs and owner saves/settings are untouched. No old LAN queue
 or staged runtime is left running. Retire superseded first-contact QA copies
 once final identities/receipts are retained; keep final controls for the fix phase.
+
+
+## E101: native Magnet Mine creator control and interaction qualify
+
+WPN-028 passes on Windows, both seats/rosters. Reuse the existing initialized
+stage1 hostile and original Fire/ownership/rollback helpers. The verified
+native identity is weapon14/class0D, dispatched to02:AC08;08:E6C4 reads the
+projected owner input and changes native vertical velocity. No projectile
+position, contact, velocity or response is supplied during the steering lanes.
+Both bodies start at the existing verified primary clear-ground position;
+the contact helper's secondary body begins on the hostile and is unsuitable
+as an unassisted flight prerequisite.
+
+The final model observes each actual live slot's24 native fields, reserve and
+pool mask for128 real world updates. X uses detached original controls; Zero
+uses its same-owner quiet control. Up/Down positively changes the original
+Mine velocity versus neutral input. Either creator retains exact models when
+the counterpart supplies opposing directions. The simultaneous two-owner lane
+also matches both quiet controls without a model mismatch. Native terrain
+transitions are observed in original/co-op controls (original X56 samples;
+co-op examples56/72/57). Some armed Mines remain live at128; no automatic
+retirement claim is substituted for detonation. Active steering, simultaneous
+ownership and later response all retain actual current-build rollback.
+
+Separately align genuinely emitted Mine geometry with the existing hostile,
+using only position assists after the unassisted steering comparison. The
+original and either co-op creator each show actual HP1->0,23 native explosion
+samples and32 late retired samples. All96-world enemy HP/lifecycle samples
+match the original. The native slot returns to1HP after its original death/
+reuse, so minimum HP rather than final net subtraction establishes the real
+one-HP damage. No enemy HP, damage, response phase or retirement flag is set.
+
+Final source9f0c630, frozen build-coop-title/mmx_mine_9f0c630.exe SHA256
+9abffcafc9f1d24081f5a0499b436cb36320b1a89910aa659888ca5dea8777b9.
+mine-final-build-result.json0; mine-final-result.json0 with two common
+completion markers and the fresh-process/reset/plugin tail. Earlier complete
+steering controls c2133ad/63747eba44b0dcb918e615b77b85c1d77e3e5aa985c8707293195f0e77be7bcc
+and combined2587083/082c127d6520b3561d37d70939de75dae35a306bf62df52cb70ba54508df19ef
+also exit0. Final9f requires full original models and explicit minimum HP.
+The initial weapon16/class0E probes were Speed Burner, not Mine, and earn no
+acceptance; an early valid-Mine secondary overlap was another rejected setup.
+Raw logs/jobs/results remain; superseded prerequisite executables are cleaned
+with exact identity/containment/no-live-process checks, without force.
+
+Stop further Mine tooling/room variants. Charged Mine fidelity stays WPN-027;
+this representative interaction decision does not close art/audio or other
+weapons. Production src/, CMake and dependency pins remain9929f22/X2RS19/X2CC10.
+Current284 active=189PASS+25I+70U=95open;64OUT. Continue independent U criteria,
+then implement/validate the25 deferred gaps before the final release gates.

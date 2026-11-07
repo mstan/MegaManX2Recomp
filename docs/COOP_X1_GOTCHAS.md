@@ -144,3 +144,8 @@ co-op/Zero/renderer source history; and the regression contracts in
 `mmx_coop_views_test.inc` and `mmx_boss_rush_coop_combat_test.inc`.
 Later source history/patches include 5bedf28,6faeb10,bdc843a,5cf5a11 and7592a20.
 No X1 test pass is credited as an X2 pass.
+
+E101 resolves WPN-028 for G008/G011/G023: genuine native Mine creator steering,
+simultaneous ownership, representative terrain/enemy detonation/retirement and
+actual rollback qualify in both Windows rosters. Reuse the existing evidence;
+charged fidelity and other projectile/support handlers retain their own rows.

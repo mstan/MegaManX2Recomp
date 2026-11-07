@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:188PASS,25I and71U (96open).
+The current active ledger is284 co-op criteria:189PASS,25I and70U (95open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -71,7 +71,7 @@ E97 confirms REL-012 native gameplay slowdown and adds it to the deferred I
 phase: after32 warm-up frames the actual authored-claw original/co-op/original
 windows give57/54/57 world updates per64 hardware frames in both rosters.
 Quiet stage1 is600/600/600. Stop further cadence tooling/repeats now that this
-decision is measured; repair it with the other23 gaps at the end, preserving
+decision is measured; repair it with the other24 gaps at the end, preserving
 the remaining host/frame-pacing/runtime-cost acceptance.
 
 E96 qualifies OBJ-009 representative native solid boundaries from current authored
@@ -110,6 +110,16 @@ on PC and SERVER; exact peer logs/configs/results/manifests and canonical
 current fixtures/QA remain. All four jobs are terminal. Do not recreate the
 old LAN queue or search for its removed temporary profiles. Continue the
 remaining independent U criteria on Windows before the final25-gap fix pass.
+
+E101 qualifies WPN-028 native Mine steering/coexistence/terrain/enemy contact
+on Windows, both seats/rosters. Real weapon14/class0D emission and positive
+original direction control; exact128-world models under opposing counterpart
+input and simultaneous fire; real1->0 enemy damage,23 explosion samples,
+natural retirement, matching96-world original enemy lifecycle and rollback.
+Final source9f0c630/QA9abffcafc9f1d24081f5a0499b436cb36320b1a89910aa659888ca5dea8777b9;
+mine-final build/result0, two common markers/fresh-reset-plugin tail. Stop
+more Mine tooling or rooms. Charged fidelity WPN-027 stays U. Continue the
+other70U before repairing the25 deferred gaps; no production fix this batch.
 
 ## Resume the existing work
 
