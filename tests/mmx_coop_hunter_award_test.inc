@@ -6,6 +6,54 @@ static void coop_hunter_award_frame(unsigned input,bool stock) {
   else for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)coop_hurt_body(seat)[0x28]=128;
   frame(input);
 }
+static unsigned coop_hunter_parts_mask(void) {
+  unsigned mask=0;for(unsigned i=0;i<3;++i)if(g_ram[0x1fd6+i]&128)mask|=1u<<i;return mask;
+}
+static void coop_hunter_persist_check(bool stock,unsigned boss,unsigned expected) {
+  /* Test persistence from an actual earned award, not a supplied result.
+   * Earlier parts in the all-parts lane are inventory prerequisites. */
+  unsigned elapsed=0;
+  for(;elapsed<1800;++elapsed) {
+    coop_hunter_award_frame(elapsed%12==0?SNES_PAD_B|(stock?0:SNES_PAD_B<<12):0,stock);
+    if((!g_ram[boss] || g_ram[boss+10]!=0x36) && !g_ram[0x1f25] && !g_ram[0x1f26] && !g_ram[0x1f2b] &&
+        !g_ram[0x1f45] && !g_ram[0x1f63] && g_ram[X2_COOP_BODY+1]==2 && !g_ram[X2_COOP_BODY+2])break;
+  }
+  printf("Native Hunter post-award: stock=%u roster=%u elapsed=%u mask=%u actor=%u/%u/%u locks=%02x/%02x/%02x/%02x/%02x body=%u/%u\n",stock,coop_context.players[0].character,elapsed,coop_hunter_parts_mask(),g_ram[boss],g_ram[boss+1],g_ram[boss+2],g_ram[0x1f25],g_ram[0x1f26],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f63],g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2]);
+  check(elapsed<1800 && coop_hunter_parts_mask()==expected,"actual Hunter dialogue/escape releases control without losing acquired progress");
+  const size_t cap=2u*1024u*1024u;uint8_t *earned=malloc(cap);check(earned,"earned native progress allocates");
+  size_t n=RtlSaveSnapshotToMemory(earned,cap);check(n,"actual post-award native progress saves");
+  for(unsigned path=0;path<2;++path) {
+    check(RtlLoadSnapshotFromMemory(earned,n),"persistence lane restores actual acquired progress");
+    unsigned lives=g_ram[0x1fb3],stage=path?2:g_ram[0x1fad];
+    if(path) {
+      /* Reuse the accepted native stage-loader prerequisite. No part bit,
+       * save value, life decrement or loaded-body result is supplied. */
+      g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;
+      g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
+      check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"part persistence uses original checkpoint loading");
+      g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+    } else {
+      coop_checkpoint=-1;
+      if(stock)g_ram[X2_COOP_BODY+0x27]=0;
+      else for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x27]=0;
+    }
+    for(elapsed=0;elapsed<2400;++elapsed) {
+      frame(0);bool ready=g_ram[0x1fad]==stage && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
+          (path || g_ram[0x1fb3]+1==lives);
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+        const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+        ready&=body[1]==2 && (body[0x27]&127) && !body[2] && (body[0x2b]&4) &&
+            (stock || (coop_context.players[seat].status==X2_COOP_ALIVE && !coop_context.players[seat].transport.phase));
+      }
+      if(ready)break;
+    }
+    printf("Native Hunter persistence: stock=%u roster=%u path=%u elapsed=%u stage=%u mask=%u/%u parts=%02x/%02x/%02x lives=%u/%u mode=%u/%u body=%u/%u\n",stock,coop_context.players[0].character,path,elapsed,stage,coop_hunter_parts_mask(),expected,g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],g_ram[0x1fb3],lives,g_ram[0xd1],g_ram[0xd2],g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2]);
+    check(elapsed<2400 && coop_hunter_parts_mask()==expected && g_ram[0x1fb3]==lives-(path?0u:1u),
+        "actual native retry/stage initialization preserves exactly the acquired parts and original life rule");
+    if(!stock)coop_combat_replay("native part persistence and re-enrolled owners survive actual rollback");
+  }
+  check(RtlLoadSnapshotFromMemory(earned,n),"part persistence restores actual post-award source");free(earned);
+}
 static void coop_hunter_award_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*ready=malloc(cap);
   check(source && ready,"native Hunter award sources allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native Hunter source saves");
@@ -14,9 +62,16 @@ static void coop_hunter_award_check(void) {
   check(hunter<3,"native Hunter award selects a known conditional actor");
   const unsigned kinds[]={0x36,0x56,0x5a};unsigned kind=kinds[hunter],part=0x1fd6+hunter;
   uint8_t before[3]={1,2,3},after[3];before[0]=before[hunter];before[hunter]=1;memcpy(after,before,3);after[hunter]=0xc1;
+  const char *persist=getenv("MMX2_HUNTER_PERSIST_PROBE");
+  if(persist) {
+    check(!hunter,"part persistence reuses the qualified Violen award");
+    if(!strcmp(persist,"all"))before[1]=before[2]=128;
+    memcpy(after,before,3);after[hunter]=0xc1;
+  }
 
   for(unsigned lane=0;lane<3;++lane) {
     bool stock=!lane;if(stock && x)continue;unsigned seat=stock?0:lane-1;
+    if(persist && lane==1)continue; /* Either shooter is already qualified. */
     check(RtlLoadSnapshotFromMemory(source,n),"Hunter award lane restores original source");
     check(X2Display_SetFixedAspect("native"),"Hunter award uses one native-width room");
     if(stock) {check(X2CoopContextSelect(&coop_context,g_ram,x),"Hunter reference selects native X");coop_context.anchor=(uint8_t)x;check(X2CoopRuntimeDetach(),"Hunter reference runs original single-player world");}
@@ -92,6 +147,7 @@ static void coop_hunter_award_check(void) {
     printf("Native Hunter award: hunter=%u stock=%u roster=%u seat=%u elapsed=%u killed=%u parts=%02x/%02x/%02x changes=%u life=%u/%u actor=%u/%u/%u hp=%u player=%u/%u\n",hunter,stock,coop_context.players[0].character,seat,elapsed,killed,g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],award_changes,g_ram[0x1fb3],lives,g_ram[boss],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127,g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2]);
     check(killed && elapsed<1200 && award_changes==1 && !memcmp(g_ram+0x1fd6,after,3) && g_ram[0x1fb3]==lives,"actual native projectile defeat awards only the selected shared Hunter part once without spending a life");
     if(!stock)coop_combat_replay("actual acquired Hunter progress and both private owners survive rollback");
+    if(persist)coop_hunter_persist_check(stock,boss,!strcmp(persist,"all")?7:1);
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Hunter reference restores co-op attachment");
   }
   check(X2Display_SetFixedAspect(NULL),"Hunter award restores the configured adaptive view");
