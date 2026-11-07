@@ -67,7 +67,12 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       for(unsigned i=0;i<16;i+=2){g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
     }
     check(X2CoopContextSelect(&coop_context,g_ram,coop_context.anchor),"Crystal prerequisite restores the native world owner");
-    for(unsigned tick=0;tick<41;++tick)coop_hit_frame(enemy,tick?0:SNES_PAD_R<<(caster*12),false,false);
+    /* A snapshot can precede an iteration with no controller read. Keep
+     * the real shoulder held until native selection consumes it, bounded
+     * below the normal repeat delay; never supply the selection result. */
+    for(unsigned tick=0;tick<8 && coop_hurt_body(caster)[0x33]!=2;++tick)
+      coop_hit_frame(enemy,SNES_PAD_R<<(caster*12),false,false);
+    for(unsigned tick=0;tick<40;++tick)coop_hit_frame(enemy,0,false,false);
     if(coop_hurt_body(caster)[0x33]!=2) {
       const uint8_t *b=coop_hurt_body(caster);
       printf("Crystal native selection prerequisite: caster=%u weapon=%u action=%u/%u ground=%02x locks=%02x/%02x/%02x/%02x gates=%u/%u/%u transports=%u/%u\n",caster,b[0x33],b[2],b[3],b[0x2b],b[0x35],b[0x6e],b[0x7e],b[0xab],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],coop_context.players[0].transport.phase,coop_context.players[1].transport.phase);
