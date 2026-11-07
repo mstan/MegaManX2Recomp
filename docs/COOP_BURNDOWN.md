@@ -4862,3 +4862,23 @@ without supplying scan/record/allocation results. Actual replay remains required
 The identified executable is staged on SERVER as mmx_retry_eb94526.exe.
 `retry-scan-server-job.json` is queued for measured CPU capacity (session10914);
 it is prepared/built, not tested/accepted. Windows-only qualification.
+
+CAM-007 first run is a rejected prerequisite: sourceeb94526/QA70721b0054615d2
+ffc9c1b0f48d08e51f52668edb880aa4c61ed85ed9eb28646,
+`retry-scan-server-result.json` child1. The detached original approach stops
+at217/927, camera89/760, without reaching the chosen X>=512 record; opcode
+observers report0 stream entries. One common marker precedes the stopped
+mechanic lane. This establishes no co-op retry pass or defect.
+
+Test-onlyee1a57b corrects the prerequisite by reusing an already resident native
+enemy's original +0C link into DC50/DCE9's five-byte WRAM consumed-record entry
+(flag,Y,ROM29 pointer). Original ROM data identifies the same class/subtype and
+spawn coordinates before/after retry. This removes opcode observers that did
+not capture the compiled stream and the unnecessary distant approach. It also
+requires the actual selected framebuffer width. No record, cursor, life,
+allocation or replay result is supplied. `retry-link-build-result.json` is
+queued under measured local CPU pressure (build session88702); no new tested
+binary or acceptance is claimed before that build and actual Windows QA.
+The remaining count is still182PASS+20I+82U=102open. E85 follow-up central push
+completed266.8s/0; post-push automatic backup/export warned that the local
+Dolt endpoint was unavailable, without changing the completed remote push.
