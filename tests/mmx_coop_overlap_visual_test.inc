@@ -17,7 +17,7 @@ static void coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
   PpuExtraObject filtered[64];size_t kept=0;bool found=false;check(count<=64,"native overlap object list stays bounded");
   for(size_t i=0;i<count;++i) {
     bool body=objects[i].oamSlot==127 && objects[i].width==128 && objects[i].height==128;
-    if(body){*zero=objects[i];found=true;}if(!body || (kind!=1 && kind!=3))filtered[kept++]=objects[i];
+    if(body){*zero=objects[i];found=true;}if(!body || (kind!=1 && kind!=3 && kind!=5))filtered[kept++]=objects[i];
   }
   check(found,"actual imported Zero plane is available to the comparison");PpuSetExtraObjects(g_ppu,filtered,kept);
   uint16_t original_colors[256],draw_colors[256],original_hud[16];
@@ -34,6 +34,24 @@ static void coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
   PpuSetExtraObjects(g_ppu,objects,count);
 }
 
+/* The reference raster removes native OBJ for the controls but does not
+ * export their RGBA capture. Read original 4bpp opacity from real OAM/VRAM;
+ * take colors from a native OBJ-only scanout with imported Zero removed. */
+static void coop_overlap_native_source(uint32_t *raw,unsigned width,unsigned left) {
+  check(PPU_objSize(g_ppu)==0,"original overlap scene uses native8/16-pixel OBJ pieces");memset(raw,0,(size_t)width*224*4);
+  for(unsigned slot=0;slot<127;++slot) {
+    unsigned xy=g_ppu->oam[slot*2],at=g_ppu->oam[slot*2+1],hi=g_ppu->highOam[slot/4]>>(slot%4*2),attr=at>>8,side=(hi&2)?16:8;
+    int ox=(int)((xy&255)|((hi&1)<<8)),oy=(int)(xy>>8);if(ox>=256)ox-=512;if(oy>=240)oy-=256;
+    for(unsigned y=0;y<side;++y)for(unsigned x=0;x<side;++x) {
+      int sx=ox+(int)x+(int)left,sy=oy+(int)y;if(sx<0 || sx>=(int)width || sy<0 || sy>=224)continue;
+      unsigned tx=(attr&64)?side-1-x:x,ty=(attr&128)?side-1-y:y,tile=((at&255)+ty/8*16+tx/8)&255;
+      unsigned base=(attr&1?PPU_objTileAdr2(g_ppu):PPU_objTileAdr1(g_ppu))+tile*16+(ty&7),shift=7-(tx&7);
+      unsigned lo=g_ppu->vram[base&32767],hi_bits=g_ppu->vram[(base+8)&32767];
+      unsigned color=((lo>>shift)&1)|(((lo>>(shift+8))&1)<<1)|(((hi_bits>>shift)&1)<<2)|(((hi_bits>>(shift+8))&1)<<3);
+      if(color){uint32_t pixel;memcpy(&pixel,g_ppu->renderBuffer+(size_t)sy*g_ppu->renderPitch+sx*4,4);raw[(size_t)sy*width+sx]=pixel|0xff000000u;}
+    }
+  }
+}
 static void coop_overlap_visual_check(void) {
   bool reference=getenv("MMX2_OVERLAP_REFERENCE")!=NULL;int prior=snesrecomp_desktop_new_renderer();
   if(reference){snesrecomp_desktop_set_new_renderer(0);check(X2Display_SetFixedAspect("native"),"reference overlap selects the supported native view");}
@@ -66,14 +84,14 @@ static void coop_overlap_visual_check(void) {
     for(unsigned i=0;i<2;++i) {raw[i]=malloc(bytes);check(raw[i]!=NULL,"native source OBJ pixels allocate");}
     size_t fn=RtlSaveSnapshotToMemory(frozen,cap);check(fn,"actual overlapped frame saves before presentation controls");
     unsigned rendered_zero_priority=255;
-    for(unsigned kind=0;kind<5;++kind) {
+    for(unsigned kind=0;kind<(reference?6u:5u);++kind) {
       check(RtlLoadSnapshotFromMemory(frozen,fn),"native overlap renders one identical frozen frame");PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);memset(capture,0,bytes);
-      if(kind>=2) {
+      if(kind>=2 && kind<=4) {
         check(PpuBindOverlaySurface(g_ppu,kPpuOverlaySource_Obj,(uint8_t*)capture,width*4) &&
             PpuSetOverlayCapture(g_ppu,kPpuOverlaySource_Obj,x0,y0,w,h,kPpuOverlayFlag_RemoveFromGame) &&
             PpuSetOverlayOamRange(g_ppu,0,kind==2?127:128),"existing OBJ capture removes native X from the comparison");
       }
-      if(kind==4){ppu_write(g_ppu,0x2c,0x10);ppu_write(g_ppu,0x2d,0);}
+      if(kind>=4){ppu_write(g_ppu,0x2c,0x10);ppu_write(g_ppu,0x2d,0);}
       PpuExtraObject zero_plane={0};coop_overlap_visual_draw(kind,&zero_plane);if(!kind)rendered_zero_priority=zero_plane.priority;
       if(kind<4)for(unsigned row=0;row<224;++row)memcpy(pictures[kind]+(size_t)row*width,g_ppu->renderBuffer+(size_t)row*g_ppu->renderPitch,width*4);
       if(kind==2)memcpy(raw[1],capture,bytes);
@@ -84,6 +102,7 @@ static void coop_overlap_visual_check(void) {
           uint32_t color;memcpy(&color,g_ppu->renderBuffer+(size_t)sy*g_ppu->renderPitch+sx*4,4);raw[0][(size_t)sy*width+sx]=color|0xff000000u;
         }
       }
+      if(kind==5)coop_overlap_native_source(raw[1],width,left);
       const char *prefix=getenv("MMX2_OVERLAP_VISUAL_PICTURE");if(prefix && !kind) {char path[1024];snprintf(path,sizeof(path),"%s.r%u-f%u-o%u.ppm",prefix,coop_context.players[0].character,facing,obscured);coop_vehicle_picture(path);}
     }
     PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);
