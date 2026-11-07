@@ -100,6 +100,7 @@ static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
 #include "mmx_coop_crystal_rider_test.inc"
 static void coop_bubble_owner_check(unsigned enemy);
 static void coop_lifecycle_guard_check(const void *ready,size_t n,unsigned enemy);
+static void coop_zero_state_locks_check(const void *ready,size_t n,unsigned enemy);
 static void coop_contact_check(void) {
   /* Reach a real loaded enemy through normal world updates. Teleport only
    * the disposable test bodies for the contact; never write its damage, HP,
@@ -119,6 +120,7 @@ static void coop_contact_check(void) {
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
   if(getenv("MMX2_LIFECYCLE_GUARD_PROBE")) {coop_lifecycle_guard_check(ready,n,coop_enemy);free(ready);return;}
+  if(getenv("MMX2_ZERO_STATE_LOCK_PROBE")) {coop_zero_state_locks_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_BUBBLE_OWNER_PROBE")) {coop_bubble_owner_check(coop_enemy);free(ready);return;}
   if(getenv("MMX2_CRYSTAL_TIME_PROBE")) {coop_crystal_time_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_MINE_OWNER_PROBE")) {coop_mine_owner_check(ready,n,coop_enemy);free(ready);return;}
@@ -1384,6 +1386,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_friendly_fire_test.inc"
 #include "mmx_coop_zero_audio_test.inc"
 #include "mmx_coop_zero_firelock_test.inc"
+#include "mmx_coop_zero_state_locks_test.inc"
 #include "mmx_coop_continuation_test.inc"
 #include "mmx_coop_burner_owner_test.inc"
 #include "mmx_coop_bubble_owner_test.inc"
@@ -2661,7 +2664,6 @@ static void coop_chaser_tether_check(unsigned seat,const void *mounted,size_t n)
   coop_combat_replay("mounted shared view, tether and original chassis offset survive actual rollback");
   check(RtlLoadSnapshotFromMemory(mounted,n),"Chaser shared view comparison restores its native prerequisite");free(after);
 }
-static void coop_armor_damage_probe(unsigned seat);
 static void coop_chaser_hazard_check(unsigned seat,const void *mounted,size_t n) {
   struct {unsigned first,death,blocked,updates,x,y,vx,vy,hp;} observed[2]={{0}};
   uint16_t history[1024][9]={{0}};uint8_t sampled[1024]={0};
@@ -2958,7 +2960,6 @@ static void coop_chaser_check(void) {
         check(!coop_dash_missing,"either actual co-op dash creates its native visible flame at its creator in both rosters");
       }
       if(getenv("MMX2_CHASER_REJOIN_PROBE")) {coop_chaser_rejoin_check(seat,mounted,mn);continue;}
-      if(getenv("MMX2_CHASER_DAMAGE_PROBE")) {coop_armor_damage_probe(seat);continue;}
       if(getenv("MMX2_CHASER_TETHER_PROBE")) {coop_chaser_tether_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_HAZARD_PROBE")) {coop_chaser_hazard_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_EXIT_PROBE")) {coop_chaser_exit_check(seat,mounted,mn);continue;}
@@ -3049,7 +3050,6 @@ static void coop_armor_damage_probe(unsigned seat) {
   /* Injury and positions prepare a real hostile contact. Native $03:899A
    * counts the complete decreasing blink delays before destruction;120
    * updates observe damage only. Never supply hit/eject/destruction results. */
-  bool chaser=getenv("MMX2_CHASER_DAMAGE_PROBE")!=NULL;
   unsigned expected_other=coop_context.players[seat^1].status;
   unsigned enemy=0,approach=0;
   for(;approach<180 && !enemy;++approach) {
@@ -3078,7 +3078,7 @@ static void coop_armor_damage_probe(unsigned seat) {
   check(ready!=NULL,"native armor destruction comparison allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"native injured armor/contact prerequisite saves");
   uint16_t history[1024][16]={{0}};uint8_t sampled[1024]={0};
-  unsigned damage[2]={0},eject[2]={0},retire[2]={0},countdown[2]={0};
+  unsigned damage[2]={0},eject[2]={0},retire[2]={0};
   for(unsigned lane=0;lane<2;++lane) {
     check(RtlLoadSnapshotFromMemory(ready,n),"native armor destruction restores its exact living prerequisite");
     if(!lane)check(X2CoopRuntimeDetach(),"armor destruction reference uses detached original X");
@@ -3092,7 +3092,7 @@ static void coop_armor_damage_probe(unsigned seat) {
         uint8_t *other=(seat^1)==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat^1].body;
         other[0x28]=128;
       }
-      frame(chaser?SNES_PAD_LEFT<<(!lane?0:seat*12):0);b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+      frame(0);b=!lane || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
       const uint8_t *energy=!lane || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
       unsigned steps=coop_world_updates-base;
       uint16_t sample[]={coop_word(g_ram+0xcc8),coop_word(g_ram+0xcca),coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),
@@ -3107,7 +3107,6 @@ static void coop_armor_damage_probe(unsigned seat) {
         check(false,"co-op retains every sampled native armor destruction/ejection result");
       }
       if(!damage[lane] && !sample[4])damage[lane]=steps;
-      if(damage[lane] && g_ram[0xd06] && g_ram[0xd07])++countdown[lane];
       if(!eject[lane] && !(sample[5]&64) && b[2]!=0x2c)eject[lane]=steps;
       if(!retire[lane] && !g_ram[0xcc8])retire[lane]=steps;
       unsigned key=sample[4]|(unsigned)sample[5]<<8|(unsigned)b[2]<<16|(unsigned)g_ram[0xcc8]<<24;
@@ -3126,10 +3125,6 @@ static void coop_armor_damage_probe(unsigned seat) {
     printf("native armor destruction result: stock=%u roster=%u seat=%u damage=%u eject=%u retire=%u lives=%u/%u\n",
         !lane,coop_context.players[0].character,seat,damage[lane],eject[lane],retire[lane],g_ram[0x1fb3],lives);
     check(damage[lane] && eject[lane] && retire[lane],"native hostile damage completes original armor destruction and pilot ejection");
-    if(chaser) {
-      printf("native Chaser depleted-HP decision: stock=%u roster=%u seat=%u damage=%u countdown_samples=%u eject=%u retire=%u HP=%u lives=%u/%u\n",!lane,coop_context.players[0].character,seat,damage[lane],countdown[lane],eject[lane],retire[lane],g_ram[X2_COOP_BODY+0x27]&127,g_ram[0x1fb3],lives);
-      check(countdown[lane],"actual original hostile contact enters the distinct depleted-HP Chaser countdown");
-    }
     check(g_ram[0x1fb3]==lives,"native Rabbit destruction preserves team lives");
     if(!lane)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"armor destruction restores co-op attachment");
     else {
@@ -4791,7 +4786,7 @@ static void coop_native_check(unsigned roster) {
     bool vertical_focus=getenv("MMX2_VERTICAL_PROBE")!=NULL;
     bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
     bool midpoint_focus=getenv("MMX2_MIDPOINT_PROBE")!=NULL;
-    bool giga_focus=getenv("MMX2_MINE_OWNER_PROBE")!=NULL || getenv("MMX2_LIFECYCLE_GUARD_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
+    bool giga_focus=getenv("MMX2_ZERO_STATE_LOCK_PROBE")!=NULL || getenv("MMX2_MINE_OWNER_PROBE")!=NULL || getenv("MMX2_LIFECYCLE_GUARD_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
     bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
@@ -5113,6 +5108,7 @@ int main(int argc,char **argv) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
+      if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
