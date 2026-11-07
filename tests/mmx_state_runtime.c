@@ -1377,6 +1377,7 @@ static void coop_pickup_check(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"native pickup fixture restores original inventory");free(saved);
 }
 #include "mmx_coop_friendly_fire_test.inc"
+#include "mmx_coop_burner_owner_test.inc"
 #include "mmx_coop_bubble_owner_test.inc"
 #include "mmx_coop_stage_reset_test.inc"
 #include "mmx_coop_retry_scan_test.inc"
@@ -4723,6 +4724,7 @@ static void coop_native_check(unsigned roster) {
     bool heart_focus=getenv("MMX2_HEART_LOCK_PROBE")!=NULL || getenv("MMX2_SUBTANK_EARNED_PROBE")!=NULL;
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool pickup_focus=getenv("MMX2_PICKUP_SIZES_PROBE")!=NULL;
+    bool burner_focus=getenv("MMX2_BURNER_OWNER_PROBE")!=NULL;
     bool friendly_focus=getenv("MMX2_FRIENDLY_FIRE_PROBE")!=NULL;
     bool pool_focus=getenv("MMX2_POOL_PRESSURE_PROBE")!=NULL;
     bool overlap_visual_focus=getenv("MMX2_OVERLAP_VISUAL_PROBE")!=NULL;
@@ -4744,7 +4746,7 @@ static void coop_native_check(unsigned roster) {
     bool charged_native_focus=getenv("MMX2_CHARGED_NATIVE_PROBE")!=NULL;
     bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
-    bool focused=cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4794,6 +4796,7 @@ static void coop_native_check(unsigned roster) {
       if(!getenv("MMX2_HEART_HUD_PROBE"))coop_upgrade_lock_probe(true);
     }
     if(refill_focus || pickup_focus)coop_pickup_check();
+    if(burner_focus)coop_burner_owner_check();
     if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
     if(pool_focus)coop_pool_pressure_check();
     if(stage_reset_focus)coop_stage_reset_check();
@@ -5049,6 +5052,7 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_BURNER_OWNER_PROBE"))check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");
       if(getenv("MMX2_MINE_OWNER_PROBE")) {check(!coop_mine_owner_bad,"native Mine creator input and lifecycle match controls in both rosters");check(coop_mine_terrain_positive==3,"original and co-op Mines genuinely reach native terrain response");}
       if(getenv("MMX2_FIRST_CONTACT_PROBE"))check(!coop_first_return_missing,"native first-contact caller A/V results survive owner projection");
       if(getenv("MMX2_COOP_CADENCE_PROBE"))check(!coop_cadence_missing,"co-op preserves native hardware-frame world cadence within a single boundary update");
