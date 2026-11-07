@@ -8,6 +8,9 @@ static void coop_zero_capture_lock_check(const void *source,size_t n,unsigned bo
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1,other=zero^1;
   unsigned roster=coop_context.players[0].character,owner=coop_context.anchor;
   check(owner==zero,"actual native door input makes Zero the existing grab child's selected owner");
+  unsigned hurt=0;for(;hurt<180 && coop_hurt_body(zero)[2]==0x0e;++hurt)coop_zero_firelock_frame(0);
+  printf("Native Zero capture readiness recovery: roster=%u waited=%u action=%02x/%02x forced=%02x\n",roster,hurt,coop_hurt_body(zero)[2],coop_hurt_body(zero)[3],coop_hurt_body(zero)[0xa3]);
+  check(hurt<180 && !coop_capture_child_locked(coop_hurt_body(zero)),"original hurt recovery finishes naturally before unlocked attack preparation");
   coop_zero_lock_prepare(zero,getenv("MMX2_ZERO_CAPTURE_LOCK"));
   check(g_ram[boss] && (g_ram[boss+0x27]&127) && !(g_ram[boss+0x36]&1),"genuine Zero readiness precedes a living uncaptured native parent");
   unsigned child=0,waited=0;

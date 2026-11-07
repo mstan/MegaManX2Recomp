@@ -29,14 +29,6 @@ static void coop_zero_lock_prepare(unsigned zero,const char *mode) {
   check(!coop_zero_state_attacks(zero) && (saber?(z->combo==2 && z->ready && !z->burst):!z->combo && !z->charge),"actual unlocked capsule readiness has no pre-existing projectile");
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);check(ready!=NULL,"capsule attack control allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n,"genuine pre-script attack readiness saves");
-  if(getenv("MMX2_ZERO_CAPTURE_LOCK")) {
-    /* A departing pellet at the left camera edge can retire before the first
-     * observation. Only the discarded unlocked control moves into view;
-     * restore the actual ready source before the native grab child appears. */
-    uint8_t *b=coop_hurt_body(zero);
-    printf("Native Zero capture positive placement: roster=%u source=%u,%u camera=%u,%u action=%02x/%02x forced=%02x locks=%02x/%02x\n",coop_context.players[0].character,coop_word(b+5),coop_word(b+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),b[2],b[3],b[0xa3],b[0x6e],g_ram[0x1f28]);
-    coop_place(b,coop_word(g_ram+0x1e5d)+128,coop_word(b+8));memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
-  }
   for(unsigned tick=0;tick<16;++tick) {
     coop_zero_lock_prepare_frame(!tick?fire:0);
     for(unsigned slot=0;slot<9;++slot) {
