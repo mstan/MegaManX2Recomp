@@ -3,7 +3,8 @@
  * prerequisites are assisted; no roster/death/transport outcome is assigned. */
 static unsigned coop_guard_living(void) {
   unsigned alive=0;for(unsigned seat=0;seat<2;++seat)
-    alive+=coop_context.players[seat].status==X2_COOP_ALIVE && (coop_hurt_body(seat)[0x27]&127)!=0;
+    alive+=coop_context.players[seat].status==X2_COOP_ALIVE && !coop_context.players[seat].transport.phase &&
+        coop_hurt_body(seat)[1]==2 && coop_hurt_body(seat)[0x0e] && (coop_hurt_body(seat)[0x27]&127)!=0;
   return alive;
 }
 static void coop_lifecycle_guard_check(const void *ready,size_t n,unsigned enemy) {
