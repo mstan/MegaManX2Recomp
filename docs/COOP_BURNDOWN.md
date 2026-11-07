@@ -5916,3 +5916,48 @@ qualification with the other25 known gaps. Stop audio matrices now the defect
 is demonstrated. Production src/, CMake/pins remain9929f22/X2RS19/X2CC10.
 Current284=190PASS+26I+68U=94open;64OUT. Continue remaining independent U decisions
 before the final26-gap fix/validation phase and required release gates.
+
+
+## E105 partial: actual departure blocks Zero Fire and finishes the result
+
+ZER-028 stays U for capture/other script/death/menu locks. The actual native
+stage-clear subset now passes both Windows rosters. Reuse the established
+Flame Stag stage4/checkpoint2/class38 parent, original full native charge/
+beam/retirement preparation and the boss host's position/protection recipe.
+A real unlocked Fire produces six positive offensive-saber geometry samples.
+Restore the genuinely prepared source;1HP is only the kill prerequisite. The
+original native X projectile produces the actual parent1->0 killing blow in
+66/19 updates with both players alive; no victory, lock or departure is supplied.
+
+Within the established1200-frame result budget, original scene4/8 departure
+arrives825/794 updates after the hit. This semantic mode is the actual tested
+boundary. The initial boundary remains runtime-active until its next update;
+Zero-first still has combo2/ready1. Snapshot that real point and compare neutral
+against20 held Fire/20 released frames. All four lanes have40 actual departure
+frames and0 new saber/buster/offensive geometry. Actual rollback futures match,
+and each lane continues to the original4/10/4 password result within the same
+budget. No complete boss-pattern/content or remaining fire-lock pass follows.
+
+Source937068e, frozen build-coop-title/mmx_zero_firelock_937068e.exe SHA256
+d8498b10c9e8fb7e1fc20bb8d74f5b6a6fe9be118022bcbfb6c0b9f440e0f41c.
+zero-firelock-result-build-result.json0, zero-firelock-departure-result.json0,
+two common completion markers and fresh-process/reset/plugin tail. Production
+src/, CMake/pins remain9929f22/X2RS19/X2CC10; E104 saber-audio omission remains
+deferred and no audio repair is included.
+
+Rejected setup/oracle records are retained without gameplay verdicts:
+a158079/f9ff8fb5764537b2a375277c74b0b7b504245f38c80b14623751e0911e0ebb0d
+kept an old Y during the vertical fight and lost players; HP0 after that was
+not a qualified killing blow. b12fd73/7b442ac94595d6c94b4e3edcde91d3f685bd2ca6915c56be7d518fe8c901d209
+corrected the kill but assumed1F36 would identify stage clear. That flag remains0.
+b58a095/9eedf4405827273dd71e5390c9780eb4cfb2715e88f1423b3207bea3aae61ec6
+used generic frozen-idle1E, seen briefly in one roster and absent at240 in the
+other. Neither assumption identifies the native departure; neither proves a
+fire-lock defect or acceptance. The final check reuses the existing qualified
+result loop/mode rather than inventing another marker or room.
+
+Stop further1F36/1E retries and stage-clear matrices. Keep the accepted current
+source/QA/raw results for reuse; audited superseded prototype executables may
+be removed. Broader ZER-028 requirements remain open. Current284=
+190PASS+26I+68U=94open,64OUT. Continue independent U checks before final26-gap
+implementation/validation and release gates.

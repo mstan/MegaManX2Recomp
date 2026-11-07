@@ -154,6 +154,16 @@ waveform, ownership/spatial and movement-audio requirements remain; no audio
 pass or X2-only regression claim. Defer repair with the other25 gaps and stop
 further audio matrices. Current26I/68U; continue independent U decisions.
 
+E105 qualifies only ZER-028's actual native stage-clear subset.937068e/QA
+d8498b10c9e8fb7e1fc20bb8d74f5b6a6fe9be118022bcbfb6c0b9f440e0f41c,
+zero-firelock-result-build/departure-result0/two common markers. Actual native
+Flame Stag kills66/19, natural4/8 departure825/794 within the existing1200
+budget; matched neutral/Fire lanes emit0 saber/buster/offensive geometry over
+40 departure frames, retain rollback and finish original4/10/4 password flow.
+Both rosters pass, including a genuine combo2/ready1 at the Zero-first boundary.
+Capture/other script/death/menu lock states remain U. Stop stage-clear tests,
+1F36/1E marker retries and room searches; reuse this semantic-mode evidence.
+
 ## Resume the existing work
 
 - Workspace: `G:/Temp/Codex/mmx2-coop`, branch `feat/x2-coop`.

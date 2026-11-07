@@ -163,3 +163,8 @@ E104 records ZER-012 as deferred I: actual tagged saber swings in both rosters
 produce no sound command/SPC traffic and exactly the idle PCM, despite positive
 charge/beam sound controls. Preserve original phase/ownership/spatial fidelity
 for the final repair; no broader audio acceptance follows.
+
+E105 partially qualifies G082/ZER-028: actual native4/8 departure blocks Fire
+in both rosters, with unlocked positive control, no new attack geometry,
+rollback and original password flow. Other lock states retain their scope;
+1F36/generic1E are rejected markers for this departure decision.
