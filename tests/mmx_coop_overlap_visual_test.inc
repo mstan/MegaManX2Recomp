@@ -20,7 +20,7 @@ static void coop_overlap_visual_check(void) {
     int x0=cx-48,y0=cy-56,w=96,h=80;unsigned width=256+g_ppu->extraLeftRight*2,left=g_ppu->extraLeftRight;
     check(x0>=0 && x0+w<256 && y0>=0 && y0+h<224,"actual overlapping players fit the original native comparison region");
     size_t bytes=(size_t)width*224*4;uint32_t *pictures[4],*raw[2],*capture=calloc(1,bytes),*original=malloc(bytes);
-    check(capture && original,"native overlap comparison pixels allocate");memcpy(original,g_ppu->renderBuffer,bytes);
+    check(capture && original,"native overlap comparison pixels allocate");for(unsigned row=0;row<224;++row)memcpy(original+(size_t)row*width,g_ppu->renderBuffer+(size_t)row*g_ppu->renderPitch,width*4);
     for(unsigned i=0;i<4;++i) {pictures[i]=malloc(bytes);check(pictures[i]!=NULL,"native overlap control allocates");}
     for(unsigned i=0;i<2;++i) {raw[i]=malloc(bytes);check(raw[i]!=NULL,"native source OBJ pixels allocate");}
     size_t fn=RtlSaveSnapshotToMemory(frozen,cap);check(fn,"actual overlapped frame saves before presentation controls");
@@ -31,7 +31,7 @@ static void coop_overlap_visual_check(void) {
             PpuSetOverlayCapture(g_ppu,kPpuOverlaySource_Obj,x0,y0,w,h,kPpuOverlayFlag_RemoveFromGame) &&
             PpuSetOverlayOamRange(g_ppu,kind==1?127:0,kind==1?1:kind==2?127:128),"existing OBJ capture isolates Zero, native X or background");
       }
-      X2DrawPpuFrame();memcpy(pictures[kind],g_ppu->renderBuffer,bytes);if(kind==1 || kind==2)memcpy(raw[kind-1],capture,bytes);
+      X2DrawPpuFrame();for(unsigned row=0;row<224;++row)memcpy(pictures[kind]+(size_t)row*width,g_ppu->renderBuffer+(size_t)row*g_ppu->renderPitch,width*4);if(kind==1 || kind==2)memcpy(raw[kind-1],capture,bytes);
       const char *prefix=getenv("MMX2_OVERLAP_VISUAL_PICTURE");if(prefix && !kind) {char path[1024];snprintf(path,sizeof(path),"%s.r%u-f%u-o%u.ppm",prefix,coop_context.players[0].character,facing,obscured);coop_vehicle_picture(path);}
     }
     PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);
