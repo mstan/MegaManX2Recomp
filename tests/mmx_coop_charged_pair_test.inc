@@ -24,7 +24,9 @@ static void coop_charged_pair_check(void) {
   check(n,"charged-pair comparison saves the actual safe scene");
   static const unsigned holds[]={22,82,142,201,201};
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1;
+  bool followup=getenv("MMX2_CHARGED_PAIR_FOLLOWUP")!=NULL;
   for(unsigned facing=0;facing<2;++facing)for(unsigned tier=0;tier<5;++tier) {
+    if(followup && tier!=4)continue;
     check(RtlLoadSnapshotFromMemory(saved,n),"charged-pair tier restores the identical native scene");
     g_ram[0x1fd0]=(uint8_t)((g_ram[0x1fd0]&~2u)|(tier==4?2:0));
     for(unsigned seat=0;seat<2;++seat) {
@@ -43,7 +45,9 @@ static void coop_charged_pair_check(void) {
       if(tier>=3 && (mask&(1u<<zero)))check(coop_context.players[zero].zero_combat.charge==201,
           "real held input reaches original Zero's full native charge");
       for(unsigned tick=0;tick<96;++tick) {
-        frame(tick==29 && tier>=3 && (mask&(1u<<zero))?SNES_PAD_Y<<(zero*12):0);
+        unsigned fire=tick==29 && tier>=3 && (mask&(1u<<zero))?SNES_PAD_Y<<(zero*12):0;
+        if(followup && tick==29 && (mask&(1u<<(zero^1))))fire|=SNES_PAD_Y<<((zero^1)*12);
+        frame(fire);
         for(unsigned seat=0;seat<2;++seat)if(mask&(1u<<seat)) {
           CoopChargedSample sample=coop_charged_sample(seat);
           if(lane<2)expected[seat][tick]=sample;
