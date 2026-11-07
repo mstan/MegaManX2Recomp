@@ -67,7 +67,9 @@ static void coop_netplay_pair(const char *rom) {
       mods->feature_set_option(mods->ctx,coop,"coop","online-view","21:9"),"host selects the requested original roster and fixed view");
   if(!teardown)np->set_player_name(np->ctx,guest?"GuestTest":"HostTest");
   int port=atoi(getenv("MMX2_NETPLAY_PAIR_PORT"));check(port>1024 && port<65534,"private pair port valid");
-  char endpoint[64],bind[64];snprintf(endpoint,sizeof(endpoint),"127.0.0.1:%d",port);
+  const char *host=getenv("MMX2_NETPLAY_PAIR_HOST");if(!host || !*host)host="127.0.0.1";
+  char endpoint[64],bind[64];
+  check(snprintf(endpoint,sizeof(endpoint),"%s:%d",host,port)<(int)sizeof(endpoint),"pair uses the actual bounded host endpoint");
   snprintf(bind,sizeof(bind),"0.0.0.0:%d",port+1);
   RecompLauncherCSettings settings={0};
   if(!guest)check(np->create(np->ctx,"X2 private test",endpoint,"",&settings,1,2)==0,"host creates two-seat LAN room");
