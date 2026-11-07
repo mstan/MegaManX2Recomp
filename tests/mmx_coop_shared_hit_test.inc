@@ -1,8 +1,8 @@
 /* WPN-003: observe native entry/terminal exits before the co-op adapter can
  * project the other owner. These counters never influence guest execution. */
 typedef struct CoopFirstScan {
-  unsigned active,stock,enemy,allow_retry,pending[2],stack[2],immune[2];
-  unsigned entries[2],misses[2],spent[2],immune_spent[2],bad_retry,last_exit[2];
+  unsigned active,stock,enemy,allow_retry,pending[2],stack[2],immune[2],row[2];
+  unsigned entries[2],misses[2],spent[2],immune_spent[2],bad_retry,last_exit[2],zero_response[2],deflect_response[2];
 } CoopFirstScan;
 static CoopFirstScan coop_first_scan;
 static void coop_first_scan_observe(CpuState *cpu,uint32_t pc) {
@@ -13,26 +13,36 @@ static void coop_first_scan_observe(CpuState *cpu,uint32_t pc) {
     if(seat==anchor)q->allow_retry=0;
     else {q->bad_retry+=!q->allow_retry;q->allow_retry=0;}
     ++q->entries[seat];q->pending[seat]=1;q->stack[seat]=cpu->S;
-    q->immune[seat]=(g_ram[q->enemy+0x27]&128)!=0 || g_ram[q->enemy+0x35]!=0;return;
+    q->immune[seat]=(g_ram[q->enemy+0x27]&128)!=0 || g_ram[q->enemy+0x35]!=0;q->row[seat]=g_ram[q->enemy+0x28];return;
   }
   if(!q->pending[seat] || q->stack[seat]!=cpu->S)return;
   q->pending[seat]=0;q->last_exit[seat]=at;
   if(at==0xd7d4)++q->misses[seat];
-  else {++q->spent[seat];q->immune_spent[seat]+=q->immune[seat];}
+  else {
+    ++q->spent[seat];q->immune_spent[seat]+=q->immune[seat];
+    unsigned shot=coop_word(g_ram+0x1f30);
+    if(shot>=X2_COOP_SHOTS && shot<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((shot-X2_COOP_SHOTS)%64)) {
+      size_t base=(cpu->DB&127)*32768u+(0xf3a4&32767u);
+      if(base+q->row[seat]*2+2<=g_snes->cart->romImageSize) {
+        const uint8_t *rom=g_snes->cart->rom;size_t at=base+coop_word(rom+base+q->row[seat]*2)+g_ram[shot+10];
+        if(at<g_snes->cart->romImageSize){q->zero_response[seat]+=rom[at]==0;q->deflect_response[seat]+=rom[at]==128;}
+      }
+    }
+  }
   if(seat==anchor)q->allow_retry=at==0xd7d4;
 }
 static void coop_first_scan_register(void) {
   const unsigned pcs[]={0xd79a,0xd7d4,0xd962,0xda14,0xda6e,0xda71,0xda97,0xda9a,0xdb78};
   for(unsigned i=0;i<sizeof(pcs)/sizeof(pcs[0]);++i)check(interp_bridge_add_pre_opcode_hook(0x080000|pcs[i],coop_first_scan_observe),"native first-contact observer registers before ownership projection");
 }
-static void coop_first_shot_model(uint8_t out[2][11],bool stock) {
-  static const unsigned fields[]={0,1,2,3,10,0x20,0x21,0x1a,0x1b,0x1c,0x1d};
-  memset(out,0,22);
+static void coop_first_shot_model(uint8_t out[2][12],bool stock) {
+  static const unsigned fields[]={0,1,2,3,10,0x20,0x21,0x1a,0x1b,0x1c,0x1d,0x30};
+  memset(out,0,24);
   /* Native scan order is world-owner pool, then counterpart after a miss;
    * chronological launch order cannot choose the first-contact winner. */
   for(unsigned order=0;order<2;++order) {
     const uint8_t *b=stock?g_ram+X2_COOP_SHOTS+order*64:coop_hurt_owned_shot(coop_context.anchor^order,X2_COOP_SHOTS);
-    if(b[0])for(unsigned k=0;k<11;++k)out[order][k]=b[fields[k]];
+    if(b[0])for(unsigned k=0;k<12;++k)out[order][k]=b[fields[k]];
   }
 }
 /* DMG-017: the same two native bullets from one original owner or two co-op
@@ -65,12 +75,23 @@ static void coop_hit_frame(unsigned enemy,unsigned input,bool stock,bool aim) {
   frame(input);
 }
 static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
-  uint8_t expected[96][4],shot_expected[96][2][11];unsigned reference_damage=0;
+  uint8_t expected[96][4],shot_expected[96][2][12];unsigned reference_damage=0;
   bool first_contact=getenv("MMX2_FIRST_CONTACT_PROBE")!=NULL;
+  unsigned weapon=getenv("MMX2_FIRST_CONTACT_WEAPON")?(unsigned)atoi(getenv("MMX2_FIRST_CONTACT_WEAPON")):0;
+  check(!weapon || (first_contact && weapon==2 && g_ram[enemy+10]==0x11 && g_ram[enemy+0x28]==2),"reflection uses the actual initialized class11/row2 target");
   for(unsigned lane=0;lane<3;++lane) {
     check(RtlLoadSnapshotFromMemory(ready,n),"shared enemy hit lane restores the same actual hostile");
     bool stock=lane==0;unsigned first=lane==2?1:0,initial=g_ram[enemy+0x27]&127;
     check(initial && !coop_hit_bullets(false),"real shared-hit source has positive native enemy HP and no supplied shots");
+    if(weapon) {
+      unsigned anchor=coop_context.anchor;
+      for(unsigned seat=0;seat<2;++seat) {
+        check(X2CoopContextSelect(&coop_context,g_ram,seat),"reflection prerequisite selects each actual owner inventory");
+        g_ram[X2_COOP_ENERGY]=0;g_ram[X2_COOP_ENERGY+1]=0xdc;
+        g_ram[X2_COOP_BODY+0x33]=(uint8_t)weapon;g_ram[X2_COOP_BODY+0x67]=g_snes->cart->rom[0x32f56+weapon/2];
+      }
+      check(X2CoopContextSelect(&coop_context,g_ram,anchor),"reflection prerequisite restores world ownership");
+    }
     if(stock){check(X2CoopRuntimeDetach(),"two-shot reference uses the original single-player collision path");if(first_contact)X2CoopControllerSetRoutingEnabled(true);}
     for(unsigned tick=0;tick<24;++tick) {
       unsigned fire=tick==0?SNES_PAD_Y<<(first*12):tick==12?SNES_PAD_Y<<((stock?0:first^1)*12):0;
@@ -80,7 +101,7 @@ static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
         coop_context.players[0].character,lane,stock,first,coop_hit_bullets(stock),g_ram[enemy+0x27]&127,initial);
     check(coop_hit_bullets(stock)==2 && (g_ram[enemy+0x27]&127)==initial,
         "two genuine native bullets wait away from the untouched original enemy");
-    coop_item_probe_slot=~0u;coop_world_updates=0;unsigned drops=0,last=initial,replayed=0,immune_samples=0;
+    coop_item_probe_slot=~0u;coop_world_updates=0;unsigned drops=0,last=initial,replayed=0,immune_samples=0,blocked_samples=0;
     memset(&coop_first_scan,0,sizeof(coop_first_scan));coop_first_scan.active=first_contact;coop_first_scan.stock=stock;coop_first_scan.enemy=enemy;
     for(unsigned tick=0;tick<96;++tick) {
       unsigned world=coop_world_updates;
@@ -89,12 +110,16 @@ static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
       /* Original03:B62B sets the live boss flash/invulnerability timer35 to
        *3C;03:B505 decrements it. Byte28 selects the damage-response table. */
       unsigned raw_hp=g_ram[enemy+0x27],hp=raw_hp&127,hit_state=g_ram[enemy+0x28],cooldown=g_ram[enemy+0x35];
+      if(weapon)for(unsigned order=0;order<2;++order) {
+        const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+order*64:coop_hurt_owned_shot(coop_context.anchor^order,X2_COOP_SHOTS);
+        blocked_samples+=p[0] && p[1]==4 && p[0x30];
+      }
       if(first_contact) {
-        uint8_t model[2][11];coop_first_shot_model(model,stock);
+        uint8_t model[2][12];coop_first_shot_model(model,stock);
         if(stock)memcpy(shot_expected[tick],model,sizeof(model));
         else if(memcmp(shot_expected[tick],model,sizeof(model))) {
           printf("Native first-contact projectile mismatch: roster=%u lane=%u world=%u\n",coop_context.players[0].character,lane,tick+1);
-          for(unsigned owner=0;owner<2;++owner){printf("native scan-order model %u expected/actual:",owner);for(unsigned k=0;k<11;++k)printf(" %02x/%02x",shot_expected[tick][owner][k],model[owner][k]);puts("");}
+          for(unsigned owner=0;owner<2;++owner){printf("native scan-order model %u expected/actual:",owner);for(unsigned k=0;k<12;++k)printf(" %02x/%02x",shot_expected[tick][owner][k],model[owner][k]);puts("");}
           same(shot_expected[tick],sizeof(model),model,sizeof(model),"native projectile reaction/lifecycle/velocity matches the original opportunity");
         }
       }
@@ -111,7 +136,7 @@ static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
               coop_context.players[0].character,lane,tick+1,raw_hp,expected[tick][0],hit_state,expected[tick][1],cooldown,expected[tick][2]);
         check(raw_hp==expected[tick][0] && hit_state==expected[tick][1] && cooldown==expected[tick][2] && g_ram[enemy+1]==expected[tick][3],
             "two co-op attackers preserve original shared HP and immunity on every native world update");
-        if(!replayed && hp<initial) {
+        if(!replayed && (hp<initial || blocked_samples)) {
           unsigned observed=coop_world_updates;
           coop_first_scan.active=0;
           coop_combat_replay("actual simultaneous native hits and shared enemy history survive rollback");
@@ -122,13 +147,14 @@ static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
     }
     coop_first_scan.active=0;
     if(first_contact) {
-      printf("Native first-contact decision: roster=%u lane=%u stock=%u entries=%u/%u misses=%u/%u spent=%u/%u immune_spent=%u/%u bad_retry=%u exits=%04x/%04x\n",coop_context.players[0].character,lane,stock,coop_first_scan.entries[0],coop_first_scan.entries[1],coop_first_scan.misses[0],coop_first_scan.misses[1],coop_first_scan.spent[0],coop_first_scan.spent[1],coop_first_scan.immune_spent[0],coop_first_scan.immune_spent[1],coop_first_scan.bad_retry,coop_first_scan.last_exit[0],coop_first_scan.last_exit[1]);
+      printf("Native first-contact decision: roster=%u lane=%u stock=%u entries=%u/%u misses=%u/%u spent=%u/%u immune_spent=%u/%u bad_retry=%u exits=%04x/%04x zero=%u/%u deflect80=%u/%u blocked_samples=%u\n",coop_context.players[0].character,lane,stock,coop_first_scan.entries[0],coop_first_scan.entries[1],coop_first_scan.misses[0],coop_first_scan.misses[1],coop_first_scan.spent[0],coop_first_scan.spent[1],coop_first_scan.immune_spent[0],coop_first_scan.immune_spent[1],coop_first_scan.bad_retry,coop_first_scan.last_exit[0],coop_first_scan.last_exit[1],coop_first_scan.zero_response[0],coop_first_scan.zero_response[1],coop_first_scan.deflect_response[0],coop_first_scan.deflect_response[1],blocked_samples);
       check(!coop_first_scan.bad_retry && coop_first_scan.spent[0]+coop_first_scan.spent[1],"real native hits consume their first-contact opportunity; counterpart scans follow only actual misses");
     }
     coop_item_probe_slot=0;
     printf("shared enemy hit decision: roster=%u lane=%u stock=%u first=%u HP=%u->%u drops=%u native_damage=%u live_immunity_samples=%u\n",
         coop_context.players[0].character,lane,stock,first,initial,last,drops,initial-last,immune_samples);
-    check(last<initial && drops,"actual offensive contact applies native damage without supplying a result");
+    if(weapon)check(last==initial && !drops && blocked_samples && coop_first_scan.deflect_response[0]+coop_first_scan.deflect_response[1],"actual native80 deflection blocks the projectile without damaging the enemy or supplying reaction flags");
+    else check(last<initial && drops,"actual offensive contact applies native damage without supplying a result");
     if(initial>2)check(immune_samples,"actual live native immunity is exercised before comparing shared hit histories");
     if(stock) {
       reference_damage=initial-last;
