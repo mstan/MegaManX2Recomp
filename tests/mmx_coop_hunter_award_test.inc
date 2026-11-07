@@ -9,10 +9,14 @@ static void coop_hunter_award_frame(unsigned input,bool stock) {
 static unsigned coop_hunter_parts_mask(void) {
   unsigned mask=0;for(unsigned i=0;i<3;++i)if(g_ram[0x1fd6+i]&128)mask|=1u<<i;return mask;
 }
-static unsigned coop_hunter_password_entry;
+static unsigned coop_hunter_password_entry,coop_hunter_password_result;
 static void coop_hunter_password_redirect(CpuState *cpu,uint32_t pc) {
-  (void)cpu;(void)pc;
-  if(coop_hunter_password_entry) {
+  (void)cpu;
+  if((pc&65535)==0x9bc8 && coop_hunter_password_result) {
+    printf("Native password navigation prerequisite: result=%02x target=%s\n",g_ram[0x1f36],coop_hunter_password_entry?"input":"display");
+    g_ram[0x1f36]|=128;coop_hunter_password_result=0;return;
+  }
+  if((pc&65535)==0xef41 && coop_hunter_password_entry) {
     coop_hunter_password_entry=0;
     /* Navigation assist only: both native modal routines have the same
      * PHP/PHD/RTS caller contract. Encode/validate/decode stay original. */
@@ -27,7 +31,9 @@ static void coop_hunter_password_check(bool stock,unsigned expected) {
    * Earlier native victory/navigation is bypassed; no password/output or
    * restored part bit is supplied by the test. Native4/10/8 +1F36:80
    * is the completed-effect prerequisite before9BE1 calls EF41. */
-  memset(g_ram+0x1e58,0,0x48);g_ram[0xd0]=2;g_ram[0xd1]=4;g_ram[0xd2]=10;g_ram[0xd3]=8;g_ram[0x1f36]=128;
+  check(interp_bridge_add_pre_opcode_hook(0x009bc8,coop_hunter_password_redirect),"password navigation supplies its earlier result-effect prerequisite at the original wait");
+  memset(g_ram+0x1e58,0,0x48);coop_hunter_password_result=1;
+  g_ram[0xd0]=2;g_ram[0xd1]=4;g_ram[0xd2]=10;g_ram[0xd3]=8;
   unsigned elapsed=0;
   for(;elapsed<2400;++elapsed) {
     frame(!g_ram[0x1e58] && elapsed%12==0?SNES_PAD_B:0);
@@ -48,7 +54,7 @@ static void coop_hunter_password_check(bool stock,unsigned expected) {
   memset(g_ram+0x1fd6,0,3);memset(g_ram+0xffcb,0,16);memset(g_ram+0x1e58,0,0x48);
   coop_hunter_password_entry=1;
   check(interp_bridge_add_pre_opcode_hook(0x00ef41,coop_hunter_password_redirect),"password navigation uses the original input modal");
-  g_ram[0xd0]=2;g_ram[0xd1]=4;g_ram[0xd2]=10;g_ram[0xd3]=8;g_ram[0x1f36]=128;
+  coop_hunter_password_result=1;g_ram[0xd0]=2;g_ram[0xd1]=4;g_ram[0xd2]=10;g_ram[0xd3]=8;
   for(elapsed=0;elapsed<2400;++elapsed) {frame(0);if(!coop_hunter_password_entry && g_ram[0x1e58] && g_ram[0x1e59]==4)break;}
   printf("Native part password input: stock=%u roster=%u elapsed=%u modal=%u/%u cursor=%u,%u mask=%u entry=%u mode=%u/%u/%u\n",stock,coop_context.players[0].character,elapsed,g_ram[0x1e58],g_ram[0x1e59],g_ram[0x1e5c],g_ram[0x1e5f],coop_hunter_parts_mask(),coop_hunter_password_entry,g_ram[0xd1],g_ram[0xd2],g_ram[0xd3]);
   check(elapsed<2400 && !coop_hunter_parts_mask() && !g_ram[0x1e5c] && !g_ram[0x1e5f],"native password entry starts with discarded progress and its original first cell");
