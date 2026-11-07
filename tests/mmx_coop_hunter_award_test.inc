@@ -1,4 +1,4 @@
-/* STY-009: authored conditional Hunter stream, actual native defeat/award.
+/* STY-009..011: authored conditional Hunter stream, actual native defeat/award.
  * Only location availability, checkpoint position, protection and kill HP
  * are assists. No actor, encounter phase or acquired-part result is supplied. */
 static void coop_hunter_award_frame(unsigned input,bool stock) {
@@ -10,6 +10,11 @@ static void coop_hunter_award_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*ready=malloc(cap);
   check(source && ready,"native Hunter award sources allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native Hunter source saves");
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
+  unsigned hunter=getenv("MMX2_HUNTER_KIND")?(unsigned)atoi(getenv("MMX2_HUNTER_KIND")):0;
+  check(hunter<3,"native Hunter award selects a known conditional actor");
+  const unsigned kinds[]={0x36,0x56,0x5a};unsigned kind=kinds[hunter],part=0x1fd6+hunter;
+  uint8_t before[3]={1,2,3},after[3];before[0]=before[hunter];before[hunter]=1;memcpy(after,before,3);after[hunter]=0xc1;
+
   for(unsigned lane=0;lane<3;++lane) {
     bool stock=!lane;if(stock && x)continue;unsigned seat=stock?0:lane-1;
     check(RtlLoadSnapshotFromMemory(source,n),"Hunter award lane restores original source");
@@ -17,9 +22,10 @@ static void coop_hunter_award_check(void) {
     if(stock) {check(X2CoopContextSelect(&coop_context,g_ram,x),"Hunter reference selects native X");coop_context.anchor=(uint8_t)x;check(X2CoopRuntimeDetach(),"Hunter reference runs original single-player world");}
     /* Class36 ->00:FD68 ->04:B793 calls04:BE69, matching the low
      * nibble of1FD6..8 to this stage. Location1 selects original Violen;
-     * the C0 acquired bits stay clear until04:BAA6 executes after defeat.
+     * the C0 acquired bits stay clear until04:BAA6/29:9D9A/29:A7A2.
+     * Choices1/2 allocate native class56/5A children via04:B804/B80B.
      * Actual stream29:D989 is type3/class36/sub0 at3968,560. */
-    memset(g_ram+0x1f00,0,0x50);g_ram[0x1fd6]=1;g_ram[0x1fd7]=2;g_ram[0x1fd8]=3;
+    memset(g_ram+0x1f00,0,0x50);memcpy(g_ram+0x1fd6,before,3);
     g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=1;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
     check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"Hunter uses the original checkpoint loader");
     uint8_t *table=g_snes->cart->rom+6u*32768u+(0xa4c5u&32767u);
@@ -33,12 +39,17 @@ static void coop_hunter_award_check(void) {
     memcpy(cp,original,31);check(elapsed<3000,"original loader acquires the authored conditional Hunter room");
     for(elapsed=0;elapsed<900;++elapsed) {
       coop_hunter_award_frame(elapsed%12==0?SNES_PAD_B|(stock?0:SNES_PAD_B<<12):0,stock);
-      for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x36 && !g_ram[d+11] && (g_ram[d+0x27]&127)==32 && g_ram[d+1]==2)boss=d;
+      for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==kind && !g_ram[d+11] && (g_ram[d+0x27]&127)==32 && g_ram[d+1]==2)boss=d;
       if(boss && !g_ram[0x1f45] && !g_ram[0x1f63] && g_ram[X2_COOP_BODY+1]==2 && !g_ram[X2_COOP_BODY+2])break;
     }
-    printf("Native Hunter prerequisite: stock=%u roster=%u seat=%u frame=%u actor=%04x class=%02x mode=%u/%u hp=%u parts=%02x/%02x/%02x player=%u,%u camera=%u,%u status=%u/%u\n",stock,coop_context.players[0].character,seat,elapsed,boss,g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127,g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_context.players[0].status,coop_context.players[1].status);
-    check(boss && elapsed<900 && (g_ram[0x1fd6]&0xdf)==1 && g_ram[0x1fd7]==2 && g_ram[0x1fd8]==3,"real full-HP Violen is playable before any native part award");
-    unsigned link=coop_word(g_ram+boss+12),stream=link>=0xf800?coop_word(g_ram+link+3):0;
+    printf("Native Hunter prerequisite: hunter=%u stock=%u roster=%u seat=%u frame=%u actor=%04x class=%02x mode=%u/%u hp=%u parts=%02x/%02x/%02x player=%u,%u camera=%u,%u status=%u/%u\n",hunter,stock,coop_context.players[0].character,seat,elapsed,boss,g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127,g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_context.players[0].status,coop_context.players[1].status);
+    check(boss && elapsed<900 && (g_ram[part]&0xdf)==1,"the selected full-HP native Hunter is playable before any part award");
+    unsigned parent=boss;
+    if(hunter) {
+      parent=0;for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x36 && coop_word(g_ram+d+0x38)==boss)parent=d;
+      check(parent,"the authored conditional Hunter controller owns the selected native child");
+    }
+    unsigned link=coop_word(g_ram+parent+12),stream=link>=0xf800?coop_word(g_ram+link+3):0;
     printf("Native Hunter stream: flag=%04x record=29:%04x\n",link,stream);
     check(stream==0xd989,"actual native Hunter actor retains its authored conditional stream identity");
     if(!stock) {
@@ -52,13 +63,13 @@ static void coop_hunter_award_check(void) {
       uint8_t *body=g_ram+X2_COOP_BODY;coop_place(body,px,py);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);
       for(unsigned wait=0;wait<180 && coop_context.players[1].status!=X2_COOP_ALIVE;++wait)coop_hunter_award_frame(0,false);
       check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE &&
-          g_ram[boss] && (g_ram[boss+0x27]&127)==32 && !(g_ram[0x1fd6]&0xc0),"both players naturally enroll before the actual native Hunter killing blow");
+          g_ram[boss] && (g_ram[boss+0x27]&127)==32 && !(g_ram[part]&0xc0),"both players naturally enroll before the actual native Hunter killing blow");
     }
     size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"actual live Hunter source saves");
     printf("Native Hunter live: control=%02x locks=%02x/%02x actor=%u/%u hp=%u\n",g_ram[0x9da],g_ram[0x1f45],g_ram[0x1f63],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127);
-    g_ram[boss+0x27]=1;unsigned killed=0,lives=g_ram[0x1fb3],award_changes=0,old_part=g_ram[0x1fd6];
-    for(elapsed=0;elapsed<1200 && !(g_ram[0x1fd6]&0xc0);++elapsed) {
-      if(g_ram[boss] && g_ram[boss+10]==0x36 && (g_ram[boss+0x27]&127)) {
+    g_ram[boss+0x27]=1;unsigned killed=0,lives=g_ram[0x1fb3],award_changes=0,old_part=g_ram[part];
+    for(elapsed=0;elapsed<1200 && !(g_ram[part]&0xc0);++elapsed) {
+      if(g_ram[boss] && g_ram[boss+10]==kind && (g_ram[boss+0x27]&127)) {
         unsigned bx=coop_word(g_ram+boss+5),by=coop_word(g_ram+boss+8);
         for(unsigned player=0;player<(stock?1u:2u);++player) {
           uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(player);
@@ -69,11 +80,11 @@ static void coop_hunter_award_check(void) {
       unsigned hp=g_ram[boss+0x27]&127;
       unsigned pad=elapsed%12==0?SNES_PAD_RIGHT:elapsed%12==1?SNES_PAD_Y:0;
       coop_hunter_award_frame(pad<<(seat*12),stock);
-      killed+=hp==1 && g_ram[boss] && g_ram[boss+10]==0x36 && !(g_ram[boss+0x27]&127);
-      award_changes+=g_ram[0x1fd6]!=old_part;old_part=g_ram[0x1fd6];
+      killed+=hp==1 && g_ram[boss] && g_ram[boss+10]==kind && !(g_ram[boss+0x27]&127);
+      award_changes+=g_ram[part]!=old_part;old_part=g_ram[part];
     }
-    printf("Native Hunter award: stock=%u roster=%u seat=%u elapsed=%u killed=%u parts=%02x/%02x/%02x changes=%u life=%u/%u actor=%u/%u/%u hp=%u player=%u/%u\n",stock,coop_context.players[0].character,seat,elapsed,killed,g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],award_changes,g_ram[0x1fb3],lives,g_ram[boss],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127,g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2]);
-    check(killed && elapsed<1200 && award_changes==1 && g_ram[0x1fd6]==0xc1 && g_ram[0x1fd7]==2 && g_ram[0x1fd8]==3 && g_ram[0x1fb3]==lives,"actual native projectile defeat awards only the shared Violen part once without spending a life");
+    printf("Native Hunter award: hunter=%u stock=%u roster=%u seat=%u elapsed=%u killed=%u parts=%02x/%02x/%02x changes=%u life=%u/%u actor=%u/%u/%u hp=%u player=%u/%u\n",hunter,stock,coop_context.players[0].character,seat,elapsed,killed,g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],award_changes,g_ram[0x1fb3],lives,g_ram[boss],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127,g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2]);
+    check(killed && elapsed<1200 && award_changes==1 && !memcmp(g_ram+0x1fd6,after,3) && g_ram[0x1fb3]==lives,"actual native projectile defeat awards only the selected shared Hunter part once without spending a life");
     if(!stock)coop_combat_replay("actual acquired Hunter progress and both private owners survive rollback");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Hunter reference restores co-op attachment");
   }
