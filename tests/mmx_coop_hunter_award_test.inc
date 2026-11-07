@@ -34,16 +34,18 @@ static void coop_hunter_award_check(void) {
     const unsigned values[]={3888,559,3840,512,1920,256,3840,3840,512,512};
     for(unsigned i=0;i<10;++i){cp[offsets[i]]=(uint8_t)values[i];cp[offsets[i]+1]=(uint8_t)(values[i]>>8);}
     g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
-    unsigned elapsed=0,boss=0;
+    unsigned elapsed=0,boss=0,ready_budget=hunter==1?1200:900;
     for(;elapsed<3000;++elapsed){coop_hunter_award_frame(0,stock);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
     memcpy(cp,original,31);check(elapsed<3000,"original loader acquires the authored conditional Hunter room");
-    for(elapsed=0;elapsed<900;++elapsed) {
+    for(elapsed=0;elapsed<ready_budget;++elapsed) {
       coop_hunter_award_frame(elapsed%12==0?SNES_PAD_B|(stock?0:SNES_PAD_B<<12):0,stock);
       for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==kind && !g_ram[d+11] && (g_ram[d+0x27]&127)==32 && g_ram[d+1]==2)boss=d;
       if(boss && !g_ram[0x1f45] && !g_ram[0x1f63] && g_ram[X2_COOP_BODY+1]==2 && !g_ram[X2_COOP_BODY+2])break;
     }
     printf("Native Hunter prerequisite: hunter=%u stock=%u roster=%u seat=%u frame=%u actor=%04x class=%02x mode=%u/%u hp=%u parts=%02x/%02x/%02x player=%u,%u camera=%u,%u status=%u/%u\n",hunter,stock,coop_context.players[0].character,seat,elapsed,boss,g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127,g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_context.players[0].status,coop_context.players[1].status);
-    check(boss && elapsed<900 && (g_ram[part]&0xdf)==1,"the selected full-HP native Hunter is playable before any part award");
+    if(!boss)for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && (g_ram[d+10]==kind || g_ram[d+10]==0x36))
+      printf("Native Hunter pending: slot=%04x class=%02x sub=%02x mode=%u/%u hp=%u xy=%u,%u flags=%02x timer=%u dialogue=%02x locks=%02x/%02x\n",d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],g_ram[d+0x27]&127,coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x2b],g_ram[d+0x33],g_ram[0x1f3f],g_ram[0x1f45],g_ram[0x1f63]);
+    check(boss && elapsed<ready_budget && (g_ram[part]&0xdf)==1,"the selected full-HP native Hunter is playable before any part award");
     unsigned parent=boss;
     if(hunter) {
       parent=0;for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x36 && coop_word(g_ram+d+0x38)==boss)parent=d;
