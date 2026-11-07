@@ -21,7 +21,7 @@ def offline_return(args, work):
     donor = work / "local-zero.sfc"
     assert hashlib.sha256(donor.read_bytes()).hexdigest() == "65b03268afac296330e8ff8d60dd0825879e13ed658b37713c034a3bd074f1d7"
     config = work / "personal.ini"
-    before = config.read_bytes()
+    before = (work / "personal-before.ini").read_bytes()
     script = work / "offline.script"
     script.write_text("dump start\nwait 24\ndump idle\npress p2:right 24\ndump other\n"
                       "press right 16\ndump move\npress y 1\nwait 6\ndump fire\nquit\n", encoding="utf-8")

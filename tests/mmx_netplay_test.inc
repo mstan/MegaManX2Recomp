@@ -54,13 +54,18 @@ static void coop_netplay_pair(const char *rom) {
   SnesDesktopHostGame game=*g_game;game.num_players=2;game.display_name="Mega Man X2";
   game.before_run_frame=X2NetplayBeforeFrame;g_game=&game;
   host_lobby_ensure_init();
+  if(teardown) {
+    const RecompLauncherCNetplayCallbacks *initial_net=snes_host_lobby_callbacks();
+    initial_net->set_player_name(initial_net->ctx,guest?"GuestTest":"HostTest");
+    pair_teardown_config_baseline();
+  }
   RecompLauncherCGameInfo gi={.mods=base,.netplay=snes_host_lobby_callbacks(),.netplay_supported=1};
   X2NetplayConfigureLauncher(&gi);gi.netplay_mode_changed(1);
   const RecompLauncherCNetplayCallbacks *np=gi.netplay;
   const RecompLauncherCModProvider *mods=gi.mods;
   if(!guest)check(mods->feature_set_option(mods->ctx,coop,"coop","player1",expected) &&
       mods->feature_set_option(mods->ctx,coop,"coop","online-view","21:9"),"host selects the requested original roster and fixed view");
-  np->set_player_name(np->ctx,guest?"GuestTest":"HostTest");
+  if(!teardown)np->set_player_name(np->ctx,guest?"GuestTest":"HostTest");
   int port=atoi(getenv("MMX2_NETPLAY_PAIR_PORT"));check(port>1024 && port<65534,"private pair port valid");
   char endpoint[64],bind[64];snprintf(endpoint,sizeof(endpoint),"127.0.0.1:%d",port);
   snprintf(bind,sizeof(bind),"0.0.0.0:%d",port+1);

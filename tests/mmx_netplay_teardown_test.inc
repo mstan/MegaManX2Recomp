@@ -6,6 +6,14 @@ static uint8_t *pair_progress_bytes(size_t *n) {
   long length=ftell(f);check(length>0 && length<16*1024*1024 && !fseek(f,0,SEEK_SET),"protected offline autosave is bounded");
   uint8_t *p=malloc((size_t)length);check(p && fread(p,1,(size_t)length,f)==(size_t)length && !fclose(f),"protected offline autosave reads exactly");*n=(size_t)length;return p;
 }
+static void pair_teardown_config_baseline(void) {
+  FILE *input=fopen("personal.ini","rb"),*output=fopen("personal-before.ini","wb");
+  check(input && output,"original personal config baseline opens before entering netplay");
+  uint8_t data[4096];size_t n;bool ok=true;
+  while((n=fread(data,1,sizeof(data),input)))if(fwrite(data,1,n,output)!=n)ok=false;
+  ok=ok && !ferror(input) && !ferror(output);ok=!fclose(input) && ok;ok=!fclose(output) && ok;
+  check(ok,"original personal preferences capture exactly before temporary room changes");
+}
 static void pair_teardown_stage(void) {
   /* Same original boot/Start/stage-loader prerequisite as the accepted
    * launcher-startup checks. No controller, enrolment or movement result. */
