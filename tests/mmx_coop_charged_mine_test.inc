@@ -49,6 +49,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
       else if(memcmp(&actual,&expected[tick],sizeof(actual)) || hp!=hp_expected[tick][0] || g_ram[enemy+1]!=hp_expected[tick][1] || body[0x35]!=counter_expected[tick][0] || body[0x7d]!=counter_expected[tick][1]) {
         if(first==~0u) {
           first=tick;printf("Charged Mine functional mismatch: roster=%u contact=%u world=%u mask=%03x/%03x energy=%04x/%04x HP=%u/%u\n",coop_context.players[0].character,contact,tick+1,actual.mask,expected[tick].mask,actual.energy,expected[tick].energy,hp,hp_expected[tick][0]);
+          printf("Charged Mine owner counter observation: world=%u 35=%u/%u 7d=%u/%u current=%u anchor=%u\n",tick+1,body[0x35],counter_expected[tick][0],body[0x7d],counter_expected[tick][1],coop_context.current,coop_context.anchor);
           for(unsigned slot=0;slot<9;++slot)for(unsigned k=0;k<24;++k)if(actual.shot[slot][k]!=expected[tick].shot[slot][k])printf("Charged Mine model difference: slot=%u field_index=%u original=%02x private=%02x\n",slot,k,expected[tick].shot[slot][k],actual.shot[slot][k]);
         }
         ++mismatch;
