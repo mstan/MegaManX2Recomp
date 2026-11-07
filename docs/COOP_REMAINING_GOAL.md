@@ -104,7 +104,7 @@ seats, either world owner and applicable sole/fallen/absent counterpart cases
 without reviving dead players.
 
 Complete original Zero combat, geometry, animations, art, effects, palettes,
-audio and native weapon fidelity. Twelve unmapped animations and other charged,
+audio and native weapon fidelity. The two remaining unmapped animations7C/7D and charged,
 auxiliary, hurt/landing/ceiling and transport cases remain real acceptance gaps.
 Import original assets rather than generating replacement sprites.
 

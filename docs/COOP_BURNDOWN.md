@@ -5139,7 +5139,8 @@ E88/E89 cleanup: the three superseded renderer QA copies c7b8ddf/9e608c0/
 the accepted3199f32 retry executable. The final83284d5 plan QA is retained for
 the future affected negotiation checks. The eight completed plan profiles keep
 small logs/config/catalog evidence; copied EXE/DLL/ROM and common expected.bin
-files are disposable and removed by the exact owned-file cleanup. Four renderer
+files are removed by the exact owned-file cleanup:40 files/321558968 bytes,
+recorded in e89-peer-cleanup.log. Four renderer
 base/extra snapshots (about2.5MiB) and their small raw job/result/log evidence
 remain necessary for the deferred shared checksum fix. No owner files or
 original ROMs are removed. E88 central push completed168.4s/0.
