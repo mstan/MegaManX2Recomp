@@ -83,7 +83,7 @@ static void coop_netplay_pair(const char *rom) {
     int ready=np->member_get(np->ctx,1,&member) && member.ready && member.display_name[0];
     if(cancel) {
       if(ready && np->member_count(np->ctx)==2)met_both=1;
-      if(met_both && ((guest==leaver && SDL_GetTicks()-started>1500) || !np->in_lobby(np->ctx) || np->member_count(np->ctx)<2)) {
+      if(met_both && ((guest==leaver && SDL_GetTicks()-started>1500) || !np->in_lobby(np->ctx) || !ready || np->member_count(np->ctx)<2)) {
         check(!snes_netplay_active() && !np->launch_pending(np->ctx),"waiting-room cancel precedes any gameplay launch");
         pair_teardown_finish(&gi,np,&progress,offline,x3,teardown,guest,leaver,0);return;
       }

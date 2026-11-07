@@ -19,6 +19,8 @@ def offline_return(args, work):
     assert not feature["enabled"] and feature["values"]["player1"] == expected_role
     assert feature["values"]["online-view"] == "native"
     donor = work / "local-zero.sfc"
+    resource = next(r for r in selected["shared_resource"] if r["id"] == "megaman-x.source.x3")
+    assert Path(resource["path"]).resolve() == donor.resolve(), "Offline persisted source path no longer belongs to this installation"
     assert hashlib.sha256(donor.read_bytes()).hexdigest() == "65b03268afac296330e8ff8d60dd0825879e13ed658b37713c034a3bd074f1d7"
     config = work / "personal.ini"
     before = (work / "personal-before.ini").read_bytes()
