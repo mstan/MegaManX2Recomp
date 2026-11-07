@@ -19,7 +19,7 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
    * its original initializer selects row1, which accepts native damage.
    * Reuse the established checkpoint position fixture, restoring the ROM
    * bytes before observing any firing/contact/support result. */
-  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);check(source,"authored Crystal source allocates");
+  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);check(source!=NULL,"authored Crystal source allocates");
   uint8_t *rom=g_snes->cart->rom;size_t event=0x29u*32768u+(0xd911u&32767u),directory=6u*32768u+(0xa4c5u&32767u);
   const uint8_t *record=rom+event;check(record[0]==3 && record[3]==0x10 && !record[4],"Crystal target is an actual original stage1 event descriptor");
   unsigned sx=coop_word(record+5)&8191,sy=coop_word(record+1)&8191;
