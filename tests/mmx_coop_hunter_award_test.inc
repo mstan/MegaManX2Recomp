@@ -20,7 +20,7 @@ static void coop_hunter_persist_check(bool stock,unsigned boss,unsigned expected
   }
   printf("Native Hunter post-award: stock=%u roster=%u elapsed=%u mask=%u actor=%u/%u/%u locks=%02x/%02x/%02x/%02x/%02x body=%u/%u\n",stock,coop_context.players[0].character,elapsed,coop_hunter_parts_mask(),g_ram[boss],g_ram[boss+1],g_ram[boss+2],g_ram[0x1f25],g_ram[0x1f26],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f63],g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2]);
   check(elapsed<1800 && coop_hunter_parts_mask()==expected,"actual Hunter dialogue/escape releases control without losing acquired progress");
-  const size_t cap=2u*1024u*1024u;uint8_t *earned=malloc(cap);check(earned,"earned native progress allocates");
+  const size_t cap=2u*1024u*1024u;uint8_t *earned=malloc(cap);check(earned!=NULL,"earned native progress allocates");
   size_t n=RtlSaveSnapshotToMemory(earned,cap);check(n,"actual post-award native progress saves");
   for(unsigned path=0;path<2;++path) {
     check(RtlLoadSnapshotFromMemory(earned,n),"persistence lane restores actual acquired progress");
