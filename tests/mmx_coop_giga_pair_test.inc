@@ -2,17 +2,26 @@
  * Compare native world updates rather than counting repeated display frames. */
 static bool coop_giga_pair_observing;
 static unsigned coop_giga_pair_landing[2],coop_giga_pair_failures;
+static unsigned coop_giga_pair_queue,coop_giga_pair_seat,coop_giga_pair_action;
 static void coop_giga_pair_sound(CpuState *cpu,uint32_t pc) {
-  if(!coop_giga_pair_observing)return;
-  unsigned seat=X2CoopRuntimeAttached()?coop_context.current:coop_context.anchor;
-  ++coop_giga_pair_landing[seat];
-  printf("Paired Giga native09 caller: roster=%u current=%u pc=%06x action=%02x/%02x support=%02x xy=%u,%u\n",coop_context.players[0].character,seat,(unsigned)pc,g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],g_ram[X2_COOP_BODY+0x5e],coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8));
+  (void)cpu;if(!coop_giga_pair_observing)return;
+  if((pc&65535)==0x9430) {
+    coop_giga_pair_queue=g_ram[0x9d3]&30;
+    coop_giga_pair_seat=X2CoopRuntimeAttached()?coop_context.current:coop_context.anchor;
+    coop_giga_pair_action=coop_word(g_ram+X2_COOP_BODY+2);return;
+  }
+  unsigned end=g_ram[0x9d3]&30;
+  for(unsigned i=coop_giga_pair_queue;i!=end;i=(i+2)&30) {
+    unsigned command=g_ram[0x9a2+i];if(command!=9)continue;
+    ++coop_giga_pair_landing[coop_giga_pair_seat];
+    printf("Paired Giga native09 request: roster=%u current=%u start_action=%04x command=%02x argument=%02x\n",coop_context.players[0].character,coop_giga_pair_seat,coop_giga_pair_action,command,g_ram[0x9a3+i]);
+  }
 }
 static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
   const size_t cap=2u*1024u*1024u;uint8_t *paired=malloc(cap),*effect=malloc(cap);
   check(paired && effect,"paired Giga checkpoint allocates");
   check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"paired Giga observes existing world boundary");
-  check(interp_bridge_add_pre_opcode_hook(0x08998f,coop_giga_pair_sound) && interp_bridge_add_pre_opcode_hook(0x089a37,coop_giga_pair_sound),"paired Giga observes original landing sound callers");
+  check(interp_bridge_add_pre_opcode_hook(0x089430,coop_giga_pair_sound) && interp_bridge_add_pre_opcode_hook(0x0894c3,coop_giga_pair_sound),"paired Giga observes the existing native controller sound queue");
   const char *prefix=getenv("MMX2_COOP_SCREENSHOT");check(prefix!=NULL,"paired Giga has an evidence prefix");
   bool all_equal=true;
   for(unsigned seat=0;seat<2;++seat) {
