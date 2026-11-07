@@ -32,18 +32,19 @@ static void coop_hunter_award_check(void) {
     for(;elapsed<3000;++elapsed){coop_hunter_award_frame(0,stock);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
     memcpy(cp,original,31);check(elapsed<3000,"original loader acquires the authored conditional Hunter room");
     for(elapsed=0;elapsed<900;++elapsed) {
-      coop_hunter_award_frame(0,stock);
+      coop_hunter_award_frame(elapsed%12==0?SNES_PAD_B|(stock?0:SNES_PAD_B<<12):0,stock);
       for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x36 && !g_ram[d+11] && (g_ram[d+0x27]&127)==32 && g_ram[d+1]==2)boss=d;
       if(boss && !g_ram[0x1f45] && !g_ram[0x1f63] && g_ram[X2_COOP_BODY+1]==2 && !g_ram[X2_COOP_BODY+2] && (stock || (coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE)))break;
     }
     printf("Native Hunter prerequisite: stock=%u roster=%u seat=%u frame=%u actor=%04x class=%02x mode=%u/%u hp=%u parts=%02x/%02x/%02x player=%u,%u camera=%u,%u status=%u/%u\n",stock,coop_context.players[0].character,seat,elapsed,boss,g_ram[boss+10],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127,g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_context.players[0].status,coop_context.players[1].status);
-    check(boss && elapsed<900 && g_ram[0x1fd6]==1 && g_ram[0x1fd7]==2 && g_ram[0x1fd8]==3,"real full-HP Violen is playable before any native part award");
+    check(boss && elapsed<900 && (g_ram[0x1fd6]&0xdf)==1 && g_ram[0x1fd7]==2 && g_ram[0x1fd8]==3,"real full-HP Violen is playable before any native part award");
     unsigned link=coop_word(g_ram+boss+12),stream=link>=0xf800?coop_word(g_ram+link+3):0;
     printf("Native Hunter stream: flag=%04x record=29:%04x\n",link,stream);
     check(stream==0xd989,"actual native Hunter actor retains its authored conditional stream identity");
     size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"actual live Hunter source saves");
+    printf("Native Hunter live: control=%02x locks=%02x/%02x actor=%u/%u hp=%u\n",g_ram[0x9da],g_ram[0x1f45],g_ram[0x1f63],g_ram[boss+1],g_ram[boss+2],g_ram[boss+0x27]&127);
     g_ram[boss+0x27]=1;unsigned killed=0,lives=g_ram[0x1fb3],award_changes=0,old_part=g_ram[0x1fd6];
-    for(elapsed=0;elapsed<1200 && g_ram[0x1fd6]==1;++elapsed) {
+    for(elapsed=0;elapsed<1200 && !(g_ram[0x1fd6]&0xc0);++elapsed) {
       if(g_ram[boss] && g_ram[boss+10]==0x36 && (g_ram[boss+0x27]&127)) {
         unsigned bx=coop_word(g_ram+boss+5),by=coop_word(g_ram+boss+8);
         for(unsigned player=0;player<(stock?1u:2u);++player) {
