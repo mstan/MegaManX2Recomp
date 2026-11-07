@@ -44,10 +44,10 @@ static void coop_chain_latch_check(void) {
      * nearer the wall already reached by E102. Neither contact nor latch is set. */
     unsigned y=coop_word(coop_hurt_body(0)+8);
     for(unsigned seat=0;seat<2;++seat) {
-      uint8_t *b=coop_hurt_body(seat);coop_place(b,seat==caster?176:128,y);
+      uint8_t *b=coop_hurt_body(seat);coop_place(b,seat==caster?144:128,y);
       memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
     }
-    check(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,176,(int)y+16)>0,"Chain starts over original solid floor");
+    check(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,144,(int)y+16)>0,"Chain starts over original solid floor");
     size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"actual charged/normal Chain prerequisite saves");
     for(unsigned lane=0;lane<2;++lane) {
       check(RtlLoadSnapshotFromMemory(ready,rn),"Chain lanes restore identical player/world prerequisites");
@@ -64,6 +64,10 @@ static void coop_chain_latch_check(void) {
         for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
         coop_charged_native_frame(input,12);CoopChainSample actual=coop_chain_sample(caster,stock);
         const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+        if(!lane && tick<6)for(unsigned slot=0;slot<9;++slot)if(actual.motion.mask&(1u<<slot)) {
+          const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+slot*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+slot*64);
+          printf("Native Chain collision prerequisite: roster=%u caster=%u charged=%u tick=%u slot=%u class=%02x mode=%u/%u collision=%02x tile=%02x visible=%02x xy=%u,%u held=%02x\n",coop_context.players[0].character,caster,charged,tick,slot,p[10],p[1],p[2],p[0x2b],p[0x2d],p[0x0e],coop_word(p+5),coop_word(p+8),b[0x37]);
+        }
         live+=actual.motion.mask!=0;retired+=tick>=120 && !actual.motion.mask;
         for(unsigned slot=0;slot<9;++slot)if((actual.motion.mask&(1u<<slot)) && actual.motion.shot[slot][10]==kind && actual.motion.shot[slot][2]==6) {
           ++latch;if(first==~0u)first=tick;pull+=coop_word(b+5)>origin;
