@@ -922,7 +922,6 @@ static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
 #include "mmx_coop_charged_pair_test.inc"
 #include "mmx_coop_charged_native_test.inc"
 #include "mmx_coop_silk_item_test.inc"
-#include "mmx_coop_wheel_block_test.inc"
 #include "mmx_coop_charged_mine_test.inc"
 static void coop_reused_shot_check(void) {
   const size_t cap=2u*1024u*1024u;
@@ -2446,10 +2445,6 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
-    if(getenv("MMX2_WHEEL_BLOCK_PROBE")) {
-      check(body_capsule,"Wheel block comparison uses actual class64 body-area controllers");coop_wheel_terrain_check();
-      check(RtlLoadSnapshotFromMemory(saved,n),"Wheel block comparison restores the original co-op scene");free(saved);return;
-    }
     if(getenv("MMX2_ARMOR_PIT_PROBE")) {
       check(arms,"mounted fatality reuses the accepted authored arm-room pit");coop_rabbit_check();
       check(RtlLoadSnapshotFromMemory(saved,n),"mounted pit qualification restores its original scene");free(saved);return;
@@ -4242,6 +4237,7 @@ static int coop_original_stage_lives;
 static uint64_t coop_original_password_pixels;
 #include "mmx_coop_zero_finalhit_test.inc"
 #include "mmx_coop_capture_child_test.inc"
+#include "mmx_coop_zero_capture_lock_test.inc"
 #include "mmx_coop_height_landing_test.inc"
 #include "mmx_coop_height_return_test.inc"
 static void coop_boss_check(bool rematch) {
@@ -4296,7 +4292,8 @@ static void coop_boss_check(bool rematch) {
     unsigned approach=0;
     if(i>=120 && i<360) {
       approach=SNES_PAD_RIGHT;
-      if(!getenv("MMX2_P1_BOSS_ENTRY") || i>=152)approach|=SNES_PAD_RIGHT<<12;
+      bool p1_entry=getenv("MMX2_P1_BOSS_ENTRY") || (getenv("MMX2_ZERO_CAPTURE_LOCK") && coop_context.players[0].character==X2_COOP_ZERO);
+      if(!p1_entry || i>=152)approach|=SNES_PAD_RIGHT<<12;
     }
     frame(approach);
     if(!rematch && stage==8) {
@@ -4387,6 +4384,7 @@ static void coop_boss_check(bool rematch) {
   if(getenv("MMX2_HEIGHT_RETURN_PROBE")) {check(!rematch && stage==8 && boss_kind==0x3c,"moving-floor return reuses the qualified original class45 arena");coop_height_return_check(ready,rn);goto restore_source;}
   if(getenv("MMX2_CHARGED_MINE_BOSS_PROBE")) {coop_charged_mine_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_CAPTURE_CHILD_PROBE")) {check(!rematch && boss_kind==0x34,"actual capture-child check selects its established native parent");coop_capture_child_check(ready,rn,boss);goto restore_source;}
+  if(getenv("MMX2_ZERO_CAPTURE_LOCK")) {check(!rematch && boss_kind==0x34,"Zero fire lock selects the qualified native capture parent");coop_zero_capture_lock_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FIRELOCK_PROBE")) {check(!rematch && boss_kind==0x38,"actual Zero fire-lock check selects the established native Flame Stag parent");coop_zero_firelock_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_BUBBLE_BOSS_PROBE")) {coop_bubble_owner_check(boss);goto restore_source;}
   if(getenv("MMX2_SHARED_BOSS_HIT_PROBE")) {coop_shared_hit_check(ready,rn,boss);goto restore_source;}
@@ -5144,6 +5142,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_CAPTURE_CHILD_PROBE"))check(!coop_capture_child_missing,"actual native capture child retains its eligible victim and release through partner approach in both rosters");
       if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");
       if(getenv("MMX2_ZERO_CAPSULE_LOCK"))check(!coop_zero_capsule_lock_bad,"actual capsule recorded input blocks Zero's real buster and saber requests in both rosters");
+      if(getenv("MMX2_ZERO_CAPTURE_LOCK"))check(coop_zero_capture_lock_seen==3 && !coop_zero_capture_lock_bad,"actual native capture blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}

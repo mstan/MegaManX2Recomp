@@ -2,8 +2,7 @@
  * X-owned capsule movie. Script entry may cancel readiness normally. */
 static unsigned coop_zero_capsule_lock_bad,coop_zero_capsule_locked,coop_zero_capsule_requested;
 static unsigned coop_zero_capsule_untagged,coop_zero_capsule_tagged,coop_zero_capsule_offensive,coop_zero_capsule_slash,coop_zero_capsule_positive;
-static void coop_zero_capsule_lock_begin(unsigned zero) {
-  const char *mode=getenv("MMX2_ZERO_CAPSULE_LOCK");
+static void coop_zero_lock_prepare(unsigned zero,const char *mode) {
   check(mode && (!strcmp(mode,"plain") || !strcmp(mode,"saber")),"capsule fire-lock selects a bounded actual attack preparation");
   bool saber=!strcmp(mode,"saber");unsigned fire=SNES_PAD_Y<<(zero*12);
   X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
@@ -32,6 +31,9 @@ static void coop_zero_capsule_lock_begin(unsigned zero) {
   }
   check(coop_zero_capsule_positive && RtlLoadSnapshotFromMemory(ready,n),"identical unlocked Fire positively attacks, then restores genuine readiness before X enters");free(ready);
   printf("Native Zero capsule lock positive: roster=%u zero=%u mode=%s samples=%u combo=%u ready=%u\n",coop_context.players[0].character,zero,mode,coop_zero_capsule_positive,z->combo,z->ready);
+}
+static void coop_zero_capsule_lock_begin(unsigned zero) {
+  coop_zero_lock_prepare(zero,getenv("MMX2_ZERO_CAPSULE_LOCK"));
 }
 static void coop_zero_capsule_lock_sample(unsigned zero,bool requested) {
   ++coop_zero_capsule_locked;coop_zero_capsule_requested+=requested;
