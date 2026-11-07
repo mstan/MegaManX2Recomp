@@ -918,7 +918,6 @@ static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
 #include "mmx_coop_charged_pair_test.inc"
 #include "mmx_coop_charged_native_test.inc"
 #include "mmx_coop_charged_mine_test.inc"
-#include "mmx_coop_chain_latch_test.inc"
 static void coop_reused_shot_check(void) {
   const size_t cap=2u*1024u*1024u;
   uint8_t *saved=malloc(cap),*retired=malloc(cap),*ready=malloc(cap);
@@ -1384,6 +1383,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_zero_firelock_test.inc"
 #include "mmx_coop_continuation_test.inc"
 #include "mmx_coop_burner_owner_test.inc"
+#include "mmx_coop_chain_latch_test.inc"
 #include "mmx_coop_bubble_owner_test.inc"
 #include "mmx_coop_stage_reset_test.inc"
 #include "mmx_coop_retry_scan_test.inc"
