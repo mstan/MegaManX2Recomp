@@ -1,5 +1,31 @@
 /* VIS-015: native frame plus independent OBJ-removal controls. */
 extern void X2DrawPpuFrame(void);
+#include "common_rtl.h"
+#include "snes/dma.h"
+/* Same native palette/HDMA/scanout as X2DrawPpuFrame, with only the
+ * comparison's Zero plane removed through the existing extra-object API. */
+static void coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
+  X2CoopRuntimePrepareFrame();const PpuExtraObject *objects=g_ppu->extraObjects;size_t count=g_ppu->extraObjectCount;
+  PpuExtraObject filtered[64];size_t kept=0;bool found=false;check(count<=64,"native overlap object list stays bounded");
+  for(size_t i=0;i<count;++i) {
+    bool body=objects[i].oamSlot==127 && objects[i].width==128 && objects[i].height==128;
+    if(body){*zero=objects[i];found=true;}if(!body || (kind!=1 && kind!=3))filtered[kept++]=objects[i];
+  }
+  check(found,"actual imported Zero plane is available to the comparison");PpuSetExtraObjects(g_ppu,filtered,kept);
+  uint16_t original_colors[256],draw_colors[256],original_hud[16];
+  memcpy(original_colors,g_ppu->cgram,sizeof(original_colors));memcpy(draw_colors,original_colors,sizeof(draw_colors));
+  bool palette=X2CoopRuntimeRenderPalette(draw_colors),hud=X2CoopRuntimeHasHud();int pilot=X2CoopRuntimeHiddenPilot();uint16_t original_pilot=0;
+  if(palette)memcpy(g_ppu->cgram+144,draw_colors+144,16*sizeof(uint16_t));
+  if(hud)for(unsigned i=0;i<16;++i){original_hud[i]=g_ppu->oam[i*2];g_ppu->oam[i*2]=(g_ppu->oam[i*2]&255)|0xe000;}
+  if(pilot>=0){original_pilot=g_ppu->oam[pilot*2];g_ppu->oam[pilot*2]=(original_pilot&255)|0xe000;}
+  SimpleHdma hdma_chans[8];dma_startDma(g_dma,g_snesrecomp_last_hdmaen,true);
+  for(int ch=0;ch<8;++ch)SimpleHdma_Init(&hdma_chans[ch],&g_dma->channel[ch]);
+  for(int line=0;line<=224;++line){ppu_runLine(g_ppu,line);for(int ch=0;ch<8;++ch)SimpleHdma_DoLine(&hdma_chans[ch]);}
+  if(palette)memcpy(g_ppu->cgram+144,original_colors+144,16*sizeof(uint16_t));
+  if(hud)for(unsigned i=0;i<16;++i)g_ppu->oam[i*2]=original_hud[i];if(pilot>=0)g_ppu->oam[pilot*2]=original_pilot;
+  PpuSetExtraObjects(g_ppu,objects,count);
+}
+
 static void coop_overlap_visual_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*frozen=malloc(cap);
   check(source && frozen,"native overlap visual sources allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native overlap source saves");
@@ -24,14 +50,24 @@ static void coop_overlap_visual_check(void) {
     for(unsigned i=0;i<4;++i) {pictures[i]=malloc(bytes);check(pictures[i]!=NULL,"native overlap control allocates");}
     for(unsigned i=0;i<2;++i) {raw[i]=malloc(bytes);check(raw[i]!=NULL,"native source OBJ pixels allocate");}
     size_t fn=RtlSaveSnapshotToMemory(frozen,cap);check(fn,"actual overlapped frame saves before presentation controls");
-    for(unsigned kind=0;kind<4;++kind) {
+    for(unsigned kind=0;kind<5;++kind) {
       check(RtlLoadSnapshotFromMemory(frozen,fn),"native overlap renders one identical frozen frame");PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);memset(capture,0,bytes);
-      if(kind) {
+      if(kind>=2) {
         check(PpuBindOverlaySurface(g_ppu,kPpuOverlaySource_Obj,(uint8_t*)capture,width*4) &&
             PpuSetOverlayCapture(g_ppu,kPpuOverlaySource_Obj,x0,y0,w,h,kPpuOverlayFlag_RemoveFromGame) &&
-            PpuSetOverlayOamRange(g_ppu,kind==1?127:0,kind==1?1:kind==2?127:128),"existing OBJ capture isolates Zero, native X or background");
+            PpuSetOverlayOamRange(g_ppu,0,kind==2?127:128),"existing OBJ capture removes native X from the comparison");
       }
-      X2DrawPpuFrame();for(unsigned row=0;row<224;++row)memcpy(pictures[kind]+(size_t)row*width,g_ppu->renderBuffer+(size_t)row*g_ppu->renderPitch,width*4);if(kind==1 || kind==2)memcpy(raw[kind-1],capture,bytes);
+      if(kind==4){ppu_write(g_ppu,0x2c,0x10);ppu_write(g_ppu,0x2d,0);}
+      PpuExtraObject zero_plane={0};coop_overlap_visual_draw(kind,&zero_plane);
+      if(kind<4)for(unsigned row=0;row<224;++row)memcpy(pictures[kind]+(size_t)row*width,g_ppu->renderBuffer+(size_t)row*g_ppu->renderPitch,width*4);
+      if(kind==2)memcpy(raw[1],capture,bytes);
+      if(kind==4) {
+        memset(raw[0],0,bytes);
+        for(unsigned row=0;row<zero_plane.height;++row)for(unsigned col=0;col<zero_plane.width;++col)if(zero_plane.pixels[row*zero_plane.stride+col]&32768) {
+          int sx=zero_plane.x+(int)col+(int)left,sy=zero_plane.y+(int)row;if(sx<0 || sx>=(int)width || sy<0 || sy>=224)continue;
+          uint32_t color;memcpy(&color,g_ppu->renderBuffer+(size_t)sy*g_ppu->renderPitch+sx*4,4);raw[0][(size_t)sy*width+sx]=color|0xff000000u;
+        }
+      }
       const char *prefix=getenv("MMX2_OVERLAP_VISUAL_PICTURE");if(prefix && !kind) {char path[1024];snprintf(path,sizeof(path),"%s.r%u-f%u-o%u.ppm",prefix,coop_context.players[0].character,facing,obscured);coop_vehicle_picture(path);}
     }
     PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);
