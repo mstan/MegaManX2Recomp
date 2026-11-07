@@ -73,7 +73,7 @@ static void coop_silk_item_check(void) {
       for(unsigned slot=0;slot<9;++slot)if(actual.shots[slot][0] && actual.shots[slot][10]==0x12 && actual.shots[slot][0x38]==material)++count;
       if(count>peak)peak=count;pieces+=count;
       if(!material) {
-        const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);air+=count && body[2]==8;
+        const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);air+=count && coop_word(body+8)+8<y;
         for(unsigned slot=0;slot<9;++slot)flight+=tick>200 && actual.shots[slot][0] && actual.shots[slot][2]==6;
         if(tick>=448)retired+=!memcmp(actual.shots,(uint8_t[9][64]){{0}},sizeof(actual.shots));
       }
