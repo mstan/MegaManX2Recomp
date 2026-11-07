@@ -94,7 +94,7 @@ def main():
             shutil.copytree(catalog, mod_root / "packages", dirs_exist_ok=True)
             if args.teardown:
                 (work / "personal.ini").write_text(
-                    "[General]\nAutosave=1\nDisableFrameDelay=0\n[Graphics]\nOutputMethod=SDL-Software\nWindowScale=1\nFullscreen=0\n"
+                    "[General]\nAutosave=1\nDisableFrameDelay=0\n[Graphics]\nOutputMethod=SDL-Software\nRenderer=software\nWindowScale=1\nFullscreen=0\n"
                     "[GamepadMap]\nEnableGamepad1=false\nEnableGamepad2=false\n[Sound]\nVolume=0\nEnableAudio=1\n", encoding="utf-8")
             # Separate installations, as on two PCs: caches and LAN discovery
             # registry paths must not accidentally be shared by the harness.
