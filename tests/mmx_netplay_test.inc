@@ -19,6 +19,7 @@ static uint16_t pair_pad(unsigned tick,int seat,unsigned door) {
   return 0;
 }
 #include "mmx_netplay_teardown_test.inc"
+#include "mmx_netplay_zero_scene_test.inc"
 static void coop_netplay_pair(const char *rom) {
   const char *root=getenv("MMX2_NETPLAY_PAIR_ROOT"),*x3=getenv("MMX2_COOP_ZERO_ROM");
   const char *fixture=getenv("MMX2_NETPLAY_FIXTURE"),*coop="megaman-x2.coop";
@@ -39,6 +40,8 @@ static void coop_netplay_pair(const char *rom) {
   unsigned roster=!strcmp(expected,"zero")?X2_COOP_ZERO:X2_COOP_X,zero=roster==X2_COOP_ZERO?0:1;
   unsigned door=getenv("MMX2_NETPLAY_PAIR_DOOR")?(unsigned)atoi(getenv("MMX2_NETPLAY_PAIR_DOOR")):0;
   check(door<=2,"peer doorway entrant is a real seat");
+  unsigned zero_scene=getenv("MMX2_NETPLAY_ZERO_SCENE")?(unsigned)atoi(getenv("MMX2_NETPLAY_ZERO_SCENE")):0;
+  check(!zero_scene || (zero_scene<=2 && !door && !teardown && !plan_gate),"final-Zero peer check selects one distinct real scene entrant");
   check(root && x3 && (fixture || plan_gate || teardown) && snes_mod_runtime_initialize_c(root,"megaman-x2-us",
       "f3246755f608a1e1dc9c848b61da3b824c7853b29b3be40df6fc7f2793a887ed"),"pair catalog initializes");
   const RecompLauncherCModProvider *base=snes_mod_runtime_launcher_provider_c();
@@ -127,11 +130,12 @@ static void coop_netplay_pair(const char *rom) {
   check(X2NetplayReady(reason,sizeof(reason)),"actual capabilities prepare before frame0");
   X2CoopContext initial={0};if(!plan_gate)initial=pair_context();
   check(plan_gate || (initial.players[0].character==roster && initial.players[0].status==X2_COOP_ALIVE &&
-      initial.players[1].status==X2_COOP_ALIVE),"agreed fixture contains both living players when gameplay is requested");
+      (zero_scene?initial.players[1].status==X2_COOP_ABSENT:initial.players[1].status==X2_COOP_ALIVE)),"agreed fixture has the native roster required by its real input sequence");
+  if(zero_scene)pair_zero_prepare(zero_scene,&initial);
   SnesHostLaunchResult result;snes_host_app_apply_launch(&launch,&result);
   char plan[2048];snes_mod_runtime_effective_set_c(plan,sizeof(plan));
   snes_netplay_rb_set_modset(plan,snes_mod_runtime_check_set_c,snes_mod_runtime_adopt_set_c);
-  snes_netplay_rb_set_replay_frame(NetplayReplayFrame);
+  snes_netplay_rb_set_replay_frame(zero_scene?pair_zero_replay:NetplayReplayFrame);
   check(!snes_netplay_start(&result.net_cfg),"real gameplay rollback session starts");
   if(teardown) {
     unsigned frames=pair_teardown_disconnect(guest,leaver,&initial);
@@ -158,12 +162,13 @@ static void coop_netplay_pair(const char *rom) {
   }
   size_t state_size=X2CoopRuntimeStateSize();uint8_t *data=malloc(state_size);
   check(data!=NULL,"live pair inspection allocates");
-  unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=720;int delayed=0;started=SDL_GetTicks();
-  while(snes_netplay_sim_tick()<limit && SDL_GetTicks()-started<45000) {
+  unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=zero_scene?2400:720;int delayed=0;started=SDL_GetTicks();
+  while(snes_netplay_sim_tick()<limit && SDL_GetTicks()-started<(zero_scene?120000u:45000u)) {
     if(guest && frames==40 && !delayed) {SDL_Delay(110);delayed=1;}
-    if(snes_netplay_needs_local_sample())snes_netplay_stage_local(pair_pad(snes_netplay_sim_tick(),guest,door));
+    if(snes_netplay_needs_local_sample())snes_netplay_stage_local(zero_scene?pair_zero_pad(snes_netplay_sim_tick(),guest):pair_pad(snes_netplay_sim_tick(),guest,door));
     if(snes_netplay_poll_admit()) {
-      NetplayReplayFrame(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());
+      if(zero_scene)pair_zero_replay(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());
+      else NetplayReplayFrame(snes_netplay_published_inputs()|snes_netplay_active_mask(),snes_netplay_sim_tick());
       snes_netplay_finish_frame();++frames;
       /* Observations only, never part of simulation or replay decisions. */
       X2CoopContext state;
@@ -193,7 +198,8 @@ static void coop_netplay_pair(const char *rom) {
       state.players[0].body[0x27]&127,state.players[1].body[0x27]&127,charge,beams,saber,menu);fflush(stdout);
   check(state.players[0].status==X2_COOP_ALIVE && state.players[1].status==X2_COOP_ALIVE,"both independent contexts remain alive");
   unsigned boss=0;
-  if(door) {
+  if(zero_scene)pair_zero_finish(guest,&initial,&state);
+  else if(door) {
     for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x23 && (g_ram[d+0x27]&127))boss=d;
     printf("PAIR_DOOR entrant=%u boss=%04x anchor=%u scene=%u/%u camera=%u,%u xy=%u,%u/%u,%u\n",door,boss,state.anchor,
         g_ram[0xd1],g_ram[0xd2],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),

@@ -68,8 +68,11 @@ def main():
     p.add_argument("--force-mispredict", type=int, default=0, help="Inject corrupt late rows with the shared validation knob")
     p.add_argument("--guest-force-mispredict", type=int, help="Use a different guest injection interval to exercise overlapping corrections")
     p.add_argument("--door-entry", type=int, choices=(1, 2), help="Cross the authored final doorway with this entrant")
+    p.add_argument("--zero-scene", type=int, choices=(1, 2), help="Replay final-Zero ownership/release/return for this entrant")
     p.add_argument("--roster", choices=("x", "zero"), default="zero", help="Host-agreed P1 character")
     args = p.parse_args()
+    if args.zero_scene and (args.door_entry or args.teardown or args.plan_gate):
+        p.error("Choose the distinct final-Zero scene gate without another gameplay schedule")
     if not args.fixture and not args.plan_gate and not args.teardown:
         p.error("--fixture is required for gameplay checks")
     for key in ("exe", "rom", "catalog", "x3"):
@@ -133,6 +136,8 @@ def main():
                 env["MMX2_NETPLAY_PAIR_GUEST"] = "1"
             if args.door_entry:
                 env["MMX2_NETPLAY_PAIR_DOOR"] = str(args.door_entry)
+            if args.zero_scene:
+                env["MMX2_NETPLAY_ZERO_SCENE"] = str(args.zero_scene)
             log = (work / "pair.log").open("wb")
             logs.append(log)
             processes.append(subprocess.Popen([str(peer_exe), str(args.rom)], cwd=work,
@@ -141,7 +146,7 @@ def main():
             if not seat:
                 time.sleep(0.4)
         for process in processes:
-            process.wait(timeout=75)
+            process.wait(timeout=180 if args.zero_scene else 75)
     finally:
         for process in processes:
             if process.poll() is None:
@@ -156,6 +161,8 @@ def main():
         lines = [line for line in log.splitlines() if line.startswith("TEARDOWN_RESULT" if args.teardown else "PLAN_RESULT" if args.plan_gate else "PAIR_RESULT")]
         print(f"Peer {seat}: exit={process.returncode}; log={root / f'peer{seat}/pair.log'}")
         print("\n".join(lines if lines else log.splitlines()[-18:]))
+        if args.zero_scene:
+            print("\n".join(line for line in log.splitlines() if line.startswith("PAIR_ZERO")))
         if args.door_entry:
             print("\n".join(line for line in log.splitlines() if line.startswith("PAIR_DOOR")))
         ok &= process.returncode == 0 and ("X2 NETPLAY TEARDOWN CHECKS PASSED" if args.teardown else "X2 NETPLAY PLAN CHECKS PASSED" if args.plan_gate else "X2 NETPLAY PAIR CHECKS PASSED") in log
