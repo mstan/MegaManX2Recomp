@@ -18,10 +18,14 @@ static uint16_t pair_pad(unsigned tick,int seat,unsigned door) {
   if(tick==570 || tick==640)return seat?0:SNES_PAD_START;
   return 0;
 }
+#include "mmx_netplay_teardown_test.inc"
 static void coop_netplay_pair(const char *rom) {
   const char *root=getenv("MMX2_NETPLAY_PAIR_ROOT"),*x3=getenv("MMX2_COOP_ZERO_ROM");
   const char *fixture=getenv("MMX2_NETPLAY_FIXTURE"),*coop="megaman-x2.coop";
   int guest=getenv("MMX2_NETPLAY_PAIR_GUEST")!=NULL;
+  const char *teardown=getenv("MMX2_NETPLAY_TEARDOWN");bool cancel=teardown && !strcmp(teardown,"cancel");
+  int leaver=getenv("MMX2_NETPLAY_LEAVER")?atoi(getenv("MMX2_NETPLAY_LEAVER")):0;
+  check(!teardown || ((cancel || !strcmp(teardown,"disconnect")) && (leaver==0 || leaver==1)),"teardown chooses a real cancel/disconnect input and peer");
   const char *plan_gate=getenv("MMX2_NETPLAY_PLAN_GATE");
   bool refuse=plan_gate && !strcmp(plan_gate,"refuse");
   check(!plan_gate || refuse || !strcmp(plan_gate,"agree"),"peer plan gate is bounded");
@@ -30,10 +34,10 @@ static void coop_netplay_pair(const char *rom) {
   unsigned roster=!strcmp(expected,"zero")?X2_COOP_ZERO:X2_COOP_X,zero=roster==X2_COOP_ZERO?0:1;
   unsigned door=getenv("MMX2_NETPLAY_PAIR_DOOR")?(unsigned)atoi(getenv("MMX2_NETPLAY_PAIR_DOOR")):0;
   check(door<=2,"peer doorway entrant is a real seat");
-  check(root && x3 && (fixture || plan_gate) && snes_mod_runtime_initialize_c(root,"megaman-x2-us",
+  check(root && x3 && (fixture || plan_gate || teardown) && snes_mod_runtime_initialize_c(root,"megaman-x2-us",
       "f3246755f608a1e1dc9c848b61da3b824c7853b29b3be40df6fc7f2793a887ed"),"pair catalog initializes");
   const RecompLauncherCModProvider *base=snes_mod_runtime_launcher_provider_c();
-  if(plan_gate)check(base->feature_set_option(base->ctx,coop,"coop","player1",guest?(!strcmp(expected,"x")?"zero":"x"):expected) &&
+  if(plan_gate || teardown)check(base->feature_set_option(base->ctx,coop,"coop","player1",guest?(!strcmp(expected,"x")?"zero":"x"):expected) &&
       base->feature_set_option(base->ctx,coop,"coop","online-view","native"),
       "plan gate starts with genuinely conflicting guest roster and native view preferences");
   check(base->feature_resource_set_path(base->ctx,coop,"coop","x3-rom",x3) &&
@@ -41,6 +45,7 @@ static void coop_netplay_pair(const char *rom) {
         base->feature_enable(base->ctx,"megaman-x2.enhancement.widescreen","widescreen",0) &&
         base->commit(base->ctx,rom),"pair offline plan commits");
   char offline[2048];snes_mod_runtime_effective_set_c(offline,sizeof(offline));
+  PairProgress progress={0};if(teardown)progress=pair_teardown_progress();
   SnesDesktopHostGame game=*g_game;game.num_players=2;game.display_name="Mega Man X2";
   game.before_run_frame=X2NetplayBeforeFrame;g_game=&game;
   host_lobby_ensure_init();
@@ -62,11 +67,18 @@ static void coop_netplay_pair(const char *rom) {
     if(joined)fprintf(stderr,"join error: %s\n",np->last_error(np->ctx));
     check(!joined,"guest joins LAN room");
   }
-  RecompLauncherCNetplayLaunch launch={0};uint32_t started=SDL_GetTicks();int requested=0;
+  RecompLauncherCNetplayLaunch launch={0};uint32_t started=SDL_GetTicks();int requested=0,met_both=0;
   while(SDL_GetTicks()-started<15000) {
     np->pump(np->ctx);RecompLauncherCNetplayMember member={0};
     int ready=np->member_get(np->ctx,1,&member) && member.ready && member.display_name[0];
-    if(!guest && !requested && ready && SDL_GetTicks()-started>1000) {
+    if(cancel) {
+      if(ready && np->member_count(np->ctx)==2)met_both=1;
+      if(met_both && ((guest==leaver && SDL_GetTicks()-started>1500) || !np->in_lobby(np->ctx) || np->member_count(np->ctx)<2)) {
+        check(!snes_netplay_active() && !np->launch_pending(np->ctx),"waiting-room cancel precedes any gameplay launch");
+        pair_teardown_finish(&gi,np,&progress,offline,x3,teardown,guest,leaver,0);return;
+      }
+    }
+    if(!cancel && !guest && !requested && ready && SDL_GetTicks()-started>1000) {
       int rc=np->request_start(np->ctx,&settings);
       if(rc)fprintf(stderr,"start error: %s\n",np->last_error(np->ctx));
       check(!rc,"host starts agreed room");requested=1;
@@ -82,11 +94,24 @@ static void coop_netplay_pair(const char *rom) {
   if(plan_gate && refuse && guest)check(mods->feature_set_option(mods->ctx,coop,"coop","online-view","native"),
       "stale guest plan changes a supported option after waiting-room agreement");
   check(mods->commit_netplay(mods->ctx,rom),"room plan validates before activation");
+  if(teardown)RtlReset(1);
   snes_mod_runtime_activate_plugins_c();
   check(snes_mod_runtime_feature_option_value_c(coop,"coop","player1",role,sizeof(role)) && !strcmp(role,expected) &&
         snes_mod_runtime_feature_option_value_c(coop,"coop","online-view",view,sizeof(view)) && !strcmp(view,plan_gate && refuse && guest?"native":"21:9"),
         "guest adopts host roster and fixed view through real lobby");
-  if(!plan_gate)check(RtlLoadSnapshot(fixture),"same current-build gameplay fixture loads before connecting");
+  if(teardown) {
+    check(X2NetplayApplyView(),"teardown uses the actual host-agreed fixed view");pair_teardown_stage();
+    check(fixture!=NULL,"active teardown has one current-build shared prerequisite");
+    if(!guest) {
+      char temporary[4096];check(snprintf(temporary,sizeof(temporary),"%s.tmp",fixture)<(int)sizeof(temporary),"current peer state path fits");
+      check(RtlSaveSnapshot(temporary) && !rename(temporary,fixture),"host publishes one complete current-build native co-op prerequisite");
+    }
+    uint32_t waiting=SDL_GetTicks();FILE *available=NULL;
+    while(!(available=fopen(fixture,"rb")) && SDL_GetTicks()-waiting<15000){np->pump(np->ctx);SDL_Delay(2);}
+    check(available!=NULL,"both peers receive the same actual current-build stage state");fclose(available);
+    check(RtlLoadSnapshot(fixture),"active teardown loads the identical current-build prerequisite");
+  }
+  else if(!plan_gate)check(RtlLoadSnapshot(fixture),"same current-build gameplay fixture loads before connecting");
   check(X2NetplayReady(reason,sizeof(reason)),"actual capabilities prepare before frame0");
   X2CoopContext initial={0};if(!plan_gate)initial=pair_context();
   check(plan_gate || (initial.players[0].character==roster && initial.players[0].status==X2_COOP_ALIVE &&
@@ -96,6 +121,10 @@ static void coop_netplay_pair(const char *rom) {
   snes_netplay_rb_set_modset(plan,snes_mod_runtime_check_set_c,snes_mod_runtime_adopt_set_c);
   snes_netplay_rb_set_replay_frame(NetplayReplayFrame);
   check(!snes_netplay_start(&result.net_cfg),"real gameplay rollback session starts");
+  if(teardown) {
+    unsigned frames=pair_teardown_disconnect(guest,leaver,&initial);
+    pair_teardown_finish(&gi,np,&progress,offline,x3,teardown,guest,leaver,frames);return;
+  }
   if(plan_gate) {
     int admitted=0;started=SDL_GetTicks();
     while(SDL_GetTicks()-started<15000 && !snes_netplay_refusal() && !admitted) {
