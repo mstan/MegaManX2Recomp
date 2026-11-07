@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:198PASS,30I and56U (86open).
+The current active ledger is284 co-op criteria:198PASS,31I and55U (86open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the30-gap repair phase. E111
+remaining independent co-op U checks before the31-item repair phase. E111
 reuses the qualified unchanged door/scene ownership to close SCN-006; stop
 ordinary door reruns/placement inventories. Next scene checks are distinct
 miniboss SCN-007 and interruption SCN-016. E112 closes SCN-009: both/sole
@@ -62,7 +62,7 @@ menus, persistence and rollback. Stop further per-location tank qualification.
 E113 evaluates charged native pictures from matched world/RNG states. Defer
 WPN-009/015/018 rendering failures; all9 slot models and paired reserve debit
 match96 native updates in both X seats. Stop their unchanged charged-art reruns.
-Mine WPN-027 is partial: native/private charged pictures match after emission,
+At E113 Mine WPN-027 was partial: native/private charged pictures match after emission,
 only existing VIS-014 differs at0; actual R is natively refused while active,
 and both co-op X seats preserve that refusal. Damage/retirement and remaining
 applicable cancellation stay U. Standalone Silk and left-facing Wheel original
@@ -78,6 +78,16 @@ assists never activate its authored record. Its body-priority write is coupled
 to a captured-player script; establish applicability/visible roles before
 assuming a stage-global broadcast. Stop those teleport/hook variants; unused
 probe removed, exact history/raw rejections retained. No runtime fix this batch.
+E115 leaves capture DMG-015/016 U after two detached original class34 controls
+never acquire the native grab. Stop those placement/clock variants; unused
+probe removed. E116 completes charged-Mine flight, full-HP damage, native hurt,
+retirement/weapon-lock release, active withdrawal and rollback, both X seats.
+WPN-027 moves U->I only because the existing VIS-014 pre-emission charge
+effect still blocks full fidelity; no new independent defect or pass credit.
+Reuse E113 art/active-R evidence and stop unchanged Mine reruns. Source2fd82e4
+and the Windows charged-mine-projected job pass including fresh/reset/plugin.
+The test-only cached P2 body read is corrected without weakening its counter
+checks. Continue the remaining55 U criteria before the31-item repair phase.
 This correction supersedes earlier instructions that made every baseline row
 or full native campaign coverage mandatory. The active checklist is authoritative.
 
@@ -98,7 +108,8 @@ gameplay slowdown REL-012 and E100 lost native partner-deflection caller result
 WPN-003 plus E104 missing Zero saber sound ZER-012, plus E113 charged
 Bubble overlap-color WPN-009, Spin Wheel growth WPN-015 and Sonic Slicer
 arc-rendering WPN-018, plus E114 charged Chain hook-detail loss WPN-021
-(30 known gaps total), and add newly confirmed gameplay
+(31 acceptance items awaiting known repairs, including WPN-027 blocked
+by the same existing VIS-014 charge effect), and add newly confirmed gameplay
 defects to that list for the final fix pass. Retain their stable IDs and
 acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps
@@ -158,8 +169,9 @@ input and simultaneous fire; real1->0 enemy damage,23 explosion samples,
 natural retirement, matching96-world original enemy lifecycle and rollback.
 Final source9f0c630/QA9abffcafc9f1d24081f5a0499b436cb36320b1a89910aa659888ca5dea8777b9;
 mine-final build/result0, two common markers/fresh-reset-plugin tail. Stop
-more Mine tooling or rooms. Charged fidelity WPN-027 stays U. Continue the
-other69U before repairing the25 deferred gaps; no production fix this batch.
+more normal-Mine tooling or rooms. E116 now completes charged-Mine functional
+qualification; WPN-027 is I only for the existing VIS-014 charge effect.
+Continue the remaining55 U before the31-item repair phase.
 
 E102 qualifies WPN-025 charged Speed Burner ownership: real native charge/
 release, original wall contact, creator-only reversal cancellation, all four

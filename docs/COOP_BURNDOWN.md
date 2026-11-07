@@ -3,8 +3,8 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,198 passes,86 open** (30 known implementation gaps and56 partial/
-unverified). The historical348-row inventory retains64 OUT records removed
+items,198 passes,86 open** (31 acceptance items awaiting known repairs and55
+partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
 reference. Counts represent acceptance contracts, not equal-sized work units.
@@ -6383,3 +6383,91 @@ Audited e114-cleanup.json removes both inactive rejected priority executables,
 64,835,368 bytes; current charged-art QA, source and needed raw/image evidence
 remain. Original ROMs, owner saves/settings are preserved.
 Current284=198PASS+30I+56U=86open;64OUT. Continue U before deferred repairs.
+
+
+## E115: native capture setups reject the original prerequisite
+
+DMG-015/016 remain U. The ordinary stage5/checkpoint3 loader reaches the
+actual class34 parent at32HP, with both players enrolled. Native04:B5F4 calls
+08:DBAC, then pins the projected player; this is distinct from the generic
+08:DC64 scene hold and body6E script lock. The capture helper uses forced
+action96/16. No grab bit, capture action, release or result was supplied.
+
+Two detached original controls each run3600 frame calls without acquiring a
+grab. The first places the disposable victim at the moving parentX/Y+14 and
+observes ordinary hurt. Source04:B26D calls04:B5B9, whose Cx4 distance check
+requires less than8; the second uses the parent center but still never reaches
+the grab prerequisite. Neither reaches a co-op ownership decision. These are
+rejected setups, not capture defects, gameplay passes or evidence that capture
+is absent from X2. Do not repeat these class34 placement/clock variants.
+
+Exact QA sources da461a5/29345cd; capture-build-result.json0 and
+capture-radius-build-result.json0; capture-result.json1 and
+capture-radius-result.json1 terminate at the original acquisition prerequisite.
+Frozen hashes were ac72902f66dfcbe9aa6d63c23979b70c7f46e724de7e6e4fbd86c5bfab7ab4b6
+and08c9dfdbb56624d1cebd925bb2b287dca090381248b6a336e553540ff570a32c.
+The unused probe is removed in82b0a99; exact source history and job identities
+remain. Audited e115-cleanup.json removes the two inactive rejected executables.
+No production change or new capture/content inventory is made.
+
+
+## E116: charged Mine functional qualification completes
+
+WPN-027 moves U->I, with no new PASS or independent defect. Its remaining
+full-fidelity blocker is the already-demonstrated VIS-014 P2 pre-emission
+charge-particle loss. The remaining charged-Mine mechanics now qualify on
+Windows, both X seats. Reuse E113 matched post-emission art, debit0400 and
+actual active-effect R refusal; do not rerun those pictures or build a new
+weapon inventory. Preserve the complete criterion until that charge effect
+is repaired. The I count names acceptance items, not distinct root causes.
+
+Reuse E101's owner models/contact positioning and E113's real charge helper
+with the existing stage1/checkpoint4 live class3B boss. Its original32HP
+avoids damage clipping. No enemy HP, charge clock, projectile descriptor,
+hit response, hurt result or retirement flag is supplied. Inventory/armor,
+player placement and protection are prerequisites; actual held Fire reaches
+C8 after201 world updates and native class16 follows release. The contact
+lane aligns only genuinely emitted geometry once at16. Each original/co-op
+pair starts from the same native world/RNG prerequisite.
+
+Six paired lanes (free flight, actual contact, actual hurt; both rosters)
+each compare512 actual world updates. All nine projectile slots'24 fields,
+reserve, enemy HP/lifecycle and native owner counters35/7D match. Free-flight
+Mines have303 live samples, then retire naturally with128 late empty samples.
+Contact-positioned Mines stay live throughout512 in both original/co-op;
+08:E5E6 retires on visibility loss, so demanding that every contact Mine
+automatically retire inside512 was an invalid prerequisite. Original and
+co-op contact HP32->26 in X-first and32->30 in the distinct Zero-first
+prepared world. These are paired total HP responses, not one universal
+single-hit damage value. Both bosses remain alive.
+
+Real native hurt reduces X HP16->12 with30 recoil samples in X-first and
+16->8 with76 in Zero-first; each co-op lane matches its original. The Mine
+keeps its original303-live-sample future. Retirement clears both native
+owner counters, and actual R then switches14->0 in original/co-op controls.
+Separately,90 actual Select updates while the contact Mine is still live
+withdraw its creator, clear its pool, leave the counterpart alive and select
+the surviving owner. Both reserves and lives2 remain unchanged. Counterpart
+pools stay empty throughout. Twelve active/late and two withdrawal actual
+rollback checks pass. No generic menu or complete boss-pattern claim follows.
+
+Final test source2fd82e4; frozen build-coop-title/mmx_charged_mine_2fd82e4.exe
+SHA2567bda9f7f6cda60e15ca0511e41071c462fb9264beb03d41f9e6dd26436269acc.
+charged-mine-projected-build-result.json0; charged-mine-projected-result.json0,
+two MMX STATE CHECKS PASSED markers and the common fresh-process/reset/plugin
+tail. Exact runnable job and raw log use the same charged-mine-projected
+prefix. Earlier9da0619/e796c65 functional controls also pass. The c122313
+strict-counter run found one stale P2 body read at world371: the test had
+kept a private-body pointer across a native projection/suspension. Refresh
+the body after every frame and rollback ownership boundary; all full counter
+comparisons now pass without weakening the assertion or changing production.
+The unused low-HP contact dispatch is removed; only the bounded live-boss
+probe remains. Stop unchanged charged-Mine mechanics/art reruns.
+
+Audited e115/e116 cleanup removes six inactive superseded/rejected QA
+executables,194,499,446 bytes. Retain the final binary, exact source/job
+identities and needed passing/diagnostic logs; existing wrappers clean their
+disposable runtime profiles. Original ROMs, owner saves/settings and delivery
+folders remain untouched. Production src/, CMake/pins and X2RS19/X2CC10 remain
+9929f22. Current284=198PASS+31I+55U=86open;64OUT. Continue independent U checks
+before the deferred repair phase.

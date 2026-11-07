@@ -244,3 +244,13 @@ samples add no isolated art defect. G037/VIS-016 remains U: rejected class59
 event approaches never change priority, and a captured-body write alone does
 not establish shared-stage eligibility. Unused probe removed; stop those
 teleport/hook variants and retain exact history/raw rejection evidence.
+
+E115 leaves capture G009/G010 unverified: two source-bound detached original
+class34 setups never acquire a grab. Stop those placement/clock variants;
+source identification alone supplies no co-op ownership result.
+E116 completes charged-Mine G008/G031/G032 functional qualification: both X
+seats retain original full-HP contact, hurt, lifetime, owner-counter release,
+actual weapon switching, withdrawal cleanup and rollback. Reuse E113
+post-emission art and active-R refusal. WPN-027 now awaits only the same
+VIS-014 pre-emission charge-effect repair, so U->I adds no independent defect
+or PASS. Stop unchanged Mine reruns; no production repair this batch.
