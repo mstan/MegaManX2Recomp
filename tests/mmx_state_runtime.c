@@ -2550,7 +2550,7 @@ capsule_x_contact: ;
     frame(pads);
     if(fallen_zero && (coop_context.players[zero].status!=X2_COOP_FALLEN || (coop_hurt_body(zero)[0x27]&127) || coop_context.players[x].status!=X2_COOP_ALIVE || coop_context.anchor!=x || g_ram[0x1fb3]!=fallen_lives))
       check(false,"every actual capsule dialogue/movie/release frame retains the fallen counterpart, living X owner and team lives");
-    if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE") && !movie && entrant[2]==0x1e && !(g_ram[grant_address]&grant)) {
+    if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE") && !movie && coop_hurt_body(x)[2]==0x1e && !(g_ram[grant_address]&grant)) {
       check(cooperative && arms,"fatal script check reuses the established native arm capsule");
       coop_capsule_interrupt_check(x,zero,grant_address);
       check(RtlLoadSnapshotFromMemory(saved,n),"capsule fatal-interruption check restores source gameplay");free(saved);return;
