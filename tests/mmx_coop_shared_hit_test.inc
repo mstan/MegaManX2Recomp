@@ -25,11 +25,13 @@ static void coop_first_scan_register(void) {
   const unsigned pcs[]={0xd79a,0xd7d4,0xd962,0xda14,0xda6e,0xda71,0xda97,0xda9a,0xdb78};
   for(unsigned i=0;i<sizeof(pcs)/sizeof(pcs[0]);++i)check(interp_bridge_add_pre_opcode_hook(0x080000|pcs[i],coop_first_scan_observe),"native first-contact observer registers before ownership projection");
 }
-static void coop_first_shot_model(uint8_t out[2][11],bool stock,unsigned first) {
+static void coop_first_shot_model(uint8_t out[2][11],bool stock) {
   static const unsigned fields[]={0,1,2,3,10,0x20,0x21,0x1a,0x1b,0x1c,0x1d};
   memset(out,0,22);
+  /* Native scan order is world-owner pool, then counterpart after a miss;
+   * chronological launch order cannot choose the first-contact winner. */
   for(unsigned order=0;order<2;++order) {
-    const uint8_t *b=stock?g_ram+X2_COOP_SHOTS+order*64:coop_hurt_owned_shot(order?first^1:first,X2_COOP_SHOTS);
+    const uint8_t *b=stock?g_ram+X2_COOP_SHOTS+order*64:coop_hurt_owned_shot(coop_context.anchor^order,X2_COOP_SHOTS);
     if(b[0])for(unsigned k=0;k<11;++k)out[order][k]=b[fields[k]];
   }
 }
@@ -88,10 +90,11 @@ static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
        *3C;03:B505 decrements it. Byte28 selects the damage-response table. */
       unsigned raw_hp=g_ram[enemy+0x27],hp=raw_hp&127,hit_state=g_ram[enemy+0x28],cooldown=g_ram[enemy+0x35];
       if(first_contact) {
-        uint8_t model[2][11];coop_first_shot_model(model,stock,first);
+        uint8_t model[2][11];coop_first_shot_model(model,stock);
         if(stock)memcpy(shot_expected[tick],model,sizeof(model));
         else if(memcmp(shot_expected[tick],model,sizeof(model))) {
           printf("Native first-contact projectile mismatch: roster=%u lane=%u world=%u\n",coop_context.players[0].character,lane,tick+1);
+          for(unsigned owner=0;owner<2;++owner){printf("native scan-order model %u expected/actual:",owner);for(unsigned k=0;k<11;++k)printf(" %02x/%02x",shot_expected[tick][owner][k],model[owner][k]);puts("");}
           same(shot_expected[tick],sizeof(model),model,sizeof(model),"native projectile reaction/lifecycle/velocity matches the original opportunity");
         }
       }
