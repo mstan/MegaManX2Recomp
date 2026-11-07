@@ -1,11 +1,11 @@
 # X2 co-op itemized acceptance burndown
 
-Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-06.
+Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-07.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 184 passed, 100 open**
-(23 known implementation gaps; 77 partial/unverified).
+**284 co-op acceptance items: 185 passed, 99 open**
+(23 known implementation gaps; 76 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -40,13 +40,13 @@ No complete campaign acceptance or release-ready package is claimed.
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 11 | 5 | 0 | 5 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
-| NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 9 | 6 |
+| NET: Current-state, rewind, rollback and online play | 30 | 16 | 14 | 9 | 5 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 0 | 11 |
-| **Total** | **284** | **184** | **100** | **23** | **77** |
+| **Total** | **284** | **185** | **99** | **23** | **76** |
 
 ## Next implementation/evaluation queue
 
-E92 adds VIS-011 native follow-up charged-buster bitmap corruption and VIS-014 missing P2 X pre-emission charge effect. Current23 deferred gaps/77U; these findings earn no pass credit. E88 shared render-count checksum defect VIS-017 remains deferred (beads-8wg.2.201).
+E92 adds VIS-011 native follow-up charged-buster bitmap corruption and VIS-014 missing P2 X pre-emission charge effect. E94 qualifies NET-024 cancel/disconnect and fresh native offline return. Current23 deferred gaps/76U; these findings earn no pass credit. E88 shared render-count checksum defect VIS-017 remains deferred (beads-8wg.2.201).
 
 E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008). E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010). E83 adds earned P2 X armor loss under Zero world ownership (VIS-009), now20 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017); E84 qualifies clean Unicode-folder native startup/settings (REL-008); E85 qualifies native X/Zero overlap, transparent outlines and world occlusion in both rosters/facings (VIS-015). E87 qualifies native/wide same-stage record rearming and one-life retry (CAM-007), using both rosters and reachable P1/P2 world ownership. The rejected force prerequisite leaves NAT-014/DMG-013 unverified. E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
 
@@ -438,7 +438,7 @@ These56 generic route/content audits are outside the co-op task. Applicable co-o
 - [ ] **NET-021** (I) Independent activation/culling uses full rectangle unions, never mixed X/Y or the gap between views. Evidence/gap: Independent world activation remains. X1: G063.
 - [ ] **NET-022** (I) Changing displayed peer/view never selects a simulation actor or writes guest state. Evidence/gap: Independent presentation remains. X1: G062,G066.
 - [x] **NET-023** (PASS) Peers settle one validated common CPU/backend profile before frame0 and keep it fixed. Evidence: E76 reuses the unchanged X2C1 portable-C gate, exact pinned shared protocol and retained real X2 LAN/Windows active matches. Both peers agree profile0/transcript844aadcf before rollback boot; Windows peers each complete520 gameplay ticks with one settlement callback and forced rollback. Actual SDL CPU/backend offers enter the immutable acknowledged transcript; late/repeated/changed setup cannot renegotiate. Existing build/content checks remain; no accelerated or arbitrary cross-build profile is admitted. X1: G073.
-- [ ] **NET-024** (U) Online cancel/disconnect/offline return preserves native saves, controls and personal settings. Evidence/gap: Full host UI/session teardown remains. X1: G073,G074.
+- [x] **NET-024** (PASS) Online cancel/disconnect/offline return preserves native saves, controls and personal settings. Evidence: E94 Windows eight actual lobby/barrier cases cover waiting-room cancel and active Escape/peer disconnect, either leaver/both rosters. Both peers restore their own offline plan, save root, persisted verified local X3 path and exact pre-room personal config. Protected current-build offline progress stays byte-identical through teardown;16 fresh actual desktop launches load stage1/HP7, ignore stale held/P2 input, and execute native P1 Right/Fire. Physical devices/final installed launcher workflow remain REL-005/006/016; this is not separate-machine acceptance. X1: G073,G074.
 - [ ] **NET-025** (I) Rollback-owned dual-view visits prevent stationary respawn and rearm on correct leave/reentry. Evidence/gap: Independent visit history remains. X1: G065.
 - [ ] **NET-026** (I) Dual views retain native collected/one-shot controller flags and original entry timing. Evidence/gap: Independent one-shot ownership remains. X1: G060,G065.
 - [ ] **NET-027** (I) Native AI chooses an eligible living target and restores its caller, including captured-state eligibility. Evidence/gap: Independent/native targeting remains. X1: G009,G064.
@@ -649,3 +649,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E92:** VIS-011/VIS-014 move U->I; no pass credit. Windows native readback source7b50b0d/QA9b4cbe4cec02ad4e4ac4aa9f5c2d5dd62b72b88110419d8bdb086f7e213f3bcb: charged-native-compose-{left,right}-result.json intentionally1 after both rosters. Original Fire201 plus real X follow-up Fire29 exercises class03 and class1D; native normal36-pixel control and ordinary charged controls calibrate the independent OAM/VRAM reader. Actual PpuComposeExtraObjects confirms first follow-up difference206 pixels at39, matching original/private attributes26/66 and first_slot0. P1 all96 descriptor samples match; both seats have17/27 follow-up picture differences plus P2's separate pre-emission84-pixel loss. d10a81c controls establish the50-pixel unarmored loss too. Raw pending/hidden-retirement observations do not establish another defect. Production/pins unchanged.184PASS+23I+77U=100open.
 
 - **E93:** WPN-002 remains PASS with the newly exercised class1D follow-up covered. Sourceb275973/QAaecfacf4de6501698dbbefe5265e3a511abd1e3336b48fa527229e67cd2b4926; charged-pair-lifetime-build/local-result.json child0, two common markers. Eight additional owner comparisons in both rosters/facings run240 release updates, X follow-up and Zero second Fire29. Each owner's actual pixels/model match its own solo on every sample; classes03/1D,67..69 X pending uploads, native retirement35 final empty samples, zero mismatches. Twelve active rollback checks plus fresh/reset/plugin tails pass. The first96-update window was too short for natural follow-up retirement; that rejected window is not a product defect. E92 native-fidelity defects remain I.184PASS+23I+77U=100open.
+
+- **E94:** NET-024 passes on Windows: eight actual cancel/disconnect/leaver/roster cases,16 peer teardowns and16 fresh native offline launches. Actual barrier Escape/peer-disconnect clears transport; each own offline plan/root/current autosave/local X3 source and exact original-to-final personal config survive. Native stage1/HP7 resumes, idle/P2-only input stays128px, P1 Right reaches146px and Fire emits a real projectile. Sourcebd7cc64/QA5c8bb8862a2a037e5535b7efc01fa17598580fc090733b72aabbdc0b79fc22a1 supplies three cases; source0c47496/QAaebf90c4cc5f0725f7271e9e55963720f0311b9040ec1742c301e71afbaeda0f supplies remaining five. All eight child0 and both shared completion markers. Earlier config-rewrite/legacy-renderer/intermediate-config/constant-LAN-seat assumptions are rejected test prerequisites/oracles, not product defects. No literal automatic OS relaunch/UI click, physical-device, separate-machine or final-package acceptance is inferred. Runtime/pins remain9929f22/X2RS19/X2CC10.185PASS+23I+76U=99open;64 historical OUT.

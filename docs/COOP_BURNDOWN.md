@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,184 passes,100 open** (23 known implementation gaps and77 partial/
+items,185 passes,99 open** (23 known implementation gaps and76 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5332,3 +5332,84 @@ Eight superseded exact-hash/terminal native/pair copies were removed without
 force; e92-qa-cleanup.log records identities/bytes. Small raw jobs/results/logs
 remain for the deferred fixes. Disposable mmx-state profiles are cleaned by
 the existing driver; no owner saves/settings or original ROMs are removed.
+
+
+## E94: actual online teardown and fresh native offline return qualified
+
+NET-024 passes. Windows-only eight actual waiting-room cancel/active disconnect
+cases cover either initiating peer and both rosters. All16 real peer processes
+complete their shared checks and actual title/lobby/transport teardown; all16
+subsequent fresh desktop processes resume native offline gameplay. This is
+same-host session isolation, not NET-017/018 separate-machine qualification.
+Physical devices and the final installed launcher workflow stay REL-005/006/016.
+No literal automatic OS relaunch or UI click is claimed by this helper.
+
+`tests/mmx_netplay_teardown_test.inc` reuses the actual launcher callbacks,
+current-build snapshots and host barrier. A valid pre-room native stage1 save
+has HP7 at128/943; the offline co-op choice is disabled, and each peer keeps its
+own roster/native-view selection and separately verified installation-local X3
+path. The host's temporary room instead selects co-op/21:9 and its roster.
+X2's original header declares no battery SRAM; its password/native autosave
+contract is not represented by a fake SRAM sentinel. The protected file is a
+real624983-byte current-build snapshot, subsequently loaded by the real host.
+
+The waiting-room pair first observes the real ready guest, then actual leave
+or a now-vacant guest row. Active cases run the real rollback barrier, native
+Right on both living actors and a private current-state save after32 executed
+updates. Actual title hooks select saves/netplay-x2-host or guest; the protected
+offline save stays byte-identical. Escape at tick64 travels through the real
+host-barrier input hook; the other peer observes the actual disconnect. Across
+accepted active cases peers finish61..67 updates before transport closes and
+the real return-to-lobby request appears. Both native actors have moved and
+still hold Right, so the following offline idle test meaningfully checks stale
+input cleanup. No exit, movement, enrollment or save-isolation result is supplied.
+
+Actual title/transport/lobby shutdown restores each original save root and exact
+own offline effective plan. Persisted state.toml independently retains disabled
+co-op, its own roster/native view and its own verified shared X3 resource path.
+Shared mod_runtime save_state writes original offline selections while the
+room is temporary; end_temporary restores memory and does not repair that file.
+
+The driver launches the actual fresh --desktop host, isolated and muted, with
+its saved personal.ini and ordinary native autoload. Its script has no result
+pokes: dump, neutral24, P2 Right24, P1 Right16 and Fire. Every launch restores
+stage1/living HP7; native X stays128 during idle and P2-only input, reaches146
+under P1 Right and emits a real native projectile. Final personal.ini exactly
+matches the captured pre-room bytes, including controls, autosave, software
+renderer, volume and saved aspect preference. The explicit owner choices are
+preserved; this does not qualify release widescreen/audio defaults.
+
+Accepted jobs are build-coop-checks/{name}-result.json, all child0:
+- teardown-final-disconnect-guest-x
+- teardown-final-cancel-host-x
+- teardown-final-cancel-host-zero
+- teardown-vacancy-cancel-guest-x
+- teardown-vacancy-cancel-guest-zero
+- teardown-vacancy-disconnect-host-x
+- teardown-vacancy-disconnect-host-zero
+- teardown-vacancy-disconnect-guest-zero
+
+The first three use sourcebd7cc64, frozen QA SHA256
+5c8bb8862a2a037e5535b7efc01fa17598580fc090733b72aabbdc0b79fc22a1.
+The other five use source0c47496, QA SHA256
+aebf90c4cc5f0725f7271e9e55963720f0311b9040ec1742c301e71afbaeda0f.
+The later persisted-path assertion is also checked against the first three
+accepted profiles. Exact jobs, pair/offline logs, original/final configurations,
+mod selections, current saves and five native WRAM observations remain locally.
+
+Rejected test assumptions receive no product verdict: the common state suite
+rewrites config.ini, so this check parses separate personal.ini after that
+suite; Renderer=software supplies the authoritative supported renderer choice;
+configuration compares actual pre-room bytes to final offline bytes instead
+of temporary online values. LAN member_count reports two seat rows even after
+a guest leaves; the corrected observer uses the actual ready row becoming
+vacant. These corrections do not weaken the save/settings/control assertions.
+
+Production src/, CMake and pins remain9929f22/X2RS19/X2CC10. No new product gap
+or repair is claimed. Current284 active=185PASS+23I+76U=99open;64 OUT. Continue
+unverified co-op checks before the final23-gap implementation phase. The bounded
+focus check selects NET-017: reuse real active-peer movement/combat/menus and
+rollback on this PC and SERVER, both Windows. Endpoint-only test source9d50f1c
+builds successfully; frozen QA55150feadeb46b25003b3d79160dbfadaced1004a4147a427cf054064d6e2766.
+SERVER's measured CPU100% initially prevents a new live run; prepare the bounded
+jobs and current fixture while waiting, without counting preparation as a pass.

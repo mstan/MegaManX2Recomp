@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:184PASS,23I and77U (100open).
+The current active ledger is284 co-op criteria:185PASS,23I and76U (99open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -65,18 +65,22 @@ existing records without gratuitously expanding the inventory. A rejected approa
 
 ## Next independent evaluation
 
-The bounded E92/E93 focus check selects NET-024 next. Reuse the actual
-`coop_netplay_pair()` lobby/session paths in `tests/mmx_netplay_test.inc` and
-`tools/test_netplay_desktop.py`'s existing isolated-save/offline-preference
-checks. Exercise waiting-room cancel and active-session disconnect, then run
-actual offline native control before exiting. Verify restored own settings,
-local source paths, persistence and cleared stale online held input. A preserved
-`.sav` sentinel alone does not establish native progress or resumed gameplay;
-resolve the game's actual persistence contract and observe offline execution.
-Keep this on Windows; same-host teardown does not qualify separate-machine
-NET-017/018. Add demonstrated defects to I, without broadening the transport
-harness or inventing room prerequisites. Stop native-art fixture work now that
-VIS-011/VIS-014 are decided; repair them during the final I phase.
+E94 qualifies NET-024 with eight actual Windows cancel/disconnect/leaver/roster
+cases and16 fresh native offline returns. Reuse that acceptance; stop further
+teardown instrumentation/matrices. Physical devices and final installed UI
+workflow remain REL-005/006/016.
+
+The bounded E94 focus check selects NET-017 next: reuse the existing actual
+lobby/active-peer input sequence on this PC and SERVER, both Windows. Require
+native movement, original combat/both menus, confirmed progress and actual
+rollback agreement, not just file loading. The current helper now accepts its
+real LAN host endpoint. Use exact current production-compatible fixtures and
+the same frozen binary on both installations, with independently verified X3
+paths. SERVER measured100% CPU at preparation; queue patiently and prepare the
+bounded job while capacity is unavailable. Prepared/built is not accepted.
+Same-host current-fixture preparation does not close NET-017/018. Do not repeat
+Linux or expand transport infrastructure. Continue independent U work if real
+test capacity remains unavailable. Confirmed defects join the23 deferred gaps.
 
 ## Resume the existing work
 
