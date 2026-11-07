@@ -21,15 +21,18 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:195PASS,26I and63U (89open).
+The current active ledger is284 co-op criteria:196PASS,26I and62U (88open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
 STY-009, E108 the distinct Agile award STY-011 and E109 the distinct Serges
 award STY-010. All three awards and acquired-point rollback are accepted.
-Broader part persistence STY-012 remains open. Reuse the authored conditional
-stream and accepted awards; stop further Hunter room/intro/enrollment matrices.
-Do not return to the rejected ordinary-boss room or another location search.
+E110 qualifies STY-012 native partial/all-parts retry, stage initialization and
+password restoration from discarded progress, reusing the unchanged qualified
+branch predicate. The14-item story/parts area is complete. Reuse this evidence;
+stop further Hunter room/intro/enrollment/password matrices unless a relevant
+implementation changes or a concrete new regression appears. Continue the
+remaining independent co-op U checks before the26-gap repair phase.
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish

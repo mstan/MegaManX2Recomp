@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,195 passes,89 open** (26 known implementation gaps and63 partial/
+items,196 passes,88 open** (26 known implementation gaps and62 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -6108,3 +6108,73 @@ failure establish no product defect. Do not extend those setups or repeat
 settled Hunter awards. E107-E109 now qualify all three distinct acquisitions;
 STY-012 broader death/stage/native-save persistence remains U. Current284=
 195PASS+26I+63U=89open;64OUT. Continue U before the26 deferred repairs.
+
+
+## E110: native partial/all-part retry, stage and password persistence passes
+
+STY-012 passes on Windows. Reuse the authored Violen encounter/actual award.
+Partial inventory starts availability01/02/03; all-parts inventory supplies
+prior Serges/Agile80 and still earns Violen's C1 through the genuine projectile
+kill. Those earlier parts are persistence prerequisites, not claimed new
+acquisitions. Either-shooter awards already pass; this run uses original X
+and P2 as shooter in both co-op rosters, covering both world-owner roles.
+
+Native Hunter dialogue/escape removes the actor and releases original locks
+in740 original/741 X-first/762 Zero-first updates. Snapshot this earned point.
+An HP0 prerequisite lets the original team-death controller/retry run:637
+original/666 co-op updates, lives2->1 and both actors genuinely re-enrolled.
+The accepted original checkpoint-loader prerequisite changes to stage2:
+373 updates, lives2 retained and both actors controlled/grounded. Part bytes
+remain C1/02/03 or C1/80/80, exactly masks1/7. Native death, decrement, loaded
+bodies and post-load progress are not supplied. Actual canonical rollback
+passes after each co-op path. No complete route/hazard/fatal-contact pass follows.
+
+The ROM declares no SRAM; its native progress storage is the password system.
+At the original result caller9BE1 ->EF41, native F013 generates a real16-cell
+code from earned inventory. Original control and both rosters reach display
+modal1/4 in126 updates. Start fully returns from its caller. Discard all three
+part bytes and the native FFcb password cache, then enter the native EDCB
+input modal (199 updates). The transcript remains only in test-local memory;
+Y/direction buttons enter all16 original keypad cells, with cursor/cell checks.
+Entering digits alone leaves the parts absent. Native Start ->F163/F3A4
+validation produces success modal1/6/message8 and restores81/02/03 (mask1) or
+81/81/81 (mask7). No generated/entered code, decoder success or restored part result is
+supplied by the test; the initial progress/cache clear is a prerequisite. Salt-dependent original/co-op codes may differ; each
+native code validates/restores the same required progress. Active native
+password acceptance/shared progress rollback passes in both rosters.
+
+Navigation/result-effect assists are explicit: set the result phase4/10/8,
+prepare its earlier completed-effect bit once at9BC8 after the original world
+pass, and redirect the next EF41 entry to same-bank EDCB for input. The original
+callee stack contract and all generation/keypad/validation/decoding remain.
+This bypasses earlier victory/menu navigation; it does not claim those results.
+The source predicate29:BBBB..BBC4 ANDs1FD6/7/8 and branches on the high bit.
+Restored masks1/7 therefore reuse the unchanged E08/E57-E62 native missing/
+rescued Zero and ending branch evidence; no closed story scene is rerun.
+
+Accepted source37108da, frozen build-coop-title/mmx_hunter_password_37108da.exe
+SHA256 f97ebf0726aef18ca6cb2887d851d02062ee9f663a2a1f19f83c51b959cf1686.
+hunter-password-wait-build-result.json0 and hunter-password-wait-{partial,all}-
+result.json0, two native completion markers plus fresh-process/reset/plugin
+tail in each. Production src/, CMake and pins remain9929f22/X2RS19/X2CC10.
+Native ROMs, owner saves/settings and desktop focus remain preserved.
+
+Earlier fbd769a/7c44c1c98bd16cbc2339d1b989a209a485a64b7c8363f53aeb19f58d23c31958
+already passes both retry/stage subsets, hunter-persist-{partial,all}-result0.
+365aeb8 only has a corrected test allocation-guard compile error, not gameplay.
+Rejected12951f9/6d3dc6b1a31131429978194261ec8cd8bd7c10ec91e6bfb5f1b0f039e8b1c940
+uses4/10/4, which is the result prelude and waits at mode8 for the skipped
+completion. Earlier E105/E08 names for that result point do not prove native
+password encoding; this entry observes the actual EF41/F013 keypad path.
+Rejected d5991d7/8bf1376ab0a3cdd0655e8dfa1788512b53d890e7b2eb3dec38f447172e484727
+generates a code but requests input before the previous caller has returned.
+2ace9e7/8a329a0643df98727e8e6b7a2fad218cbdd9ce5c56ec2925e631d6cd67497ecf
+finishes that return but its pre-world completion marker is cleared. The final
+actual9BC8 observations show00 before both one-shot navigation assists, then
+native entry/validation succeeds. These original-control setup failures are
+not product defects. Stop further marker/modal routes/password tooling.
+
+Audited cleanup e110-cleanup.json matches exact hashes and removes four superseded QA EXEs,
+129,551,981 bytes, after terminal jobs; accepted final QA/source/raw evidence
+remain. The14-item story/parts area now passes. Current284=
+196PASS+26I+62U=88open;64OUT. Continue independent U before deferred repairs.
