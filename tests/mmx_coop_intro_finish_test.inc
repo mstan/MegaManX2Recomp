@@ -89,7 +89,17 @@ static void coop_intro_finish_check(void) {
     }
     unsigned lives=g_ram[0x1fb3];
     if(lane>=2) {
-      unsigned withdrawn=owner^1,held=0;frame(0);
+      unsigned withdrawn=owner^1,held=0,old_probe=coop_item_probe_slot,world=coop_world_updates,release=0;
+      /* A hardware frame may be a native lag frame. Enrollment clears
+       * Select arming; require actual neutral gameplay updates before
+       * requesting a new withdrawal, rather than one unobserved NMI. */
+      coop_item_probe_slot=1;
+      for(;release<32 && coop_world_updates-world<2;++release) {
+        coop_intro_finish_aim(head,shooter,false);coop_hunter_award_frame(0,false);
+      }
+      coop_item_probe_slot=old_probe;
+      printf("Native intro Select release: roster=%u lane=%u hardware_frames=%u world_updates=%u\n",roster,lane,release,coop_world_updates-world);
+      check(coop_world_updates-world>=2,"actual neutral gameplay releases Select after automatic enrollment");
       /* This check owns completion, not avoiding the boss during setup.
        * Reuse the accepted relative aiming/protection prerequisite while
        * actual Select and the native beam prepare the sole-player roster. */
