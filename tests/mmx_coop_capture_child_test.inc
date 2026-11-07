@@ -1,0 +1,76 @@
+/* DMG-015: class34/subtype2 performs the grab query; its parent owns the pin.
+ * Wait for actual allocation/initialization. Position/protection prepare contact;
+ * never supply a child, grab/forced action, escape count, release or result. */
+static unsigned coop_capture_child_missing;
+static bool coop_capture_child_locked(const uint8_t *b) {return b[2]==0x16 || b[0xa3]==0x96;}
+static void coop_capture_child_check(const void *source,size_t n,unsigned boss) {
+  const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
+  check(ready && RtlLoadSnapshotFromMemory(source,n),"capture child restores the actual living native parent");
+  unsigned child=0,waited=0;
+  for(;waited<3600 && !child;++waited) {
+    for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
+    frame(0);
+    for(unsigned d=0xd18;d<0x1518;d+=64)
+      if(g_ram[d] && g_ram[d+10]==0x34 && g_ram[d+11]==2 && coop_word(g_ram+d+12)==boss && g_ram[d+1]<=2) {child=d;break;}
+  }
+  printf("Native capture child prerequisite: roster=%u waited=%u parent=%04x child=%04x modes=%u/%u timer=%u xy=%u,%u parent_xy=%u,%u\n",coop_context.players[0].character,waited,boss,child,child?g_ram[child+1]:0,child?g_ram[child+2]:0,child?g_ram[child+0x37]:0,child?coop_word(g_ram+child+5):0,child?coop_word(g_ram+child+8):0,coop_word(g_ram+boss+5),coop_word(g_ram+boss+8));
+  check(child && !(g_ram[boss+0x36]&1),"original parent actually allocates its uncaptured subtype2 grab child");
+  size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"actual initialized grab-child source saves");
+  for(unsigned lane=0;lane<3;++lane) {
+    bool stock=lane==0;unsigned victim=stock?0:lane-1,other=victim^1;
+    check(RtlLoadSnapshotFromMemory(ready,rn),"native capture lanes restore the identical actual child and parent");
+    if(stock) {
+      check(X2CoopContextSelect(&coop_context,g_ram,0),"original capture reference projects its native body");coop_context.anchor=0;
+      check(X2CoopRuntimeDetach(),"grab-child reference uses detached original gameplay");
+    }
+    unsigned lives=g_ram[0x1fb3],captured=0,foreign=0,eligible=0;
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+      uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+      b[0x27]=(uint8_t)(128|(seat==victim?5:9));b[0x28]=128;
+    }
+    for(unsigned tick=0;tick<16 && !captured && !foreign;++tick) {
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+        uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+        unsigned x=coop_word(g_ram+child+5),y=coop_word(g_ram+child+8);
+        coop_place(b,x-(seat==victim?0:96),y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+        memset(b+0x1a,0,4);b[4]=b[7]=0;
+        if(seat==victim)eligible+=g_ram[child] && (b[0x27]&127) && !b[0x88];
+      }
+      frame(0);
+      const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(victim);
+      captured=(g_ram[boss+0x36]&1) && coop_capture_child_locked(b);
+      if(!stock)foreign=(g_ram[boss+0x36]&1) && coop_capture_child_locked(coop_hurt_body(other));
+    }
+    const uint8_t *v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(victim);
+    printf("Native capture child acquisition: stock=%u roster=%u victim=%u eligible=%u captured=%u foreign=%u grab=%02x action=%02x/%02x forced=%02x hurtlock=%02x child=%u/%u/%u timer=%u sequence=%02x pose=%02x\n",stock,coop_context.players[0].character,victim,eligible,captured,foreign,g_ram[boss+0x36],v[2],v[3],v[0xa3],v[0x88],g_ram[child],g_ram[child+1],g_ram[child+2],g_ram[child+0x37],v[0x3c],v[0x17]);
+    check(eligible,"capture victim genuinely reaches the native child with positive HP and no hurt lock");
+    if(stock)check(captured && !foreign,"detached original child positively acquires its real native victim");
+    if(!captured || foreign) {
+      coop_capture_child_missing|=1u<<(coop_context.players[0].character*2+victim);
+      coop_combat_replay("observed native capture eligibility outcome retains canonical rollback");continue;
+    }
+    if(!stock)coop_combat_replay("actual active native capture retains victim ownership across rollback");
+    unsigned pinned=0,stolen=0,released=0;
+    for(unsigned tick=0;tick<160;++tick) {
+      if(!stock) {
+        const uint8_t *captive=coop_hurt_body(victim);uint8_t *b=coop_hurt_body(other);
+        coop_place(b,coop_word(captive+5)+8,coop_word(captive+8));memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
+      }
+      unsigned input=tick>=16 && (tick%4)<2?((tick&4)?SNES_PAD_LEFT:SNES_PAD_RIGHT):0;
+      frame(input<<((stock?0:victim)*12));
+      v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(victim);
+      if(g_ram[boss+0x36]&1) {
+        pinned+=coop_capture_child_locked(v);
+        if(!stock)stolen+=coop_capture_child_locked(coop_hurt_body(other));
+      } else if(!coop_capture_child_locked(v)) {released=tick+1;break;}
+    }
+    printf("Native capture child ownership: stock=%u roster=%u victim=%u pinned=%u stolen=%u release=%u HP=%u otherHP=%u lives=%u/%u sequence=%02x pose=%02x\n",stock,coop_context.players[0].character,victim,pinned,stolen,released,v[0x27]&127,stock?0:coop_hurt_body(other)[0x27]&127,g_ram[0x1fb3],lives,v[0x3c],v[0x17]);
+    if(stock)check(pinned && !stolen && released,"original capture pins before actual directional struggle releases its victim");
+    else {
+      if(!pinned || stolen || !released || g_ram[0x1fb3]!=lives)coop_capture_child_missing|=1u<<(coop_context.players[0].character*2+victim);
+      coop_combat_replay("actual capture release and counterpart preserve canonical rollback");
+    }
+    if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original grab control restores co-op attachment");
+  }
+  check(RtlLoadSnapshotFromMemory(source,n),"capture-child comparison restores the untouched living encounter");free(ready);
+}
