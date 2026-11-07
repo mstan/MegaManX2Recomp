@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,187 passes,97 open** (23 known implementation gaps and74 partial/
+items,187 passes,97 open** (24 known implementation gaps and73 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5517,3 +5517,68 @@ cadence: compare matched original/co-op/original world progress over fixed
 hardware-frame windows using the existing native host, before attributing old
 display-count differences to game speed or host performance. Preparation alone
 is not a measured result or acceptance.
+
+
+## E97: added native game slowdown confirmed in the heavy claw scene
+
+REL-012 moves U to I. This is a newly measured deferred implementation gap,
+not a passed performance criterion. Use the current native host and existing
+stage1/actual authored-claw setups. Clone the same current snapshot into an
+original/co-op/original comparison, keeping original ISA routing and observers
+on both sides. Every requested frame uses the actual fixed hardware/vblank
+budget in X2RunLleFrame; count real world-dispatch entries at00:CE73. No world,
+frame-completion, timing, actor or success result is supplied. Select original
+X for the detached control; co-op keeps both actual native player controllers.
+
+The neutral stage1 control, both rosters, gives600/600/600 native world updates
+over600 hardware frames, following60 warm-up frames. Source216d896, QA SHA256
+053d7b4674f8aeb120ce40969e58801ac7112b000eb13d0a5b8a078539c5d903;
+cadence-build-result.json and cadence-local-result.json child0/two common markers.
+Original wall times2077..2121ms, co-op2106..2131ms are diagnostics on this host;
+these small mixed differences do not establish a host performance win/loss.
+The control disproves a blanket ordinary-stage native slowdown.
+
+The real initialized claw scene has a reproducible added cadence loss. Use the
+existing original allocation/constructor and assisted approach. Held height
+isolates horizontal collision above the gap; actual Right is supplied to the
+original player or both co-op actors. Protection keeps the workload living.
+After32 warm-up frames, measure64 further hardware frames, both rosters:
+
+| Roster | Original before | Co-op | Original after |
+| --- | ---: | ---: | ---: |
+| X first |57|54|57|
+| Zero first |57|54|57|
+
+Both original repetitions match exactly. Co-op advances three fewer native
+world updates, about5.3% fewer within this bounded hardware-frame window.
+All lanes remain stage0, native mode4/4 and living, with end freeze flags0/0;
+both co-op actors remain alive. The printed HP is the projected actor's: all
+X-first lanes report16; Zero-first detached X reports12 and the co-op world
+owner Zero reports16. This is not a cross-character HP-parity assertion.
+No result HP is written by the cadence probe. The already accepted side
+collision cases separately verify their specified resource/protection setup.
+
+Windows source6d82701, QA SHA256
+ece75fa616adfdef7054fc2761ab71f8386ac388d19165bfa59f1fdcf9493971.
+cadence-primed-build-result.json child0; cadence-primed-local-result.json
+intentionally child1 at the explicit cadence guard after collecting both
+rosters. The32-frame primer excludes a solely initial loading explanation.
+An earlier unprimed X-first comparison, sourceeeedf8c/QA
+c1022f03ef9d08cef07ad6dbdc956be2e40673259f7fc25244b1968a6bf8cc72,
+gives59/56/59 over64 frames; cadence-claw-build0/local1. Its first failure
+stopped before the second roster, so the final guard was moved after both
+rosters. The final primed comparison retains the actual cadence assertion.
+Exact jobs/results/native observations remain in the existing ignored records.
+
+This establishes native gameplay slowdown in this affected scene; it does not
+attribute a host-throughput problem or qualify final host/display frame pacing.
+The adapter executes additional secondary controller/contact passes without
+rewinding guest clocks; that is a concrete repair lead, not an isolated root
+cause or an adopted timing change. Defer repair and full validation with the
+other23 implementation gaps, as requested. Do not mask the result with a faster
+host, a different frame counter or an optional correctness setting.
+
+Production src/, CMake and pins remain9929f22/X2RS19/X2CC10. Current284 active=
+187PASS+24I+73U=97open;64OUT. This continuation closes OBJ-009 and confirms one
+new deferred gap. The healthy two-Windows-machine NET-017 capacity job remains
+queued under measured SERVER pressure; it has not run gameplay or earned credit.

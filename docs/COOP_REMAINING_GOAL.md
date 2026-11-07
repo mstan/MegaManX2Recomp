@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:187PASS,23I and74U (97open).
+The current active ledger is284 co-op criteria:187PASS,24I and73U (97open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -56,7 +56,8 @@ and the P2 dash-flame visibility/lifetime defect VIS-010
 plus earned P2 X armor visibility loss under Zero world ownership VIS-009
 plus shared render-count-dependent netplay checksum defect VIS-017
 (beads-8wg.2.201), plus native follow-up charged-buster art VIS-011 and
-P2 X pre-emission charge-effect loss VIS-014 (23 known gaps total), and add newly confirmed gameplay
+P2 X pre-emission charge-effect loss VIS-014, plus E97 heavy-scene native
+gameplay slowdown REL-012 (24 known gaps total), and add newly confirmed gameplay
 defects to that list for the final fix pass. Retain their stable IDs and
 acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps
@@ -64,6 +65,13 @@ before completing the co-op burndown or releasing. Record findings in the
 existing records without gratuitously expanding the inventory. A rejected approach does not waive a required outcome.
 
 ## Next independent evaluation
+
+E97 confirms REL-012 native gameplay slowdown and adds it to the deferred I
+phase: after32 warm-up frames the actual authored-claw original/co-op/original
+windows give57/54/57 world updates per64 hardware frames in both rosters.
+Quiet stage1 is600/600/600. Stop further cadence tooling/repeats now that this
+decision is measured; repair it with the other23 gaps at the end, preserving
+the remaining host/frame-pacing/runtime-cost acceptance.
 
 E96 qualifies OBJ-009 representative native solid boundaries from current authored
 claw cases and existing generic/height-map evidence. Stop another generic solid
@@ -94,10 +102,10 @@ PC job at the same future epoch once SERVER is admitted; never restart a healthy
 queue or count it as testing. Exact staging/cleanup paths are in E94.
 Same-host current-fixture preparation does not close NET-017/018. Do not repeat
 Linux or expand transport infrastructure. Continue independent U work if real
-test capacity remains unavailable. REL-012 native cadence is the next local
-decision, using the existing host and matched original/co-op/original fixed
-hardware-frame windows; do not infer a host timing regression from display
-counts or count prepared measurements as acceptance. Confirmed defects join the23 deferred gaps.
+test capacity remains unavailable. REL-012 native cadence is now decided by
+E97; stop more cadence instrumentation and defer its repair. Do not infer a
+host timing regression from display counts or count prepared measurements as
+acceptance. Confirmed defects join the24 deferred gaps.
 
 ## Resume the existing work
 
