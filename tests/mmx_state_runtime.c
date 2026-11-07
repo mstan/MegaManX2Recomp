@@ -2384,7 +2384,7 @@ static void coop_capsule_probe(void) {
   if(cooperative && arms && getenv("MMX2_ARMOR_PIT_PROBE"))g_ram[0x1fd0]|=6;
   /* As in the existing detached pit reference, retain original guest code
    * while routing its compiled boundaries through the same observer. */
-  if(secret && !cooperative)X2CoopControllerSetRoutingEnabled(true);
+  if((secret || body_capsule) && !cooperative)X2CoopControllerSetRoutingEnabled(true);
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
   g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=secret?2:0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint_index;
   if(secret) {
@@ -2605,6 +2605,7 @@ capsule_x_contact: ;
   printf("capsule native command trace: entries=%u hash=%016llx\n",capsule_demo_calls,(unsigned long long)capsule_demo_hash);
   printf("native capsule movie endpoint: updates=%u position=%u,%u action=%02x/%02x\n",
       movie_updates,coop_word(body+5),coop_word(body+8),body[2],body[3]);
+  if(capsule_firelock)printf("Native Zero capsule lock decision: roster=%u zero=%u mode=%s movie_frames=%u locked=%u requested=%u positive=%u untagged=%u tagged=%u offensive=%u slash=%u grant=%02x lives=%u\n",coop_context.players[0].character,zero,getenv("MMX2_ZERO_CAPSULE_LOCK"),movie_updates,coop_zero_capsule_locked,coop_zero_capsule_requested,coop_zero_capsule_positive,coop_zero_capsule_untagged,coop_zero_capsule_tagged,coop_zero_capsule_offensive,coop_zero_capsule_slash,g_ram[grant_address],g_ram[0x1fb3]);
   if(secret) {printf("native acquired Shoryuken: updates=%u\n",shoryuken_updates);
     check(shoryuken_updates>0,"the acquired native secret demonstration actually executes Shoryuken");}
   /* Head display-frame totals vary between reference setups. Compare
@@ -2635,7 +2636,6 @@ capsule_x_contact: ;
   } else if(!secret)check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
   if(cooperative && getenv("MMX2_ARMOR_VISUAL_PROBE"))coop_earned_armor_visual_check(x);
   if(capsule_firelock) {
-    printf("Native Zero capsule lock decision: roster=%u zero=%u mode=%s movie_frames=%u locked=%u requested=%u positive=%u untagged=%u tagged=%u offensive=%u slash=%u grant=%02x lives=%u\n",coop_context.players[0].character,zero,getenv("MMX2_ZERO_CAPSULE_LOCK"),movie_updates,coop_zero_capsule_locked,coop_zero_capsule_requested,coop_zero_capsule_positive,coop_zero_capsule_untagged,coop_zero_capsule_tagged,coop_zero_capsule_offensive,coop_zero_capsule_slash,g_ram[grant_address],g_ram[0x1fb3]);
     check(coop_zero_capsule_locked+1==movie_updates && coop_zero_capsule_requested && coop_zero_capsule_requested<coop_zero_capsule_locked,"held/released Zero Fire covers the actual native recorded-script interval");
     if(coop_zero_capsule_untagged || coop_zero_capsule_tagged || coop_zero_capsule_offensive || coop_zero_capsule_slash)coop_zero_capsule_lock_bad|=1u<<coop_context.players[0].character;
   }
