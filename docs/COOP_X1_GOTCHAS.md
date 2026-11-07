@@ -206,3 +206,10 @@ inventory/cache, genuine16-cell button input and native validation/decoding.
 The unchanged29:BBBB..BBC4 high-bit predicate reuses qualified story branches.
 Password navigation/result-effect prerequisites are explicit bypasses; no
 encoded/restored result is supplied. Stop further password/marker/modal setups.
+
+
+E111 closes SCN-006 under G045/G055 by reusing E41/E42 representative native
+door/scene ownership: both rosters/either entrant, living/withdrawn/fallen and
+arrival-preemption cases, real boss streaming, retained status/resources/lives
+and rollback. The relevant adapter/lifecycle paths are unchanged. Miniboss,
+intro completion and during-script death/interruption retain SCN-007/009/016.

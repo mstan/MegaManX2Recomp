@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,196 passes,88 open** (26 known implementation gaps and62 partial/
+items,197 passes,87 open** (26 known implementation gaps and61 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -6178,3 +6178,27 @@ Audited cleanup e110-cleanup.json matches exact hashes and removes four supersed
 129,551,981 bytes, after terminal jobs; accepted final QA/source/raw evidence
 remain. The14-item story/parts area now passes. Current284=
 196PASS+26I+62U=88open;64OUT. Continue independent U before deferred repairs.
+
+
+## E111: representative door/script ownership reuses accepted native evidence
+
+SCN-006 passes without a runtime change, new run or placement inventory.
+Verified Windows beam-art-windows-result.json0 and its12 native cases,
+voluntary-door-windows-result.json0 and all16 cases (12 living/withdrawn/fallen
+plus4 genuine arrival preemptions), and voluntary-stage8-windows-result.json0.
+All three raw logs have two native completion markers and no FAIL. Either
+entrant in both rosters reaches the actual boss, retains the world owner,
+clears native locks and spends no team life. Living partners return safely
+with HP5/private energy7; withdrawn/fallen partners keep their status. HP0 is
+only the fallen-entry prerequisite, without a claim about its death cause.
+Active walk/camera, ownership/boss arrival and relevant transport rollback pass.
+Stage8 retains its separate actual airborne return at3899,1470 with HP5/energy7.
+
+The class7 DFC8/DFED/DFEE/E176 adapter remains7635a7d7/ac1afcdb; shared scene
+eligibility, transport and release remain qualified ac1afcdb/5de7949/8f0e7e50.
+These ownership paths have no later production change. Native capsule and
+final-Zero roles retain their separate accepted contracts. This reuses common
+co-op handlers under representative scope, without demanding every door
+placement or duplicating closed scenes. SCN-007 distinct miniboss paths,
+SCN-009 intro completion and SCN-016 death/interruption remain U. Stop ordinary
+door reruns. Current284=197PASS+26I+61U=87open;64OUT.
