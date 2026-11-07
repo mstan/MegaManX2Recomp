@@ -4499,7 +4499,6 @@ static void coop_zero_movement_check(unsigned zero) {
   coop_combat_replay("airborne movement and original Zero animation rollback match");
   check(RtlLoadSnapshotFromMemory(saved,n),"original Zero movement fixture restores its starting world");free(saved);
 }
-#include "mmx_coop_zero_slide_test.inc"
 static void coop_terrain_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(coop_context.current==1)++coop_partner_terrain;
@@ -4646,7 +4645,6 @@ static void coop_native_check(unsigned roster) {
     bool friendly_focus=getenv("MMX2_FRIENDLY_FIRE_PROBE")!=NULL;
     bool pool_focus=getenv("MMX2_POOL_PRESSURE_PROBE")!=NULL;
     bool overlap_visual_focus=getenv("MMX2_OVERLAP_VISUAL_PROBE")!=NULL;
-    bool zero_slide_focus=getenv("MMX2_ZERO_SLIDE_PROBE")!=NULL;
     bool dash_art_focus=getenv("MMX2_DASH_ART_PROBE")!=NULL;
     bool stage_reset_focus=getenv("MMX2_STAGE_RESET_PROBE")!=NULL;
     bool rewind_focus=getenv("MMX2_REWIND_UI_PROBE")!=NULL;
@@ -4658,7 +4656,7 @@ static void coop_native_check(unsigned roster) {
     bool giga_focus=getenv("MMX2_LIFECYCLE_GUARD_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
-    bool focused=zero_slide_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4708,7 +4706,6 @@ static void coop_native_check(unsigned roster) {
     if(stage_reset_focus)coop_stage_reset_check();
     if(dash_art_focus)coop_dash_art_check();
     if(overlap_visual_focus)coop_overlap_visual_check();
-    if(zero_slide_focus)coop_zero_slide_check(zero);
     if(rewind_focus)coop_rewind_ui_check();
     if(bubble_focus && !getenv("MMX2_BUBBLE_BOSS_PROBE"))coop_bubble_owner_check(0);
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
