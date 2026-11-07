@@ -24,13 +24,18 @@ static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned 
         if(c)out[gy*256+gx]=(uint16_t)(32768|g_ppu->cgram[128+palette*16+c]);
       }
     }
-  } else for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
+  } else {
+    /* Native charge particles share the beam palette. Preserve their real
+     * OAM output on both sides instead of misclassifying them as shot pixels. */
+    coop_charged_grid(out,bx,by,-1,palette);
+    for(size_t i=g_ppu->extraObjectCount;i-- >0;) {
     const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot<108+seat*9 || o->oamSlot>=117+seat*9)continue;
     for(unsigned dy=0;dy<o->height;++dy)for(unsigned dx=0;dx<o->width;++dx) {
       int x=o->x+(int)dx,y=o->y+(int)dy,gx=x-bx+64,gy=y-by+64;
       if(x<0 || x>=256 || y<0 || y>=224 || gx<0 || gx>=256 || gy<0 || gy>=128)continue;
       unsigned c=o->pixels[dy*o->stride+dx];if(c&32768)out[gy*256+gx]=(uint16_t)c;
     }
+  }
   }
   unsigned opaque=0;for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)opaque+=(out[i]&32768)!=0;return opaque;
 }
@@ -81,7 +86,10 @@ static void coop_charged_native_check(void) {
     body=x==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[x].body;
     int bx=(int)coop_word(body+5)-(int)coop_word(g_ram+0x1e5d),by=(int)coop_word(body+8)-(int)coop_word(g_ram+0x1e60);
     uint8_t pose[64];coop_charged_first_pose(pose,x);unsigned different_model=0;
-    for(unsigned i=0;i<sizeof(fields)/sizeof(fields[0]);++i)different_model+=pose[fields[i]]!=coop_native_charged_pose[tick][fields[i]];model+=different_model!=0;
+    for(unsigned i=0;i<sizeof(fields)/sizeof(fields[0]);++i)if(pose[fields[i]]!=coop_native_charged_pose[tick][fields[i]]) {
+      ++different_model;printf("Native charged descriptor observation: roster=%u tick=%u field=%02x original=%02x private=%02x\n",coop_context.players[0].character,tick,fields[i],coop_native_charged_pose[tick][fields[i]],pose[fields[i]]);
+    }
+    model+=different_model!=0;
     frame(0);visible+=coop_charged_grid(actual,bx,by,(int)x,3)!=0;unsigned differences=0;
     for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)differences+=actual[i]!=coop_native_charged_pixels[tick][i];
     changed+=differences!=0;compared+=!different_model;
