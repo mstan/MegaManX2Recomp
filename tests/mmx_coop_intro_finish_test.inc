@@ -65,7 +65,9 @@ static void coop_intro_finish_check(void) {
     }
     printf("Native intro completion prerequisite: stock=%u roster=%u lane=%u elapsed=%u parent=%04x/%u/%u head=%04x/%u/%u hp=%u xy=%u,%u camera=%u,%u body=%u/%u flags=%02x/%02x/%02x seats=%u/%u complete=%u\n",stock,coop_context.players[0].character,lane,elapsed,parent,g_ram[parent+1],g_ram[parent+2],head,g_ram[head+1],g_ram[head+2],g_ram[head+0x27]&127,coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[0x1f24],g_ram[0x1f45],g_ram[0x1f63],coop_context.players[0].status,coop_context.players[1].status,g_ram[0x1fd2]);
     printf("Native intro approach: frames=%u current=%u anchor=%u actors=%u,%u/%u,%u\n",approach,coop_context.current,coop_context.anchor,coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8));
-    check(parent && head && elapsed<1800 && !g_ram[0x1fd2],"authored full32HP intro head is playable before any completion award");
+    check(parent && head && elapsed<(stock?1800u:180u) && !g_ram[0x1fd2] &&
+        (stock || (coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE)),
+        "authored full32HP intro head is playable with the required live roster before any completion award");
     unsigned link=coop_word(g_ram+parent+12),record=link>=0xf800?coop_word(g_ram+link+3):0;
     check(record==0xd616,"intro completion owns the actual original29:D616 parent record");
     if(stock) {
