@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,181 passes,103 open** (20 known implementation gaps and83 partial/
+items,182 passes,102 open** (20 known implementation gaps and82 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4769,3 +4769,64 @@ accumulated fixes. The native overlap visual check is prepared; its original
 queued build completed and sourcecf49d48 corrects both pixel copies to use the
 actual PPU row pitch. The corrected build remains queued under measured local
 CPU pressure. No VIS-015 pass or defect is credited before actual evaluation.
+
+
+## E85: native X/Zero overlap, transparency and world occlusion accepted
+
+VIS-015 passes on Windows SERVER at QA source017aa4a, executable SHA256
+4a7ee79af6cdf750869d8fcf3a5d9da8fd6b778f1fb38dd4c8907d19df82b41c.
+`overlap-priority-build-result.json` and `overlap-priority-server-result.json`
+report child0. The SERVER log has two common completion markers and eight
+actual overlap rollback checks; common fresh/reset/plugin/resume tails pass.
+Product9929f22/X2RS19/X2CC10 and all dependency/ROM identities are unchanged.
+
+`tests/mmx_coop_overlap_visual_test.inc` uses the initialized native stage1
+floor, actual directional input for both facings and relative overlap placement
+with damage protection. Eight scenes cover both rosters, both facings and two
+controlled OBJ priorities. The priority input is applied at native00:D42A after
+animation, before the real draw; two frames synchronize native Cx4/OAM and the
+latched imported Zero plane. This controls a display input, not the tested
+visibility, pixels, eligibility or native result. It does not qualify authored
+priority-event propagation (VIS-016).
+
+Five presentations of one identical frozen native frame use the actual native
+palette/HUD/pilot/HDMA/line recipe. Unmodified both-body redraw must match the
+actual gameplay render buffer; original_diff=0 in every scene. Existing OBJ
+capture removes native X, and the existing extra-object API independently
+removes the imported Zero plane. Controls are both, X+world, Zero+world and
+world; a no-BG OBJ-only source presentation establishes original Zero pixels.
+The generic OBJ capture does not itself isolate host extra planes.
+
+In every normal scene, actual=expected at every pixel in the96x80 comparison
+region:417 mutually opaque differing-color intersections use X,108 X outline
+pixels and472 Zero outline pixels remain, and6683 pixels retain the world.
+Source sprites contain889/525 opaque pixels. In every low-priority scene those
+source sprites remain, but all889/525 are covered by the real native background;
+the composed region equals the world-only control. Priorities are2/2 normally
+and0/0 obscured, with the actual imported Zero plane matching2 or0.
+
+Captures/bindings are cleared and the actual frozen native frame is restored
+before each eight-frame canonical future replay. All eight rollback comparisons
+pass. `build-coop-checks/overlap-priority-evidence/` retains eight accepted PPM/PNG
+pairs; visual review of normal/occluded scenes in both rosters confirms the
+actual output. Jobs, result JSON and logs remain in build-coop-checks.
+
+Rejected prerequisites are preserved separately, without gameplay verdict:
+cf49d48/SHA25696914a18613e3417ec1c59a146737a42a0974d5ed623a68e453cb40875b1d251
+failed because generic OBJ capture could not isolate Zero's host plane.
+21e6e6f/SHA25688880e39c0136b7d9d620b7886d8285aacff9d84d5435e09af3caef2d3c49ae3
+corrected isolation but native animation overwrote a prematurely seeded priority.
+Both builds passed; their focused QA runs exited1 at their unmet prerequisite.
+The latter normal scene already matched, but its intended low-priority scene
+still had2/2 and no occlusion.017aa4a corrects the input timing, not runtime
+behavior. VIS-016 authored propagation and VIS-017 other raster/fallback remain U.
+
+Current284 active=182PASS+20I+82U=102open;64 historical OUT unchanged. Continue U
+evaluation before the20 deferred fixes. No Linux repetition or release readiness.
+
+E85 cleanup: after local image retrieval/inspection, exact native PowerShell
+cleanup removed both rejected SERVER QA executables and all eleven redundant
+remote PPMs, with no live owned overlap process and no Force.
+`overlap-cleanup.log` retains the result. The accepted017aa4a QA remains in
+the known SERVER staging directory, hash reverified; local evidence remains.
+The temporary remote cleanup script was removed.

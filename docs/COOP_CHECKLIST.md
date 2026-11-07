@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-06.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 181 passed, 103 open**
-(20 known implementation gaps; 83 partial/unverified).
+**284 co-op acceptance items: 182 passed, 102 open**
+(20 known implementation gaps; 82 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -31,7 +31,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
 | LIF: Enrollment, withdrawal and restart | 17 | 15 | 2 | 1 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 2 | 6 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 2 | 5 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
 | WPN: Native X2 weapons and special effects | 33 | 13 | 20 | 2 | 18 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 0 | 6 |
@@ -42,11 +42,11 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 9 | 6 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 0 | 11 |
-| **Total** | **284** | **181** | **103** | **20** | **83** |
+| **Total** | **284** | **182** | **102** | **20** | **82** |
 
 ## Next implementation/evaluation queue
 
-E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008). E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010). E83 adds earned P2 X armor loss under Zero world ownership (VIS-009), now20 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017); E84 qualifies clean Unicode-folder native startup/settings (REL-008). E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
+E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008). E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010). E83 adds earned P2 X armor loss under Zero world ownership (VIS-009), now20 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017); E84 qualifies clean Unicode-folder native startup/settings (REL-008); E85 qualifies native X/Zero overlap, transparent outlines and world occlusion in both rosters/facings (VIS-015). E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
 
 VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts. Exhaustive native pattern/route audits are retired; remaining checks target distinct co-op interactions. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. E40 qualifies ordinary shared-screen catch-up and the real-pit distinction. E41 qualifies original scripted counterpart departure/arrival beams and retains ordinary rescue, clearance, resources and actual pit guards. E42 qualifies voluntary departure/rejoin beams while retaining89/90-frame enrollment, resources and native vehicle ownership. E43 qualifies explicit native odd midpoints under both world owners. E44 qualifies authored Chaser Up+Jump exit against stock with either pilot, resources, other-seat controls and rollback on both OSes. E47 qualifies authored Rabbit admission. Next evaluate remaining vehicle destruction/pilot death and terrain/crush/fall behavior using the existing native host; original sequences7C/7D remain unidentified and must not receive guessed poses.
 
@@ -146,7 +146,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **VIS-012** (PASS) Reused shot slots ignore stale DMA pointers until native animation consumes the new pose request. Evidence/gap: E11; real charged-shot retirement/allocation, both seats/rosters, nine native weapon selections, 12-frame comparison on Windows/Linux. X1: G033.
 - [x] **VIS-013** (PASS) Death circles retain original art and emitter colors while the survivor moves. Evidence/gap: E29 original native OAM/VRAM sprites, exact X1 blue-to-red shading for Zero, unchanged X, native queue camera/lag uploads and white death flash. Both seats/rosters/OSes pass256 frames per case,181 moving-survivor frames per Zero case, full-team overlap and actual rollback; six selected composed frames match across OSes. E23 retains all48 allocations/sounds. X1: G031,G052.
 - [ ] **VIS-014** (U) Auxiliary/impact/dash/retirement effects stay with their creator through lifecycle exits. Evidence/gap: Selected primary shots only are qualified. X1: G034.
-- [ ] **VIS-015** (U) X/Zero overlap follows intended character priority in either roster, preserving transparency/world occlusion. Evidence/gap: Target later X1 overlap fix. X1: G038.
+- [x] **VIS-015** (PASS) X/Zero overlap follows intended character priority in either roster, preserving transparency/world occlusion. Evidence: E85 Windows native eight-scene check, both rosters/facings and normal/foreground priorities. Actual gameplay equals frozen unmodified redraw; independent X/Zero/world controls show X in front at417 opaque intersections,108/472 separate outline pixels and untouched background. Low priority preserves889/525 source pixels while the native background occludes all of them. Eight actual rollback futures and common fresh/reset/plugin/resume tails pass. Controlled priority is applied at native draw after animation; authored priority propagation and the other renderer/fallback remain VIS-016/017. X1: G038.
 - [ ] **VIS-016** (U) Authored stage sprite-priority changes reach the partner on the same frame. Evidence/gap: Initial copied priority is insufficient. X1: G037.
 - [ ] **VIS-017** (U) Both existing raster implementations remain correct and fall back safely after partial capture failure. Evidence/gap: Other renderer/fallback remains. X1: G070,G077.
 - [ ] **VIS-018** (U) Hidden/offscreen OAM, wrapping coordinates and large sprites cannot leak into wide/independent views. Evidence/gap: Broader OAM/view cases remain. X1: G039.
@@ -631,3 +631,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 
 
 - **E79:** LIF-005 passes. Sourcef076c69, QA SHA2566d48296286c22c24a279e997e93ac7f941330362861f551802e950c2c2469a44, `lifecycle-native-death-windows-result.json` child0/two common completion markers. Each roster runs three240-frame simultaneous request lanes: ordinary standing and either body initially offscreen in the actual adaptive viewport (11/1 offscreen samples). At least one living visible initialized body outside transport remains at every observation; all resolve P1 absent/P2 alive with151 absent samples and lives2/2. Either victim then takes actual lethal original contact from a1HP prerequisite within3 frames.180 frames of both-seat Select cannot revive the fallen body, withdraw the sole survivor, steal its world ownership or charge a life. Each has31 visible death-body and149 hidden fallen-body samples; actual rollback at pending requests and both death/wait points passes. No roster/death/transport result is assigned. Reject the initial test assumption that native submode6 signals body completion: the original body correctly hides in submode4, so use its actual visibility flag, consistent with E56. No runtime fix, donor/source change or Linux repeat. Current284 active=179PASS+17I+88U=105open;64 OUT unchanged. Continue other U checks; preserve the deferred17-gap fix phase.
+
+- **E85:** VIS-015 passes at QA source017aa4a, executable SHA2564a7ee79af6cdf750869d8fcf3a5d9da8fd6b778f1fb38dd4c8907d19df82b41c. Windows SERVER child0, two common completion markers, eight scenes/rollback checks. Both rosters/facings preserve X-over-Zero opaque priority, both transparent outlines and real BG occlusion. No runtime change; VIS-016/017 remain U. Corrected failed fixture isolation/priority inputs receive no earlier pass or defect credit. Ledger182PASS+20I+82U=102open.
