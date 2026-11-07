@@ -48,7 +48,10 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       unsigned flag=coop_word(g_ram+d+0x0c);
       if(flag>=0xdc50 && flag<0xfffc && coop_word(g_ram+flag+3)==0xd911)enemy=d;
     }
-    if(coop_context.players[0].status!=X2_COOP_ALIVE || coop_context.players[1].status!=X2_COOP_ALIVE)enemy=0;
+    for(unsigned seat=0;seat<2;++seat) {
+      const uint8_t *b=coop_hurt_body(seat);
+      if(coop_context.players[seat].status!=X2_COOP_ALIVE || coop_context.players[seat].transport.phase || b[1]!=2 || b[2] || !(b[0x2b]&4))enemy=0;
+    }
   }
   printf("Authored Crystal freeze target: roster=%u record=29:D911 slot=%04x class=%02x HP=%u row=%u seats=%u/%u camera=%u,%u\n",coop_context.players[0].character,enemy,enemy?g_ram[enemy+10]:0,enemy?g_ram[enemy+0x27]&127:0,enemy?g_ram[enemy+0x28]:0,coop_context.players[0].status,coop_context.players[1].status,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
   check(enemy && (g_ram[enemy+0x27]&127)>1 && coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
@@ -65,6 +68,10 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     }
     check(X2CoopContextSelect(&coop_context,g_ram,coop_context.anchor),"Crystal prerequisite restores the native world owner");
     for(unsigned tick=0;tick<41;++tick)coop_hit_frame(enemy,tick?0:SNES_PAD_R<<(caster*12),false,false);
+    if(coop_hurt_body(caster)[0x33]!=2) {
+      const uint8_t *b=coop_hurt_body(caster);
+      printf("Crystal native selection prerequisite: caster=%u weapon=%u action=%u/%u ground=%02x locks=%02x/%02x/%02x/%02x gates=%u/%u/%u transports=%u/%u\n",caster,b[0x33],b[2],b[3],b[0x2b],b[0x35],b[0x6e],b[0x7e],b[0xab],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],coop_context.players[0].transport.phase,coop_context.players[1].transport.phase);
+    }
     check(coop_hurt_body(caster)[0x33]==2,"actual shoulder input selects normal Crystal Hunter");
     if(stock){check(X2CoopContextSelect(&coop_context,g_ram,caster),"original Crystal control selects native X");coop_context.anchor=(uint8_t)caster;check(X2CoopRuntimeDetach(),"Crystal support control runs original single-player code");}
     unsigned block=0;
