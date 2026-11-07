@@ -91,6 +91,7 @@ static void coop_rabbit_check(void);
 #include "mmx_coop_hurt_test.inc"
 #include "mmx_coop_crystal_time_test.inc"
 #include "mmx_coop_shared_hit_test.inc"
+#include "mmx_coop_mine_owner_test.inc"
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
@@ -120,6 +121,7 @@ static void coop_contact_check(void) {
   if(getenv("MMX2_LIFECYCLE_GUARD_PROBE")) {coop_lifecycle_guard_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_BUBBLE_OWNER_PROBE")) {coop_bubble_owner_check(coop_enemy);free(ready);return;}
   if(getenv("MMX2_CRYSTAL_TIME_PROBE")) {coop_crystal_time_check(ready,n,coop_enemy);free(ready);return;}
+  if(getenv("MMX2_MINE_OWNER_PROBE")) {coop_mine_owner_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_SHARED_HIT_PROBE")) {coop_shared_hit_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_CRYSTAL_RIDER_PROBE")) {coop_crystal_rider_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_HURT_PROBE")) {coop_hurt_check(ready,n,coop_enemy);free(ready);return;}
@@ -4734,7 +4736,7 @@ static void coop_native_check(unsigned roster) {
     bool vertical_focus=getenv("MMX2_VERTICAL_PROBE")!=NULL;
     bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
     bool midpoint_focus=getenv("MMX2_MIDPOINT_PROBE")!=NULL;
-    bool giga_focus=getenv("MMX2_LIFECYCLE_GUARD_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
+    bool giga_focus=getenv("MMX2_MINE_OWNER_PROBE")!=NULL || getenv("MMX2_LIFECYCLE_GUARD_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
     bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
