@@ -7,7 +7,9 @@ static void coop_retry_sample(void) {
   for(unsigned d=0xd18;d<0x10d8;d+=64) {
     unsigned flag=coop_word(g_ram+d+12);if(!g_ram[d] || flag<0xf800 || flag>0xfffa || !(g_ram[flag]&1))continue;
     /* Native DC50/DCE9's five-byte WRAM entry is flag,Y,ROM29 pointer.
-     * DD8E stores its exact address in the allocated object's +0C. */
+     * The stream stores its exact address in the allocated object's +0C. */
+    int sx=(int)coop_word(g_ram+d+5)-(int)coop_word(g_ram+0x1e5d),sy=(int)coop_word(g_ram+d+8)-(int)coop_word(g_ram+0x1e60);
+    if(!g_ram[d+14] || sx<32 || sx>224 || sy<32 || sy>192)continue;
     unsigned record=coop_word(g_ram+flag+3);if(record<0x8000 || (coop_retry_wanted && record!=coop_retry_wanted))continue;
     size_t off=0x29u*32768u+(record&32767u);if(off+7>g_snes->cart->romImageSize)continue;const uint8_t *r=g_snes->cart->rom+off;
     if(r[3]!=g_ram[d+10] || r[4]!=g_ram[d+11])continue;
@@ -19,7 +21,7 @@ static bool coop_retry_approach(bool stock,unsigned owner) {
   for(;updates<300 && !coop_retry_record.rom;++updates){
     coop_retry_sample();if(coop_retry_record.rom)break;
     if(stock)g_ram[X2_COOP_BODY+0x28]=128;else for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
-    frame(stock?SNES_PAD_RIGHT:SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+    unsigned pad=SNES_PAD_RIGHT|((updates%60)<16?SNES_PAD_B:0);frame(stock?pad:pad|(pad<<12));
   }
   coop_retry_sample();
   if(coop_retry_record.rom){
@@ -37,6 +39,7 @@ static void coop_retry_scan_check(void) {
     check(RtlLoadSnapshotFromMemory(source,n),"retry scanner restores its actual original source");check(X2Display_SetFixedAspect(wide?"16:9":"native"),"retry scanner selects one representative native or wide view");
     check(X2CoopContextSelect(&coop_context,g_ram,owner),"retry scanner projects its chosen actual owner");coop_context.anchor=(uint8_t)owner;
     if(stock)check(X2CoopRuntimeDetach(),"retry scanner reference uses original single-player simulation");
+    for(unsigned settle=0;settle<4;++settle)frame(0);
     coop_retry_wanted=stock?0:coop_retry_reference[wide].rom;coop_retry_record=(CoopRetryRecord){0};
     check(coop_retry_approach(stock,owner),"the pre-retry approach genuinely allocates the original encounter record");CoopRetryRecord before=coop_retry_record;
     check(256+g_ppu->extraLeftRight*2==(wide?342:256),"retry decision uses the actual selected native or widescreen framebuffer");
