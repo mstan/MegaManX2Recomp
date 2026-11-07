@@ -21,7 +21,7 @@ static void coop_capture_child_check(const void *source,size_t n,unsigned boss) 
    * that genuine victim; moving a different body onto an allocated child
    * cannot retrospectively choose its target. Existing door inputs select
    * the actual world owner, without assigning an anchor/capture result. */
-  for(unsigned lane=0;lane<2;++lane) {
+  for(unsigned lane=0;lane<3;++lane) {
     bool stock=lane==0;unsigned victim=stock?0:owner,other=victim^1;
     check(RtlLoadSnapshotFromMemory(ready,rn),"native capture lanes restore the identical actual child and parent");
     if(stock) {
@@ -61,6 +61,16 @@ static void coop_capture_child_check(const void *source,size_t n,unsigned boss) 
     if(!stock)coop_combat_replay("actual active native capture retains victim ownership across rollback");
     unsigned pinned=0,stolen=0,released=0;
     for(unsigned tick=0;tick<160;++tick) {
+      if(lane==2 && tick==8) {
+        /* X1 G009 varies the projected world actor while the original
+         * captor is holding its victim. This is an assisted projection
+         * prerequisite, not an authored scene-transfer qualification.
+         * Preserve all native grab/forced-action/escape fields. */
+        X2CoopContextCapture(&coop_context,g_ram);
+        check(X2CoopContextSelect(&coop_context,g_ram,other),"active capture selects the other ordinary native world projection");
+        coop_context.anchor=(uint8_t)other;
+        printf("Native active capture projection: roster=%u victim=%u old_owner=%u new_owner=%u grab=%02x forced=%02x/%02x\n",coop_context.players[0].character,victim,owner,coop_context.anchor,g_ram[boss+0x36],coop_hurt_body(victim)[0xa3],coop_hurt_body(other)[0xa3]);
+      }
       if(!stock) {
         const uint8_t *captive=coop_hurt_body(victim);uint8_t *b=coop_hurt_body(other);
         coop_place(b,coop_word(captive+5)+8,coop_word(captive+8));memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
@@ -73,7 +83,7 @@ static void coop_capture_child_check(const void *source,size_t n,unsigned boss) 
         if(!stock)stolen+=coop_capture_child_locked(coop_hurt_body(other));
       } else if(!coop_capture_child_locked(v)) {released=tick+1;break;}
     }
-    printf("Native capture child ownership: stock=%u roster=%u victim=%u pinned=%u stolen=%u release=%u HP=%u otherHP=%u lives=%u/%u sequence=%02x pose=%02x\n",stock,coop_context.players[0].character,victim,pinned,stolen,released,v[0x27]&127,stock?0:coop_hurt_body(other)[0x27]&127,g_ram[0x1fb3],lives,v[0x3c],v[0x17]);
+    printf("Native capture child ownership: stock=%u roster=%u lane=%u victim=%u pinned=%u stolen=%u release=%u grab=%02x forced=%02x HP=%u otherHP=%u lives=%u/%u sequence=%02x pose=%02x\n",stock,coop_context.players[0].character,lane,victim,pinned,stolen,released,g_ram[boss+0x36],v[0xa3],v[0x27]&127,stock?0:coop_hurt_body(other)[0x27]&127,g_ram[0x1fb3],lives,v[0x3c],v[0x17]);
     if(stock)check(pinned && !stolen && released,"original capture pins before actual directional struggle releases its victim");
     else {
       if(!pinned || stolen || !released || g_ram[0x1fb3]!=lives)coop_capture_child_missing|=1u<<(coop_context.players[0].character*2+victim);
