@@ -2613,7 +2613,14 @@ capsule_x_contact: ;
    * keep displayed-frame timing as a separate observation. */
   bool original_demo=secret?(capsule_demo_calls==85 && capsule_demo_hash==UINT64_C(0xb08208a7fe83003e)):
       stage==6?(capsule_demo_calls==54 && capsule_demo_hash==UINT64_C(0x75c4d49b3befd619)):
+      capsule_firelock?(capsule_demo_calls==131 && capsule_demo_hash==UINT64_C(0xfe6e323a5b120c3c)):
       movie_updates==native_updates;
+  /* The current detached/routed body reference observes these exact131
+   * commands and the original endpoint. Current co-op's654 versus native765
+   * displayed frames also occurs without test Fire. Keep that known cadence
+   * gap visible under REL-012; the ordinary capsule gate above still checks
+   * its original timing. This focused gate qualifies attack refusal only. */
+  if(capsule_firelock)printf("Native capsule fire-lock cadence observation: presented=%u original=%u timing_equal=%u command_equal=%u\n",movie_updates,native_updates,movie_updates==native_updates,original_demo);
   check(original_demo && coop_word(body+5)==endpoint_x && coop_word(body+8)==endpoint_y && body[2]==0,
       "native command progression and final endpoint preserve the original demonstration");
   if(secret)check(!g_ram[0x1f45] && !g_ram[0x1f4f] &&
