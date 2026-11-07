@@ -6,6 +6,7 @@ static uint8_t coop_native_charged_pose[COOP_NATIVE_SHOT_FRAMES][64];
 static uint8_t coop_native_charged_all[COOP_NATIVE_SHOT_FRAMES][9][64];
 static unsigned coop_native_charged_missing,coop_native_charged_x,coop_native_charged_y;
 static unsigned coop_native_charged_cost;
+static unsigned coop_native_charged_cancel_weapon;
 static bool coop_charged_native_ready(const uint8_t *body,unsigned weapon) {
   /* Native Silk's held collector stays at8C/08, independently observed in
    * the original control and retained friendly-fire runs. C8 is not its
@@ -159,7 +160,7 @@ static void coop_charged_native_reference(void) {
     coop_charged_native_frame(input,weapon);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
     if(weapon && tick==17 && getenv("MMX2_CHARGED_NATIVE_CANCEL")) {
       printf("Native charged weapon change: stock=1 from=%u to=%u\n",weapon,g_ram[X2_COOP_BODY+0x33]);
-      check(g_ram[X2_COOP_BODY+0x33]!=weapon,"actual native shoulder input changes weapon during the charged effect");
+      coop_native_charged_cancel_weapon=g_ram[X2_COOP_BODY+0x33];
     }
     if(tick<16)printf("Native charged original sample: tick=%u live=%u class=%02x modes=%u/%u/%u group=%02x pose=%02x attr=%02x tile=%02x opaque=%u\n",tick,p[0],p[10],p[1],p[2],p[3],p[0x16],p[0x17],p[0x11],p[0x18],opaque);
 
@@ -232,7 +233,7 @@ static void coop_charged_native_check(void) {
     coop_charged_native_frame(input,weapon);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
     if(weapon && tick==17 && getenv("MMX2_CHARGED_NATIVE_CANCEL")) {
       printf("Native charged weapon change: stock=0 roster=%u from=%u to=%u\n",coop_context.players[0].character,weapon,body[0x33]);
-      check(body[0x33]!=weapon,"actual co-op shoulder input changes weapon during the charged effect");
+      check(body[0x33]==coop_native_charged_cancel_weapon,"actual co-op shoulder input preserves the original active-effect switch or refusal");
     }
     for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)differences+=actual[i]!=coop_native_charged_pixels[tick][i];
     changed+=differences!=0;compared+=!different_model;
