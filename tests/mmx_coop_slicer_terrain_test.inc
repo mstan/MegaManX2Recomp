@@ -5,7 +5,7 @@ static unsigned coop_slicer_queries,coop_slicer_solid;
 static void coop_slicer_query(CpuState *cpu,uint32_t pc) {
   (void)pc;
   if(!coop_slicer_observing || cpu->D<X2_COOP_SHOTS || cpu->D>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES ||
-      (cpu->D-X2_COOP_SHOTS)%64 || !g_ram[cpu->D] || (g_ram[cpu->D+10]!=9 && g_ram[cpu->D+10]!=10))return;
+      (cpu->D-X2_COOP_SHOTS)%64 || !g_ram[cpu->D] || g_ram[cpu->D+10]!=0x0b)return;
   ++coop_slicer_queries;
   if((cpu->A&63)!=0)++coop_slicer_solid;
 }
