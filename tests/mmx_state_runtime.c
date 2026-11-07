@@ -4055,9 +4055,18 @@ static void coop_door_entry_check(unsigned boss_kind) {
       unsigned input=i<360?SNES_PAD_RIGHT<<(seat*12):0;
       bool requested=rejoin_probe && g_ram[0x1f28];if(requested)input|=SNES_PAD_SELECT;
       bool zero_locked=zero_lock && g_ram[0x1f28],zero_fire=zero_locked && (coop_zero_capsule_locked%48)<24;
+      const uint8_t *zero_body=coop_hurt_body(zero);
+      unsigned zero_action=zero_body[2],zero_forced=zero_body[0xa3],zero_combo=coop_context.players[zero].zero_combat.combo,zero_ready=coop_context.players[zero].zero_combat.ready;
+      unsigned zero_bad_before=coop_zero_capsule_tagged+coop_zero_capsule_untagged+coop_zero_capsule_slash;
       if(zero_fire)input|=SNES_PAD_Y<<(zero*12);
       frame(input);
-      if(zero_locked && g_ram[0x1f28])coop_zero_capsule_lock_sample(zero,zero_fire);
+      if(zero_locked && g_ram[0x1f28]) {
+        coop_zero_capsule_lock_sample(zero,zero_fire);
+        if(!zero_bad_before && coop_zero_capsule_tagged+coop_zero_capsule_untagged+coop_zero_capsule_slash) {
+          printf("Native Zero door forbidden attack: roster=%u zero=%u movie_sample=%u frame=%u requested=%u lock=%02x global=%02x action=%02x/%02x forced=%02x/%02x combo=%u ready=%u slash=%u tagged=%u offensive=%u\n",coop_context.players[0].character,zero,coop_zero_capsule_locked,i,zero_fire,g_ram[0x1f28],g_ram[0x1f24],zero_action,coop_hurt_body(zero)[2],zero_forced,coop_hurt_body(zero)[0xa3],zero_combo,zero_ready,coop_context.players[zero].zero_combat.slash,coop_zero_capsule_tagged,coop_zero_capsule_offensive);
+          coop_combat_replay("actual forbidden script-entry saber state retains canonical rollback");
+        }
+      }
       if(requested && g_ram[0x1f28]) {
         ++blocked_join;
         if(coop_context.players[0].status!=X2_COOP_ABSENT || coop_context.anchor!=1)check(false,"P1 cannot rejoin or steal ownership during the actual P2 doorway script");
