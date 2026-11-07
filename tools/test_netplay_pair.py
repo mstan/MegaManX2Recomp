@@ -68,7 +68,7 @@ def main():
     p.add_argument("--force-mispredict", type=int, default=0, help="Inject corrupt late rows with the shared validation knob")
     p.add_argument("--guest-force-mispredict", type=int, help="Use a different guest injection interval to exercise overlapping corrections")
     p.add_argument("--door-entry", type=int, choices=(1, 2), help="Cross the authored final doorway with this entrant")
-    p.add_argument("--scene-late-ticks", help="Three comma-separated sample ticks for real500ms follower delays")
+    p.add_argument("--scene-late-ticks", help="Three comma-separated sample ticks for real500ms guest delays")
     p.add_argument("--zero-scene", type=int, choices=(1, 2), help="Replay final-Zero ownership/release/return for this entrant")
     p.add_argument("--roster", choices=("x", "zero"), default="zero", help="Host-agreed P1 character")
     args = p.parse_args()

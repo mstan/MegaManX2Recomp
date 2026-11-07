@@ -13,15 +13,15 @@ static uint16_t pair_zero_pad(unsigned tick,int seat) {
   else if(tick<120)pad=pair_zero_entrant==2 && seat==0?SNES_PAD_RIGHT:0;
   else if(tick<480)pad=seat==(int)pair_zero_entrant-1?SNES_PAD_RIGHT:0;
   else if(tick<7680 && (tick-480)%60<6)pad=seat==(int)pair_zero_entrant-1?SNES_PAD_B:0;
-  /* A short follower Select pulse is below the90-frame withdrawal hold and
+  /* A short guest Select pulse is below the90-frame withdrawal hold and
    * is ignored during the native captured scene. Its true network row must
    * arrive late, so reconciliation crosses the nearby scene transition. */
-  if(seat!=(int)pair_zero_entrant-1)for(unsigned i=0;i<3;++i)
+  if(seat==1)for(unsigned i=0;i<3;++i)
     if(pair_zero_late[i] && tick>=pair_zero_late[i] && tick<pair_zero_late[i]+3)pad|=SNES_PAD_SELECT;
   return pad;
 }
 static void pair_zero_delay(unsigned tick,int seat) {
-  if(seat==(int)pair_zero_entrant-1)return;
+  if(seat!=1)return;
   for(unsigned i=0;i<3;++i)if(pair_zero_late[i] && !(pair_zero_late_done&(1u<<i)) && tick>=pair_zero_late[i] && tick<pair_zero_late[i]+3) {
     pair_zero_late_done|=1u<<i;
     printf("PAIR_ZERO_DELAY peer=%d sample_tick=%u target=%u milliseconds=500\n",seat,tick,pair_zero_late[i]);fflush(stdout);
