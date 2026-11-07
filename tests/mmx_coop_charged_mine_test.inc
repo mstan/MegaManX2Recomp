@@ -19,6 +19,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     while(updates<600 && !coop_charged_native_ready(body,14)) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
       coop_charged_native_frame(SNES_PAD_Y<<shift,14);++updates;
+      body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
     }
     printf("Charged Mine functional hold: roster=%u stock=%u contact=%u updates=%u charge=%u/%u\n",coop_context.players[0].character,stock,contact,updates,body[0x57],body[0x58]);
     check(coop_charged_native_ready(body,14),"real held Fire reaches native charged Mine readiness");
@@ -30,6 +31,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     for(unsigned tick=0;tick<TICKS;++tick) {
       unsigned prior=coop_item_probe_slot,world=coop_world_updates,hardware=0;coop_item_probe_slot=~0u;
       do {
+        body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
         for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
         if(contact==2 && tick>=16 && tick<88 && !hurt) {
           coop_place(body,coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8)+14);
@@ -40,6 +42,9 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
       }while(coop_world_updates==world && hardware<16);
       coop_item_probe_slot=prior;
       if(coop_world_updates!=world+1)check(false,"charged Mine response samples one actual native world update");
+      /* A native pass may suspend with either owner projected. Never keep a
+       * private-body pointer across a frame or rollback ownership swap. */
+      body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
       CoopMineSample actual=coop_mine_sample(caster,stock);
       hurt|=(body[0x27]&127)<actor_hp;recoil+=body[2]==0x0e;
       unsigned hp=g_ram[enemy+0x27]&127;if(hp<min_hp)min_hp=hp;
@@ -72,6 +77,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     if(contact!=1) {
       coop_charged_native_frame(SNES_PAD_R<<shift,14);
       for(unsigned tick=0;tick<3;++tick)coop_charged_native_frame(0,14);
+      body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
       printf("Charged Mine retired switch: roster=%u stock=%u contact=%u weapon=%u counters=%u/%u\n",coop_context.players[0].character,stock,contact,body[0x33],body[0x35],body[0x7d]);
       check(!body[0x33] && !body[0x35] && !body[0x7d],"native charged Mine retirement releases its owner counters and actual shoulder selection");
     }
