@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:187PASS,24I and73U (97open).
+The current active ledger is284 co-op criteria:188PASS,24I and72U (96open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -84,30 +84,19 @@ cases and16 fresh native offline returns. Reuse that acceptance; stop further
 teardown instrumentation/matrices. Physical devices and final installed UI
 workflow remain REL-005/006/016.
 
-NET-017 is now partial with actual two-Windows-machine evidence: E98 X-first
-PC/SERVER unified match passes720 ticks, native charge201/beams/saber/both menu
-owners/closure, matching167/217 positions/16HP each, confirmed709/719 and actual
-34 rollback episodes per peer/44 and50 resimulated ticks without a digest fork.
-Current frozen9d50f1c/profile0/transcript844aadcf/boot digest e34f522f agree. Reuse
-this X-first subcase; both X jobs are terminal, not waiting for capacity.
+NET-017 now passes on actual separate Windows PC/SERVER machines in BOTH
+rosters (E98/E99). Each720-tick match includes native charge201/beams/saber,
+both menu owners/closure, matching167/217 positions/16HP each and actual forced
+rollback without a digest fork. Confirmed709..719,34..36 episodes,44..247 resim
+ticks; profile0/transcript844aadcf and per-roster boot digests agree. Reuse this
+current unified/same-build gate. All four capacity jobs are terminal; do not
+restart the old queue or rewrap its gates. Relevant runtime/profile changes
+still require affected revalidation. NET-018 WAN/longer loss, independent views,
+physical devices and final installed workflows retain their separate scope.
+Clean owned bulk LAN staging after preserving the exact raw logs/manifests and
+current canonical fixtures. Continue other U decisions on Windows only.
 
-Finish the other roster using the already prepared Zero jobs. The current live
-queued capacity job is lan-current-server-zero-job.json, with result/log of the
-same stem; PC lan-current-pc-zero-job.json is prepared but not launched. Both
-inline scripts are already gated. Verify actual process/result before relying
-on remote peer-zero/capacity.ready. After SERVER admission, launch the PC Zero
-capacity job, verify both actual live waiting gates, then release their start.utc
-files at one future UTC epoch. Gates wait at most300s for release. Do not rewrap
-jobs or duplicate/restart a healthy queue. Inspect actual native gameplay and
-rollback results after both finish; no pass from staging/admission alone.
-Exact physical-host inputs/staging/log/cleanup paths and X results are in E98.
-Keep this on Windows; no duplicate Linux pass. NET-018 WAN, independent-view,
-physical devices and final installed workflow keep their own acceptance scope.
-Continue independent U work while measured capacity is unavailable. REL-012
-is now a confirmed E97 deferred gap; stop more cadence instrumentation. Other
-confirmed defects join the24-gap final repair phase.
-
-While the real LAN request waits, the bounded E97 focus check selects WPN-003
+The bounded E97 focus check selects WPN-003
 as the next local decision. Adapt the existing coop_shared_hit_check() original
 hit/immunity lanes and actual class11 Crystal reflector. Observe the already
 hooked native projectile-scan exits and counterpart retries: retry only after

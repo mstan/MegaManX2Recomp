@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,187 passes,97 open** (24 known implementation gaps and73 partial/
+items,188 passes,96 open** (24 known implementation gaps and72 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5635,3 +5635,34 @@ owned copied binaries/DLLs/ROMs after final LAN disposition, preserving manifest
 small raw logs/results and the frozen canonical QA. No WAN, independent-view,
 physical-controller or final installed-UI acceptance is inferred. Current ledger
 remains187PASS+24I+73U=97open;64OUT. E96/E97 central push completed126.4s/0.
+
+
+## E99: both current Windows PC/SERVER active matches qualified
+
+NET-017 passes. Reuse the E98 X-first result and finish the actual Zero-first
+assignment using the same frozen current binary/profile and independent local
+inputs. Both physical Windows peers complete720 ticks with original charge201,
+charged beams/saber, both fully active native menu owners/closure and original
+world ownership. Final positions167/217, HP16/16 match. Zero-first PC host is
+confirmed717,36 rollback episodes/149 resimulated ticks; SERVER guest is
+confirmed718,34 episodes/247 resimulated ticks. No digest fork despite forced
+late-row errors and the existing110ms guest delay. Both restore their own
+offline plans. Actual profile0/transcript844aadcf/qualification58324331 and
+Zero-first boot digest134a1f42 agree before gameplay; X-first e34f522f is reused.
+
+lan-current-{pc,server}-{x,zero}-result.json all child0, with real native peer
+completion markers. Exact input manifests, coordination timestamps, native
+pair logs and persisted profile configs are retained directly in
+build-coop-checks/lan-current-{pc,server}-{x,zero}-{pair.log,config.ini,state.toml}.
+The E98 frozen9d50f1c QA identity/pins remain authoritative; production is still
+9929f22/X2RS19/X2CC10. These jobs are terminal; no more capacity request is
+needed for NET-017. Revalidate relevant gates after later runtime/profile changes.
+
+This qualifies current same-build/unified real two-machine Windows gameplay.
+It does not qualify WAN/longer transport loss, independent simulation/views,
+physical controllers or the final installed UI; their existing rows remain.
+NET-018 retains the accepted bounded LAN subset without a full pass. Current
+284 active=188PASS+24I+72U=96open;64OUT. Continue WPN-003 locally; confirmed
+implementation defects still wait for the final24-gap repair phase. E98 partial
+central push completed128.7s/0. Consolidate owned LAN staging cleanup now that
+both required matches are decided, preserving raw records/canonical fixtures.
