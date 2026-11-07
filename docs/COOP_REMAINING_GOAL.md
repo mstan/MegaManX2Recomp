@@ -21,10 +21,16 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:184PASS,21I and79U (100open).
+The current active ledger is284 co-op criteria:184PASS,23I and77U (100open).
+E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
+VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
+Independent original Cx4/OAM/VRAM and actual PPU private composition establish
+both defects in both facings. No runtime repair or pass credit is claimed.
 E91 qualifies WPN-002 simultaneous charged busters against each owner's solo
 lane, both rosters/facings through actual pending uploads/growth/flight/retirement
-and current-state rollback. VIS-011 independent native-art fidelity remains U.
+and current-state rollback. E93 also qualifies simultaneous X follow-up class1D/
+Zero second-beam ownership through240 real updates and natural family retirement.
+VIS-011 independent native-art fidelity is now a confirmed E92 gap.
 E90 leaves WPN-033 applicable but unverified after its detached original
 shot prerequisite fails; stop further room/input/fixture variants for that attempt.
 E89 qualifies the supported unified launch-plan agreement/refusal subset of
@@ -49,7 +55,8 @@ WPN-010 and shared short-history rewind presentation defect NET-008
 and the P2 dash-flame visibility/lifetime defect VIS-010
 plus earned P2 X armor visibility loss under Zero world ownership VIS-009
 plus shared render-count-dependent netplay checksum defect VIS-017
-(beads-8wg.2.201;21 known gaps total), and add newly confirmed gameplay
+(beads-8wg.2.201), plus native follow-up charged-buster art VIS-011 and
+P2 X pre-emission charge-effect loss VIS-014 (23 known gaps total), and add newly confirmed gameplay
 defects to that list for the final fix pass. Retain their stable IDs and
 acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps

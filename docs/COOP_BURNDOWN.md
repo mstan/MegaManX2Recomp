@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,184 passes,100 open** (21 known implementation gaps and79 partial/
+items,184 passes,100 open** (23 known implementation gaps and77 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5214,3 +5214,121 @@ Production src/, CMake and pins remain9929f22/X2RS19/X2CC10. Keep the final
 frozen QA and small jobs/results/logs for ongoing affected checks; no owner
 saves/settings are used. Current284 active=184PASS+21I+79U=100open;64 OUT.
 Continue U evaluation before the accumulated21-gap implementation phase.
+
+
+## E92: native charged-buster follow-up art and P2 charge-effect defects
+
+VIS-011 and VIS-014 move U->I; neither earns pass credit. The existing native
+charge fixture now uses an independent original Cx4/OAM/live-VRAM reader.
+Its normal buster control reproduces the accepted36 opaque pixels. Actual
+private pictures are composed through the engine's PpuComposeExtraObjects,
+including real OBJ ordering/rotation. The original reader decodes real8/16 OBJ
+pieces,4bpp tiles and current CGRAM. It uses the observed shot palettes2/3;
+native body palette1 is excluded. Native charge particles sharing the beam
+palette remain in both comparison inputs. No private arrangement/upload decoder
+constructs expected pictures. The original ROM/charge/projectile state supplies
+every expected outcome.
+
+Final Windows source7b50b0d, frozen executable SHA256
+9b4cbe4cec02ad4e4ac4aa9f5c2d5dd62b72b88110419d8bdb086f7e213f3bcb.
+charged-native-compose-build-result.json child0; both
+charged-native-compose-{left,right}-result.json intentionally child1 after both
+rosters. Each original native X holds real Y201 updates, then receives a real
+follow-up Y at release update29. Its matching co-op X uses the same native
+inventory/arm prerequisites,128/943 position and actual input. The idle
+counterpart is positioned64 pixels left, retaining the same native256 camera
+window and clear charge-effect visibility. No shot, charge, DMA, pose, damage,
+retirement or success result is supplied. The source is the already-working
+stage1 scene; no room/route search is added.
+
+VIS-014: at release picture0, before any charged projectile is emitted, P2 X
+under Zero world ownership omits84 native charge-effect pixels. Both original
+and P1 X retain them, both facings. Pre-release body charge200/10/0/1/1,
+action0/2,effect04/00 and actual owned auxiliary slot3 (kind01/sub00, visible81,
+group06,pose66,128/943) match. The d10a81c native-view controls, SHA256
+e6c0d35fe28f57dda8c5ada0b4a3872aa2e81944daa92664eadc44abb67a4bcc,
+all four charged-native-view-{armed,unarmed}-{left,right} jobs intentionally1,
+also establish the unarmored50-pixel counterpart loss. Their ordinary class03
+beam pixels otherwise match the original in both seats/facings, through flight
+and retirement. At42/62 real held inputs, sourcea167b89/QA
+b8c58383c74f5cd449437a34f0ee36925a41317b6ef5254c86eab2b01a4a1fbe,
+class01 reaches404 native opaque pixels and all96 original/co-op pictures match
+in both seats (jobs charged-native-{42,62}-left-local-result.json are1 only for
+then-strict hidden descriptor comparisons). These partial controls are not
+extra accepted criteria or a full auxiliary-art pass.
+
+VIS-011: the real follow-up exercises native class1D, including its parent and
+two children, rather than another class03-only sample. P1's96 lifecycle/pose/
+tile/directory samples match the original exactly, both facings. Its first
+picture mismatch at update39 is206 pixels:79 original-only,45 private-only,
+82 different colors. Actual original/private attributes are26/66 by facing,
+and actual compositor first_slot0. Across96 release pictures,17 left-facing
+and27 right-facing pictures differ. P2 has those differences plus the separate
+picture0 charge loss, yielding18/28. Original visible-frame totals32/50,
+peak opacity1120/1269 and29/30 pending samples demonstrate genuine native
+follow-up formation/flight. Actual class mask20000008 contains03/1D.
+
+Original class1D dispatch00:F9DB calls2A:C1E2; initializer2A:C1FA uses the body's
+attributes AND70 OR06, supplying actual palette3, and creates two linked
+same-class children. Group54/pose02 uses original table0D:9BED and arrangement
+10:872D with four16px pieces and no additional palette bits. Thus the measured
+follow-up is included in the original readback; palette filtering or a guessed
+private composition order does not explain its mismatch. Per-seat native shared
+CHR inheritance versus per-slot shot_art caches is a concrete repair lead,
+not an established root cause or an implemented fix. Retain the full native
+follow-up outcome when repairing it; do not replace it with an X1 weapon.
+
+Rejected oracle assumptions receive no product verdict: the first charged
+reader assumed the normal palette2 instead of observed palette3; the initial
+private-only comparison omitted native particles; placing only X while leaving
+the counterpart at its old position changed right-edge clipping. Corrected
+native palette/compositor inputs and matched camera placement resolve those
+setup differences. P2's first pending-pose byte8C/84 and occasional hidden
+retirement differences remain observations, not additional proven gameplay
+or timing defects. The art gate measures every compared picture and preserves
+these descriptor observations separately. No complete original/canonical
+simulation equality or independent Zero-art acceptance follows from that gate.
+
+Production src/, CMake and dependency pins remain9929f22/X2RS19/X2CC10.
+No runtime repair is made; defer both defects with the existing21 gaps.
+Current284 active=184PASS+23I+77U=100open;64 OUT. Continue remaining U checks
+before the final23-gap repair/validation phase. This remains Windows-only.
+
+
+## E93: simultaneous native follow-up ownership and natural retirement qualified
+
+WPN-002 retains PASS after extending its interference check to actual X
+follow-up class1D and the actual Zero second beam. Windows sourceb275973,
+frozen executable SHA256
+aecfacf4de6501698dbbefe5265e3a511abd1e3336b48fa527229e67cd2b4926.
+charged-pair-lifetime-build-result.json and charged-pair-lifetime-local-result.json
+child0; two common completion markers and actual fresh/reset/plugin tails pass.
+Only the new arm/full-charge follow-up profile runs; unchanged E91 charge tiers
+are reused rather than repeated. Both facings/rosters supply eight additional
+owner comparisons,240 release updates each. Genuine additional Fire at29
+requests X's native follow-up and Zero's imported second charged beam.
+
+Every actual private picture and sampled native lifecycle/geometry/pose/tile/
+directory matches that same owner's single-shooter lane. Failure mask00,
+all mismatches0. X genuinely emits classes03/1D and67..69 pending samples;
+Zero emits class03. Visible samples63..66; all owners have35 empty samples
+in the final35-update window, proving natural full-family retirement. Twelve
+actual rollback checks at1/10/40 pass, including the new active parent/children.
+This verifies simultaneous ownership/interference. It does not overrule the
+independent original-game art failures in VIS-011/VIS-014.
+
+The first eafeb42 follow-up run used the old96-update horizon: no interference
+mismatches, but its real parent/children were still alive. That retirement
+prerequisite is rejected, not a product defect. The240-update observation
+supplies no position/retirement flags and lets native code finish normally.
+No broad infrastructure, new content inventory or runtime repair is added.
+Production/pins remain9929f22/X2RS19/X2CC10. Current284 active remain
+184PASS+23I+77U=100open;64 historical OUT. Continue other U checks before
+implementing the23 accumulated gaps; Windows only.
+
+E90 central push completed116.1s/0 with E91. E92/E93 retain the final7b50b0d
+native-art and b275973 paired QA copies, plus the accepted fda4dd5 tier run.
+Eight superseded exact-hash/terminal native/pair copies were removed without
+force; e92-qa-cleanup.log records identities/bytes. Small raw jobs/results/logs
+remain for the deferred fixes. Disposable mmx-state profiles are cleaned by
+the existing driver; no owner saves/settings or original ROMs are removed.
