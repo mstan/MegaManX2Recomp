@@ -177,3 +177,24 @@ separate coordinate path, preserving original NPC roles. SCN-016 and
 STY-009..012 retain unavailable-X death/interruption and actual Hunter awards.
 NAT-015 is removed from unrelated moving-platform G015; no scope/pass credit
 changes apply to OBJ-003/005.
+
+
+E107 qualifies STY-009 under G050/G058/G059/G060: actual authored conditional
+Violen/class36 record29:D989, native dialogue/defeat and21->C1 shared award,
+original control plus both co-op rosters/either shooter, unchanged other parts/
+lives and acquired-state rollback. Native floor resolution prepares real
+P2 enrollment; no actor/award/status result is supplied. Serges/Agile have
+distinct native writers and remain STY-010/011; broader persistence is STY-012.
+
+
+E108 qualifies distinct Agile/STY-011 using the original class36 conditional
+parent and actual class5A child/native award, both rosters/either shooter,
+original control, unchanged other progress/lives and acquired-point rollback.
+Serges/STY-010 readiness and broader STY-012 persistence remain separate.
+
+
+E109 qualifies distinct Serges/STY-010: actual class36 parent/class56 child,
+native1028-update intro, actual projectile kill/29:9D9A shared award, both
+rosters/either shooter, original control and acquired-point rollback. Floor
+clearance reuses the same accepted arena; no forced enrollment. All three
+awards now pass. Broader part persistence remains STY-012.

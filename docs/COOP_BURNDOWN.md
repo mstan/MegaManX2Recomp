@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,192 passes,92 open** (26 known implementation gaps and66 partial/
+items,195 passes,89 open** (26 known implementation gaps and63 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5999,3 +5999,112 @@ SCN-016 unavailable-X deaths/interruption, STY-009..012 actual Hunter awards
 and VIS-009 earned armor art keep their existing open acceptance criteria.
 Current284=192PASS+26I+66U=92open;64OUT. Continue independent U decisions before
 the final implementation/validation phase and required release gates.
+
+
+## E107: actual conditional Violen award passes for either co-op shooter
+
+STY-009 passes on Windows. Source-identify the original class table00:FB8E:
+class36 ->00:FD68 ->04:B793. Its04:BE69 availability lookup matches low nibbles
+of1FD6..8 to the current stage; the stage1 authored type3/class36/sub0 record
+29:D989 places it at3968,560. Its actual allocated actor0D18 retains consumed
+flagFC46 and that exact ROM-record link. This is the genuine conditional
+Hunter, unlike the rejected ordinary class3B room. The native part writers are
+distinct: Violen04:BAA6/1FD6, Serges29:9D9A/1FD7 and Agile29:A7A2/1FD8.
+Only Violen's gameplay award is accepted in this entry.
+
+Supply earlier availability01/02/03 and position the private checkpoint table
+in this authored viewport. Restore the table after original loading. Native
+B dialogue reaches actual full32HP Violen/control release in553 updates,
+setting original intro bit20 (part21, still unacquired). The intro leaves the
+owner on an offscreen upper ledge. For co-op, reuse X2CoopFindLandingNear at the
+live Hunter4048,673: it resolves clear full-height floor4016,688. Position only
+the leader there; actual native co-op enrollment brings P2 in. No actor,
+encounter/door/defeat result, acquired bit or joined status is supplied.
+
+One HP and the existing boss protection/relative aiming prepare the final hit.
+An actual native projectile kills1->0 in11 updates in the original control
+and all four co-op roster/shooter cases. Each native award changes21->C1 once;
+other parts02/03 and lives2 stay unchanged. Both role assignments therefore
+cover X/Zero world owners, and either seat supplies the real killing blow.
+Actual acquired-point rollback retains shared progress and private owners.
+Broader native stage/death/save persistence remains STY-012; the two other
+Hunter awards still require their distinct native paths.
+
+Accepted source70fabf5, frozen build-coop-title/mmx_hunter_70fabf5.exe SHA256
+e2461e741d6d494c529e0a3753c3ebc65964244bb95c8b83960ab613889bef9f.
+hunter-final-build-result.json0 and hunter-final-result.json0, both native
+completion markers, fresh-process replay/reset and plugin tail. Production
+src/, CMake and pins remain9929f22/X2RS19/X2CC10. No runtime repair or Linux
+repeat. Preserve raw jobs/logs/results and this accepted QA for reuse.
+
+Rejected fixture variants:6d75195/39a27c7ad26c42f8fa3cbe5021b3efdc25691dfce9c55aae301f5923c0c78f92
+waits without B dialogue and incorrectly requires availability01 after native
+intro bit20.7013077/5b0eb969b234d6d6fea9142223b67c1df7e70834fa08b8fe1343d8b268e95121
+passes the actual original award but rejects P2 enrollment on that upper ledge.
+865e180/fa1de849e3ea7f0dc1adcacd4091677c540934258f629db22844e479f7a8496e
+passes all five awards/active replays, then fails fresh-process comparison
+because the test leaves its temporary native fixed view active.70fabf5 restores
+the configured adaptive view before the original source state, and the complete
+tail passes. Those terminal child1 variants add no product defect. Stop more
+Violen rooms/intro/enrollment matrices; audited superseded QA may be removed.
+Current284=193PASS+26I+65U=91open;64OUT. Continue U before deferred repairs.
+
+
+## E108: actual Agile award passes on the same conditional native stream
+
+STY-011 passes on Windows without replaying Violen or another room search.
+Supply only distinct earlier availability03/02/01. Original class36 parent
+from29:D989/flagFC46 selects04:B80B, genuinely allocating class5A child0D58;
+parent+38 retains that child. Native class table maps5A ->00:FE1C ->29:A295.
+The actual731-update intro reaches32HP/control release and unacquired1FD8:21.
+Co-op enrollment reuses clear floor4016,688 at live Hunter4048,677.
+
+Original and both co-op rosters/either shooter receive an actual1->0 native
+projectile kill and29:A7A2 native award within70 updates. Only1FD8 changes21->C1,
+once; other parts03/02 and lives2 remain. No actor, award, joined status or
+defeat field is supplied. Acquired-point canonical rollback and full fresh-
+process/reset/plugin tails pass. Broader persistence remains STY-012.
+
+Sourcee162a0c, frozen build-coop-title/mmx_hunter_e162a0c.exe SHA256
+a83eb627eb443b3c6f82ddda0a0008f5d3651d8ff5a3f2826668bb791a093176.
+hunter-distinct-build-result.json0/hunter-agile-result.json0, two common native
+completion markers. Production src/, CMake and pins remain9929f22/X2RS19/X2CC10.
+The same executable's Serges case (hunter-serges-result.json1) fails original
+full-health/playable readiness within900, before any co-op award attempt.
+It supplies no Serges award, defect or pass; STY-010 remains U. The actual
+native intro bits02/21/03 are observed, without treating them as acquisition.
+Current284=194PASS+26I+64U=90open;64OUT. Stop further Agile/Violen matrices.
+
+
+## E109: actual Serges award passes after native readiness and floor setup
+
+STY-010 passes on Windows. Earlier availability02/01/03 makes the same actual
+conditional class36 parent29:D989/flagFC46 select04:B804 and allocate class56
+child0D58, retained by parent+38. Native class table maps56 ->00:FE08 ->29:9ADB.
+No class/actor/encounter state is supplied. Original intro/control release and
+full32HP take1028 updates, beyond the initial900 readiness budget. Native
+unacquired1FD7 is21 after the original dialogue's intro bit20.
+
+Serges floats at4048,655, so a floor query directly near his body is unsuitable.
+Reuse the already qualified same-arena floor reference3984,688 and require
+X2CoopFindLandingNear's actual full-height terrain/clearance result4016,688.
+Position only the leader and let normal enrollment supply living P2. This is
+an existing floor assist, with no forced joined status or new room search.
+
+Original and four co-op roster/shooter cases each receive an actual native
+projectile1->0 kill and29:9D9A award within10 updates. Only1FD7 changes21->C1,
+once; other parts02/03 and lives2 stay unchanged. Acquired-point canonical
+rollback passes, as do fresh-process active replay/reset/plugin checks.
+Sourceb6fa54e, frozen build-coop-title/mmx_hunter_b6fa54e.exe SHA256
+db7422c0f33450f0fdc84f56f81ce3525f3b937e1911a77f07e6777bd38f6db8.
+hunter-serges-floor-build-result.json0/hunter-serges-floor-result.json0,
+two common native completion markers. Production src/, CMake and pins remain
+9929f22/X2RS19/X2CC10. No runtime repair, duplicate OS or full-fight audit.
+
+Rejected setup0456e34/c0cbb695535241e30c804e7935cbca9ddcc176a7f608267e320613246d793425
+already reaches the genuine original32HP/award, but its airborne-body terrain
+query fails before a co-op award. That child1 and the earlier900 readiness
+failure establish no product defect. Do not extend those setups or repeat
+settled Hunter awards. E107-E109 now qualify all three distinct acquisitions;
+STY-012 broader death/stage/native-save persistence remains U. Current284=
+195PASS+26I+63U=89open;64OUT. Continue U before the26 deferred repairs.
