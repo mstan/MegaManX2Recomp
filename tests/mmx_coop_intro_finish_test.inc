@@ -23,6 +23,8 @@ static void coop_intro_finish_check(void) {
   if(!coop_intro_finish_ready){coop_intro_finish_ready=malloc(cap);check(coop_intro_finish_ready!=NULL,"actual original intro arena snapshot allocates");}
   for(unsigned lane=0;lane<4;++lane) {
     bool stock=!lane;if(stock && x)continue;unsigned owner=lane==3?1:0,shooter=stock?0:lane==2?0:1;
+    const char *selected=getenv("MMX2_INTRO_FINISH_CASE");
+    if(!stock && selected && (unsigned)atoi(selected)!=roster*4+lane)continue;
     check(RtlLoadSnapshotFromMemory(source,n),"intro completion lane restores its original source");
     if(stock) {check(X2CoopContextSelect(&coop_context,g_ram,x),"original intro completion uses X");coop_context.anchor=(uint8_t)x;check(X2CoopRuntimeDetach(),"intro completion reference runs original single-player code");}
     unsigned elapsed=0,parent=0,head=0,approach=0;
@@ -79,6 +81,7 @@ static void coop_intro_finish_check(void) {
       unsigned withdrawn=owner^1,held=0;frame(0);
       for(;held<240 && coop_context.players[withdrawn].status==X2_COOP_ALIVE;++held)coop_hunter_award_frame(SNES_PAD_SELECT<<(withdrawn*12),false);
       for(elapsed=0;elapsed<180 && coop_context.players[withdrawn].transport.phase;++elapsed)coop_hunter_award_frame(0,false);
+      printf("Native intro sole prerequisite: roster=%u lane=%u held=%u transport_wait=%u withdrawn=%u status=%u phase=%u anchor=%u owner_status=%u lives=%u/%u hp=%u/%u actors=%u,%u/%u,%u locks=%02x/%02x/%02x action=%02x/%02x\n",roster,lane,held,elapsed,withdrawn,coop_context.players[withdrawn].status,coop_context.players[withdrawn].transport.phase,coop_context.anchor,coop_context.players[owner].status,g_ram[0x1fb3],lives,coop_hurt_body(0)[0x27]&127,coop_hurt_body(1)[0x27]&127,coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8),g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+0x6e]);
       check(held<240 && elapsed<180 && coop_context.players[withdrawn].status==X2_COOP_ABSENT && coop_context.anchor==owner &&
           coop_context.players[owner].status==X2_COOP_ALIVE && g_ram[0x1fb3]==lives,"real Select prepares the intro sole-survivor owner without a life charge");
     }
