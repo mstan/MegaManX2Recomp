@@ -3524,14 +3524,28 @@ static void coop_vehicle_check(void) {
   if(getenv("MMX2_CHASER_CHECK")) {coop_chaser_check();return;}
   coop_rabbit_check();
 }
+static unsigned coop_platform_camera_active,coop_platform_camera_reads,coop_platform_camera_x[2],coop_platform_camera_target;
+static void coop_platform_camera_observe(CpuState *cpu,uint32_t pc) {
+  (void)pc;if(!coop_platform_camera_active || cpu->D!=0x1e58)return;
+  ++coop_platform_camera_reads;coop_platform_camera_target=cpu->A;
+  for(unsigned seat=0;seat<2;++seat) {
+    const uint8_t *body=!X2CoopRuntimeActive() || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+    coop_platform_camera_x[seat]=coop_word(body+5);
+  }
+}
 static void coop_platform_check(void) {
+  bool timing=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
+  if(timing)check(interp_bridge_add_pre_opcode_hook(0x00dea1,coop_platform_camera_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00deac,coop_platform_camera_observe),"platform observes actual native horizontal camera reads");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native moving-platform fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native moving-platform fixture saves");
-  for(unsigned scenario=0;scenario<5;++scenario) {
+  for(unsigned scenario=0;scenario<(timing?6u:5u);++scenario) {
   check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform case restores");
-  unsigned mask=scenario==0?3:scenario&1?1:2;
-  if(scenario>=3) {
+  bool stock=scenario==5;
+  unsigned mask=scenario==0?3:stock?1:scenario&1?1:2;
+  if(stock)check(X2CoopContextSelect(&coop_context,g_ram,0) && X2CoopRuntimeDetach(),"carry timing original control uses the detached native player");
+  if(!stock && scenario>=3) {
     unsigned withdrawn=mask==1?1:0;
     for(unsigned i=0;i<90;++i)frame(SNES_PAD_SELECT<<(withdrawn*12));
     frame(0);
@@ -3553,13 +3567,25 @@ static void coop_platform_check(void) {
     coop_place(b,mask&(1u<<seat)?160+(seat?4:-4):240,840);
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
   }
-  unsigned top[2]={0},start[3]={0};
+  unsigned top[2]={0},start[3]={0},camera_samples=0,late[2]={0},target_mismatch=0;
   for(unsigned i=0;i<80;++i) {
     for(unsigned seat=0;seat<2;++seat) {
       uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
       b[0x28]=128;
     }
-    frame(0);
+    coop_platform_camera_reads=0;coop_platform_camera_active=timing;
+    frame(0);coop_platform_camera_active=0;
+    if(timing && i>=48) {
+      check(coop_platform_camera_reads,"steady native platform frame reaches the actual horizontal camera read");++camera_samples;
+      unsigned x[2];
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+        const uint8_t *body=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+        x[seat]=coop_word(body+5);
+        if(stock || coop_context.players[seat].status==X2_COOP_ALIVE)late[seat]+=coop_platform_camera_x[seat]!=x[seat];
+      }
+      unsigned expected=stock?x[0]:coop_context.players[0].status!=X2_COOP_ALIVE?x[1]:coop_context.players[1].status!=X2_COOP_ALIVE?x[0]:(unsigned)((int)x[coop_context.anchor]+((int)x[coop_context.anchor^1]-(int)x[coop_context.anchor])/2);
+      target_mismatch+=coop_platform_camera_target!=expected;
+    }
     if(i==48)start[0]=coop_word(g_ram+d+5);
     for(unsigned seat=0;seat<2;++seat) {
       const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
@@ -3568,8 +3594,8 @@ static void coop_platform_check(void) {
     }
   }
   int delta=(int)coop_word(g_ram+d+5)-(int)start[0],moved[2];
-  for(unsigned seat=0;seat<2;++seat) {
-    const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    const uint8_t *b=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
     moved[seat]=(int)coop_word(b+5)-(int)start[seat+1];
     printf("native platform case=%u mask=%u anchor=%u actor=%04x mode=%u/%u xy=%u,%u seat=%u xy=%u,%u top_samples=%u carried=%d platform_delta=%d\n",
         scenario,mask,coop_context.anchor,d,g_ram[d+2],g_ram[d+3],coop_word(g_ram+d+5),coop_word(g_ram+d+8),seat,coop_word(b+5),coop_word(b+8),top[seat],moved[seat],delta);
@@ -3579,7 +3605,10 @@ static void coop_platform_check(void) {
         "original platform does not drag a non-riding player");
   }
   check(g_ram[d] && delta>0,"original platform executes its native motion once");
-  coop_combat_replay("moving-platform rider ownership survives actual rollback");
+  if(timing)printf("Native platform camera decision: stock=%u roster=%u case=%u mask=%u anchor=%u samples=%u late=%u/%u target_mismatch=%u delta=%d\n",stock,coop_context.players[0].character,scenario,mask,coop_context.anchor,camera_samples,late[0],late[1],target_mismatch,delta);
+  if(!stock)coop_combat_replay("moving-platform rider ownership survives actual rollback");
+  else check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native timing control restores its co-op attachment");
+  if(timing)check(!late[0] && !late[1] && !target_mismatch,"actual carry reaches all living riders before the original camera reads without moving non-riders");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform fixture restores its original scene");free(saved);
 }
@@ -4669,7 +4698,8 @@ static void coop_native_check(unsigned roster) {
     bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
     bool charged_pair_focus=getenv("MMX2_CHARGED_PAIR_PROBE")!=NULL;
     bool charged_native_focus=getenv("MMX2_CHARGED_NATIVE_PROBE")!=NULL;
-    bool focused=charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
+    bool focused=platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4700,6 +4730,7 @@ static void coop_native_check(unsigned roster) {
       check(getenv("MMX2_BOSS_CHECK")!=NULL,"focused rematch qualification requires the original encounter gate");
       coop_boss_check(true);
     }
+    if(platform_timing_focus)coop_platform_check();
     if(charge_landing_focus)coop_zero_charge_landing_check(zero);
     if(interaction_focus)coop_player_overlap_check();
     if(vehicle_focus)coop_vehicle_check();
