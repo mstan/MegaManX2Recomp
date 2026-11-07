@@ -156,6 +156,9 @@ static void coop_charged_native_reference(void) {
     coop_charged_all_poses(coop_native_charged_all[tick],-1);
     if(p[0]){if(p[10]<32)classes|=1u<<p[10];pending+=(p[0x17]&128)!=0;}
     unsigned input=tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y:0;
+    /* Silk's native collector requires held Fire while its pieces form;
+     * then release the gathered attack. Releasing at8C cancels the pieces. */
+    if(weapon==6 && tick<64)input=SNES_PAD_Y;
     if(weapon && tick==16 && getenv("MMX2_CHARGED_NATIVE_CANCEL"))input=SNES_PAD_R;
     coop_charged_native_frame(input,weapon);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
     if(weapon && tick==17 && getenv("MMX2_CHARGED_NATIVE_CANCEL")) {
@@ -229,6 +232,7 @@ static void coop_charged_native_check(void) {
     }
     model+=different_model!=0;
     unsigned input=tick==29 && getenv("MMX2_CHARGED_NATIVE_FOLLOWUP")?SNES_PAD_Y<<(x*12):0;
+    if(weapon==6 && tick<64)input=SNES_PAD_Y<<(x*12);
     if(weapon && tick==16 && getenv("MMX2_CHARGED_NATIVE_CANCEL"))input=SNES_PAD_R<<(x*12);
     coop_charged_native_frame(input,weapon);visible+=coop_charged_grid(actual,bx,by,(int)x,12)!=0;unsigned differences=0;
     if(weapon && tick==17 && getenv("MMX2_CHARGED_NATIVE_CANCEL")) {
