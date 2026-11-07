@@ -2345,6 +2345,7 @@ static void coop_upgrade_lock_probe(bool tank) {
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"heart qualification restores original scene and native inventory");free(saved);free(ready);
 }
+#include "mmx_coop_priority_test.inc"
 static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
   const char *selected_stage=getenv("MMX2_CAPSULE_STAGE");
@@ -2430,6 +2431,10 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
+    if(getenv("MMX2_STAGE_PRIORITY_PROBE")) {
+      check(secret,"stage priority check reuses the qualified stage11 enrollment source");coop_stage_priority_check();
+      check(RtlLoadSnapshotFromMemory(saved,n),"native priority check restores its original scene and progress");free(saved);return;
+    }
     if(getenv("MMX2_ARMOR_PIT_PROBE")) {
       check(arms,"mounted fatality reuses the accepted authored arm-room pit");coop_rabbit_check();
       check(RtlLoadSnapshotFromMemory(saved,n),"mounted pit qualification restores its original scene");free(saved);return;
@@ -5065,6 +5070,7 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_STAGE_PRIORITY_PROBE"))check(!coop_priority_missing,"authored native stage priority reaches both actors at its first original OAM update");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
