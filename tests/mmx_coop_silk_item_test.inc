@@ -1,13 +1,14 @@
 /* WPN-013: native01:A15E/A19E caches room material1F1B;5/6 use distinct
  * refill branches. Room selection is a content prerequisite, never a result. */
 typedef struct CoopSilkSample {
-  uint8_t shots[9][64],items[16][48],energy[X2_COOP_ENERGY_BYTES],hp,tanks[4],unlocks[X2_COOP_ENERGY_BYTES/2];
+  uint8_t shots[9][64],items[16][48],energy[X2_COOP_ENERGY_BYTES],hp,tanks[4],unlocks[X2_COOP_ENERGY_BYTES/2],xy[4];
 } CoopSilkSample;
 static CoopSilkSample coop_silk_sample(unsigned caster,bool stock) {
   CoopSilkSample s={0};
   const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
   const uint8_t *e=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
   s.hp=body[0x27]&127;memcpy(s.energy,e,sizeof(s.energy));memcpy(s.tanks,g_ram+0x1fb6,4);
+  memcpy(s.xy,body+5,2);memcpy(s.xy+2,body+8,2);
   /* X2CoopContextCapture keeps personal reserves canonical, without shared
    * C0 bits. Native00:D624..D68F uses80 only for HUD redraw. Keep shared40
    * unlocks separately; never compare that redraw request as personal ammo. */
@@ -104,7 +105,9 @@ static void coop_silk_item_check(void) {
       }
     }
     printf("Silk native collector decision: roster=%u material=%u caster=%u original=%u lane=%u peak=%u piece_samples=%u gains=%u HP=%u mismatch=%u replayed=%u lives=%u/%u other_peak=%u held_after_release=%u flight=%u retired=%u air=%u\n",coop_context.players[0].character,material,caster,stock,lane,peak,pieces,gains,previous.hp,mismatch,replayed,lives,g_ram[0x1fb3],other_peak,held_after_release,flight,retired,air);
-    check(peak==8 && (!material?(air && flight && retired):material==5?previous.hp>initial_hp:(coop_word(previous.energy)&0x3fff)>initial_first),"original Silk produces eight material pieces and the real attack or collector result");
+    /* A collection-time Jump attempt is retained in the exact native body/
+     * piece comparison; the original blocks it. Do not demand an ascent. */
+    check(peak==8 && (!material?(flight && retired):material==5?previous.hp>initial_hp:(coop_word(previous.energy)&0x3fff)>initial_first),"original Silk produces eight material pieces and the real attack or collector result");
     check(!mismatch && g_ram[0x1fb3]==lives,"Silk collector models and actual refill history match without a life change");
     if(!stock) {
       CoopSilkSample other=coop_silk_sample(caster^1,false);
