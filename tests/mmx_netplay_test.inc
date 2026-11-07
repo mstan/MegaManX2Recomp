@@ -26,6 +26,11 @@ static void coop_netplay_pair(const char *rom) {
   const char *teardown=getenv("MMX2_NETPLAY_TEARDOWN");bool cancel=teardown && !strcmp(teardown,"cancel");
   int leaver=getenv("MMX2_NETPLAY_LEAVER")?atoi(getenv("MMX2_NETPLAY_LEAVER")):0;
   check(!teardown || ((cancel || !strcmp(teardown,"disconnect")) && (leaver==0 || leaver==1)),"teardown chooses a real cancel/disconnect input and peer");
+  if(teardown) {
+    ConfigSetPadSeats(2);ParseConfigFile("personal.ini");
+    g_active_config_file="personal.ini";g_launcher_config_path="personal.ini";
+    check(g_config.autosave && !g_config.volume,"teardown loads its actual personal autosave/muted configuration before lobby callbacks");
+  }
   const char *plan_gate=getenv("MMX2_NETPLAY_PLAN_GATE");
   bool refuse=plan_gate && !strcmp(plan_gate,"refuse");
   check(!plan_gate || refuse || !strcmp(plan_gate,"agree"),"peer plan gate is bounded");

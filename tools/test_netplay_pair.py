@@ -20,7 +20,7 @@ def offline_return(args, work):
     assert feature["values"]["online-view"] == "native"
     donor = work / "local-zero.sfc"
     assert hashlib.sha256(donor.read_bytes()).hexdigest() == "65b03268afac296330e8ff8d60dd0825879e13ed658b37713c034a3bd074f1d7"
-    config = work / "config.ini"
+    config = work / "personal.ini"
     before = config.read_bytes()
     script = work / "offline.script"
     script.write_text("dump start\nwait 24\ndump idle\npress p2:right 24\ndump other\n"
@@ -93,7 +93,7 @@ def main():
             mod_root = work / ("mods/preloaded" if args.teardown else "catalog")
             shutil.copytree(catalog, mod_root / "packages", dirs_exist_ok=True)
             if args.teardown:
-                (work / "config.ini").write_text(
+                (work / "personal.ini").write_text(
                     "[General]\nAutosave=1\nDisableFrameDelay=0\n[Graphics]\nOutputMethod=SDL-Software\nWindowScale=1\nFullscreen=0\n"
                     "[GamepadMap]\nEnableGamepad1=false\nEnableGamepad2=false\n[Sound]\nVolume=0\nEnableAudio=1\n", encoding="utf-8")
             # Separate installations, as on two PCs: caches and LAN discovery
