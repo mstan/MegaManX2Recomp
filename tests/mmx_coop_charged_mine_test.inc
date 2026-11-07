@@ -17,14 +17,18 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
     unsigned updates=0;
     while(updates<600 && !coop_charged_native_ready(body,14)) {
-      coop_charged_native_frame(SNES_PAD_Y<<shift,14);++updates;
+      body[0x28]=128;coop_charged_native_frame(SNES_PAD_Y<<shift,14);++updates;
     }
     printf("Charged Mine functional hold: roster=%u stock=%u contact=%u updates=%u charge=%u/%u\n",coop_context.players[0].character,stock,contact,updates,body[0x57],body[0x58]);
     check(coop_charged_native_ready(body,14),"real held Fire reaches native charged Mine readiness");
+    X2CoopContextCapture(&coop_context,g_ram);
+    uint8_t other_energy[X2_COOP_ENERGY_BYTES];
+    if(!stock)memcpy(other_energy,coop_context.players[caster^1].energy,sizeof(other_energy));
     unsigned initial=g_ram[enemy+0x27]&127,min_hp=initial,live=0,charged=0,retired=0,mismatch=0,first=~0u,replayed=0;
     for(unsigned tick=0;tick<TICKS;++tick) {
       unsigned prior=coop_item_probe_slot,world=coop_world_updates,hardware=0;coop_item_probe_slot=~0u;
       do {
+        body[0x28]=128;
         if(contact && tick==16)coop_hit_frame(enemy,0,stock,true);else frame(0);
         ++hardware;
       }while(coop_world_updates==world && hardware<16);
@@ -48,8 +52,12 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     }
     printf("Charged Mine functional decision: roster=%u stock=%u caster=%u contact=%u live=%u class16=%u retired=%u HP=%u/%u mismatch=%u replayed=%u\n",coop_context.players[0].character,stock,caster,contact,live,charged,retired,initial,min_hp,mismatch,replayed);
     check(live && charged && retired,"actual charged Mine emits its native family and naturally retires");
-    if(contact)check(initial && min_hp<initial,"actual charged Mine contact damages the real native hostile");
+    if(contact)check(initial>8 && min_hp>0 && min_hp<initial,"actual charged Mine contact damages the real native hostile");
     check(!mismatch,"either X seat preserves original charged Mine models, reserve, enemy damage and lifecycle");
+    if(!stock) {
+      X2CoopContextCapture(&coop_context,g_ram);
+      check(!memcmp(other_energy,coop_context.players[caster^1].energy,sizeof(other_energy)) && !coop_mine_sample(caster^1,false).mask,"charged Mine damage/retirement preserve counterpart inventory and its empty pool");
+    }
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"charged Mine original control restores co-op");
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"charged Mine restores untouched source gameplay");
