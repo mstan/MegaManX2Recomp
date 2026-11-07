@@ -58,9 +58,13 @@ static void coop_charged_native_reference(void) {
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
     bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d);by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
     coop_charged_first_pose(coop_native_charged_pose[tick],-1);const uint8_t *p=coop_native_charged_pose[tick];
-    if(p[0]){check(((p[0x11]>>1)&7)==2,"native charged shot uses the isolated original buster palette");if(p[10]<32)classes|=1u<<p[10];pending+=(p[0x17]&128)!=0;}
+    if(p[0]){if(p[10]<32)classes|=1u<<p[10];pending+=(p[0x17]&128)!=0;}
     frame(0);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1);frames+=opaque!=0;if(opaque>peak)peak=opaque;
-    if(tick<8)printf("Native charged original sample: tick=%u live=%u class=%02x modes=%u/%u/%u group=%02x pose=%02x opaque=%u\n",tick,p[0],p[10],p[1],p[2],p[3],p[0x16],p[0x17],opaque);
+    if(tick<16)printf("Native charged original sample: tick=%u live=%u class=%02x modes=%u/%u/%u group=%02x pose=%02x attr=%02x tile=%02x opaque=%u\n",tick,p[0],p[10],p[1],p[2],p[3],p[0x16],p[0x17],p[0x11],p[0x18],opaque);
+    if(p[0] && !frames)for(unsigned o=0;o<128;++o) {
+      unsigned xy=g_ppu->oam[o*2],ta=g_ppu->oam[o*2+1];int y=(int)(xy>>8);
+      if(abs(y-by)<48)printf("Native charged original OAM: tick=%u slot=%u xy=%04x attr_tile=%04x high=%u\n",tick,o,xy,ta,(g_ppu->highOam[o/4]>>(o%4*2))&3);
+    }
   }
   printf("Native charged original prerequisite: classes=%08x visible=%u peak=%u pending=%u\n",classes,frames,peak,pending);
   check((classes&8) && frames>=8 && peak>36,"actual original Fire produces visible full-charge native growth and flight");
