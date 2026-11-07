@@ -6987,3 +6987,95 @@ its16/64 replay checkpoints predate collectors and earn no active-piece credit.
 The final completed-wave result supplies actual8-piece replay and disposition.
 Continue47 independent U checks before35 deferred repair criteria and release
 gates. No source ROM, owner save/setting or delivered package was changed.
+
+## E127: Crystal art and Chaser contact prerequisites are rejected
+
+WPN-006 and OBJ-017/020 stay U. Counts remain202PASS/35I/47U=82open.
+Neither setup reaches a matched co-op comparison or establishes a new defect.
+Windows only; production9929f22/X2RS19/X2CC10/pins are unchanged.
+
+Existing charged-art source1a98f6f/frozen mmx_silk_complete_1a98f6f.exe,
+SHA256 ff69729cee0905c7fcdc5b29d772349fe946672c52e95c6b0b75734f97079386,
+crystal-charged-native-result1: original weapon2 allocates class10 but has only
+one visible picture in96 (peak84). The generic charged growth/flight picture
+prerequisite fails before co-op. This does not establish missing native art
+or support reducing the visibility assertion to obtain a pass. Existing E69
+non-offensive time-effect behavior and E72 ownership deadlock remain separate.
+Stop the generic Crystal flight oracle; qualify its actual effect contract.
+
+Chaser sourceccb6d8b/frozen mmx_chaser_depleted_ccb6d8b.exe, SHA256
+bb5f18c5b73443eb1ac114811e2566e689fd58d39953a9284f7231d6e456ee31,
+chaser-depleted-build-result0/chaser-depleted-result1. The existing authored
+bike boards and reaches native drive mode4 at843/5523 after17 updates; actual
+composed bike contributes399 pixels. The reused hostile-contact helper finds
+no active damaging NPC in180 approach updates, so it cannot demonstrate
+positive-HP depletion or02:A810 countdown. No damage/death result is supplied.
+E50 surviving side-contact retirement02:A6A5 does not qualify this distinct
+path or fatality. Stop this section's hostile-contact/vehicle-placement
+variants and old gap sweeps. Prototype wiring/countdown observer removed in
+ecf4a12; accepted Rabbit probes retain their original implementation. Existing
+E49 Rabbit destruction/fatality/retry and E50 Chaser surviving crashes remain
+valid; Chaser fatal/resource/life behavior remains required. Exact jobs/logs
+and source identities are retained in ignored QA.
+
+## E128: Actual Zero personal-menu and dying/fallen fire locks qualify
+
+ZER-028 remains U only for capture and other script locks; no whole criterion
+closure or implementation finding. Source5e5be5c, frozen
+mmx_zero_native_locks_5e5be5c.exe, SHA256
+8201313ef5a722aed2d9b7a8e8b5591686fddaa5678a0ed5372680b4485a2ed6.
+zero-native-lock build/result0, two common completion markers and fresh-process
+canonical replay/reset/plugin tails pass. No production behavior changes.
+
+Inputs alone prepare ordinary buster and actual201-charge/two-beam saber
+readiness. No pre-existing owned shots remain at each saved source. The same
+unlocked Fire creates16 ordinary native class00 samples or10 tagged class03
+saber/offensive geometry samples in the16-update positive control. These
+controls prove real attacks are available before entering the tested locks.
+Initial sourceecf4a12/frozen mmx_zero_state_locks_ecf4a12.exe, SHA256
+222cd195ff02d5bce48926c3eca782a5ab9cc07bc69b62bb9e59b4fb140497e1,
+zero-state-lock build0/result1 wrongly required class03 for ordinary pellets.
+That assertion is a rejected test filter, not an inability to fire or a product
+defect. Final5e5be5c requires native buster selection/no prior slots and records
+the actual new family, without an assumed charged-family alias.
+
+Actual Start reaches each owner's native personal menu/1ED9=2. Both neutral
+and24-held/24-released Fire lanes stay in that actual menu for48 updates with
+zero shots/slashes:16 lanes across both readiness kinds/owners/rosters. Each
+actual menu snapshot replays canonically and closes through real Start/fade.
+No menu, attack, charge or inventory outcome is assigned.
+
+Actual damaging-enemy overlap at positive1HP produces fallen Zero in1/2
+updates for X-first/Zero-first. Its actual death snapshot then runs neutral
+or90-held/90-released Fire:8 lanes across readiness/rosters. Each observes30
+dying and150 completed-fallen samples, zero shots/slashes, no resurrection,
+survivorALIVE/owner, survivorHP9 and lives2/2. Actual dying8/fallen120 snapshots
+replay canonically. Position/initial health/protection prepare contact only;
+HP0/status/death/orb/lock results are never supplied. These cases establish
+retained survivor eligibility/ownership/resources; new movement trajectories
+are not measured and existing lifecycle/control evidence remains separate.
+
+Stop unchanged personal-menu/death lock reruns. Existing active-saber Start
+evidence remains separate; these cases do not substitute for capture or other
+script states. The stable ZER-028 capture/other-script requirement stays open.
+
+## E129: Stage-clear fire lock rejects every actual native buster family
+
+E128's actual class00 positive control exposes the earlier E105 class03-only
+buster observer as incomplete for ordinary pellets. Correct only that test
+filter: count every live untagged owned shot. Do not change gameplay or infer
+a product defect. Source d36acdf, frozen
+mmx_zero_all_buster_locks_d36acdf.exe, SHA256
+06fc4c43f40c64d41987807332f4e0f92ccacaf8aa8682cbb349b68d0caaadd0.
+zero-all-buster-lock build/result0, two common markers and full fresh-process/
+reset/plugin tails pass. Existing E105 native Flame Stag killing-blow setup
+remains unchanged: actual kills66/19 updates, native4/8 departure825/794 later,
+positive saber geometry6. Zero-first still has combo2/ready1 at the boundary.
+
+Both rosters' neutral and20-held/20-released Fire lanes each remain40 updates
+in actual departure with0 untagged shots, slash bypasses and offensive geometry.
+Rollback matches and all four lanes reach original4/10/4 password result.
+This strengthens the stage-clear subset; capture/other script locks remain U.
+Stop unchanged departure reruns and1F36/1E marker variants. Current ledger
+stays284=202PASS+35I+47U=82open,64 historical OUT. No new full closure, runtime
+repair, source-ROM/save/settings change or release-readiness claim.

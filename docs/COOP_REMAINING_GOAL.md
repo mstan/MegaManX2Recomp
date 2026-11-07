@@ -563,3 +563,15 @@ differences despite matching models/debit; remaining damage/cancellation/full
 fidelity is required with repair. Stop unchanged Silk interaction/art reruns.
 Continue47 partial/unverified criteria before35 repair criteria and final
 release gates. Exact identities/prerequisites are in COOP_BURNDOWN.md E126.
+
+## E127-E129 current checkpoint
+
+ZER-028 actual ordinary-buster/saber menu/death locks now pass both rosters,
+including either menu owner, actual hostile-caused death and rollback. E129
+corrects the stage-clear observer to reject all native buster families and
+requalifies real departure/password return. Capture/other script locks stay U;
+stop unchanged menu/death/departure reruns. Crystal's generic flight oracle
+and the prepared Chaser section without a damaging hostile fail prerequisites,
+not co-op behavior. Stop those variants and require positive native witnesses.
+Counts remain202PASS/35I/47U=82open. Continue independent U checks before the
+repair phase; exact results/identities are in COOP_BURNDOWN.md E127-E129.
