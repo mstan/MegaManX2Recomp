@@ -5144,3 +5144,39 @@ recorded in e89-peer-cleanup.log. Four renderer
 base/extra snapshots (about2.5MiB) and their small raw job/result/log evidence
 remain necessary for the deferred shared checksum fix. No owner files or
 original ROMs are removed. E88 central push completed168.4s/0.
+
+
+## E90: Crystal support applicability established; rider control remains unverified
+
+WPN-033 remains U, with no pass credit or demonstrated gameplay defect.
+Windows source977e76a/QA SHA256
+9b4a26a612ce0315733af213b2d5292fd5cd6e2c12b01cc41d9efd3d441dc261
+passes both friendly-support-{normal,charged} jobs (child0/two common markers
+each). The existing real-input workload observes36 normal and34 charged cases,
+both seats/rosters. No native support/carry call occurs during those flight
+workloads. This is neither non-applicability nor rider qualification. Original
+class07 Crystal dispatch reaches01:8F77 in its frozen-target phases, which calls
+08:CC7F and conditional08:CD2E. Owned-shot support therefore remains a concrete
+applicable candidate; no X1 ice sled is fabricated.
+
+The required detached original rider control is still not ready. Its initial
+class11 target natively reflects Crystal (HP1/reaction row2), so that target is
+rejected. Original event29:D911 provides class10/sub00, natively HP4/reaction
+row1, a nonlethal Crystal freeze candidate. Checkpoint/selection variants do
+not produce the required original shot. The final simplified active-scene
+control uses the accepted ordinary world-descriptor initialization method,
+with native HP/reaction/graphics, native inventory/weapon prerequisites and
+original ISA observers. Source875cf8d/QA SHA256
+9ad00a0c9b11a306e829d0fba6a4dabf34c237e19d73825ab1cf7c70d9d536a7
+builds (crystal-native-observer-build-result.json child0) but
+crystal-active-native-local-result.json exits1: class07 emissions0, reserve
+1C00 unchanged, enemyHP4 unchanged after120 actual Fire frames. The observed
+held word4000 does not establish a native emission. No frozen support,
+landing, carry, standing pose or teammate result follows. Do not classify the
+production shared-slot filter as a proven rider defect without that control.
+
+Stop additional room/input/fixture variants for this attempt and advance to
+another U decision using the working active scene. Retain the final source,
+small raw jobs/results/logs and frozen875cf8d reproducer for later prerequisite
+resolution; superseded copies are disposable. No runtime/pin change.
+Current284 active remain183PASS+21I+80U=101open;64 historical OUT.
