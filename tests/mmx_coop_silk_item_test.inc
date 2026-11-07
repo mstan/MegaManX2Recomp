@@ -63,10 +63,10 @@ static void coop_silk_item_check(void) {
       CoopSilkSample other=coop_silk_sample(caster^1,false);memcpy(other_energy,other.energy,sizeof(other_energy));
     }
     for(unsigned tick=0;tick<TICKS;++tick) {
-      unsigned input=(material || tick<200)?SNES_PAD_Y<<shift:0;
+      unsigned input=(material || tick<240)?SNES_PAD_Y<<shift:0;
       if(!material && tick==144)input|=SNES_PAD_B<<shift;
       if(dual) {
-        if(material || tick<240)input|=SNES_PAD_Y<<((caster^1)*12);
+        if(material || tick<200)input|=SNES_PAD_Y<<((caster^1)*12);
         if(!material && tick==164)input|=SNES_PAD_B<<((caster^1)*12);
       } else if(lane)input|=(tick<128?SNES_PAD_UP:SNES_PAD_DOWN)<<((caster^1)*12);
       coop_charged_native_frame(input,6);
@@ -80,9 +80,8 @@ static void coop_silk_item_check(void) {
       }
       if(dual) {
         CoopSilkSample other=coop_silk_sample(caster^1,false);unsigned nc=0;
-        for(unsigned slot=0;slot<9;++slot)if(other.shots[slot][0] && other.shots[slot][0x38]==material) {
-          ++nc;if(!material && tick>200 && tick<224 && other.shots[slot][1]==2 && !other.shots[slot][2])++held_after_release;
-        }
+        for(unsigned slot=0;slot<9;++slot)if(other.shots[slot][0] && other.shots[slot][0x38]==material)++nc;
+        if(!material && tick>200 && tick<224)held_after_release+=count;
         if(nc>other_peak)other_peak=nc;
       }
       if(tick>16) {
@@ -90,7 +89,10 @@ static void coop_silk_item_check(void) {
         for(unsigned w=0;w<X2_COOP_ENERGY_BYTES;w+=2)gains+=(coop_word(actual.energy+w)&0x3fff)>(coop_word(previous.energy+w)&0x3fff);
       }
       if(!lane)expected[tick]=actual;
-      else if(!dual && memcmp(expected+tick,&actual,sizeof(actual))) {
+      else if((!dual && memcmp(expected+tick,&actual,sizeof(actual))) ||
+          (dual && !material && (memcmp(expected[tick].shots,actual.shots,sizeof(actual.shots)) ||
+           memcmp(expected[tick].energy,actual.energy,sizeof(actual.energy)) || expected[tick].hp!=actual.hp ||
+           memcmp(expected[tick].xy,actual.xy,sizeof(actual.xy))))) {
         if(!mismatch) {
           printf("Silk collector first mismatch: roster=%u material=%u caster=%u tick=%u HP=%u/%u current=%u\n",coop_context.players[0].character,material,caster,tick,actual.hp,expected[tick].hp,coop_context.current);
           const uint8_t *a=(const uint8_t *)&actual,*e=(const uint8_t *)(expected+tick);unsigned shown=0;
@@ -104,7 +106,7 @@ static void coop_silk_item_check(void) {
         unsigned observed=coop_world_updates;coop_combat_replay("native Silk pieces, refill ownership and resources retain actual rollback");coop_world_updates=observed;++replayed;
       }
     }
-    printf("Silk native collector decision: roster=%u material=%u caster=%u original=%u lane=%u peak=%u piece_samples=%u gains=%u HP=%u mismatch=%u replayed=%u lives=%u/%u other_peak=%u held_after_release=%u flight=%u retired=%u air=%u\n",coop_context.players[0].character,material,caster,stock,lane,peak,pieces,gains,previous.hp,mismatch,replayed,lives,g_ram[0x1fb3],other_peak,held_after_release,flight,retired,air);
+    printf("Silk native collector decision: roster=%u material=%u caster=%u original=%u lane=%u peak=%u piece_samples=%u gains=%u HP=%u mismatch=%u replayed=%u lives=%u/%u other_peak=%u protected_samples=%u flight=%u retired=%u air=%u\n",coop_context.players[0].character,material,caster,stock,lane,peak,pieces,gains,previous.hp,mismatch,replayed,lives,g_ram[0x1fb3],other_peak,held_after_release,flight,retired,air);
     /* A collection-time Jump attempt is retained in the exact native body/
      * piece comparison; the original blocks it. Do not demand an ascent. */
     check(peak==8 && (!material?(flight && retired):material==5?previous.hp>initial_hp:(coop_word(previous.energy)&0x3fff)>initial_first),"original Silk produces eight material pieces and the real attack or collector result");
@@ -112,7 +114,7 @@ static void coop_silk_item_check(void) {
     if(!stock) {
       CoopSilkSample other=coop_silk_sample(caster^1,false);
       if(dual) {
-        check(other_peak==8 && (material || held_after_release),"both real Silk collectors coexist and either first release retains the held counterpart");
+        check(other_peak==8 && (material || held_after_release),"both real Silk collectors coexist and either first release preserves the counterpart's native future");
         check(previous.hp==expected[TICKS-1].hp && other.hp==expected[TICKS-1].hp &&
             !memcmp(previous.energy,expected[TICKS-1].energy,sizeof(previous.energy)) && !memcmp(other.energy,expected[TICKS-1].energy,sizeof(other.energy)),
             "simultaneous Silk attack/refill retains each caster's native final private resources");
