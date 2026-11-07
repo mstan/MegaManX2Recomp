@@ -1384,6 +1384,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_bubble_owner_test.inc"
 #include "mmx_coop_stage_reset_test.inc"
 #include "mmx_coop_retry_scan_test.inc"
+#include "mmx_coop_hunter_award_test.inc"
 #include "mmx_coop_dash_art_test.inc"
 #include "mmx_coop_armor_visual_test.inc"
 #include "mmx_coop_overlap_visual_test.inc"
@@ -4751,7 +4752,8 @@ static void coop_native_check(unsigned roster) {
     bool charged_native_focus=getenv("MMX2_CHARGED_NATIVE_PROBE")!=NULL;
     bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
-    bool focused=zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
+    bool focused=hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4807,6 +4809,7 @@ static void coop_native_check(unsigned roster) {
     if(pool_focus)coop_pool_pressure_check();
     if(stage_reset_focus)coop_stage_reset_check();
     if(retry_scan_focus)coop_retry_scan_check();
+    if(hunter_focus)coop_hunter_award_check();
     if(dash_art_focus)coop_dash_art_check();
     if(overlap_visual_focus)coop_overlap_visual_check();
     if(render_replay_focus)coop_render_replay_check();
