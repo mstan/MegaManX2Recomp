@@ -10,10 +10,10 @@ static void coop_join_damage_reference(const void *source,size_t n) {
   coop_join_damage_class=(unsigned)strtoul(getenv("MMX2_JOIN_HAZARD_CLASS"),NULL,16);
   check(coop_join_damage_class==0x3e || coop_join_damage_class==0x3f,"hazard join selects a native floor damage class");
   coop_join_damage_x=coop_join_damage_y=0;
-  unsigned right=coop_word(g_ram+0x1e68)+240,bottom=coop_word(g_ram+0x1e6c)+224;
+  unsigned right=coop_word(g_ram+0x1e68)+208,bottom=coop_word(g_ram+0x1e6c)+224;
   if(right>8192)right=8192;if(bottom>8192)bottom=8192;
-  for(unsigned y=(coop_word(g_ram+0x1e6a)+64+15)&~15u;y<bottom && !coop_join_damage_y;y+=16)
-    for(unsigned x=24;x<right;x+=16) {
+  for(unsigned y=(coop_word(g_ram+0x1e6a)+96+15)&~15u;y<bottom && !coop_join_damage_y;y+=16)
+    for(unsigned x=120;x<right;x+=16) {
       if(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x,y)!=(int)coop_join_damage_class)continue;
       bool clear=true;for(int dy=-40;dy<0;dy+=8)for(int dx=-8;dx<=8;dx+=8)
         clear=clear && X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x+dx,y+dy)==0;
@@ -99,8 +99,9 @@ static void coop_join_clearance_check(unsigned kind) {
       after_clear+=X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_context.players[seat].character,&wx,&wy);
       blocked+=coop_context.players[seat].status==X2_COOP_ABSENT && !coop_context.players[seat].transport.phase;
       if(kind==2 && coop_context.players[seat].status!=X2_COOP_ABSENT) {
-        ++joined;const uint8_t *p=coop_hurt_body(seat);int floor=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(p+5),coop_word(p+8)+16);
-        unsafe+=floor==0x3e || floor==0x3f || floor<0 || coop_context.players[seat].status!=X2_COOP_ALIVE;
+        ++joined;const uint8_t *p=coop_hurt_body(seat);int floor=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(p+5),coop_word(p+8)+16),foot=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(p+5),coop_word(p+8)+17);
+        if(joined==1)printf("Native hazard-alternative arrival: class=%02x roster=%u seat=%u xy=%u,%u floor=%02x foot=%02x phase=%u\n",coop_join_damage_class,coop_context.players[0].character,seat,coop_word(p+5),coop_word(p+8),floor,foot,coop_context.players[seat].transport.phase);
+        unsafe+=floor==0x3e || floor==0x3f || foot==0x3e || foot==0x3f || floor<0 || foot<0 || (joined==1 && !floor) || coop_context.players[seat].status!=X2_COOP_ALIVE;
       }
       if(tick==32)coop_combat_replay("actual refused hazardous Select join retains canonical rollback");
     }
