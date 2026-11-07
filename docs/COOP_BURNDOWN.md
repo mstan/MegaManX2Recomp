@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,178 passes,106 open** (16 known implementation gaps and90 partial/
+items,178 passes,106 open** (17 known implementation gaps and89 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4411,3 +4411,62 @@ NET-017/018/020 and remaining gameplay/disconnect gates remain independently U.
 Current284 active=178PASS+16I+90U=106open;64 OUT unchanged. No runtime change,
 new Linux validation, new temporary payload or release. Continue other U items
 before fixing the deferred gaps.
+
+
+## E77: no interrupted continuation was reached; stop the rejected setup
+
+NAT-013/NET-009 remain U. The ordinary encounter (source949e7a8,
+QA f34e8b144218d5b58a03846bd732e89521303d0233e85b2a63075ebba436255a)
+and existing native stage8/checkpoint3/class3C height-map encounter
+(source5c8333b, QA d02ab9224b995a25e60d04f8536dea0e32bd8091c66f6233d8e7507a166094dd)
+each run900 actual charge/fire/jump frames. At every frame-end snapshot all
+serialized native pass flags are zero; neither setup supplies a suspended
+continuation. `continuation-{windows,boss-windows}-result.json` intentionally
+exit1 at that missing prerequisite, before the second roster. No tested
+result, pass flag, CPU clock, return address or completion is manufactured.
+No gameplay failure, non-applicability or acceptance follows from this result.
+The unused probe is removed from the current host; its committed source and
+small logs remain for provenance. Stop longer waits/additional encounters.
+An actual interrupted point is still needed for the remaining contract.
+
+## E78: actual co-op rewind exposes a short-history renderer defect
+
+NET-008 moves U->I with no pass credit or product implementation. Shared engine
+issuebeads-8wg.2.200 belongs beneath the SNES framework epic. This is a shared
+pre-existing renderer defect, not an X2 simulation regression. X2's required
+co-op rewind presentation still needs the correction; repair remains deferred
+until the other unverified co-op checks have been evaluated.
+
+Windows QA source37dec36, SHA256
+49e1b233f5aacde81435efb236ba019971654bce9a8cd81ce25a871e03c5bf22.
+`rewind-consecutive-{build-result,windows-job,windows-result}.json` and
+`rewind-consecutive-windows.log` retain the command/identity/telemetry. Build
+child0; native run intentionally1 at final visibility mask05, after both
+rosters and the normal fresh/reset/plugin cases. No duplicate Linux pass.
+The initial global depth6 override invalidated the unrelated shared18-entry
+baseline. Remove that override; only the bounded co-op case configures depth6.
+
+Two consecutive actual full-charge Zero frames create two valid snapshots.
+The real filmstrip renders0 thumbnails at the oldest selection in both rosters.
+Six consecutive native co-op menu frames create6 entries and render6, with
+actual menu owner1/2 for the two assignments. No thumbnail, history, native
+charge/menu, loaded-state or selection result is supplied. The existing SDL
+event pump consumes Left/Right and ignored F1, cancels through Escape and
+confirms through Enter. Both histories/rosters retain the exact latest state
+on cancel, restore both owners at the oldest state on confirm, reproduce its
+8-frame canonical future, and trim the abandoned newer history. Guest master
+clock remains unchanged during UI navigation.
+
+Actual renderer images: `rewind-ui.r{0,1}-n{2,6}.ppm` (512x176). The two
+roster0 PNG copies preserve the same RGB data for visual inspection: n2 has
+no image cells, n6 has six. The renderer computes reverse indices using all
+six available cells but limits iteration to the smaller retained entry count;
+the2-entry case requests nonexistent indices5/4. No correction is implemented.
+The test uses the shared pixel renderer and native event pump. It does not
+claim the final desktop compositor, physical-pad release flow, complete scene
+art ordering or final owner handoff; those requirements remain after repair.
+
+Current284 active=178PASS+17I+89U=106open;64 historical OUT unchanged. Runtime
+9929f22 and X2RS19/X2CC10 remain unchanged. Retain the small raw logs/captures
+in build-coop-checks for the eventual repair; disposable native profiles are
+auto-cleaned. Continue other U checks before implementing all17 deferred gaps.

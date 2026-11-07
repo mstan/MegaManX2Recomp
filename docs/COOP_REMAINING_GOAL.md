@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:178PASS,16I and90U (106open).
+The current active ledger is284 co-op criteria:178PASS,17I and89U (106open).
 The historical348-row inventory retains64 OUT records (56 generic route
 audits and8 exhaustive boss-pattern audits); these are scope removals, not
 passed tests. RES-009 already passes shared SubTank ownership/fill, both-seat
@@ -35,7 +35,8 @@ new inventory. Retain stable item IDs, each item's individual disposition and
 all explicit scope caveats. Owner sequencing2026-11-05: first evaluate the remaining partial/unverified
 checks. Defer the original14 implementation gaps plus confirmed charged Crystal
 time-effect ownership defect WPN-007 and simultaneous Bubble held-charge defect
-WPN-010 (16 known gaps total), and add newly confirmed gameplay
+WPN-010 and shared short-history rewind presentation defect NET-008
+(beads-8wg.2.200;17 known gaps total), and add newly confirmed gameplay
 defects to that list for the final fix pass. Retain their stable IDs and
 acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps
