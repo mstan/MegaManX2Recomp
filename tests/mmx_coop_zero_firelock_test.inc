@@ -73,7 +73,9 @@ static void coop_zero_firelock_check(const void *source,size_t n,unsigned boss) 
       }
       if(before)for(unsigned slot=0;slot<9;++slot) {
         const uint8_t *p=coop_hurt_owned_shot(zero,X2_COOP_SHOTS+slot*64);
-        buster+=p[0] && p[10]==3 && coop_word(p+0x3e)!=0x5a53;
+        /* Ordinary native pellets use class00 in the actual unlocked control.
+         * Count every new untagged shot, including the charged class03 family. */
+        buster+=p[0] && coop_word(p+0x3e)!=0x5a53;
       }
     }
     coop_combat_replay("actual native departure and Fire request retain exact rollback replay");
