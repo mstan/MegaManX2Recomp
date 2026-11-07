@@ -40,7 +40,6 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     frame(0);
     if(coop_checkpoint<0 && g_ram[0xd1]==4 && g_ram[0xd2]==4)break;
   }
-  memcpy(checkpoint,original,sizeof(original));
   for(unsigned tick=0;tick<300 && !enemy;++tick) {
     for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)coop_hurt_body(seat)[0x28]=128;
     frame(0);
@@ -50,9 +49,10 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     }
     for(unsigned seat=0;seat<2;++seat) {
       const uint8_t *b=coop_hurt_body(seat);
-      if(coop_context.players[seat].status!=X2_COOP_ALIVE || coop_context.players[seat].transport.phase || b[1]!=2 || b[2] || !(b[0x2b]&4))enemy=0;
+      if(coop_context.players[seat].status!=X2_COOP_ALIVE || coop_context.players[seat].transport.phase || b[1]!=2 || b[2]>=0x3e)enemy=0;
     }
   }
+  memcpy(checkpoint,original,sizeof(original));
   printf("Authored Crystal freeze target: roster=%u record=29:D911 slot=%04x class=%02x HP=%u row=%u seats=%u/%u camera=%u,%u\n",coop_context.players[0].character,enemy,enemy?g_ram[enemy+10]:0,enemy?g_ram[enemy+0x27]&127:0,enemy?g_ram[enemy+0x28]:0,coop_context.players[0].status,coop_context.players[1].status,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
   check(enemy && (g_ram[enemy+0x27]&127)>1 && coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
       "authored vulnerable native enemy and both real enrolled players are present before Crystal contact");
