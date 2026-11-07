@@ -1,10 +1,12 @@
 /* WPN-003: observe native entry/terminal exits before the co-op adapter can
  * project the other owner. These counters never influence guest execution. */
 typedef struct CoopFirstScan {
-  unsigned active,stock,enemy,allow_retry,pending[2],stack[2],immune[2],row[2];
-  unsigned entries[2],misses[2],spent[2],immune_spent[2],bad_retry,last_exit[2],zero_response[2],deflect_response[2];
+  unsigned active,stock,enemy,allow_retry,pending[2],stack[2],immune[2],row[2],caller[2];
+  unsigned entries[2],misses[2],spent[2],immune_spent[2],bad_retry,last_exit[2],zero_response[2],deflect_response[2],bad_return;
+  unsigned return_check,return_pc,return_s,return_a,return_v,return_owner;
 } CoopFirstScan;
 static CoopFirstScan coop_first_scan;
+static unsigned coop_first_return_missing;
 static void coop_first_scan_observe(CpuState *cpu,uint32_t pc) {
   CoopFirstScan *q=&coop_first_scan;unsigned at=pc&65535;
   if(!q->active || cpu->D!=q->enemy)return;
@@ -13,10 +15,13 @@ static void coop_first_scan_observe(CpuState *cpu,uint32_t pc) {
     if(seat==anchor)q->allow_retry=0;
     else {q->bad_retry+=!q->allow_retry;q->allow_retry=0;}
     ++q->entries[seat];q->pending[seat]=1;q->stack[seat]=cpu->S;
+    q->caller[seat]=((g_ram[(cpu->S+1)&65535]|(unsigned)g_ram[(cpu->S+2)&65535]<<8)+1)&65535;
+    q->caller[seat]|=(unsigned)g_ram[(cpu->S+3)&65535]<<16;
     q->immune[seat]=(g_ram[q->enemy+0x27]&128)!=0 || g_ram[q->enemy+0x35]!=0;q->row[seat]=g_ram[q->enemy+0x28];return;
   }
   if(!q->pending[seat] || q->stack[seat]!=cpu->S)return;
   q->pending[seat]=0;q->last_exit[seat]=at;
+  q->return_check=at!=0xd7d4;q->return_pc=at;q->return_s=cpu->S;q->return_a=cpu->A&255;q->return_v=cpu->_flag_V!=0;q->return_owner=seat;
   if(at==0xd7d4)++q->misses[seat];
   else {
     ++q->spent[seat];q->immune_spent[seat]+=q->immune[seat];
@@ -30,6 +35,19 @@ static void coop_first_scan_observe(CpuState *cpu,uint32_t pc) {
     }
   }
   if(seat==anchor)q->allow_retry=at==0xd7d4;
+}
+static void coop_first_scan_after(CpuState *cpu,uint32_t pc) {
+  CoopFirstScan *q=&coop_first_scan;
+  if(!q->active || !q->return_check || cpu->D!=q->enemy || (pc&65535)!=q->return_pc || cpu->S!=q->return_s)return;
+  q->return_check=0;
+  if((cpu->A&255)!=q->return_a || (cpu->_flag_V!=0)!=q->return_v) {
+    ++q->bad_return;coop_first_return_missing=1;
+    printf("Native first-contact caller mismatch: roster=%u stock=%u owner=%u exit=%04x caller=%06x native_A/V=%02x/%u returned_A/V=%02x/%u\n",coop_context.players[0].character,q->stock,q->return_owner,q->return_pc,q->caller[q->return_owner],q->return_a,q->return_v,cpu->A&255,cpu->_flag_V!=0);
+  }
+}
+static void coop_first_scan_register_after(void) {
+  const unsigned pcs[]={0xd962,0xda14,0xda6e,0xda71,0xda97,0xda9a,0xdb78};
+  for(unsigned i=0;i<sizeof(pcs)/sizeof(pcs[0]);++i)check(interp_bridge_add_pre_opcode_hook(0x080000|pcs[i],coop_first_scan_after),"native caller return observation registers after the ownership adapter");
 }
 static void coop_first_scan_register(void) {
   const unsigned pcs[]={0xd79a,0xd7d4,0xd962,0xda14,0xda6e,0xda71,0xda97,0xda9a,0xdb78};
@@ -147,7 +165,7 @@ static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
     }
     coop_first_scan.active=0;
     if(first_contact) {
-      printf("Native first-contact decision: roster=%u lane=%u stock=%u entries=%u/%u misses=%u/%u spent=%u/%u immune_spent=%u/%u bad_retry=%u exits=%04x/%04x zero=%u/%u deflect80=%u/%u blocked_samples=%u\n",coop_context.players[0].character,lane,stock,coop_first_scan.entries[0],coop_first_scan.entries[1],coop_first_scan.misses[0],coop_first_scan.misses[1],coop_first_scan.spent[0],coop_first_scan.spent[1],coop_first_scan.immune_spent[0],coop_first_scan.immune_spent[1],coop_first_scan.bad_retry,coop_first_scan.last_exit[0],coop_first_scan.last_exit[1],coop_first_scan.zero_response[0],coop_first_scan.zero_response[1],coop_first_scan.deflect_response[0],coop_first_scan.deflect_response[1],blocked_samples);
+      printf("Native first-contact decision: roster=%u lane=%u stock=%u entries=%u/%u misses=%u/%u spent=%u/%u immune_spent=%u/%u bad_retry=%u exits=%04x/%04x zero=%u/%u deflect80=%u/%u blocked_samples=%u bad_return=%u\n",coop_context.players[0].character,lane,stock,coop_first_scan.entries[0],coop_first_scan.entries[1],coop_first_scan.misses[0],coop_first_scan.misses[1],coop_first_scan.spent[0],coop_first_scan.spent[1],coop_first_scan.immune_spent[0],coop_first_scan.immune_spent[1],coop_first_scan.bad_retry,coop_first_scan.last_exit[0],coop_first_scan.last_exit[1],coop_first_scan.zero_response[0],coop_first_scan.zero_response[1],coop_first_scan.deflect_response[0],coop_first_scan.deflect_response[1],blocked_samples,coop_first_scan.bad_return);
       check(!coop_first_scan.bad_retry && coop_first_scan.spent[0]+coop_first_scan.spent[1],"real native hits consume their first-contact opportunity; counterpart scans follow only actual misses");
     }
     coop_item_probe_slot=0;

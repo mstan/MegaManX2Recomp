@@ -4667,6 +4667,7 @@ static void coop_native_check(unsigned roster) {
       interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"native shared world/item-update observation registers");
   if(getenv("MMX2_FIRST_CONTACT_PROBE"))coop_first_scan_register();
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"game runtime attaches verified original Zero resources");
+  if(getenv("MMX2_FIRST_CONTACT_PROBE"))coop_first_scan_register_after();
   for(unsigned i=0;i<120 && coop_context.players[1].status==X2_COOP_ABSENT;++i)frame(0);
   printf("co-op enrollment: partner=%u anchor=%u max_hp=%u native_queries=%u action=%u script=%u/%u freezes=%u/%u\n",
       coop_context.players[1].status,coop_context.anchor,g_ram[0x1fd1],coop_native_terrain_queries,
@@ -5046,6 +5047,7 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_FIRST_CONTACT_PROBE"))check(!coop_first_return_missing,"native first-contact caller A/V results survive owner projection");
       if(getenv("MMX2_COOP_CADENCE_PROBE"))check(!coop_cadence_missing,"co-op preserves native hardware-frame world cadence within a single boundary update");
       if(getenv("MMX2_CHARGED_NATIVE_PROBE")) {
         printf("Native charged art failure mask: %02x\n",coop_native_charged_missing);
