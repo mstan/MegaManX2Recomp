@@ -1,0 +1,96 @@
+/* SCN-009: original stage0 checkpoint2, authored class0E parent/head,
+ * genuine projectile defeat, original completion and next-stage selection. */
+static unsigned coop_intro_parent(void) {
+  unsigned found=0;
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==14 && !g_ram[d+11]) {
+    check(!found,"intro owns only one authored boss controller");found=d;
+  }
+  return found;
+}
+static unsigned coop_intro_head(unsigned parent) {
+  unsigned found=0;
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==14 && g_ram[d+11]==10 && coop_word(g_ram+d+12)==parent) {
+    check(!found,"intro owns only one native vulnerable head");found=d;
+  }
+  return found;
+}
+static void coop_intro_finish_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);check(source!=NULL,"intro completion source allocates");
+  size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"intro completion source saves");
+  unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
+  for(unsigned lane=0;lane<4;++lane) {
+    bool stock=!lane;if(stock && x)continue;unsigned owner=lane==3?1:0,shooter=stock?0:lane==2?0:1;
+    check(RtlLoadSnapshotFromMemory(source,n),"intro completion lane restores its original source");
+    if(stock) {check(X2CoopContextSelect(&coop_context,g_ram,x),"original intro completion uses X");coop_context.anchor=(uint8_t)x;check(X2CoopRuntimeDetach(),"intro completion reference runs original single-player code");}
+    memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=0;g_ram[0x1fad]=0;g_ram[0x1fae]=0;
+    g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=2;
+    check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"intro completion selects original checkpoint2 without editing its records");
+    g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+    unsigned elapsed=0,parent=0,head=0;
+    for(;elapsed<3000;++elapsed) {coop_hunter_award_frame(0,stock);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
+    check(elapsed<3000 && g_ram[0x1fb4]==2,"original intro loader acquires its authored final checkpoint");
+    for(elapsed=0;elapsed<1800;++elapsed) {
+      coop_hunter_award_frame(0,stock);parent=coop_intro_parent();head=parent?coop_intro_head(parent):0;
+      bool ready=parent && head && (g_ram[head+0x27]&127)==32 && !g_ram[0x1f24] && !g_ram[0x1f45] && !g_ram[0x1f63] &&
+          g_ram[X2_COOP_BODY+1]==2 && !g_ram[X2_COOP_BODY+2];
+      if(!stock)ready&=coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE;
+      if(ready)break;
+    }
+    printf("Native intro completion prerequisite: stock=%u roster=%u lane=%u elapsed=%u parent=%04x/%u/%u head=%04x/%u/%u hp=%u xy=%u,%u camera=%u,%u body=%u/%u flags=%02x/%02x/%02x seats=%u/%u complete=%u\n",stock,coop_context.players[0].character,lane,elapsed,parent,g_ram[parent+1],g_ram[parent+2],head,g_ram[head+1],g_ram[head+2],g_ram[head+0x27]&127,coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[0x1f24],g_ram[0x1f45],g_ram[0x1f63],coop_context.players[0].status,coop_context.players[1].status,g_ram[0x1fd2]);
+    check(parent && head && elapsed<1800 && !g_ram[0x1fd2],"authored full32HP intro head is playable before any completion award");
+    unsigned link=coop_word(g_ram+parent+12),record=link>=0xf800?coop_word(g_ram+link+3):0;
+    check(record==0xd616,"intro completion owns the actual original29:D616 parent record");
+    unsigned lives=g_ram[0x1fb3];
+    if(lane>=2) {
+      unsigned withdrawn=owner^1,held=0;frame(0);
+      for(;held<240 && coop_context.players[withdrawn].status==X2_COOP_ALIVE;++held)coop_hunter_award_frame(SNES_PAD_SELECT<<(withdrawn*12),false);
+      for(elapsed=0;elapsed<180 && coop_context.players[withdrawn].transport.phase;++elapsed)coop_hunter_award_frame(0,false);
+      check(held<240 && elapsed<180 && coop_context.players[withdrawn].status==X2_COOP_ABSENT && coop_context.anchor==owner &&
+          coop_context.players[owner].status==X2_COOP_ALIVE && g_ram[0x1fb3]==lives,"real Select prepares the intro sole-survivor owner without a life charge");
+    }
+    check(g_ram[head] && g_ram[head+10]==14 && g_ram[head+11]==10 && (g_ram[head+0x27]&127)==32 && !g_ram[0x1f5a] && !g_ram[0x1fd2],"original intro remains alive and uncompleted before the final-hit prerequisite");
+    if(!stock)coop_combat_replay("actual intro parent/head and roster ownership survive rollback");
+    g_ram[head+0x27]=1;unsigned killed=0;
+    for(elapsed=0;elapsed<900 && !killed;++elapsed) {
+      unsigned hx=coop_word(g_ram+head+5),hy=coop_word(g_ram+head+8),cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+        if(!stock && coop_context.players[seat].status!=X2_COOP_ALIVE)continue;
+        uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+        int px=(int)hx-(seat==shooter?64:112),py=(int)hy+14;
+        if(px<(int)cx+24)px=(int)cx+24;if(px>(int)cx+208)px=(int)cx+208;
+        if(py<(int)cy+24)py=(int)cy+24;if(py>(int)cy+208)py=(int)cy+208;
+        coop_place(body,(unsigned)px,(unsigned)py);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
+      }
+      unsigned hp=g_ram[head+0x27]&127,pad=elapsed%12==0?SNES_PAD_RIGHT:elapsed%12==1?SNES_PAD_Y:0;
+      coop_hunter_award_frame(pad<<(shooter*12),stock);
+      killed=hp==1 && g_ram[head] && g_ram[head+10]==14 && g_ram[head+11]==10 && !(g_ram[head+0x27]&127);
+    }
+    printf("Native intro killing blow: stock=%u roster=%u lane=%u elapsed=%u killed=%u head=%u/%u/%u hp=%u result=%02x completion=%u lives=%u/%u\n",stock,coop_context.players[0].character,lane,elapsed,killed,g_ram[head],g_ram[head+1],g_ram[head+2],g_ram[head+0x27]&127,g_ram[0x1f36],g_ram[0x1fd2],g_ram[0x1fb3],lives);
+    check(killed && g_ram[0x1fb3]==lives,"real native projectile supplies the authored intro head killing blow");
+    unsigned awards=0,prior=g_ram[0x1fd2];
+    for(elapsed=0;elapsed<3000;++elapsed) {
+      coop_hunter_award_frame(elapsed%12==0?SNES_PAD_B:0,stock);
+      awards+=!prior && g_ram[0x1fd2];prior=g_ram[0x1fd2];
+      if(g_ram[0xd0]==2 && !g_ram[0xd1] && g_ram[0x1fd2])break;
+    }
+    printf("Native intro result: stock=%u roster=%u lane=%u elapsed=%u awards=%u flag=%u mode=%u/%u/%u stage=%u lives=%u/%u\n",stock,coop_context.players[0].character,lane,elapsed,awards,g_ram[0x1fd2],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x1fad],g_ram[0x1fb3],lives);
+    check(elapsed<3000 && awards==1 && g_ram[0x1fd2] && g_ram[0x1fb3]==lives,"native intro events award completion once and reach original stage selection");
+    if(!stock)coop_combat_replay("original intro completion and stage-selection continuation survive rollback");
+    /* Select a real next stage through native menu input. No loader, stage,
+     * result, completion or progression value is supplied after the hit. */
+    for(unsigned tick=0;tick<240;++tick)frame(0);
+    for(unsigned tick=0;tick<6;++tick)frame(SNES_PAD_UP);for(unsigned tick=0;tick<30;++tick)frame(0);
+    for(unsigned tick=0;tick<6;++tick)frame(SNES_PAD_START);
+    for(elapsed=0;elapsed<2400;++elapsed) {
+      frame(0);bool ready=g_ram[0x1fad]>=1 && g_ram[0x1fad]<=8 && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
+          g_ram[X2_COOP_BODY+1]==2 && !g_ram[X2_COOP_BODY+2];
+      if(!stock)ready&=coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE;
+      if(ready)break;
+    }
+    printf("Native intro next stage: stock=%u roster=%u lane=%u elapsed=%u stage=%u mode=%u/%u/%u completion=%u lives=%u/%u seats=%u/%u\n",stock,coop_context.players[0].character,lane,elapsed,g_ram[0x1fad],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x1fd2],g_ram[0x1fb3],lives,coop_context.players[0].status,coop_context.players[1].status);
+    check(elapsed<2400 && g_ram[0x1fd2] && g_ram[0x1fb3]==lives,"actual native menu choice enters a non-intro stage with retained completion and no extra life charge");
+    if(!stock)coop_combat_replay("native next-stage ownership and intro completion survive actual rollback");
+    if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"intro completion reference restores co-op attachment");
+  }
+  check(RtlLoadSnapshotFromMemory(source,n),"intro completion restores the original scene and progress");free(source);
+}
