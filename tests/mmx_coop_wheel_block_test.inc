@@ -32,11 +32,13 @@ static void coop_wheel_terrain_check(void) {
       check(X2CoopContextSelect(&coop_context,g_ram,anchor),"dual Wheel setup restores native world ownership");X2CoopRuntimeStateLoaded();
       coop_charged_native_select(8,caster^1,false);
     }
-    coop_wheel_hold_y=900;
+    /* The authored target's top is976. Start below the unrelated ledge912,
+     * then let the original floor pass establish the actual landing. */
+    coop_wheel_hold_y=944;
     coop_wheel_float(caster,stock);coop_charged_native_frame(SNES_PAD_RIGHT<<((stock?0:caster)*12),8);
     coop_wheel_float(caster,stock);coop_charged_native_frame(0,8);
     unsigned settled=0;const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
-    for(;settled<120 && !(body[0x2b]&4);++settled) {
+    for(;settled<120 && (!(body[0x2b]&4) || coop_word(body+8)+17!=976);++settled) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
       coop_charged_native_frame(0,8);body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
     }
