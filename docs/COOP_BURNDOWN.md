@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,202 passes,82 open** (36 acceptance items awaiting known repairs and46
+items,202 passes,82 open** (37 acceptance items awaiting known repairs and45
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -51,7 +51,7 @@ save/load, rewind and actual rollback. Old save-state compatibility is not requi
 | --- | --- | --- |
 | X3 Zero extraction and validated asset reader | Tested prerequisite | Six ROM-backed checks pass on Windows and Linux. Imports match the frozen X1 extractor; all 152 body/blade/teleport and 66 charge poses, animation/muzzle/bounds/palettes and original badge are present. Every mirrored RGB15 pose matches the source palette. Bad input/publication checks preserve the owner's ROM and prior cache. Launcher activation remains separate. |
 | Native player/controller adaptation | Both roster checkpoints tested; full gameplay unqualified | Native input mapper matches 12,288 cases on Windows/Linux. Both rosters safely enroll and complete 30 paired native controller/terrain passes (P1 X=128, P2 X=135). Native shot and charge/effect loops run once for each seat; P2 buster creates its own slot while P1 has none. Real class-17 enemy contact reduces only the overlapping seat HP. Generated routing defaults off until attachment. |
-| Zero gameplay fidelity | Ground combat and ordinary movement checkpoints tested; broader combat incomplete | Among133 X2 sequences,100 match Zero's graphs exactly and20 use independently verified X3 X/Zero sequence correspondences, retaining Zero's extra hair/follow-through frames. The original landing70 now uses the independently validated X3 Zero7E transition, including its final idle hold. Native Giga79/7A and Shoryuken81..84 now use explicit original-X3 visual adaptations; native vehicle7B/7E..80 qualify through the vehicle presenter. Generic mapping is127/133;7C/7D remain unqualified. Real run/dash/jump/turn/airborne-fire sequences now keep valid source animation in both rosters (previously161 invalid frames in the tested path, now0). Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at201 held frames, emit/recover the first burst at8/18 and second at10/29, and damage a real class-17 enemy on saber frame7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. E60 qualifies native full-height jump/landing with retained charge and E63 qualifies ordinary hurt charge retention, burst/saber cancellation and already-fired beam survival in both rosters. Low-ceiling dash exit/turnaround, remaining animations, audio and capture/stun/script fire locks remain unqualified. |
+| Zero gameplay fidelity | Ground combat and ordinary movement checkpoints tested; broader combat incomplete | Among133 X2 sequences,100 match Zero's graphs exactly and20 use independently verified X3 X/Zero sequence correspondences, retaining Zero's extra hair/follow-through frames. The original landing70 now uses the independently validated X3 Zero7E transition, including its final idle hold. Native Giga79/7A and Shoryuken81..84 now use explicit original-X3 visual adaptations; native vehicle7B/7E..80 qualify through the vehicle presenter. Generic mapping is127/133;7C/7D remain unqualified. Real run/dash/jump/turn/airborne-fire sequences now keep valid source animation in both rosters (previously161 invalid frames in the tested path, now0). Native turning/running uses original Zero poses/cadence. Standing shape has X3's height and X2's foot origin; dash retains native X2 terrain clearance. Both rosters reach original saber charge at201 held frames, emit/recover the first burst at8/18 and second at10/29, and damage a real class-17 enemy on saber frame7 through native collision. Original charge/body/blade art and muzzle offsets are used. Private ROM geometry/saber tables restore the original hash on detachment. E60 qualifies native full-height jump/landing with retained charge and E63 qualifies ordinary hurt charge retention, burst/saber cancellation and already-fired beam survival in both rosters. Low-ceiling dash exit/turnaround, remaining animations and audio remain open. E128/E129/E132/E134 qualify representative menu/death/departure/recorded-script/capture fire locks; E135 defers actual Zero-owned door saber startup. Stun/force interaction remains DMG-012. |
 | Second-player rendering/HUD/effects | Body, both-seat buster, HUD and normal-weapon isolation checkpoints tested | Original Zero plane uses the existing PPU compositor and skips native X CHR uploads. Native X descriptor is copied from the X seat into Cx4 RAM. Both seats now retain native shot DMA destinations privately and use the original visibility result, avoiding the aliased late pointer queue and shared weapon bulk uploads. All64 buster pixels, including36 opaque pixels, and presentation positions match an independent stock Cx4/OAM capture made with co-op detached, in both rosters. Thirty-six active projectile cases (buster plus eight weapons, both seats, both rosters) retain identical pixels/palettes/positions while the other seat changes weapons. Four fixed HP/weapon columns reserve blank buster columns, use the original Zero badge and actual rendered left margin. Twenty partial/full HP cases match native OAM pixels. Both personal meters/icons match all1536 native pixels for each of eight weapons in both rosters after real native shoulder-button cycling. X's private body palette matches240 native charge frames per roster. Other renderer implementation, OAM ordering, charged/special native fidelity, auxiliary weapon effects and broader viewport changes remain unqualified. |
 | Co-op lifecycle, resources, menus | Enrollment, withdrawal, energy, menus, basic pickups and fatal-contact retry checkpoints tested | Both rosters auto-enroll on verified clear ground with working native action fields. Both seats remain alive at89 Select frames and withdraw at90; rejoin retains HP/energy. P1 withdrawal transfers world/input ownership to P2. All eight native special weapons spend only the firing seat's energy; shared unlock/dirty bits survive projection (native words1FBA..1FC9, flagsC0). Either seat owns its native weapon/subtank menu; other-seat cursor input is ignored and the original world anchor returns. Shared subtank heals only its menu owner. Twenty-four native pickup cases cover both seats/rosters: large HP +8 to collector only, selected/automatic weapon energy4 to12 while other stays10, full-HP overflow tank80 to82 while injured partner is untouched, and exactly one shared life even with both seats overlapping. Active native refill rollback matches. Fatal enemy contact leaves a survivor running without life loss; fallen Select cannot revive. A team wipe consumes exactly one retail life and safely re-enrolls both. Broader transitions, pit/spike/script deaths, death/teleport art, upgrades and remaining menus remain unqualified. |
 | Campaign interactions/story | Native intro arrival, solids and large-actor platform checkpoints tested; full campaign unverified | Original scripted arrival now completes naturally in691 frames in both rosters, matching stock player4016/655 and camera3936/512. The canonical noninteractive sequence runs under original ownership; the selected co-op roster safely enrolls when control returns. Post-arrival P2 input isolation and rollback pass. Original type2C horizontal platform also carries both riders, either rider with a nearby non-rider, and either sole survivor:32/32 top samples and8px per rider,0px per non-rider. Its seeded descriptor check does not qualify authored placement, vehicles or scripts. The actual intro item3 claws now block both seats and either sole survivor through original body collision, with one object update per native world tick. Their top/rider carry remains unqualified. The final Zero fight/rescue-to-Sigma checkpoints now pass as detailed below. E61/E62 qualify actual native Sigma defeats and both original endings for all eight parts/roster/entrant cases, with explicit earlier-parts/health/1HP prerequisites. Remaining co-op checks concern distinct scene/contact handlers and shared part-progress ownership; complete native routes and boss-pattern inventories are not required. |
@@ -7217,3 +7217,97 @@ Stop height/placement variants. The unused actor probe is removed in dafab08;
 exact source/jobs/logs retain rejection evidence. Focus review redirects the
 next evaluation to actual fixed-owner Zero capture Fire, reusing E130's grab.
 Counts remain284=202PASS+36I+46U=82open, plus64 historical OUT.
+
+
+## E134: Actual Zero capture entry and established-pin Fire locks qualify
+
+ZER-028 stays U only for the Zero-owned native-script role. Windows source
+3a8bee5, frozen mmx_zero_capture_ready_3a8bee5.exe, SHA256
+5816196dca11fb246c614f572e677fbaa57a84516c0b430d20d3d8c43fc4b66b.
+zero-capture-ready-build and zero-capture-ready-{plain,saber} results0, two
+common markers and fresh-process/reset/plugin tails each. No runtime repair.
+
+Real door inputs select Zero as native world owner in each roster. Existing
+class34/sub2 initialization/drag selects the actual victim without writing
+capture or attack outcomes. Zero-first's real pre-existing hurt0E finishes
+naturally after26 samples before preparation; X-first waits0. Actual input
+prepares ordinary buster or201-charge/two-beam saber. Unlocked positive controls
+produce16 ordinary or10 tagged/offensive saber samples, then restore the same
+ready source. Actual native updates retain each preparation input edge.
+The native grab may cancel saber readiness: both actual capture boundaries
+have combo0/ready0. No artificial readiness is restored inside a lock.
+
+Save the first actual parentgrab81/bodyforced96 boundary (action08/02), then
+compare detached original Fire and co-op neutral/Fire at entry and after8
+pinned samples. Observe the parent's grip AND the victim's native forced/action
+fields until complete release. Fire is legitimate struggle input: ordinary
+original/co-op release2 immediately or10 with the8-sample delay, both rosters.
+Prepared-saber X-first instead remains pinned through48 samples/24 held Fire
+requests and releases54 during subsequent real directional struggle, matching
+its actual original controls; Zero-first releases2/10. Every lane has0 shots,
+tagged geometry, offensive samples, slashes and stolen partner captures.
+Neutral controls pin48 and release through actual directional struggle.
+HP5/9, all personal weapon reserves and lives2 remain; pending/active/released
+canonical rollback passes. These fixed-owner Fire tests do not repair or
+requalify DMG-015's deferred changed-projection escape-input failure.
+
+Initial dafab08 wrongly required the grip to remain set after requested Fire;
+064c8c3 stopped at the second roster's invalid unlocked positive control.
+61ae743's actual-world clock does not fix that prerequisite. 2c9ccc5's discarded
+in-view control still finds action0E/02 and no Fire: this is native hurt refusal,
+not projectile culling or a co-op defect. Final3a8bee5 removes that unnecessary
+placement, waits for natural hurt recovery and qualifies both genuine controls.
+Exact jobs/results/logs and source IDs remain; rejected/partial frozen binaries
+are cleaned with identity receipts. Stop unchanged capture Fire reruns and
+continue the actual Zero-owned door-script role using the existing doorway.
+
+
+## E135: Zero-owned native door exposes a saber fire-lock startup gap
+
+ZER-028 U->I; active284=202PASS+37I+45U=82open,64 historical OUT.
+No pass credit or distinct-root-cause count. Source91397ba, frozen
+mmx_zero_door_lock_91397ba.exe, SHA256
+7e5125e670e033405e189eca52fd39b1427d657b5ec3c1cdbb97d32429c929b3.
+zero-door-lock-build0; zero-door-plain0 with two common markers and full
+fresh/reset/plugin tails. zero-door-saber1 at the intended final combined
+Fire-lock assertion AFTER both rosters; no full tail is inferred from that run.
+Windows only, production9929f22/X2RS19/X2CC10/pins unchanged.
+
+Reuse actual stage2/checkpoint2 doorway, only both-living/Zero-entrant role in
+each roster. Real inputs prepare ordinary buster or201-charge/two-beam saber;
+unlocked controls give16 ordinary or10 tagged/offensive samples, then restore
+ready state. Real Right opens the original item07/sub83 door. Each native
+1F28 interval supplies251 displayed locked samples,131 held-Fire requests,
+including released intervals. Ordinary mode has0 shots/slashes in both rosters.
+Saber mode instead produces1 actual tagged object and1 slash sample per roster
+while1F28 remains active before and after the native frame. Offensive geometry
+is0; no inflicted damage or damaging hitbox bypass is claimed. Both doors
+still finish naturally, stream real class23 boss0D18, retain selected owners1/0,
+lives2, transported partnerHP5/energy7 and both visible bodies inside the room.
+Entry/release canonical rollback passes; reproducibility is not correctness.
+
+Defer repair with the other known gaps. Preserve genuine readiness/cancellation,
+ordinary Fire and all accepted lock subsets; fix the native script-entry attack
+gate, then requalify the failing role and affected ordinary control. Stop
+unchanged Fire-lock/capture/door variants until repair. Remaining45 U checks
+still precede37 repair criteria and dependent release gates. No ROM/save/
+settings/delivery change or release readiness. Detailed boundary replay is
+retained by the observer-only follow-up below.
+
+
+Observer-only sourcefad3576, frozen mmx_zero_door_boundary_fad3576.exe,
+SHA256 b0c63b18588ba70f44b5ba8f799a8f43396ee7e3996dd4e5650afa8b04f864ac,
+zero-door-boundary-build0/result1 at the same final guard after both rosters.
+First forbidden sample is the first active movie sample, approach frame51/73.
+Before Fire: action04, pending native forced98, genuine combo2/ready1,
+1F28=01 and1F24=00. After native processing: action18, forced00, slash1,
+tagged1, offensive0. Exact forbidden-state canonical replay also passes in
+both rosters. X2ZeroCombatBegin accepts action04 and checks1F24 but lacks the
+native pending forced/script gate before constructing the saber. This is a
+source-bound script-entry startup gap; do not infer damage, timing or rendering
+failure from it. Ordinary source91397ba remains qualified unchanged control.
+
+Task cleanup receipts remove9 rejected/partial frozen executables while keeping
+raw jobs/results/logs and source identities; final script/capture/door evidence
+and normal build outputs remain for the ongoing burndown. Wrapper profiles
+self-clean; no owner saves/settings, source ROMs or delivery folders touched.

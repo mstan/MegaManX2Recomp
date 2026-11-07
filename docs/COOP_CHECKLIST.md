@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 202 passed, 82 open**
-(36 acceptance items awaiting known repairs; 46 partial/unverified).
+(37 acceptance items awaiting known repairs; 45 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -33,7 +33,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | LIF: Enrollment, withdrawal and restart | 17 | 15 | 2 | 1 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 5 | 2 |
-| ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 3 | 4 |
+| ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 4 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 17 | 16 | 11 | 5 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 1 | 5 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 0 | 8 |
@@ -43,25 +43,25 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **202** | **82** | **36** | **46** |
+| **Total** | **284** | **202** | **82** | **37** | **45** |
 
 ## Next implementation/evaluation queue
 
-E130 moves DMG-015 U->I for lost native victim escape input after the world
-projection changes. Four original/co-op fixed-owner cases genuinely grab,
-pin through partner approach and release; that is a qualified subset, not a
-complete G009 pass. The valid assisted-projection cases keep the victim pinned
-and partner free but ignore the victim's struggle for160 updates versus18 in
-original/fixed-owner controls, both rosters. No authored scene-transfer claim.
-Current202PASS/36I/46U=82open. Defer capture binding repair; stop unchanged
-capture and handler-search variants until repair. DMG-016 two captors stays U.
-Continue remaining independent U checks, then repairs and dependent final gates.
+E135 moves ZER-028 U->I: genuine prepared saber starts for one sample during
+Zero's own native door script, both rosters, with1 tagged object/1 slash and
+0 offensive geometry while1F28 remains active. Ordinary Fire is blocked.
+E134 qualifies ordinary/prepared-saber capture locks using actual first forced96
+and established pin boundaries, native Fire/escape controls, partner resources
+and rollback. E128/E129/E132 menu/death/departure/recorded-script subsets remain
+accepted. Defer the Zero script-lock repair and stop unchanged Fire-lock reruns.
+Current202PASS/37I/45U=82open; continue independent U before repairs/final gates.
 
-E128 personal-menu/death Zero locks and E129 corrected stage-clear shot refusal
-remain qualified subsets; ZER-028 capture/other-script locks stay U. Stop their
-unchanged reruns. E127 rejected Crystal flight and Chaser no-hostile setups
-remain unqualified; E126 Silk ownership PASS/rendering I, E123 final-Zero peer,
-E124 Burner and E125 rejected Slicer prerequisites retain their dispositions.
+DMG-015 remains deferred for lost victim escape input after a valid changed
+world projection. Fixed-owner capture/escape and E134 Fire subsets do not
+repair that failure. DMG-016 multiple captors stays U. E131/E133 Wheel controls
+fail original destruction prerequisites; stop their stencil/height variants.
+Existing Crystal/Chaser/Slicer rejected prerequisites and other accepted
+mechanisms retain their recorded dispositions. No broader content audit.
 
 E92 adds VIS-011 native follow-up charged-buster bitmap corruption and VIS-014 missing P2 X pre-emission charge effect. E94 qualifies NET-024 cancel/disconnect and fresh native offline return. E95 qualifies generic native carry timing OBJ-007. E96 qualifies representative solid collision OBJ-009. E97 adds REL-012 heavy-scene native game slowdown to the final fix list. E99 qualifies actual two-machine Windows matches NET-017. E100 adds WPN-003 lost native partner-deflection result to the deferred list. E101 qualifies native Mine creator steering/coexistence/contact WPN-028. E102 qualifies charged Speed Burner movement/collision/trail/cancellation ownership WPN-025. E104 confirms missing actual saber SFX ZER-012. E106 reconciles NAT-015/SCN-005 using accepted unchanged capsule/story handlers. E107 qualifies the actual shared Violen part award STY-009. E108 qualifies the distinct Agile award STY-011. E109 qualifies the distinct Serges award STY-010. E110 qualifies native part retry/stage/password persistence STY-012. E111 reuses qualified native door/scene ownership to close SCN-006. E112 qualifies SCN-009 intro completion and native next-stage entry with both/sole rosters. E113 adds charged Bubble overlap-color, Spin Wheel growth and Sonic Slicer arc-rendering gaps. E114 adds charged Strike Chain hook-detail loss WPN-021. E116 completes charged Mine mechanics, leaving WPN-027 I for the existing VIS-014 charge effect. E118 closes OBJ-005 natural late height-map landing; E120 adds SCN-016 active-capsule fatality causing a whole-party retry despite healthy Zero; E121 adds WPN-032 missing P2 X Giga radial streaks; E122 closes OBJ-012 actual moving-floor returns. E123 closes NET-019 actual final-Zero peer rollback; current34 repair criteria/49U. Implementation-gap findings earn no pass credit. E88 shared render-count checksum defect VIS-017 remains deferred (beads-8wg.2.201).
 
@@ -199,7 +199,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **ZER-025** (U) A wall-stopped Zero slide resumes when its held direction becomes legal. Evidence/gap: Target stopped-slide regression. X1: G081.
 - [ ] **ZER-026** (U) Moving/wall-stopped slide turnaround restores correct facing and signed native dash speed. Evidence/gap: Target X1 turnaround failures. X1: G029,G081.
 - [x] **ZER-027** (PASS) Hurt/stagger retains or cancels charge exactly as the original native contract requires. Evidence/gap: E63 Windows24 actual native0E hurt cases, both Zero seats: four charge thresholds held/released during recoil, genuine ground/air burst and saber cancellation, already-fired beam survival. All16 charges later create native projectiles;29 steady hurt updates, actual rollback, inventories/lives and common tails pass. Captures/stun/scripts/fire locks remain separate. X1: G030,G081.
-- [ ] **ZER-028** (U) Original saber/buster cannot fire through native capture/script/death/menu/stage-clear locks. Evidence/gap: E128 qualifies actual personal menus (either owner) and enemy-caused dying/fallen Zero, both ordinary buster and genuine saber readiness, both rosters. All16 menu lanes/8 death lanes have0 new shots/slashes, actual rollback, injured survivorHP9/owner/lives2 and full fresh/reset/plugin pass. Positive native controls produce ordinary class00 and tagged class03/offensive saber. E129 corrects E105's class03-only buster filter to count every untagged shot, then requalifies actual native stage-clear departure in both rosters:40 locked frames/lane,0 shots/slashes, rollback and original4/10/4 password result. E132 also qualifies actual X-owned capsule recorded-script Fire refusal: both modes/rosters,653 locked samples/336 Fire requests,0 attacks/slashes, native grant/endpoint/partner resources and rollback. Capture and Zero-owned script roles remain unverified. Stop unchanged menu/death/departure/recorded-capsule reruns; no blanket fire-lock pass. X1: G082.
+- [ ] **ZER-028** (I) Original saber/buster cannot fire through native capture/script/death/menu/stage-clear locks. Evidence/gap: E128 qualifies actual personal menus (either owner) and enemy-caused dying/fallen Zero, both ordinary buster and genuine saber readiness, both rosters. All16 menu lanes/8 death lanes have0 new shots/slashes, actual rollback, injured survivorHP9/owner/lives2 and full fresh/reset/plugin pass. Positive native controls produce ordinary class00 and tagged class03/offensive saber. E129 corrects E105's class03-only buster filter to count every untagged shot, then requalifies actual native stage-clear departure in both rosters:40 locked frames/lane,0 shots/slashes, rollback and original4/10/4 password result. E132 also qualifies actual X-owned capsule recorded-script Fire refusal: both modes/rosters,653 locked samples/336 Fire requests,0 attacks/slashes, native grant/endpoint/partner resources and rollback. E134 also qualifies actual capture entry/established-pin Fire locks, both modes/rosters, native Fire-to-escape controls, HP5/9/energy/lives and canonical rollback. E135 finds prepared saber startup during Zero-owned native1F28 door walk:1 tagged object/1 slash sample,0 offensive geometry, both rosters; ordinary Fire gives0 attacks. The door still completes with partner resources/lives preserved. Defer the script-entry fire-gate repair and its full qualification; stop unchanged lock reruns until repair. No damage bypass or whole-criterion pass is claimed. X1: G082.
 
 ### WPN — Native X2 weapons and special effects
 

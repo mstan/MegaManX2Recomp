@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:202PASS,36I and46U (82open).
+The current active ledger is284 co-op criteria:202PASS,37I and45U (82open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the36-item repair phase. E123
+remaining independent co-op U checks before the37-item repair phase. E123
 qualifies NET-019 actual final-Zero peer rollback for either entrant in either
 roster: native scene-owned, released/arrival and post-return states are actually
 restored, confirmed and convergent without lost corrections. Stop unchanged
@@ -600,3 +600,18 @@ fail before a valid destruction comparison. Stop those placement variants;
 retired probes are removed. Continue with the already qualified fixed-owner
 class34 capture to evaluate Zero's first-boundary and pinned Fire lock.
 Current202PASS/36I/46U=82open; repairs still follow independent U evaluation.
+
+
+## E134-E135 current checkpoint
+
+ZER-028 is now a deferred I: actual prepared saber starts for one sample in
+Zero's own locked native door walk in both rosters. It creates1 tagged object/
+1 slash with0 offensive geometry; ordinary Fire is correctly refused. Door
+completion/partner resources/lives and canonical replay still pass. E134 actual
+capture entry/pinning Fire checks pass both modes/rosters with real readiness,
+native Fire-to-escape controls, HP5/9/energy/lives and rollback/full tails.
+Earlier menu/death/departure/recorded-script subsets remain accepted. Stop
+unchanged Zero Fire-lock variants until the script-gate repair phase; keep
+DMG-015 changed-projection escape failure separate. Current202PASS/37I/45U=
+82open,64 historical OUT. Continue remaining independent U, then repairs and
+final controller/owner/package/delivery gates. See the itemized checklist.

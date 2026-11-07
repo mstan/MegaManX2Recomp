@@ -294,3 +294,13 @@ X2 map classes37/38 in the gameplay collision banks; the rejected fixture is
 not a gameplay pass. Reuse E33/E118; no per-location or fabricated-conveyor
 qualification. Generic transient/moving supports remain rejected enrollment
 inputs and LIF-002's remaining hazard checks stay open.
+
+
+E134/E135 update G082: actual ordinary/prepared-saber capture Fire refusal
+qualifies both rosters, genuine native entry/established-pin states, native
+Fire-to-escape controls, partner resources and rollback. ZER-028 nevertheless
+moves U->I because prepared saber starts for1 locked sample during Zero-owned
+native1F28 doorway walking (both rosters,1 tagged object/1 slash,0 offensive
+geometry). Ordinary buster remains blocked. Preserve menu/death/departure/
+recorded-script/capture subsets, defer the door script-entry gate repair and
+stop unchanged lock reruns. Counts202PASS/37I/45U=82open;64 OUT unchanged.
