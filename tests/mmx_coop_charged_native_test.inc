@@ -10,11 +10,9 @@ static unsigned coop_charged_native_weapon(void) {
 }
 static void coop_charged_native_inventory(unsigned weapon) {
   if(!weapon)return;
-  /* Selection and reserve are prerequisites. Actual held/released Fire,
+  /* Unlock and reserve are prerequisites. Actual selection, held/released Fire,
    * original projectile allocation, descriptors and PPU output stay native. */
   g_ram[X2_COOP_ENERGY+weapon-2]=0;g_ram[X2_COOP_ENERGY+weapon-1]=0xdc;
-  g_ram[X2_COOP_BODY+0x33]=(uint8_t)weapon;
-  g_ram[X2_COOP_BODY+0x67]=g_snes->cart->rom[0x32f56+weapon/2];
   check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"charged special observes the existing native world boundary");
 }
 static unsigned coop_charged_native_frame(unsigned input,unsigned weapon) {
@@ -25,6 +23,17 @@ static unsigned coop_charged_native_frame(unsigned input,unsigned weapon) {
   coop_item_probe_slot=prior;
   if(coop_world_updates!=world+1)check(false,"charged special samples one real native world update");
   return hardware;
+}
+static void coop_charged_native_select(unsigned weapon,unsigned seat,bool stock) {
+  if(!weapon)return;
+  const uint8_t *body=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
+  unsigned cycle=0;
+  while(cycle++<10 && body[0x33]!=weapon) {
+    coop_charged_native_frame(SNES_PAD_R<<((stock?0:seat)*12),weapon);
+    for(unsigned tick=0;tick<3;++tick)coop_charged_native_frame(0,weapon);
+  }
+  printf("Native charged selection: stock=%u seat=%u requested=%u selected=%u command=%02x\n",stock,seat,weapon,body[0x33],body[0x67]);
+  check(body[0x33]==weapon,"actual native shoulder input selects the charged weapon and its original palette");
 }
 static unsigned coop_charged_native_hold(void) {
   const char *v=getenv("MMX2_CHARGED_NATIVE_HOLD");unsigned n=v?(unsigned)atoi(v):201;
@@ -100,7 +109,8 @@ static void coop_charged_native_reference(void) {
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original restores its pre-fire source");
   coop_native_charged_x=coop_word(g_ram+X2_COOP_BODY+5);coop_native_charged_y=coop_word(g_ram+X2_COOP_BODY+8);
   unsigned hold=coop_charged_native_hold(),weapon=coop_charged_native_weapon();coop_charged_native_armor();
-  coop_charged_native_inventory(weapon);g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
+  coop_charged_native_inventory(weapon);coop_charged_native_select(weapon,0,true);
+  g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
   unsigned charged_updates=0,charged_hardware=0;
   for(;charged_updates<(weapon?600u:hold);++charged_updates) {
     charged_hardware+=coop_charged_native_frame(SNES_PAD_Y,weapon);
@@ -131,6 +141,7 @@ static void coop_charged_native_check(void) {
     check(X2CoopContextSelect(&coop_context,g_ram,x),"charged native special prerequisite projects X's private inventory");
     coop_charged_native_inventory(weapon);
     check(X2CoopContextSelect(&coop_context,g_ram,anchor),"charged native special prerequisite restores world ownership");
+    coop_charged_native_select(weapon,x,false);
   }
   uint8_t *body=x==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[x].body;
   coop_place(body,coop_native_charged_x,coop_native_charged_y);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);body[4]=body[7]=0;body[0x69]=(uint8_t)((body[0x69]&191)|coop_charged_native_face());body[0x28]=128;
