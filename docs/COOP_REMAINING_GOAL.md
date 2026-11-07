@@ -78,6 +78,14 @@ real LAN host endpoint. Use exact current production-compatible fixtures and
 the same frozen binary on both installations, with independently verified X3
 paths. SERVER measured100% CPU at preparation; queue patiently and prepare the
 bounded job while capacity is unavailable. Prepared/built is not accepted.
+Both loopback current-fixture720-tick prerequisites now pass with actual
+charge201/beams/saber/both menus and rollback (lan-current-fixture-{x,zero}).
+The queued SERVER job is lan-current-server-x-job.json, result/log of the same
+stem. Its inline command creates remote peer-x/capacity.ready only after real
+admission and waits at most300s for peer-x/start.utc before beginning at that
+UTC epoch. Inspect actual result/process/readiness first. Coordinate the prepared
+PC job at the same future epoch once SERVER is admitted; never restart a healthy
+queue or count it as testing. Exact staging/cleanup paths are in E94.
 Same-host current-fixture preparation does not close NET-017/018. Do not repeat
 Linux or expand transport infrastructure. Continue independent U work if real
 test capacity remains unavailable. Confirmed defects join the23 deferred gaps.

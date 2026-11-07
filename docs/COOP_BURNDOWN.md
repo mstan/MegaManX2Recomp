@@ -5413,3 +5413,28 @@ rollback on this PC and SERVER, both Windows. Endpoint-only test source9d50f1c
 builds successfully; frozen QA55150feadeb46b25003b3d79160dbfadaced1004a4147a427cf054064d6e2766.
 SERVER's measured CPU100% initially prevents a new live run; prepare the bounded
 jobs and current fixture while waiting, without counting preparation as a pass.
+
+
+E94 cleanup removes118 exact-hash, terminal, inactive copied QA/DLL/donor files
+and superseded QA executables,1244415916bytes, without force. e94-qa-cleanup.log
+retains identities; raw configurations/logs/WRAM/current snapshots and final
+bd7cc64/0c47496 executables remain. Owner files/original ROMs are untouched.
+
+NET-017 preparation: lan-current-fixture-{x,zero}-result.json child0 qualifies
+the current fixtures with the frozen9d50f1c binary on Windows loopback. Both
+peers in each720-tick run retain HP16/16 at167/217, actual charge201/beams/saber,
+both fully active native menu owners and closure, confirmed716..719 and37
+rollback episodes with37..56 resimulated ticks. This is a prerequisite check,
+not another accepted criterion or separate-machine evidence. Inputs ZIP17136171
+bytes is verified against its nine-file manifest on PC and SERVER. SERVER
+staging G:/Temp/Codex/mmx2-coop-lan-20261107 holds isolated inputs/peer-x/peer-zero;
+local build-coop-checks/lan-current-inputs and lan-current-pc-{x,zero} are prepared.
+Keep these bounded temporary inputs until the real LAN decision, then clean them.
+The existing capacity runner owns the queued lan-current-server-x-job.json;
+measured CPU remains100%, so no remote simulation has started. Its inline job
+writes peer-x/capacity.ready only after admission, waits at most300s for owned
+peer-x/start.utc, then starts at that epoch. Coordinate the PC job at the same
+future epoch after actual admission; keep both job receipts/logs and do not
+claim a pass from staging or a queue declaration. Local and remote remaining
+job files are lan-current-{pc,server}-{x,zero}-job.json. Recheck authoritative
+process/result/readiness before resuming, never restart a healthy pending run.
