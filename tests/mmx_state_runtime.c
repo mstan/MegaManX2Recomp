@@ -2367,7 +2367,7 @@ static void coop_capsule_probe(void) {
   bool absent_x=cooperative && getenv("MMX2_CAPSULE_ABSENT_X")!=NULL,contact_started=false;
   const char *fallen=getenv("MMX2_CAPSULE_FALLEN_PROBE");
   bool fallen_zero=cooperative && fallen && !strcmp(fallen,"zero");
-  uint8_t fallen_energy[X2_COOP_ENERGY_BYTES]={0};
+  uint8_t fallen_energy[X2_COOP_ENERGY_BYTES]={0};unsigned fallen_lives=0;
   if(fallen)check(cooperative && arms && (!strcmp(fallen,"x") || fallen_zero),"fallen capsule check reuses the qualified arm-room pit and names a native role");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
@@ -2448,7 +2448,7 @@ static void coop_capsule_probe(void) {
       if(!coop_capsule_fallen_check(x,zero,!fallen_zero,pod_x,pod_y,grant_address,fallen_energy)) {
         check(RtlLoadSnapshotFromMemory(saved,n),"fallen-X capsule refusal restores source gameplay");free(saved);return;
       }
-      goto capsule_x_contact;
+      fallen_lives=g_ram[0x1fb3];goto capsule_x_contact;
     }
     if(absent_x) {
       /* Enrollment clears Select edge state. Observe its real release before
@@ -2548,6 +2548,8 @@ capsule_x_contact: ;
     unsigned pads=pad<<(x*12);
     if(cooperative && g_ram[0x1f63])pads|=SNES_PAD_SELECT<<(zero*12);
     frame(pads);
+    if(fallen_zero && (coop_context.players[zero].status!=X2_COOP_FALLEN || (coop_hurt_body(zero)[0x27]&127) || coop_context.players[x].status!=X2_COOP_ALIVE || coop_context.anchor!=x || g_ram[0x1fb3]!=fallen_lives))
+      check(false,"every actual capsule dialogue/movie/release frame retains the fallen counterpart, living X owner and team lives");
     if(secret && movie && body[2]==0x42)++shoryuken_updates;
     if(!movie && g_ram[0x1f63]) {
       movie=true;if(cooperative) {
