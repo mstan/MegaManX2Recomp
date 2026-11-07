@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:201PASS,33I and50U (83open).
+The current active ledger is284 co-op criteria:201PASS,34I and49U (83open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the33-item repair phase. E123
+remaining independent co-op U checks before the34-item repair phase. E123
 qualifies NET-019 actual final-Zero peer rollback for either entrant in either
 roster: native scene-owned, released/arrival and post-return states are actually
 restored, confirmed and convergent without lost corrections. Stop unchanged
@@ -159,7 +159,18 @@ runs. The rejected stage1 conveyor fixture earns no pass: native map classes
 37/38 do not occur in the original gameplay collision banks. Do not create
 conveyors or add location audits to qualify this X1-derived branch. Generic
 transient/moving-actor safe-join rejection LIF-002 stays separate. Current
-201PASS/33I/50U=83open; continue50 U decisions before the deferred repair phase.
+201PASS/34I/49U=83open; continue49 U decisions before the deferred repair phase.
+
+E124 moves WPN-024 U->I: right-facing charged Burner original/co-op models
+match all96 updates and paired debit0400; P1 pictures match throughout, P2
+loses only the existing84-pixel VIS-014 pre-emission effect. No new independent
+root cause or pass is counted. Reuse E102 ownership/cancellation, preserve
+remaining damage/full-fidelity requirements for repair and stop unchanged Burner
+art runs. E125 leaves WPN-019 U: the original default-ground Slicer workload
+does not establish an actual solid-boundary contact. Two blades/four velocity
+reversals alone do not qualify terrain behavior. Unobserved CB5F hook variants
+and this default-ground placement are stopped; the unused probe is removed.
+Require a positively established original collision before another comparison.
 
 ## Next independent evaluation
 

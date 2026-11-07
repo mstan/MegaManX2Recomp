@@ -6855,3 +6855,74 @@ records only actual rewound loaded states and explicitly rejects lost rows.
 Stop dense forced-misprediction/500ms saturation, exact-edge tick chasing and
 unchanged final-Zero scene reruns. Continue the remaining50 U criteria before
 the33-criterion repair phase; no package/release readiness is claimed.
+
+## E124: Charged Burner fidelity joins the existing effect repair
+
+WPN-024 moves U->I. Active284=201PASS+34I+49U=83open;64 historical OUT unchanged.
+This is a demonstrated failed acceptance criterion for existing VIS-014, not
+an additional independent defect, a pass or a reduction in outstanding work.
+Production remains9929f22, X2RS19/X2CC10. Windows only.
+
+The existing real-ROM charged-art gate runs without new instrumentation in
+e52560c, frozen `mmx_peer_zero_restored_e52560c.exe` SHA256
+`c18189a9cfd48c305b09d07d0bb453b3ebf53dc5743fe346ba51fc97e56b5838`.
+`charged-burner-right-job.json` sets existing right-facing reference options;
+`charged-burner-right-result.json` exits1 at the intended final native pixel
+assertion after both rosters. This expected failure supplies no full fresh-
+process/reset/plugin completion claim. Raw log and original/private
+`charged-burner-right.w16.r1.ppm` plus lossless PNG remain in ignored QA.
+
+Both X seats and detached original controls reach clockC8 through201 actual
+held-Fire native updates/hardware calls, emit real class17 and consume0400
+reserve (1C00->1800, including the ordinary initial shot). All nine slots and
+24 native lifecycle/position/velocity/descriptor/geometry fields match for
+96 sampled updates. P1 X has47 visible samples and zero differing pictures.
+P2 X has46 visible samples; only frame0 differs, with84 original pixels missing
+and no extra/wrong-color pixels. The independent OAM/VRAM and actual private PPU
+pair visibly shows the original charge particles and their absence at P2
+pre-emission. All95 subsequent pictures match. This isolates the already
+documented VIS-014 auxiliary effect from E114's leftward originalX7/co-opX8
+world-bound difference. No further intrinsic-art mismatch is observed here.
+
+Reuse E102 charged movement/wall/trail/cancellation ownership. Remaining native
+damage and full-fidelity acceptance stays required with the deferred repair;
+the new rendering finding does not silently close it. Stop unchanged charged
+Burner art reruns and qualify the missing effect with the VIS-014 repair.
+
+## E125: Slicer original terrain prerequisite remains unqualified
+
+WPN-019 remains U; counts stay201PASS/34I/49U=83open. Three bounded original
+controls do not reach a positively established terrain-collision witness, so
+none advances to the proposed co-op model comparison. No co-op defect or pass
+is inferred. The ordinary Fire workload does allocate two native class0B blades,
+167 live/127 multiple-blade samples over256 native world updates, with four
+velocity reversals. Those observations alone do not prove wall contact.
+
+Initial2b29d70, `mmx_slicer_terrain_2b29d70.exe`, SHA256
+`40a41132efcd65a6f3b74c19e5971725869d20c9ec06aef25711cfa42254172a`,
+slicer-terrain build0/result1: the observer incorrectly filters class09/0A;
+actual family is0B. Corrected405d9de,
+`mmx_slicer_native_405d9de.exe`, SHA256
+`fd71b18b6eab56301eefde416861b3b5e3c0773b2171a1919493ccbc6b4f0eef`,
+slicer-native build0/result1: actual shot queries at08:CB5F remain unobserved.
+No inference about a missing native query/response follows from an unobserved
+compiled interior. Stop hook variants.
+
+The bounded corrective check c2bd9d2,
+`mmx_slicer_boundary_c2bd9d2.exe`, SHA256
+`b74be4873e8f851842d4048c6fe0e292ee1cd0bb4564e5fa0dfa9325c4d28eca`,
+slicer-boundary build0/result1, instead reads the original loaded collision
+map at actual reversals. Y reversals occur at world samples34/35 near174..175,
+945 and X reversals38/39 near178..179,944. No class13 solid witness is found
+within the bounded16px incoming-side search. That deliberately conservative
+search does not prove there is no other collision class or obstacle, or that
+the native collision extent equals the search radius. It fails the prerequisite
+and earns no wall-contact or co-op acceptance. No projectile, wall, velocity,
+allocation or success result is supplied.
+
+Retire the unused probe c349243; final tests/src are identical to8ba0574.
+Keep the exact jobs/logs and source identities, remove rejected executables and
+stop this default-ground placement and CB5F instrumentation. WPN-019 requires
+a positively established original authored solid contact before a new matched
+comparison. Existing E113 charged Slicer models and its separate WPN-018 art
+repair remain accepted/open respectively; unchanged art is not rerun.
