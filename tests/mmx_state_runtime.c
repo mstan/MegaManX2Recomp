@@ -4935,6 +4935,10 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_CHASER_REJOIN_PROBE")) {
+        printf("Native Chaser P1 return failure mask: %02x\n",coop_chaser_rejoin_fail);
+        check(!coop_chaser_rejoin_fail,"P1 can return to a real cleared native Chaser floor in either roster");
+      }
       if(getenv("MMX2_REWIND_UI_PROBE")) {
         printf("Co-op rewind visible-history failure mask: %02x\n",coop_rewind_ui_fail);
         check(!coop_rewind_ui_fail,"co-op rewind renders every retained history entry at its oldest selection");
