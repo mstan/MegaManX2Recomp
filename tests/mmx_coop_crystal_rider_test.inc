@@ -14,11 +14,51 @@ static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
 static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) {
   check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe),"real Crystal support result observation registers");
+  /* The first stage enemy is class11/damage row2: its original Crystal
+   * reaction is80 (reflection). Use authored29:D911 class10/sub00 instead;
+   * its original initializer selects row1, which accepts native damage.
+   * Reuse the established checkpoint position fixture, restoring the ROM
+   * bytes before observing any firing/contact/support result. */
+  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);check(source,"authored Crystal source allocates");
+  uint8_t *rom=g_snes->cart->rom;size_t event=0x29u*32768u+(0xd911u&32767u),directory=6u*32768u+(0xa4c5u&32767u);
+  const uint8_t *record=rom+event;check(record[0]==3 && record[3]==0x10 && !record[4],"Crystal target is an actual original stage1 event descriptor");
+  unsigned sx=coop_word(record+5)&8191,sy=coop_word(record+1)&8191;
+  unsigned offset=coop_word(rom+directory+coop_word(rom+directory+2));
+  uint8_t *checkpoint=rom+directory+offset,original[31];memcpy(original,checkpoint,sizeof(original));
+  unsigned positions[][2]={{4,sx-64},{6,sy-80},{8,sx-128},{10,sy-112}};
+  for(unsigned i=0;i<4;++i){unsigned at=positions[i][0],value=positions[i][1];checkpoint[at]=(uint8_t)value;checkpoint[at+1]=(uint8_t)(value>>8);}
+  for(unsigned axis=0;axis<2;++axis) {
+    unsigned camera=axis?sy-112:sx-128,at=16+axis*4;
+    if(coop_word(checkpoint+at)>camera){checkpoint[at]=(uint8_t)camera;checkpoint[at+1]=(uint8_t)(camera>>8);}
+    if(coop_word(checkpoint+at+2)<camera){checkpoint[at+2]=(uint8_t)camera;checkpoint[at+3]=(uint8_t)(camera>>8);}
+  }
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=1;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;
+  coop_checkpoint=0;check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"Crystal target uses the actual native checkpoint loader");
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;enemy=0;
+  for(unsigned tick=0;tick<3000;++tick) {
+    for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)coop_hurt_body(seat)[0x28]=128;
+    frame(0);
+    if(coop_checkpoint<0 && g_ram[0xd1]==4 && g_ram[0xd2]==4)break;
+  }
+  memcpy(checkpoint,original,sizeof(original));
+  for(unsigned tick=0;tick<300 && !enemy;++tick) {
+    for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)coop_hurt_body(seat)[0x28]=128;
+    frame(0);
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x10 && g_ram[d+0x28]==1) {
+      unsigned flag=coop_word(g_ram+d+0x0c);
+      if(flag>=0xdc50 && flag<0xfffc && coop_word(g_ram+flag+3)==0xd911)enemy=d;
+    }
+    if(coop_context.players[0].status!=X2_COOP_ALIVE || coop_context.players[1].status!=X2_COOP_ALIVE)enemy=0;
+  }
+  printf("Authored Crystal freeze target: roster=%u record=29:D911 slot=%04x class=%02x HP=%u row=%u seats=%u/%u camera=%u,%u\n",coop_context.players[0].character,enemy,enemy?g_ram[enemy+10]:0,enemy?g_ram[enemy+0x27]&127:0,enemy?g_ram[enemy+0x28]:0,coop_context.players[0].status,coop_context.players[1].status,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+  check(enemy && (g_ram[enemy+0x27]&127)>1 && coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+      "authored vulnerable native enemy and both real enrolled players are present before Crystal contact");
+  size_t sn=RtlSaveSnapshotToMemory(source,cap);check(sn,"authored unfrozen Crystal source saves after restoring the private position record");
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
   for(unsigned lane=0;lane<5;++lane) {
     bool stock=!lane;if(stock && coop_context.players[0].character!=X2_COOP_X)continue;
     unsigned caster=stock?x:(lane-1)/2,rider=stock?0:((lane-1)&1?caster^1:caster);
-    check(RtlLoadSnapshotFromMemory(ready,n),"native Crystal rider case restores the actual unfrozen enemy");
+    check(RtlLoadSnapshotFromMemory(source,sn),"native Crystal rider case restores the actual authored unfrozen enemy");
     for(unsigned seat=0;seat<2;++seat) {
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"Crystal prerequisite projects the native inventory");
       for(unsigned i=0;i<16;i+=2){g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
@@ -77,5 +117,5 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       coop_combat_replay("actual frozen enemy support and rider ownership survive rollback");
     }
   }
-  check(RtlLoadSnapshotFromMemory(ready,n),"Crystal support comparison restores its unfrozen source");
+  check(RtlLoadSnapshotFromMemory(ready,n),"Crystal support comparison restores its unfrozen source");free(source);
 }

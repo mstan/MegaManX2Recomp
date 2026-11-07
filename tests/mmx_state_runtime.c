@@ -91,12 +91,12 @@ static void coop_rabbit_check(void);
 #include "mmx_coop_hurt_test.inc"
 #include "mmx_coop_crystal_time_test.inc"
 #include "mmx_coop_shared_hit_test.inc"
-#include "mmx_coop_crystal_rider_test.inc"
 static int coop_checkpoint=-1;
 static void coop_checkpoint_assist(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;
   if(coop_checkpoint>=0) {g_ram[0x1fb4]=(uint8_t)coop_checkpoint;coop_checkpoint=-1;}
 }
+#include "mmx_coop_crystal_rider_test.inc"
 static void coop_bubble_owner_check(unsigned enemy);
 static void coop_lifecycle_guard_check(const void *ready,size_t n,unsigned enemy);
 static void coop_contact_check(void) {
