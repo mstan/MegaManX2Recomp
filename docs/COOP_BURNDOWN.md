@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,188 passes,96 open** (24 known implementation gaps and72 partial/
+items,188 passes,96 open** (25 known implementation gaps and71 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5666,3 +5666,76 @@ NET-018 retains the accepted bounded LAN subset without a full pass. Current
 implementation defects still wait for the final24-gap repair phase. E98 partial
 central push completed128.7s/0. Consolidate owned LAN staging cleanup now that
 both required matches are decided, preserving raw records/canonical fixtures.
+
+
+## E100: partner deflection loses the original native caller result
+
+WPN-003 moves U to I; no pass credit. Native first-contact consumption and
+projectile reaction alone would have missed this result-restoration defect.
+The existing actual hit/immunity host supplies real initialized ordinary
+class11 and class3B boss targets. Observe original08:D79A entries/terminal
+exits before ownership projection, then observe true terminal returns again
+AFTER the real co-op adapter. Stack/D checks exclude nested overlap helpers.
+Only a real08:D7D4 native miss may admit the counterpart's scan.
+
+Damage and original post-hit immunity controls pass, both attack orders/rosters.
+Sourcee14da66/QA4ca0cfa69c6f3dc9e2c9c1575bceb6209dadafa441ab5c6ebc85ee4b3b363b20,
+first-contact-responses-build0, first-contact-response-{enemy,boss}-result.json0.
+Every96-world enemy HP/immunity/lifecycle and live projectile mode/class/
+hitbox/velocity/block model matches the original native control. Native damage
+00 immunity is witnessed at a consumed non-miss exit after the genuine first
+hit creates the boss's normal hurt state; HP alone is not the oracle. There
+are0 forbidden counterpart retries. Actual rollback/common fresh/reset/plugin
+tails pass. The final-source boss caller-result controls also pass.
+
+For blocking/deflection, use the real class11/row2 Crystal reaction80. Its
+original routine08:DB7D changes the actual projectile to native phase4 and
+increments shot30, preventing further ordinary contact. It leaves enemy HP
+unchanged; this is a real consumed hit, not a native miss. The original test
+schedule produces one live Crystal projectile, so use its genuine one-shot
+control against each co-op shooter separately. Paired buster damage/immunity
+already supplies live-two-pool and both launch-order coverage. An initial
+chronological model instead of native world-owner-pool order, and the rejected
+two-original-Crystal prerequisite, are test-oracle corrections, not product bugs.
+No new room, frozen-target/support fixture or forced result is introduced.
+
+The final case retains real80 responses, native phase4/shot30 and exact96-world
+projectile models plus actual rollback in all original/P1/P2 lanes, both rosters.
+Original and primary-owner deflections preserve A00/V1. A partner's otherwise
+identical true deflection returns A00/V0 after the adapter restores the primary
+owner. Four events per roster reproduce the loss at08:DB78, returning through
+native wrapper01:C2A9. All scan-retry counters remain correct (bad_retry0).
+The zero-damage result is being misclassified as a miss by contact_boundary's
+second_missed=!(A&255), causing restoration of the original miss flags. This is
+a caller-result defect, not extra hit scans or an observed projectile-art bug.
+
+The native01:C2A9 wrapper preserves V through SEP30/RTS. Original callers at
+05:89BC,07:B602 and29:BD15 immediately branch on V after08:D79A; the flag is part
+of the actual native return contract. Those source references explain impact;
+their separate block animations/scenes have not been gameplay-qualified here.
+Do not claim a new visible animation result from these CPU observations.
+
+Final Windows sourcefb75b50, QA SHA256
+606c9b498a6f5a13ba1fd9a6fc195760a76fb5c4b95b2a4d9d1e4632eebe6aa0.
+first-contact-caller-build-result.json0, caller-boss-result.json0/two common
+markers, caller-reflect-result.json intentionally1 at the explicit caller A/V
+guard after collecting both rosters. Native scan exits, actual reaction-table
+responses, projectile models and before/after caller results remain in the
+existing logs. The final failure preserves partial successes without waiving
+the lost result or disguising it behind HP equality.
+
+Defer the production repair with the existing24 gaps. Stop contact tooling,
+forced two-shot Crystal attempts and further scenario matrices now this
+candidate is decided. Production src/, CMake and pins remain9929f22/X2RS19/X2CC10.
+Current284 active=188PASS+25I+71U=96open;64OUT. This continuation qualifies the
+full current two-Windows-machine NET-017 gate and identifies one new deferred
+native-result defect; it does not complete the co-op burndown or release gates.
+
+E99 cleanup audits terminal matches, preserved native peer logs/configs and
+exact input identities, then removes35 local staging files/137177444bytes and
+35 SERVER staging files/137186500bytes without force. e99-local-cleanup.log and
+e99-server-cleanup.json verify the owned roots/absence. Canonical9d50f1c QA,
+actual current X/Zero fixtures and small manifests/jobs/results/native logs are
+retained; original ROMs and owner saves/settings are untouched. No old LAN queue
+or staged runtime is left running. Retire superseded first-contact QA copies
+once final identities/receipts are retained; keep final controls for the fix phase.

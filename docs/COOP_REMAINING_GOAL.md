@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:188PASS,24I and72U (96open).
+The current active ledger is284 co-op criteria:188PASS,25I and71U (96open).
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
@@ -57,7 +57,8 @@ plus earned P2 X armor visibility loss under Zero world ownership VIS-009
 plus shared render-count-dependent netplay checksum defect VIS-017
 (beads-8wg.2.201), plus native follow-up charged-buster art VIS-011 and
 P2 X pre-emission charge-effect loss VIS-014, plus E97 heavy-scene native
-gameplay slowdown REL-012 (24 known gaps total), and add newly confirmed gameplay
+gameplay slowdown REL-012 and E100 lost native partner-deflection caller result
+WPN-003 (25 known gaps total), and add newly confirmed gameplay
 defects to that list for the final fix pass. Retain their stable IDs and
 acceptance criteria; a U-to-I finding is not a pass. Failed prerequisites
 remain U. After evaluation, implement and validate the accumulated gaps
@@ -93,18 +94,22 @@ current unified/same-build gate. All four capacity jobs are terminal; do not
 restart the old queue or rewrap its gates. Relevant runtime/profile changes
 still require affected revalidation. NET-018 WAN/longer loss, independent views,
 physical devices and final installed workflows retain their separate scope.
-Clean owned bulk LAN staging after preserving the exact raw logs/manifests and
-current canonical fixtures. Continue other U decisions on Windows only.
+Owned bulk LAN staging has been cleaned after preserving exact raw logs/
+manifests and current canonical fixtures. Continue other U decisions on Windows.
 
-The bounded E97 focus check selects WPN-003
-as the next local decision. Adapt the existing coop_shared_hit_check() original
-hit/immunity lanes and actual class11 Crystal reflector. Observe the already
-hooked native projectile-scan exits and counterpart retries: retry only after
-a genuine native miss; actual damage, immune and reflected/blocked responses
-must consume the original first-contact opportunity. Require actual projectile
-response and rollback, not HP alone. Reuse the working native weapon-selection
-setup; stop new room searches, Crystal-freeze/rider preparation and more cadence
-instrumentation. Retain each required response as unverified until witnessed.
+E100 decides WPN-003 as a new deferred gap: a genuine partner Crystal80
+blocking/deflection has matching native projectile models/rollback and correct
+first-contact scan stopping, but the real adapter changes A00/V1 to A00/V0
+before returning to the native enemy caller. Four events in each roster;
+original/primary-owner and real damage/zero-damage immunity controls pass.
+Defer this return-restoration fix with the other24 gaps. Stop more first-contact
+instrumentation/matrices or attempts to force two original Crystal shots.
+
+The completed LAN gate's owned bulk staging has now been audited and removed
+on PC and SERVER; exact peer logs/configs/results/manifests and canonical
+current fixtures/QA remain. All four jobs are terminal. Do not recreate the
+old LAN queue or search for its removed temporary profiles. Continue the
+remaining independent U criteria on Windows before the final25-gap fix pass.
 
 ## Resume the existing work
 
