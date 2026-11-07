@@ -4843,3 +4843,22 @@ No resume/turnaround claim or product defect follows. Stop expanding this
 fixture search. The diagnostic-only test is reverted after retaining its
 source identity/recipe/logs; ZER-011/025/026 remain U and counts unchanged.
 E85 central sync completed121.9s/0.
+
+The rejected slide-room QA executable and its two remote PPMs were removed
+after its clean exit (`slide-room-cleanup.log`); only the small local recipe/
+results/logs remain. A bounded independent focus review selected CAM-007 via
+E81 native retry and stopped further corridor preparation/charged-renderer
+design. The next check observes actual native record allocation before/after
+retry in native/16:9 views, against detached original simulation.
+
+CAM-007 ready-to-test: QA sourceeb94526, executable SHA256
+70721b0054615d2ffc9c1b0f48d08e51f52668edb880aa4c61ed85ed9eb28646,
+`retry-scan-build-result.json` child0. Read-only native00:DC50/00:DD97 hooks
+observe stream entry and actual record allocation, retaining ROM29 record,
+WRAM consumed-flag address, class/subtype and original spawn coordinates.
+The focused test compares detached original simulation with both world owners
+and both rosters at native/16:9 widths, before/after actual one-life retry,
+without supplying scan/record/allocation results. Actual replay remains required.
+The identified executable is staged on SERVER as mmx_retry_eb94526.exe.
+`retry-scan-server-job.json` is queued for measured CPU capacity (session10914);
+it is prepared/built, not tested/accepted. Windows-only qualification.
