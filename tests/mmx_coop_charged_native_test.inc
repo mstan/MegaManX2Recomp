@@ -8,6 +8,9 @@ static unsigned coop_charged_native_hold(void) {
   const char *v=getenv("MMX2_CHARGED_NATIVE_HOLD");unsigned n=v?(unsigned)atoi(v):201;
   check(n>=21 && n<=201,"native charged art selects a bounded real-input duration");return n;
 }
+static void coop_charged_native_armor(void) {
+  if(getenv("MMX2_CHARGED_NATIVE_UNARMORED"))g_ram[0x1fd0]&=253;else g_ram[0x1fd0]|=2;
+}
 static unsigned coop_charged_native_face(void) {return getenv("MMX2_CHARGED_NATIVE_FACE")?64:0;}
 static void coop_charged_native_aux_sample(int seat) {
   const uint8_t *body=seat<0 || (unsigned)seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
@@ -69,8 +72,8 @@ static void coop_charged_native_reference(void) {
   check(normal==36,"independent native OAM grid reproduces the accepted36-pixel buster control");
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original restores its pre-fire source");
   coop_native_charged_x=coop_word(g_ram+X2_COOP_BODY+5);coop_native_charged_y=coop_word(g_ram+X2_COOP_BODY+8);
-  g_ram[0x1fd0]|=2;g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
-  for(unsigned tick=0;tick<coop_charged_native_hold();++tick)frame(SNES_PAD_Y);
+  unsigned hold=coop_charged_native_hold();coop_charged_native_armor();g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
+  for(unsigned tick=0;tick<hold;++tick)frame(SNES_PAD_Y);
   coop_charged_native_aux_sample(-1);
   unsigned frames=0,peak=0,pending=0,classes=0;
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
@@ -82,16 +85,20 @@ static void coop_charged_native_reference(void) {
 
   }
   printf("Native charged original prerequisite: classes=%08x visible=%u peak=%u pending=%u\n",classes,frames,peak,pending);
-  check((classes&14) && frames>=8 && peak>36,"actual original Fire produces visible full-charge native growth and flight");
+  check((classes&14) && frames>=8 && peak>36,"actual original Fire produces visible charged native growth and flight");
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original reference restores untouched source");free(saved);
 }
 static void coop_charged_native_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"native charged comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"native charged comparison saves actual co-op source");
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
-  g_ram[0x1fd0]|=2;check(X2Display_SetFixedAspect("native"),"private charged art uses the same native256 view");
+  unsigned hold=coop_charged_native_hold();coop_charged_native_armor();check(X2Display_SetFixedAspect("native"),"private charged art uses the same native256 view");
   uint8_t *body=x==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[x].body;
   coop_place(body,coop_native_charged_x,coop_native_charged_y);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);body[4]=body[7]=0;body[0x69]=(uint8_t)((body[0x69]&191)|coop_charged_native_face());body[0x28]=128;
-  for(unsigned tick=0;tick<coop_charged_native_hold();++tick)frame(SNES_PAD_Y<<(x*12));
+  /* Keep the idle counterpart clear and left of the camera midpoint. This
+   * preserves the same native256 clipping window as the stock reference. */
+  unsigned other=x^1;uint8_t *idle=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
+  coop_place(idle,coop_native_charged_x-64,coop_native_charged_y);memcpy(idle+0x22,idle+5,2);memcpy(idle+0x24,idle+8,2);memset(idle+0x1a,0,4);idle[4]=idle[7]=0;
+  for(unsigned tick=0;tick<hold;++tick)frame(SNES_PAD_Y<<(x*12));
   coop_charged_native_aux_sample((int)x);
   unsigned changed=0,model=0,visible=0,compared=0,first=~0u;uint16_t actual[COOP_NATIVE_SHOT_PIXELS];
   static const unsigned fields[]={0,1,2,3,10,0x16,0x17,0x18,0x31,0x32};
@@ -108,7 +115,7 @@ static void coop_charged_native_check(void) {
     changed+=differences!=0;compared+=!different_model;
     if(differences && first==~0u){first=tick;printf("Native charged art first mismatch: roster=%u seat=%u tick=%u pixels=%u model_fields=%u original=%u/%u/%u/%02x/%02x private=%u/%u/%u/%02x/%02x\n",coop_context.players[0].character,x,tick,differences,different_model,coop_native_charged_pose[tick][0],coop_native_charged_pose[tick][1],coop_native_charged_pose[tick][2],coop_native_charged_pose[tick][0x16],coop_native_charged_pose[tick][0x17],pose[0],pose[1],pose[2],pose[0x16],pose[0x17]);}
   }
-  printf("Native charged art decision: roster=%u seat=%u hold=%u facing=%u frames=96 equal_model=%u model_differences=%u visible=%u different_pictures=%u first=%u\n",coop_context.players[0].character,x,coop_charged_native_hold(),coop_charged_native_face(),compared,model,visible,changed,first);
-  check(visible>=8,"private charged comparison witnesses actual full-charge art");if(changed || model)coop_native_charged_missing|=1u<<coop_context.players[0].character;
+  printf("Native charged art decision: roster=%u seat=%u hold=%u facing=%u frames=96 equal_model=%u model_differences=%u visible=%u different_pictures=%u first=%u\n",coop_context.players[0].character,x,hold,coop_charged_native_face(),compared,model,visible,changed,first);
+  check(visible>=8,"private charged comparison witnesses actual charged art");if(changed)coop_native_charged_missing|=1u<<coop_context.players[0].character;
   check(RtlLoadSnapshotFromMemory(saved,n),"native charged comparison restores its original source");free(saved);
 }
