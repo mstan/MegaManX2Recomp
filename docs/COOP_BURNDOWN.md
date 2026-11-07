@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,178 passes,106 open** (17 known implementation gaps and89 partial/
+items,179 passes,105 open** (17 known implementation gaps and88 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -4470,3 +4470,43 @@ Current284 active=178PASS+17I+89U=106open;64 historical OUT unchanged. Runtime
 9929f22 and X2RS19/X2CC10 remain unchanged. Retain the small raw logs/captures
 in build-coop-checks for the eventual repair; disposable native profiles are
 auto-cleaned. Continue other U checks before implementing all17 deferred gaps.
+
+
+## E79: simultaneous and negative native Select guards accepted
+
+LIF-005 passes at sourcef076c69, QA SHA256
+6d48296286c22c24a279e997e93ac7f941330362861f551802e950c2c2469a44.
+`lifecycle-native-death-{build-result,windows-job,windows-result}.json` and
+`lifecycle-native-death-windows.log` retain the exact command/identity/telemetry.
+Build and native children0; native/fresh/reset/plugin checks complete with both
+common completion markers. Windows is the only new gameplay qualification OS.
+
+Both roster assignments each run three240-frame simultaneous Select lanes:
+ordinary standing and either body displaced once offscreen on the known native
+floor. Actual adaptive viewport observations record11/1 offscreen samples in
+the two negative lanes. Every observation retains at least one living visible
+initialized body outside transport. All three resolve once to P1 absent/P2
+alive,151 absent samples, native owner1 and unchanged team lives2/2. Held
+requests cannot remove the remaining seat. Actual request/return rollback
+passes; no roster, eligibility, beam, ownership or outcome flag is assigned.
+
+Either victim in either roster then takes actual lethal original enemy contact
+from a1HP prerequisite, producing FALLEN within3 frames. For180 subsequent
+frames both seats request Select: the victim stays fallen, the actual survivor
+stays alive and owns the world, an available native body remains, and lives
+stay2/2. Each case includes31 visible native death-body and149 hidden fallen
+samples. Actual rollback at the active death and later waiting points passes.
+The victim receives no death/result flag and the survivor receives damage
+protection only. E16's unchanged movie-locked Select evidence remains reusable
+for script gating rather than expanding this into every scene/location.
+
+The initial test's presumed submode6 completion marker was wrong: native body
+visibility ends in submode4. The accepted test observes the actual visibility
+flag, consistent with E56's existing presentation evidence. This is a corrected
+prerequisite/observation, not a gameplay defect or a weakened availability guard.
+
+Current284 active=179PASS+17I+88U=105open;64 OUT unchanged. Runtime9929f22,
+X2RS19/X2CC10 and all dependencies/donors remain unchanged. Retain small logs/jobs
+under build-coop-checks until the final qualification/cleanup phase; native QA
+profiles are auto-cleaned. Continue remaining U checks before implementing the
+17 deferred gaps and completing release validation.

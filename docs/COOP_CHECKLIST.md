@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-06.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 178 passed, 106 open**
-(17 known implementation gaps; 89 partial/unverified).
+**284 co-op acceptance items: 179 passed, 105 open**
+(17 known implementation gaps; 88 partial/unverified).
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
 No complete campaign acceptance or release-ready package is claimed.
@@ -29,7 +29,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | IMP: X3 import and activation | 12 | 12 | 0 | 0 | 0 |
 | NAT: Native context, input and ownership | 15 | 12 | 3 | 0 | 3 |
-| LIF: Enrollment, withdrawal and restart | 17 | 13 | 4 | 0 | 4 |
+| LIF: Enrollment, withdrawal and restart | 17 | 14 | 3 | 0 | 3 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 10 | 8 | 0 | 8 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 2 | 5 |
@@ -42,7 +42,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 10 | 4 | 0 | 4 |
 | NET: Current-state, rewind, rollback and online play | 30 | 15 | 15 | 9 | 6 |
 | REL: Launcher, controls, platforms and delivery | 16 | 4 | 12 | 0 | 12 |
-| **Total** | **284** | **178** | **106** | **17** | **89** |
+| **Total** | **284** | **179** | **105** | **17** | **88** |
 
 ## Next implementation/evaluation queue
 
@@ -97,7 +97,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **LIF-002** (U) Reject joins at actual spikes, hazards, low ceilings, transient floors and moving supports. Evidence/gap: Authored negative-placement cases remain. X1: G012,G029.
 - [x] **LIF-003** (PASS) Stay present at89 eligible Select frames and withdraw at90. Evidence/gap: E02 X1: G046.
 - [x] **LIF-004** (PASS) Either seat can withdraw beside its eligible living teammate. Evidence/gap: E02 X1: G046.
-- [ ] **LIF-005** (U) Simultaneous requests and dead/dying/offscreen guards never remove the last playable actor. Evidence/gap: Not all negative/simultaneous guards are qualified. X1: G046,G047.
+- [x] **LIF-005** (PASS) Simultaneous requests and dead/dying/offscreen guards never remove the last playable actor. Evidence: E79 ten Windows scenes, both rosters:240-frame simultaneous Select and both adaptive-viewport offscreen placements retain an available native body outside transport, one deterministic withdrawal, native ownership and lives2/2. Four real contact fatalities precede180-frame both-seat requests;31 visible-death/149 hidden-fallen samples each retain the actual survivor, no revival/withdrawal or life charge. Actual request/death/fallen rollback and common fresh/reset/plugin tails pass. X1: G046,G047.
 - [x] **LIF-006** (PASS) Voluntary rejoin preserves personal HP, energy and selection without healing either seat. Evidence/gap: E02 X1: G054.
 - [x] **LIF-007** (PASS) P1 withdrawal transfers native world/input ownership to living P2. Evidence/gap: E02 X1: G046.
 - [ ] **LIF-008** (U) P1 rejoin cannot steal a vehicle pilot's or active native script's ownership. Evidence/gap: Vehicle/script variants remain. X1: G026,G047.
@@ -628,3 +628,6 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E77:** NAT-013/NET-009 remain U. Source949e7a8/QA f34e8b144218d5b58a03846bd732e89521303d0233e85b2a63075ebba436255a `continuation-windows-result.json` and source5c8333b/QA d02ab9224b995a25e60d04f8536dea0e32bd8091c66f6233d8e7507a166094dd `continuation-boss-windows-result.json` intentionally exit1 for missing prerequisites:900 actual charge/fire/jump frames each produce zero nonzero controller/terrain/owned/contact/draw/solid/item states at frame-end snapshots in roster0. The latter reuses native stage8/checkpoint3/class3C with original height-map helpers. No forged pass/CPU-clock/return state, gameplay defect, non-applicability or acceptance. Stop longer workload/encounter variants; remove the unsuccessful opt-in probe from the current host while retaining exact source/log identities. Counts unchanged.
 
 - **E78:** NET-008 moves U->I for the shared short-history filmstrip renderer; no pass credit and no runtime fix. Source37dec36, QA SHA25649e1b233f5aacde81435efb236ba019971654bce9a8cd81ce25a871e03c5bf22, `rewind-consecutive-windows-result.json` intentionally1 after both rosters and normal fresh/reset/plugin gates. Real full-charge Zero history has2 consecutive snapshots and0 rendered thumbnails;6 consecutive original co-op menu frames render6. Event-pump Left/Right/F1/Escape/Enter exercises oldest clamping, ignored slot hotkeys, cancellation, confirmation, exact oldest canonical state/future and discarded future; guest clock stays fixed during navigation. Actual512x176 filmstrip captures visually confirm blank2/populated6. The shared source uses six-cell reverse indices while iterating only the smaller retained count. Engine ownership is beads-8wg.2.200 under the SNES framework epic. This is a pre-existing shared renderer defect exposed in the required co-op rewind path; defer repair with the other gaps. Full desktop compositor/physical-pad flow and remaining scene art are not accepted. The first run's global depth6 invalidated the unrelated baseline's18-entry rewind assumption; remove that override and configure6 only inside this case. Current284 active=178PASS+17I+89U=106open;64 OUT unchanged.
+
+
+- **E79:** LIF-005 passes. Sourcef076c69, QA SHA2566d48296286c22c24a279e997e93ac7f941330362861f551802e950c2c2469a44, `lifecycle-native-death-windows-result.json` child0/two common completion markers. Each roster runs three240-frame simultaneous request lanes: ordinary standing and either body initially offscreen in the actual adaptive viewport (11/1 offscreen samples). At least one living visible initialized body outside transport remains at every observation; all resolve P1 absent/P2 alive with151 absent samples and lives2/2. Either victim then takes actual lethal original contact from a1HP prerequisite within3 frames.180 frames of both-seat Select cannot revive the fallen body, withdraw the sole survivor, steal its world ownership or charge a life. Each has31 visible death-body and149 hidden fallen-body samples; actual rollback at pending requests and both death/wait points passes. No roster/death/transport result is assigned. Reject the initial test assumption that native submode6 signals body completion: the original body correctly hides in submode4, so use its actual visibility flag, consistent with E56. No runtime fix, donor/source change or Linux repeat. Current284 active=179PASS+17I+88U=105open;64 OUT unchanged. Continue other U checks; preserve the deferred17-gap fix phase.
