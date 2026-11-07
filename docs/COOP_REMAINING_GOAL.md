@@ -22,6 +22,10 @@ regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
 The current active ledger is284 co-op criteria:183PASS,21I and80U (101open).
+E89 qualifies the supported unified launch-plan agreement/refusal subset of
+NET-020, both rosters, before simulation frame0. Keep NET-020 partial U until
+the required independent-camera options/agreement are implemented and tested;
+do not repeat the accepted unified subset unless its code changes.
 The historical348-row inventory retains64 OUT records (56 generic route
 audits and8 exhaustive boss-pattern audits); these are scope removals, not
 passed tests. RES-009 already passes shared SubTank ownership/fill, both-seat

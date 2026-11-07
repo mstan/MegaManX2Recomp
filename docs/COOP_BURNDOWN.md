@@ -5084,3 +5084,62 @@ an X1 capture mechanism solely to reproduce its old failure.
 Current284 active=183PASS+21I+80U=101open,64 historical OUT. Production src/,
 CMake and dependency pins remain unchanged from9929f22 (X2RS19/X2CC10).
 Continue other U checks before implementing the21 deferred gaps; Windows only.
+
+## E89: actual unified launch-plan agreement and refusal qualified
+
+NET-020 remains partial U, without pass credit, because required experimental
+independent-camera options/agreement still depend on the existing deferred
+camera implementation gaps. Its supported unified launch subset now passes on
+Windows. QA source83284d5, frozen executable SHA256
+7af708b27caa6f0fd1bf86c5ebb47d885055a0abe8ceaf2191dfbe78636ed4e7;
+plan-gate-build-result.json and all four plan-{agree,refuse}-{x,zero}-result.json
+jobs exit0. Eight actual native peers complete, two per case. Each common
+original state suite passes before the real lobby test. There is no gameplay
+fixture or simulated gameplay in the plan-only branch.
+
+For both host rosters, the guest genuinely starts with the opposite original
+character preference and native aspect, while the host chooses21:9. The real
+waiting room, fill_launch, commit_netplay, plugin activation and actual rollback
+transport adopt and validate the host plan. Both peers admit the first tick at
+sim_tick0/frames_finished0, after exactly one portable-c profile agreement
+(qualification58324331, transcript844aadcf). No RtlRunFrame/finish_frame is
+called for this case; no active gameplay or boot-digest equality is claimed.
+This uses two isolated native Windows processes on the local PC, not two
+machines and not LAN/WAN gameplay qualification.
+
+In each refusal case, after genuine waiting-room agreement, the guest changes
+its supported online view back to native through the actual provider and
+commits that stale local plan. This supplies an incompatible plan input, never
+a refusal/result flag. Both actual transports report mod_set_not_agreed,
+admitted0/sim_tick0/frames_finished0. No gameplay tick runs. The matching control
+is necessary to distinguish successful safe refusal from an unrelated inability
+to connect. All four jobs preserve each installation's independently copied,
+verified original X3 path and restore its exact own offline effective plan.
+Existing source-negative/import tests remain accepted; they are not repeated.
+
+The current catalog exposes only player1 and online-view; its camera policy
+is unified. These runs do not qualify absent independent-camera negotiation,
+future options, physical devices, current separate-machine play, session
+teardown gameplay or native-save durability. NET-017/018/019/024 and the final
+package/owner gates retain their existing scope. Do not add another counted
+criterion or declare NET-020 complete based on its unified subset. When the
+independent implementation changes this negotiation path, validate the new
+mode and retain the existing matching/refusal expectations.
+
+A bounded read-only focus check selected this existing peer helper and stopped
+renderer instrumentation and rejected corridor/Hunter setup searches. The only
+addition is its plan-only branch and conflicting-preference/refusal inputs;
+no transport framework, general harness or inventory was added. Production
+src/, CMake and pins remain unchanged from9929f22. Current284 active remain
+183PASS+21I+80U=101open, with64 historical OUT. Continue U evaluation before
+implementing the deferred gaps; no Linux repetition.
+
+E88/E89 cleanup: the three superseded renderer QA copies c7b8ddf/9e608c0/
+537258e were removed after their jobs became terminal, retaining cb83b9a and
+the accepted3199f32 retry executable. The final83284d5 plan QA is retained for
+the future affected negotiation checks. The eight completed plan profiles keep
+small logs/config/catalog evidence; copied EXE/DLL/ROM and common expected.bin
+files are disposable and removed by the exact owned-file cleanup. Four renderer
+base/extra snapshots (about2.5MiB) and their small raw job/result/log evidence
+remain necessary for the deferred shared checksum fix. No owner files or
+original ROMs are removed. E88 central push completed168.4s/0.
