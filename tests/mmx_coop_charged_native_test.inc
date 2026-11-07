@@ -107,15 +107,17 @@ static void coop_charged_native_reference(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved && !X2CoopRuntimeAttached(),"charged art reference starts in original single-player code");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"charged original source saves");
   check(X2Display_SetFixedAspect("native"),"charged original art selects native256 view");
-  uint16_t control[COOP_NATIVE_SHOT_PIXELS];
+  unsigned weapon=coop_charged_native_weapon();uint16_t control[COOP_NATIVE_SHOT_PIXELS];
   int bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d),by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
+  if(!weapon) {
   frame(SNES_PAD_Y);for(unsigned tick=0;tick<5;++tick)frame(0);
   unsigned normal=coop_charged_grid(control,bx,by,-1,4);
   printf("Native charged oracle original normal control: opaque=%u expected=36\n",normal);
   check(normal==36,"independent native OAM grid reproduces the accepted36-pixel buster control");
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original restores its pre-fire source");
+  }
   coop_native_charged_x=coop_word(g_ram+X2_COOP_BODY+5);coop_native_charged_y=coop_word(g_ram+X2_COOP_BODY+8);
-  unsigned hold=coop_charged_native_hold(),weapon=coop_charged_native_weapon();coop_charged_native_armor();
+  unsigned hold=coop_charged_native_hold();coop_charged_native_armor();
   coop_charged_native_inventory(weapon);coop_charged_native_select(weapon,0,true);
   g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
   unsigned reserve=weapon?coop_word(g_ram+X2_COOP_ENERGY+weapon-2)&0x3fff:0;
@@ -151,6 +153,11 @@ static void coop_charged_native_check(void) {
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
   unsigned hold=coop_charged_native_hold(),weapon=coop_charged_native_weapon();coop_charged_native_armor();check(X2Display_SetFixedAspect("native"),"private charged art uses the same native256 view");
   if(weapon) {
+    /* Use the already grounded world owner's location, then measure the
+     * detached original from this same prepared native world/RNG state. */
+    coop_native_charged_x=coop_word(g_ram+X2_COOP_BODY+5);coop_native_charged_y=coop_word(g_ram+X2_COOP_BODY+8);
+  }
+  if(weapon) {
     unsigned anchor=coop_context.anchor;
     check(X2CoopContextSelect(&coop_context,g_ram,x),"charged native special prerequisite projects X's private inventory");
     coop_charged_native_inventory(weapon);
@@ -163,6 +170,16 @@ static void coop_charged_native_check(void) {
    * preserves the same native256 clipping window as the stock reference. */
   unsigned other=x^1;uint8_t *idle=other==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[other].body;
   coop_place(idle,coop_native_charged_x-64,coop_native_charged_y);memcpy(idle+0x22,idle+5,2);memcpy(idle+0x24,idle+8,2);memset(idle+0x1a,0,4);idle[4]=idle[7]=0;
+  if(weapon) {
+    uint8_t *matched=malloc(cap);check(matched!=NULL,"matched charged native world allocates");
+    size_t mn=RtlSaveSnapshotToMemory(matched,cap);check(mn,"identical prepared world and RNG save before either charged lane");
+    check(X2CoopContextSelect(&coop_context,g_ram,x),"matched original charged control projects X");coop_context.anchor=(uint8_t)x;
+    check(X2CoopRuntimeDetach(),"matched charged control runs the original single-player code");
+    coop_charged_native_reference();
+    check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"matched original charged control restores co-op attachment");
+    check(RtlLoadSnapshotFromMemory(matched,mn),"co-op charged lane restores the identical original world and RNG prerequisite");free(matched);
+    body=x==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[x].body;
+  }
   const uint8_t *energy=x==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[x].energy;
   unsigned reserve=weapon?coop_word(energy+weapon-2)&0x3fff:0;
   unsigned charged_updates=0,charged_hardware=0;
