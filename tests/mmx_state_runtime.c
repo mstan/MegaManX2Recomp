@@ -3957,9 +3957,12 @@ static void coop_scene_art_sample(unsigned seat,unsigned stats[7]) {
   }
   free(state);
 }
+static unsigned coop_zero_door_lock_bad,coop_zero_door_lock_seen;
 static void coop_door_entry_check(unsigned boss_kind) {
   if(!getenv("MMX2_DOOR_ENTRY_CHECK") && !getenv("MMX2_DOOR_EXPORT"))return;
   bool rejoin_probe=getenv("MMX2_SCRIPT_REJOIN_PROBE")!=NULL;
+  bool zero_lock=getenv("MMX2_ZERO_DOOR_LOCK")!=NULL;
+  unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native doorway fixture allocates");
   for(unsigned i=0;i<600;++i) {
@@ -3972,7 +3975,7 @@ static void coop_door_entry_check(unsigned boss_kind) {
   if(coop_context.players[0].character==X2_COOP_ZERO && getenv("MMX2_DOOR_EXPORT"))
     check(RtlSaveSnapshot(getenv("MMX2_DOOR_EXPORT")),"original pre-door prerequisite exports for peer crossing");
   if(!getenv("MMX2_DOOR_ENTRY_CHECK")) {free(saved);return;}
-  if(!rejoin_probe && coop_context.players[0].character==X2_COOP_X) {
+  if(!rejoin_probe && !zero_lock && coop_context.players[0].character==X2_COOP_X) {
     unsigned lives=g_ram[0x1fb3],boss=0;
     check(X2CoopRuntimeDetach() && X2Display_SetFixedAspect("21:9"),"stock doorway uses original X with the wide room view");
     for(unsigned i=0;i<720;++i) {
@@ -3990,8 +3993,10 @@ static void coop_door_entry_check(unsigned boss_kind) {
   }
   for(unsigned scenario=0;scenario<(getenv("MMX2_VOLUNTARY_PREEMPT")?4u:3u);++scenario)for(unsigned seat=0;seat<2;++seat) {
     if(rejoin_probe && (scenario!=1 || seat!=1))continue;
+    if(zero_lock && (scenario || seat!=zero))continue;
     unsigned blocked_join=0;
     check(RtlLoadSnapshotFromMemory(saved,n),"door entry case restores the same authored checkpoint");
+    if(zero_lock)coop_zero_lock_prepare(zero,getenv("MMX2_ZERO_DOOR_LOCK"));
     unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0,last_phase=255,art[7]={0},preempted=0;
     bool living=scenario==0 || scenario==3;
     if(getenv("MMX2_SCENE_ART_PROBE"))coop_context.players[other].body[0x11]=
@@ -4049,7 +4054,10 @@ static void coop_door_entry_check(unsigned boss_kind) {
       }
       unsigned input=i<360?SNES_PAD_RIGHT<<(seat*12):0;
       bool requested=rejoin_probe && g_ram[0x1f28];if(requested)input|=SNES_PAD_SELECT;
+      bool zero_locked=zero_lock && g_ram[0x1f28],zero_fire=zero_locked && (coop_zero_capsule_locked%48)<24;
+      if(zero_fire)input|=SNES_PAD_Y<<(zero*12);
       frame(input);
+      if(zero_locked && g_ram[0x1f28])coop_zero_capsule_lock_sample(zero,zero_fire);
       if(requested && g_ram[0x1f28]) {
         ++blocked_join;
         if(coop_context.players[0].status!=X2_COOP_ABSENT || coop_context.anchor!=1)check(false,"P1 cannot rejoin or steal ownership during the actual P2 doorway script");
@@ -4079,6 +4087,12 @@ static void coop_door_entry_check(unsigned boss_kind) {
             pool,d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8));
     }
     check(boss!=0,"either player can cross the original final doorway and trigger the real boss");
+    if(zero_lock) {
+      printf("Native Zero door lock decision: roster=%u zero=%u mode=%s positive=%u locked=%u requested=%u untagged=%u tagged=%u offensive=%u slash=%u owner=%u lives=%u/%u boss=%04x\n",coop_context.players[0].character,zero,getenv("MMX2_ZERO_DOOR_LOCK"),coop_zero_capsule_positive,coop_zero_capsule_locked,coop_zero_capsule_requested,coop_zero_capsule_untagged,coop_zero_capsule_tagged,coop_zero_capsule_offensive,coop_zero_capsule_slash,coop_context.anchor,g_ram[0x1fb3],lives,boss);
+      check(coop_zero_capsule_locked>48 && coop_zero_capsule_requested && coop_zero_capsule_requested<coop_zero_capsule_locked && !g_ram[0x1f28],"real Zero-owned door script receives held and released Fire and finishes naturally");
+      if(coop_zero_capsule_untagged || coop_zero_capsule_tagged || coop_zero_capsule_offensive || coop_zero_capsule_slash)coop_zero_door_lock_bad|=1u<<coop_context.players[0].character;
+      coop_zero_door_lock_seen|=1u<<coop_context.players[0].character;
+    }
     check(replayed && g_ram[0x1fb3]==lives && coop_context.players[seat].status==X2_COOP_ALIVE,
         "native doorway completes with a living owner and no team life charge");
     check(coop_context.players[other].status==(scenario==1?X2_COOP_ABSENT:scenario==2?X2_COOP_FALLEN:X2_COOP_ALIVE),
@@ -4279,7 +4293,7 @@ static void coop_boss_check(bool rematch) {
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
-  if(!rematch) {coop_door_entry_check(boss_kind);if(getenv("MMX2_SCRIPT_REJOIN_PROBE"))goto restore_source;}
+  if(!rematch) {coop_door_entry_check(boss_kind);if(getenv("MMX2_SCRIPT_REJOIN_PROBE") || getenv("MMX2_ZERO_DOOR_LOCK"))goto restore_source;}
   unsigned door_seeded=0,door_returned=0,door_seat=0;
   for(unsigned i=0;i<840;++i) {
     /* Keep the disposable shooters alive during this long prerequisite,
@@ -5143,6 +5157,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");
       if(getenv("MMX2_ZERO_CAPSULE_LOCK"))check(!coop_zero_capsule_lock_bad,"actual capsule recorded input blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_CAPTURE_LOCK"))check(coop_zero_capture_lock_seen==3 && !coop_zero_capture_lock_bad,"actual native capture blocks Zero's real buster and saber requests in both rosters");
+      if(getenv("MMX2_ZERO_DOOR_LOCK"))check(coop_zero_door_lock_seen==3 && !coop_zero_door_lock_bad,"actual Zero-owned door scripts block real buster and saber Fire in both rosters");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
