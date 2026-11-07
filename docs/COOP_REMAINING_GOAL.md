@@ -587,3 +587,16 @@ No whole capture pass was earned. DMG-016 multiple captors remains U; stop
 capture/handler-search variants until repair. Active202PASS/36I/46U=82open.
 Continue remaining independent U checks before repairs/dependent final gates.
 See COOP_BURNDOWN.md E130 for exact original/control/failure identities.
+
+
+## E131-E133 current checkpoint
+
+ZER-028 recorded X-owned capsule script now rejects ordinary/saber Fire in
+both rosters with actual grant/terminator/endpoint/resources and rollback.
+Capture and Zero-owned script roles stay U. Keep movie654 versus original765
+with unresolved REL-012; command trace131/hash agrees, full timing gate stays.
+WPN-016 remains U: original wrong-stencil and source-bound actor approaches
+fail before a valid destruction comparison. Stop those placement variants;
+retired probes are removed. Continue with the already qualified fixed-owner
+class34 capture to evaluate Zero's first-boundary and pinned Fire lock.
+Current202PASS/36I/46U=82open; repairs still follow independent U evaluation.

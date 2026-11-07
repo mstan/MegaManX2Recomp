@@ -7152,3 +7152,68 @@ the failure with valid profiles, unchanged capture fields and post-switch
 retention checks. Exact ignored jobs/results/logs and source commits remain.
 E115 parent placement/clock attempts remain rejected and are not rerun.
 No source ROM, owner save/setting, delivered package or release gate changes.
+
+
+## E131: Original Wheel terrain stencil is an invalid destruction prerequisite
+
+WPN-016 stays U. Sources ca0d80b/8f442c7 fire a real class0A Wheel
+(36 active samples,64 late retired samples, reserve1C00->1B00, lives2),
+but neither the original quiet nor firing control changes the sampled
+1536..1648/1024..1200 cells. Grounded X is991/foot1008/class3B.
+No co-op destruction comparison runs; no product defect follows. The actual
+class64/sub1E actors are instead at1384/1400,984, outside that stencil.
+Unused stencil wiring was removed in e618e95. Frozen QA identities:
+ca0d80b/e695d7e9f4006c1b9b4086b596c06198027e395f3ab68a5c86184d8015955d7e;
+8f442c7/375099daf2cc9c60d9b69497b5476134215913cebaa8c54780dc6af63e4000d8.
+Each matching wheel-*-floor build result exits0, native result1 before co-op.
+Exact jobs/logs remain in ignored build-coop-checks; no terrain result is seeded.
+
+## E132: Zero obeys the actual recorded capsule-script fire lock
+
+ZER-028 remains U for capture and Zero-owned script roles. Source0d0ad09,
+frozen mmx_zero_script_refusal_0d0ad09.exe, SHA256
+130d182bbfeeaf3baf633faf92c36151632c553d3f30057ca6f40f57ed8949b3.
+zero-script-refusal-build and zero-script-{plain,saber} results all0, both
+common completion markers and fresh-process/reset/plugin tails. Windows only.
+
+Actual native inputs prepare ordinary buster or201-charge/two-beam saber
+readiness, without assigning combat results. Identical unlocked Fire positively
+produces16 ordinary or10 tagged/offensive saber samples; the genuine source
+is restored before X enters. During actual1F63 recorded input, each roster/mode
+runs653 locked displayed-frame samples,336 requesting Fire, with0 untagged,
+tagged, offensive or slash samples. Native grant00->04, script terminator,
+1551/1183 endpoint and visible partner return1527/1183 HP5/energy7/lives2 pass.
+Active recorded-input and release rollback retain canonical state. Script
+entry may cancel readiness normally. Reuse menu/death/departure subsets;
+stop unchanged capsule Fire-lock reruns after this bounded qualification.
+
+The movie presents654 frame calls versus detached original765. This also
+occurs with new Zero Fire input disabled. Matching original controller routing
+(source a9bb71e, frozen mmx_capsule_routed_reference_a9bb71e.exe, SHA256
+6c0f04b7b810520683dc4071b5c970b6028f661f1ab66d74eac1ee33d0b16706)
+confirms identical131 native command entries/hashfe6e323a5b120c3c, grant,
+terminator and endpoint, but does not equalize display cadence. Original
+reference result1 is its unobserved interior NPC effect/grant callback guard;
+actual RAM grant succeeds. No full reference-tail pass or root cause follows.
+Keep this unresolved cadence observation with REL-012; no performance win or
+full-capsule timing pass is claimed. The focused fire-lock gate uses command,
+grant/terminator/endpoint identity; the ordinary full-capsule765 timing gate
+remains unchanged. No runtime/pin/source-ROM/save/settings change.
+
+## E133: Source-bound Wheel actors still lack an original contact prerequisite
+
+Native class64 dispatch00:FB8E ->00:FE45 ->02:D218 has2HP, projectile contact
+08:D79A and fatal terrain/event consumption08:CBE5/00:B69A. This justified
+one actor-bound reassessment, not broader content discovery. Source51149cd,
+frozen mmx_wheel_block_contact_51149cd.exe, SHA256
+01529aaccff95a305ee4bbd9c4d0d4ec04125fd524690d8e465390b6f6eb7fee,
+lands original X at895/foot912/class34 rather than target top976.
+Sourcea3815c9, frozen mmx_wheel_block_approach_a3815c9.exe, SHA256
+3bf3d31c2d184dba9024a26124d12b1e6bf4a08ac64165c89f3b81cff40dfd21,
+starts below that upper ledge, then genuinely lands943/foot960/class34 and
+never reaches976 in120 updates. Both builds0, native results1 at the ground
+prerequisite before Fire. No block-contact/destruction/co-op verdict follows.
+Stop height/placement variants. The unused actor probe is removed in dafab08;
+exact source/jobs/logs retain rejection evidence. Focus review redirects the
+next evaluation to actual fixed-owner Zero capture Fire, reusing E130's grab.
+Counts remain284=202PASS+36I+46U=82open, plus64 historical OUT.
