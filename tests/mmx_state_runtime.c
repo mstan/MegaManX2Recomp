@@ -5052,7 +5052,7 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
-      if(getenv("MMX2_BURNER_OWNER_PROBE"))check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");
+      if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
       if(getenv("MMX2_MINE_OWNER_PROBE")) {check(!coop_mine_owner_bad,"native Mine creator input and lifecycle match controls in both rosters");check(coop_mine_terrain_positive==3,"original and co-op Mines genuinely reach native terrain response");}
       if(getenv("MMX2_FIRST_CONTACT_PROBE"))check(!coop_first_return_missing,"native first-contact caller A/V results survive owner projection");
       if(getenv("MMX2_COOP_CADENCE_PROBE"))check(!coop_cadence_missing,"co-op preserves native hardware-frame world cadence within a single boundary update");
