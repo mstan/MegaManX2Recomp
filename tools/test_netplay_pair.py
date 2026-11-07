@@ -88,7 +88,7 @@ def main():
         for seat in range(2):
             work = root / f"peer{seat}"
             work.mkdir(exist_ok=True)
-            if (work / args.exe.name).exists() or (work / "catalog").exists() or (work / "mods").exists():
+            if (work / args.exe.name).exists() or (work / "catalog").exists() or (work / "mods").exists() or (work / "saves").exists():
                 raise RuntimeError(f"Use a fresh output directory: {work}")
             mod_root = work / ("mods/preloaded" if args.teardown else "catalog")
             shutil.copytree(catalog, mod_root / "packages", dirs_exist_ok=True)
