@@ -28,10 +28,16 @@ static void coop_join_clearance_check(unsigned kind) {
     frame(0);frame(0);size_t an=RtlSaveSnapshotToMemory(absent,cap);check(an,"actual absent and armed seat saves");
     uint16_t wx=0,wy=0;bool safe=X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_context.players[seat].character,&wx,&wy);
     printf("Native join-clearance positive source: kind=%u roster=%u seat=%u safe=%u landing=%u,%u owner=%u body=%u,%u\n",kind,coop_context.players[0].character,seat,safe,wx,wy,owner,coop_word(coop_hurt_body(owner)+5),coop_word(coop_hurt_body(owner)+8));
-    check(safe,"same actual absent seat has a valid native-ground positive control");
-    unsigned admitted=0;for(;admitted<32 && coop_context.players[seat].status==X2_COOP_ABSENT;++admitted) {coop_hurt_body(owner)[0x28]=128;frame(SNES_PAD_SELECT<<(seat*12));}
-    check(admitted<32 && coop_context.players[seat].status==X2_COOP_ALIVE && coop_context.players[seat].transport.phase==4,"identical Select positively starts real safe enrollment before the negative comparison");
-    coop_combat_replay("actual safe join control retains canonical rollback");
+    /* The body-room source is already obstructed. Reuse both-seat/roster
+     * positive Select controls from the unchanged arm-room lane; do not
+     * require this unsafe authored location to become a safe join. */
+    unsigned admitted=0;
+    if(!kind) {
+      check(safe,"same actual absent seat has a valid native-ground positive control");
+      for(;admitted<32 && coop_context.players[seat].status==X2_COOP_ABSENT;++admitted) {coop_hurt_body(owner)[0x28]=128;frame(SNES_PAD_SELECT<<(seat*12));}
+      check(admitted<32 && coop_context.players[seat].status==X2_COOP_ALIVE && coop_context.players[seat].transport.phase==4,"identical Select positively starts real safe enrollment before the negative comparison");
+      coop_combat_replay("actual safe join control retains canonical rollback");
+    }
     check(RtlLoadSnapshotFromMemory(absent,an),"negative geometry restores the identical absent seat and genuine request arming");
     unsigned settled=0;
     for(;settled<180;++settled) {
