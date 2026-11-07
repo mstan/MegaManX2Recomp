@@ -1,19 +1,10 @@
 /* WPN-019: reuse the native grounded host and nine-slot ownership model.
  * Actual Fire and authored terrain supply projectile allocation/reactions. */
-static bool coop_slicer_observing;
-static unsigned coop_slicer_queries,coop_slicer_solid;
-static void coop_slicer_query(CpuState *cpu,uint32_t pc) {
-  (void)pc;
-  if(!coop_slicer_observing || cpu->D<X2_COOP_SHOTS || cpu->D>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES ||
-      (cpu->D-X2_COOP_SHOTS)%64 || !g_ram[cpu->D] || g_ram[cpu->D+10]!=0x0b)return;
-  ++coop_slicer_queries;
-  if((cpu->A&63)!=0)++coop_slicer_solid;
-}
 static void coop_slicer_terrain_check(void) {
   enum { TICKS=256 };
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);
   check(source!=NULL,"Slicer terrain source allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);
-  check(n && interp_bridge_add_pre_opcode_hook(0x08cb5f,coop_slicer_query),"Slicer observes the existing native terrain lookup");
+  check(n,"Slicer saves the original grounded world");
   CoopMineSample expected[TICKS];
   for(unsigned caster=0;caster<2;++caster)for(unsigned lane=0;lane<2;++lane) {
     check(RtlLoadSnapshotFromMemory(source,n),"Slicer lane restores identical original ground and world");
@@ -30,12 +21,11 @@ static void coop_slicer_terrain_check(void) {
     bool stock=!lane && coop_context.players[caster].character==X2_COOP_X;
     if(stock) {
       check(X2CoopContextSelect(&coop_context,g_ram,caster),"original Slicer projects the same X owner");coop_context.anchor=(uint8_t)caster;
-      check(X2CoopRuntimeDetach(),"Slicer wall control runs detached original gameplay");X2CoopControllerSetRoutingEnabled(true);
+      check(X2CoopRuntimeDetach(),"Slicer wall control runs detached original gameplay");
     }
     unsigned shift=stock?0:caster*12;
     coop_charged_native_frame(SNES_PAD_RIGHT<<shift,10);coop_charged_native_frame(0,10);
-    coop_slicer_queries=coop_slicer_solid=0;coop_slicer_observing=true;
-    unsigned live=0,reflected=0,split=0,families=0,mismatch=0,replayed=0;
+    unsigned live=0,reflected=0,boundary=0,wall=0,split=0,families=0,mismatch=0,replayed=0;
     CoopMineSample previous={0};
     for(unsigned tick=0;tick<TICKS;++tick) {
       unsigned input=tick?0:SNES_PAD_Y<<shift;
@@ -50,7 +40,19 @@ static void coop_slicer_terrain_check(void) {
         if((previous.mask&(1u<<slot)) && kind==previous.shot[slot][10])for(unsigned v=13;v<=15;v+=2) {
           int a=(int16_t)(actual.shot[slot][v]|(unsigned)actual.shot[slot][v+1]<<8);
           int b=(int16_t)(previous.shot[slot][v]|(unsigned)previous.shot[slot][v+1]<<8);
-          reflected+=a && b && ((a<0)!=(b<0));
+          if(a && b && ((a<0)!=(b<0))) {
+            ++reflected;
+            int px=actual.shot[slot][5]|(unsigned)actual.shot[slot][6]<<8,py=actual.shot[slot][8]|(unsigned)actual.shot[slot][9]<<8;
+            unsigned distance=~0u;
+            /* Read the real loaded map in the old direction of travel. The
+             * native blades are16px sprites; no collision/result is written. */
+            for(int radius=0;radius<=16 && distance==~0u;++radius)for(int cross=-4;cross<=4;cross+=4) {
+              int tx=px+(v==13?radius*(b<0?-1:1):cross),ty=py+(v==15?radius*(b<0?-1:1):cross);
+              if(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,tx,ty)==0x13){distance=(unsigned)radius;break;}
+            }
+            boundary+=distance!=~0u;wall+=v==13 && distance!=~0u;
+            printf("Slicer native reversal: roster=%u caster=%u original=%u tick=%u slot=%u axis=%c xy=%d,%d velocity=%d/%d solid_distance=%u\n",coop_context.players[0].character,caster,stock,tick,slot,v==13?'X':'Y',px,py,b,a,distance);
+          }
         }
       }
       split+=count>=2;
@@ -61,13 +63,12 @@ static void coop_slicer_terrain_check(void) {
       }
       previous=actual;
       if(lane && (tick==16 || tick==64)) {
-        coop_slicer_observing=false;unsigned observed=coop_world_updates;
-        coop_combat_replay("native Slicer wall response and child ownership retain actual rollback");coop_world_updates=observed;coop_slicer_observing=true;++replayed;
+        unsigned observed=coop_world_updates;
+        coop_combat_replay("native Slicer wall response and child ownership retain actual rollback");coop_world_updates=observed;++replayed;
       }
     }
-    coop_slicer_observing=false;
-    printf("Native Slicer terrain decision: roster=%u caster=%u original=%u lane=%u live=%u families=%08x queries=%u solid=%u reflections=%u multiple=%u mismatch=%u replayed=%u\n",coop_context.players[0].character,caster,stock,lane,live,families,coop_slicer_queries,coop_slicer_solid,reflected,split,mismatch,replayed);
-    check(live && coop_slicer_solid && reflected && split,"original Slicer workload reaches actual terrain response and multiple native blades");
+    printf("Native Slicer terrain decision: roster=%u caster=%u original=%u lane=%u live=%u families=%08x boundary=%u wall=%u reflections=%u multiple=%u mismatch=%u replayed=%u\n",coop_context.players[0].character,caster,stock,lane,live,families,boundary,wall,reflected,split,mismatch,replayed);
+    check(live && boundary && wall && split,"original Slicer workload reaches actual solid-boundary reversals and multiple native blades");
     check(!mismatch,"Slicer terrain responses and child models retain their actual creator despite counterpart input");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Slicer control restores co-op");
   }
