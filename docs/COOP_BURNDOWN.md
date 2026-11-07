@@ -5881,7 +5881,7 @@ is supplied. Match idle and actual Fire/saber from the same current snapshot.
 The actual tagged saber stays active44 frames, with19 offensive hitbox frames,
 then retires naturally. Both idle and saber lanes run56 frames and generate
 29904 native stereo PCM frames at32040Hz. Both have0 guest sound-ring commands,
-0 CPU port requests/applies and0 SPC reads; port histories are empty rather
+0 CPU port requests/applies and0 logged SPC read events; port histories are empty rather
 than dropped/overwritten. The two PCM payloads are byte-identical per roster,
 including real non-silent background music (ranges -9018..9428 / -8952..8782).
 PCM SHA256 X-first fad2d2ee5e002f374de15ac5fa25b15ec91a56e51027f8e6bcaebfc20ed0a0ae;

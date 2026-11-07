@@ -54,24 +54,33 @@ static void coop_zero_firelock_check(const void *source,size_t n,unsigned boss) 
     killed=g_ram[boss] && g_ram[boss+10]==kind && !(g_ram[boss+0x27]&127);
   }
   check(killed,"actual native X projectile supplies the boss killing blow before the lock test");
-  unsigned waited=0;for(;waited<240 && coop_hurt_body(zero)[2]!=0x1e && g_ram[0xd1]==4 && g_ram[0xd2]==4;++waited)coop_zero_firelock_frame(0);
-  printf("Native Zero fire-lock prerequisite: roster=%u zero=%u held=%u kill_frames=%u waited=%u HP=%u lock=%02x scene=%u/%u active=%u combo=%u ready=%u slash=%u action=%02x/%02x\n",coop_context.players[0].character,zero,held,elapsed,waited,g_ram[boss+0x27]&127,g_ram[0x1f36],g_ram[0xd1],g_ram[0xd2],X2CoopRuntimeActive(),z->combo,z->ready,z->slash,coop_hurt_body(zero)[2],coop_hurt_body(zero)[3]);
-  check(coop_hurt_body(zero)[2]==0x1e && g_ram[0xd1]==4 && g_ram[0xd2]==4 && !z->slash,"real boss death reaches its native stage-clear action before departure");
-  unsigned locked=0,bypass=0,buster=0,offensive=0,replayed=0;
-  for(unsigned tick=0;tick<20;++tick) {
-    unsigned before=coop_hurt_body(zero)[2]==0x1e && g_ram[0xd1]==4 && g_ram[0xd2]==4;coop_zero_firelock_frame(tick==0?fire:0);locked+=before!=0;
-    if(before && z->slash) {
-      ++bypass;
-      const uint8_t *p=coop_hurt_owned_shot(zero,z->projectile);offensive+=p[0] && coop_word(p+0x3e)==0x5a53 && coop_word(p+0x20);
+  /* Reuse the established boss-result budget and its semantic departure
+   * mode. 1F36 and generic frozen-idle1E are not stage-clear markers here. */
+  unsigned waited=0;
+  for(;waited<1200 && !(g_ram[0xd1]==4 && g_ram[0xd2]==8);++waited)coop_zero_firelock_frame(0);
+  printf("Native Zero fire-lock prerequisite: roster=%u zero=%u held=%u kill_frames=%u waited=%u HP=%u scene=%u/%u active=%u combo=%u ready=%u action=%02x/%02x\n",coop_context.players[0].character,zero,held,elapsed,waited,g_ram[boss+0x27]&127,g_ram[0xd1],g_ram[0xd2],X2CoopRuntimeActive(),z->combo,z->ready,coop_hurt_body(zero)[2],coop_hurt_body(zero)[3]);
+  check(waited<1200 && g_ram[0xd1]==4 && g_ram[0xd2]==8 && !z->slash,"actual boss result reaches its established native departure mode");
+  size_t dn=RtlSaveSnapshotToMemory(ready,cap);check(dn,"naturally reached native departure snapshot saves");
+  for(unsigned lane=0;lane<2;++lane) {
+    check(RtlLoadSnapshotFromMemory(ready,dn),"neutral/Fire departure lanes restore the identical actual result");
+    unsigned locked=0,bypass=0,buster=0,offensive=0;
+    for(unsigned tick=0;tick<40;++tick) {
+      unsigned before=g_ram[0xd1]==4 && g_ram[0xd2]==8;
+      coop_zero_firelock_frame(lane && tick<20?fire:0);locked+=before!=0;
+      if(before && z->slash) {
+        ++bypass;const uint8_t *p=coop_hurt_owned_shot(zero,z->projectile);
+        offensive+=p[0] && coop_word(p+0x3e)==0x5a53 && coop_word(p+0x20);
+      }
+      if(before)for(unsigned slot=0;slot<9;++slot) {
+        const uint8_t *p=coop_hurt_owned_shot(zero,X2_COOP_SHOTS+slot*64);
+        buster+=p[0] && p[10]==3 && coop_word(p+0x3e)!=0x5a53;
+      }
     }
-    if(before)for(unsigned slot=0;slot<9;++slot) {
-      const uint8_t *p=coop_hurt_owned_shot(zero,X2_COOP_SHOTS+slot*64);
-      buster+=p[0] && p[10]==3 && coop_word(p+0x3e)!=0x5a53;
-    }
-    if(tick==8){coop_combat_replay("actual stage-clear lock and requested Zero attack survive rollback");replayed=1;}
+    coop_combat_replay("actual native departure and Fire request retain exact rollback replay");
+    for(unsigned tick=40;tick<1200-waited && !(g_ram[0xd1]==4 && g_ram[0xd2]==10 && g_ram[0xd3]==4);++tick)coop_zero_firelock_frame(0);
+    printf("Native Zero stage-clear fire-lock decision: roster=%u zero=%u lane=%u positive_geometry=%u locked_frames=%u slash_bypass=%u buster_samples=%u offensive=%u scene=%u/%u/%u active=%u\n",coop_context.players[0].character,zero,lane,positive,locked,bypass,buster,offensive,g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],X2CoopRuntimeActive());
+    check(locked && g_ram[0xd1]==4 && g_ram[0xd2]==10 && g_ram[0xd3]==4,"native stage-clear input control continues to the original password result");
+    if(bypass || buster)coop_zero_firelock_missing|=1u<<coop_context.players[0].character;
   }
-  printf("Native Zero stage-clear fire-lock decision: roster=%u zero=%u positive_geometry=%u locked_frames=%u slash_bypass=%u buster_samples=%u offensive=%u replayed=%u final_lock=%02x scene=%u/%u\n",coop_context.players[0].character,zero,positive,locked,bypass,buster,offensive,replayed,g_ram[0x1f36],g_ram[0xd1],g_ram[0xd2]);
-  check(locked && replayed,"native stage-clear lock actually covers the input attempt and rollback");
-  if(bypass || buster)coop_zero_firelock_missing|=1u<<coop_context.players[0].character;
   check(RtlLoadSnapshotFromMemory(source,n),"actual native fire-lock check restores its untouched boss source");free(ready);
 }
