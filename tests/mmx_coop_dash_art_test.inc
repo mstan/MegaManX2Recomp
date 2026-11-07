@@ -1,7 +1,9 @@
 /* VIS-010 native dash prerequisite: observe real auxiliary draw requests. */
 static unsigned coop_dash_drawing,coop_dash_calls[2][15];
+static uint8_t coop_dash_seen_draw[8192];
 static void coop_dash_draw_observe(CpuState *cpu,uint32_t pc) {
   (void)pc;if(!coop_dash_drawing)return;unsigned d=(cpu->D+cpu->X)&65535;
+  if(d>=0x900 && d<0x1fa0 && !coop_dash_seen_draw[d]) {coop_dash_seen_draw[d]=1;printf("Native dash drawn object: owner=%u DP=%04x X=%04x effective=%04x class=%02x state=%02x/%02x/%02x/%02x group=%02x pose=%02x tile=%02x xy=%u,%u\n",X2CoopRuntimeAttached()?coop_context.current:0,cpu->D,cpu->X,d,g_ram[d+10],g_ram[d],g_ram[d+1],g_ram[d+2],g_ram[d+3],g_ram[d+22],g_ram[d+23],g_ram[d+24],coop_word(g_ram+d+5),coop_word(g_ram+d+8));}
   if(d<X2_COOP_AUX || d>=X2_COOP_AUX+X2_COOP_AUX_BYTES || (d-X2_COOP_AUX)%32)return;
   unsigned seat=X2CoopRuntimeAttached()?coop_context.current:0;
   ++coop_dash_calls[seat][(d-X2_COOP_AUX)/32];
@@ -14,7 +16,7 @@ static void coop_dash_art_check(void) {
   for(unsigned lane=0;lane<3;++lane) {
     check(RtlLoadSnapshotFromMemory(saved,n),"native dash lane restores original ground");bool stock=!lane;unsigned caster=lane?lane-1:x;
     if(stock) {check(X2CoopContextSelect(&coop_context,g_ram,x),"native dash reference projects X");coop_context.anchor=(uint8_t)x;check(X2CoopRuntimeDetach(),"dash reference runs original single-player code");}
-    memset(coop_dash_calls,0,sizeof(coop_dash_calls));coop_dash_drawing=1;
+    memset(coop_dash_calls,0,sizeof(coop_dash_calls));memset(coop_dash_seen_draw,0,sizeof(coop_dash_seen_draw));coop_dash_drawing=1;
     unsigned seen=0,visible=0,dashes=0,last=0;
     for(unsigned tick=0;tick<80;++tick) {
       if(stock)g_ram[X2_COOP_BODY+0x28]=128;else for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
