@@ -5582,3 +5582,13 @@ Production src/, CMake and pins remain9929f22/X2RS19/X2CC10. Current284 active=
 187PASS+24I+73U=97open;64OUT. This continuation closes OBJ-009 and confirms one
 new deferred gap. The healthy two-Windows-machine NET-017 capacity job remains
 queued under measured SERVER pressure; it has not run gameplay or earned credit.
+
+
+E97 cleanup removes the exact-hash, terminal, inactive superseded one-roster
+eeedf8c QA executable without force; e97-qa-cleanup.log records identity/bytes.
+Keep the final6d82701, accepted ground216d896/current-solid9160087 and raw logs.
+The bounded follow-up focus check selects WPN-003 as the next local decision
+while the healthy LAN request waits: use the existing original hit/immunity
+lanes and class11 Crystal reflector, observe real native first-contact exits
+and retries plus projectile response/rollback. No new rooms, Crystal-freeze
+fixtures or cadence tooling. This is the next action, not an evaluated result.

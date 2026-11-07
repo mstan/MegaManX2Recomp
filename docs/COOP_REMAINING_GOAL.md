@@ -107,6 +107,16 @@ E97; stop more cadence instrumentation and defer its repair. Do not infer a
 host timing regression from display counts or count prepared measurements as
 acceptance. Confirmed defects join the24 deferred gaps.
 
+While the real LAN request waits, the bounded E97 focus check selects WPN-003
+as the next local decision. Adapt the existing coop_shared_hit_check() original
+hit/immunity lanes and actual class11 Crystal reflector. Observe the already
+hooked native projectile-scan exits and counterpart retries: retry only after
+a genuine native miss; actual damage, immune and reflected/blocked responses
+must consume the original first-contact opportunity. Require actual projectile
+response and rollback, not HP alone. Reuse the working native weapon-selection
+setup; stop new room searches, Crystal-freeze/rider preparation and more cadence
+instrumentation. Retain each required response as unverified until witnessed.
+
 ## Resume the existing work
 
 - Workspace: `G:/Temp/Codex/mmx2-coop`, branch `feat/x2-coop`.
