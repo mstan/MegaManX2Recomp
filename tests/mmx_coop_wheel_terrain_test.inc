@@ -1,6 +1,7 @@
 /* WPN-016: reuse the original body-capsule area's unmodified terrain.
  * No projectile, collision tile, destruction flag or retirement is supplied. */
 enum { COOP_WHEEL_CELLS=8*12 };
+static unsigned coop_wheel_hold_y;
 static void coop_wheel_map(uint8_t out[COOP_WHEEL_CELLS]) {
   for(unsigned y=0;y<12;++y)for(unsigned x=0;x<8;++x)
     out[y*8+x]=(uint8_t)X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1536+x*16,1024+y*16);
@@ -8,7 +9,7 @@ static void coop_wheel_map(uint8_t out[COOP_WHEEL_CELLS]) {
 static void coop_wheel_float(unsigned caster,bool stock) {
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
     uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
-    coop_place(b,seat==(stock?0:caster)?1568:1504,994);
+    coop_place(b,seat==(stock?0:caster)?1568:1504,coop_wheel_hold_y);
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
   }
 }
@@ -25,8 +26,17 @@ static void coop_wheel_terrain_check(void) {
     if(stock) {coop_context.anchor=(uint8_t)caster;check(X2CoopRuntimeDetach(),"Wheel terrain control runs detached original X");}
     else {check(X2CoopContextSelect(&coop_context,g_ram,anchor),"Wheel setup restores actual world ownership");X2CoopRuntimeStateLoaded();}
     coop_charged_native_select(8,caster,stock);
+    coop_wheel_hold_y=994;
     coop_wheel_float(caster,stock);coop_charged_native_frame(SNES_PAD_RIGHT<<((stock?0:caster)*12),8);
     coop_wheel_float(caster,stock);coop_charged_native_frame(0,8);
+    unsigned settled=0;const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+    for(;settled<120 && !(body[0x2b]&4);++settled) {
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
+      coop_charged_native_frame(0,8);body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+    }
+    coop_wheel_hold_y=coop_word(body+8);
+    printf("Native Wheel ground prerequisite: stock=%u roster=%u lane=%u settled=%u action=%02x/%02x ground=%02x xy=%u,%u foot_class=%02x\n",stock,coop_context.players[0].character,lane,settled,body[2],body[3],body[0x2b],coop_word(body+5),coop_wheel_hold_y,X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(body+5),coop_wheel_hold_y+17));
+    check(settled<120 && (body[0x2b]&4) && coop_wheel_hold_y<1056,"original player genuinely lands above the target hidden-floor area before Wheel input");
     uint8_t start[COOP_WHEEL_CELLS],after[COOP_WHEEL_CELLS];coop_wheel_map(start);
     if(!lane) {
       memcpy(initial,start,sizeof(initial));
