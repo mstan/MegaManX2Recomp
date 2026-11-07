@@ -9,6 +9,63 @@ static void coop_hunter_award_frame(unsigned input,bool stock) {
 static unsigned coop_hunter_parts_mask(void) {
   unsigned mask=0;for(unsigned i=0;i<3;++i)if(g_ram[0x1fd6+i]&128)mask|=1u<<i;return mask;
 }
+static unsigned coop_hunter_password_entry;
+static void coop_hunter_password_redirect(CpuState *cpu,uint32_t pc) {
+  (void)cpu;(void)pc;
+  if(coop_hunter_password_entry) {
+    coop_hunter_password_entry=0;
+    /* Navigation assist only: both native modal routines have the same
+     * PHP/PHD/RTS caller contract. Encode/validate/decode stay original. */
+    interp_bridge_pre_opcode_redirect(0x00edcb);
+  }
+}
+static void coop_hunter_password_pad(unsigned input) {
+  frame(input);frame(input);frame(0);frame(0);
+}
+static void coop_hunter_password_check(bool stock,unsigned expected) {
+  /* This is the original result/password boundary, not a victory check.
+   * Earlier native victory/navigation is bypassed; no password/output or
+   * restored part bit is supplied by the test. */
+  memset(g_ram+0x1e58,0,0x48);g_ram[0xd0]=2;g_ram[0xd1]=4;g_ram[0xd2]=10;g_ram[0xd3]=4;
+  unsigned elapsed=0;
+  for(;elapsed<2400;++elapsed) {
+    frame(!g_ram[0x1e58] && elapsed%12==0?SNES_PAD_B:0);
+    if(g_ram[0x1e58] && g_ram[0x1e59]==4)break;
+  }
+  printf("Native part password display: stock=%u roster=%u elapsed=%u mode=%u/%u/%u modal=%u/%u mask=%u/%u\n",stock,coop_context.players[0].character,elapsed,g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x1e58],g_ram[0x1e59],coop_hunter_parts_mask(),expected);
+  check(elapsed<2400 && coop_hunter_parts_mask()==expected,"original native password display encodes the acquired part inventory");
+  uint8_t code[16];memcpy(code,g_ram+0xffcb,16);
+  printf("Native part password code:");for(unsigned i=0;i<16;++i){check(code[i]<8,"native password digit has original keypad range");printf("%u",code[i]);}puts("");
+  coop_hunter_password_pad(SNES_PAD_START);
+  for(elapsed=0;elapsed<240 && g_ram[0x1e58];++elapsed)frame(0);
+  check(!g_ram[0x1e58],"normal Start leaves the native password display");
+  /* Discard inventory and the game's cached password. The transcript must
+   * be re-entered with native buttons, and the native decoder must supply
+   * the restored parts. Original user saves/settings are isolated. */
+  memset(g_ram+0x1fd6,0,3);memset(g_ram+0xffcb,0,16);memset(g_ram+0x1e58,0,0x48);
+  coop_hunter_password_entry=1;
+  check(interp_bridge_add_pre_opcode_hook(0x00ef41,coop_hunter_password_redirect),"password navigation uses the original input modal");
+  g_ram[0xd0]=2;g_ram[0xd1]=4;g_ram[0xd2]=10;g_ram[0xd3]=4;
+  for(elapsed=0;elapsed<2400;++elapsed) {frame(0);if(!coop_hunter_password_entry && g_ram[0x1e58] && g_ram[0x1e59]==4)break;}
+  printf("Native part password input: stock=%u roster=%u elapsed=%u modal=%u/%u cursor=%u,%u mask=%u\n",stock,coop_context.players[0].character,elapsed,g_ram[0x1e58],g_ram[0x1e59],g_ram[0x1e5c],g_ram[0x1e5f],coop_hunter_parts_mask());
+  check(elapsed<2400 && !coop_hunter_parts_mask() && !g_ram[0x1e5c] && !g_ram[0x1e5f],"native password entry starts with discarded progress and its original first cell");
+  for(unsigned i=0;i<16;++i) {
+    check(g_ram[0x1e5c]==i%4 && g_ram[0x1e5f]==i/4,"native cursor owns the requested password cell");
+    for(unsigned digit=0;digit<code[i];++digit)coop_hunter_password_pad(SNES_PAD_Y);
+    check(g_ram[0x1e74+i]==code[i],"native keypad buttons reproduce the generated password cell");
+    if(i<15) {
+      coop_hunter_password_pad(SNES_PAD_RIGHT);
+      if(i%4==3)coop_hunter_password_pad(SNES_PAD_DOWN);
+    }
+  }
+  check(!coop_hunter_parts_mask(),"entering digits alone never supplies acquired progress");
+  coop_hunter_password_pad(SNES_PAD_START);
+  for(elapsed=0;elapsed<120 && g_ram[0x1e59]!=6 && g_ram[0x1e59]!=10;++elapsed)frame(0);
+  printf("Native part password restore: stock=%u roster=%u elapsed=%u modal=%u/%u message=%u parts=%02x/%02x/%02x mask=%u/%u\n",stock,coop_context.players[0].character,elapsed,g_ram[0x1e58],g_ram[0x1e59],g_ram[0x1e98],g_ram[0x1fd6],g_ram[0x1fd7],g_ram[0x1fd8],coop_hunter_parts_mask(),expected);
+  check(g_ram[0x1e59]==6 && g_ram[0x1e98]==8 && coop_hunter_parts_mask()==expected,
+      "original password validation/decoder restores exactly the acquired Zero parts");
+  if(!stock)coop_combat_replay("native password acceptance and restored shared progress survive actual rollback");
+}
 static void coop_hunter_persist_check(bool stock,unsigned boss,unsigned expected) {
   /* Test persistence from an actual earned award, not a supplied result.
    * Earlier parts in the all-parts lane are inventory prerequisites. */
@@ -51,6 +108,10 @@ static void coop_hunter_persist_check(bool stock,unsigned boss,unsigned expected
     check(elapsed<2400 && coop_hunter_parts_mask()==expected && g_ram[0x1fb3]==lives-(path?0u:1u),
         "actual native retry/stage initialization preserves exactly the acquired parts and original life rule");
     if(!stock)coop_combat_replay("native part persistence and re-enrolled owners survive actual rollback");
+  }
+  if(getenv("MMX2_HUNTER_PASSWORD_PROBE")) {
+    check(RtlLoadSnapshotFromMemory(earned,n),"password persistence starts from the actual earned source");
+    coop_hunter_password_check(stock,expected);
   }
   check(RtlLoadSnapshotFromMemory(earned,n),"part persistence restores actual post-award source");free(earned);
 }
