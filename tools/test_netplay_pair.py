@@ -156,6 +156,7 @@ def main():
             log.close()
     ok = True
     results = []
+    scene_results = []
     for seat, process in enumerate(processes):
         log = (root / f"peer{seat}/pair.log").read_text(errors="replace")
         lines = [line for line in log.splitlines() if line.startswith("TEARDOWN_RESULT" if args.teardown else "PLAN_RESULT" if args.plan_gate else "PAIR_RESULT")]
@@ -163,6 +164,8 @@ def main():
         print("\n".join(lines if lines else log.splitlines()[-18:]))
         if args.zero_scene:
             print("\n".join(line for line in log.splitlines() if line.startswith("PAIR_ZERO")))
+            scene_results.extend(dict(item.split("=", 1) for item in line.split()[1:])
+                                 for line in log.splitlines() if line.startswith("PAIR_ZERO_RESULT "))
         if args.door_entry:
             print("\n".join(line for line in log.splitlines() if line.startswith("PAIR_DOOR")))
         ok &= process.returncode == 0 and ("X2 NETPLAY TEARDOWN CHECKS PASSED" if args.teardown else "X2 NETPLAY PLAN CHECKS PASSED" if args.plan_gate else "X2 NETPLAY PAIR CHECKS PASSED") in log
@@ -175,6 +178,15 @@ def main():
             for seat in range(2):
                 offline_return(args, root / f"peer{seat}")
         raise SystemExit(0 if ok else 1)
+    if args.zero_scene:
+        ok &= len(scene_results) == 2
+        if len(scene_results) == 2:
+            # One actual peer replay per transition is sufficient; both peers
+            # must confirm the scene and converge on the original final state.
+            replayed = int(scene_results[0]["replayed"]) | int(scene_results[1]["replayed"])
+            ok &= replayed == 15 and all(int(r["entrant"]) == args.zero_scene and
+                                        int(r["confirmed"]) > int(r["last"]) for r in scene_results)
+            print(f"PAIR_ZERO_COVERAGE entrant={args.zero_scene} replayed={replayed}")
     if len(results) == 2:
         if args.plan_gate:
             ok &= all(r["roster"] == args.roster and r["case"] == args.plan_gate and

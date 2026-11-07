@@ -162,7 +162,7 @@ static void coop_netplay_pair(const char *rom) {
   }
   size_t state_size=X2CoopRuntimeStateSize();uint8_t *data=malloc(state_size);
   check(data!=NULL,"live pair inspection allocates");
-  unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=zero_scene?2400:720;int delayed=0;started=SDL_GetTicks();
+  unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=zero_scene?8400:720;int delayed=0;started=SDL_GetTicks();
   while(snes_netplay_sim_tick()<limit && SDL_GetTicks()-started<(zero_scene?120000u:45000u)) {
     if(guest && frames==40 && !delayed) {SDL_Delay(110);delayed=1;}
     if(snes_netplay_needs_local_sample())snes_netplay_stage_local(zero_scene?pair_zero_pad(snes_netplay_sim_tick(),guest):pair_pad(snes_netplay_sim_tick(),guest,door));

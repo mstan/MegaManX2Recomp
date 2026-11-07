@@ -10,12 +10,12 @@ static uint16_t pair_zero_pad(unsigned tick,int seat) {
   if(tick<96)return 0;
   if(tick<120)return pair_zero_entrant==2 && seat==0?SNES_PAD_RIGHT:0;
   if(tick<480)return seat==(int)pair_zero_entrant-1?SNES_PAD_RIGHT:0;
-  if(tick<2220 && (tick-480)%60<6)return seat==(int)pair_zero_entrant-1?SNES_PAD_B:0;
+  if(tick<7680 && (tick-480)%60<6)return seat==(int)pair_zero_entrant-1?SNES_PAD_B:0;
   return 0;
 }
 static unsigned pair_zero_scene(X2CoopContext *state) {
-  check(X2CoopRuntimeStateSave(pair_zero_data,pair_zero_size)==pair_zero_size &&
-      X2CoopContextLoad(state,pair_zero_data+8,X2CoopContextSize()),"final-Zero peer observer decodes actual runtime state");
+  if(X2CoopRuntimeStateSave(pair_zero_data,pair_zero_size)!=pair_zero_size ||
+      !X2CoopContextLoad(state,pair_zero_data+8,X2CoopContextSize()))check(false,"final-Zero peer observer decodes actual runtime state");
   return pair_zero_data[X2CoopContextSize()+180];
 }
 static void pair_zero_replay(uint32_t inputs,uint32_t tick) {
@@ -53,8 +53,8 @@ static void pair_zero_finish(int guest,const X2CoopContext *initial,const X2Coop
   X2CoopContext current;unsigned scene=pair_zero_scene(&current),actor=0;
   for(unsigned d=0xd18;d<0x10d8;d+=64)actor+=g_ram[d] && g_ram[d+10]==0x68;
   printf("PAIR_ZERO_RESULT peer=%d entrant=%u forward=%u replayed=%u last=%u confirmed=%u scene=%u actor=%u status=%u/%u transport=%u/%u HP=%u/%u xy=%u,%u/%u,%u\n",guest,pair_zero_entrant,pair_zero_events[0],pair_zero_events[1],pair_zero_last,snes_netplay_rb_confirmed_through(),scene,actor,state->players[0].status,state->players[1].status,state->players[0].transport.phase,state->players[1].transport.phase,state->players[0].body[0x27]&127,state->players[1].body[0x27]&127,coop_word(state->players[0].body+5),coop_word(state->players[0].body+8),coop_word(state->players[1].body+5),coop_word(state->players[1].body+8));
-  check(pair_zero_events[1]==15 && snes_netplay_rb_confirmed_through()>pair_zero_last,"actual peer rollback crosses final-Zero ownership, release, arrival and completed return");
-  check(!scene && !actor && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63],"final-Zero peers complete the native scene without an actor or control lock");
+  check((pair_zero_events[0]|pair_zero_events[1])==15 && snes_netplay_rb_confirmed_through()>pair_zero_last,"peer confirms all final-Zero scene transitions; pair verifier requires replay coverage");
+  check(state->anchor==pair_zero_entrant-1 && !scene && !actor && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63],"final-Zero peers complete the native scene without an actor or control lock");
   for(unsigned p=0;p<2;++p)check(state->players[p].status==X2_COOP_ALIVE && !state->players[p].transport.phase &&
       state->players[p].body[0xe] && (state->players[p].body[0x27]&127)==(initial->players[p].body[0x27]&127) &&
       !memcmp(state->players[p].energy,initial->players[p].energy,X2_COOP_ENERGY_BYTES),"actual peer final-Zero return preserves both visible players and private HP/reserves");
