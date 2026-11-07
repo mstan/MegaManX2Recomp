@@ -4882,3 +4882,61 @@ binary or acceptance is claimed before that build and actual Windows QA.
 The remaining count is still182PASS+20I+82U=102open. E85 follow-up central push
 completed266.8s/0; post-push automatic backup/export warned that the local
 Dolt endpoint was unavailable, without changing the completed remote push.
+
+
+## E86: retry and personal-force checks prepared; no new acceptance yet
+
+The previous corrected retry sourceee1a57b builds child0, QA SHA256
+2bc0bffd34055d8bcf9dd8e7b5ba9fae1921e344732611d7a7d1f57a98e62ec7.
+`retry-link-server-result.json` child1 rejects another prerequisite: it reads
+the actual native29:D637 record at WRAMFA0C (class11/sub00, original373/872),
+but selecting it before the native-width view settles lets normal culling
+remove it during four neutral frames. Its flag is00 before retry begins.
+This is not a retry/co-op defect or pass. The exact rejected SERVER executable
+was removed (`retry-link-cleanup.log`), and disposable profiles auto-clean.
+
+Test-onlyef71947 first settles the selected view, then uses normal Right/Jump
+input to bring the same native actor into the visible original screen. It
+requires a native visible body, in-range screen coordinates and the actual
+consumed-record link before supplying the existing zero-HP retry prerequisite.
+No scanner, record, allocation, decrement or replay result is supplied.
+`retry-visible-build-result.json` child0; QA SHA256
+2677d05d2d142ffbdb9b2e9875587b7fddb07a426468565394c281e764f897b1.
+The identified SERVER executable mmx_retry_ef71947.exe and
+`retry-visible-server-job.json` are queued for measured CPU capacity
+(session16456). CAM-007 remains U until actual original/co-op comparison,
+both owner/roster/view cases and current-state replay succeed.
+
+While that request waits, test-only0525208 prepares the existing actual
+cocoon-boss setup for a bounded personal-force prerequisite observation. It
+compares neutral original X with overlapping protected co-op bodies under
+either owner, for600 updates per lane. It supplies only relative placement,
+starting velocity and protection, never boss/force/phase/result flags. This
+is not a wind pass: first identify a genuine original personal-force phase
+and separate gravity, hurt, scripts or ordinary locomotion from the force.
+No broader boss-pattern/location audit is added. NAT-014/DMG-013 remain U.
+
+`wind-phase-build-result.json` child0, QA SHA256
+d08cc0f9f3846ca405dc8604205acaaa3f7e09976160902d6dfa5fea9db1b7d3.
+`wind-phase-windows-job.json` can use either Windows target when headroom fits;
+its original/reference/co-op lanes stay on the same selected host. It is
+queued as session62339. Frozen mmx_wind_0525208.exe copies are retained in
+local build-coop-title and the known SERVER staging directory until evaluation.
+The duplicate prepared include was removed after matching its retained test
+source. Both queued jobs preserve desktop focus and mute output. No Linux pass.
+
+One bounded source check resolves the shared-handler question for STY009..011:
+the native flag writes are distinct:04:BAA6 stores current-stage|C0 to1FD6;
+29:9D9A does the same to1FD7;29:A7A2 does the same to1FD8. The first two then
+call08:DC64; the third continues through29:AC40. Generated native bodies
+retain these writes. Earlier all-parts80 prerequisites used for branch/ending
+qualification do not demonstrate these actual awards. Preserve the individual
+acquisition contracts; no fight, award, persistence or pass is credited by
+this source identification, and no inventory rows are added.
+
+Current284 active=182PASS+20I+82U=102open,64 historical OUT. Runtime9929f22,
+X2RS19/X2CC10, dependencies and source ROM identities are unchanged. The
+central Dolt endpoint was unavailable after the previous completed push; the
+normal central `bd dolt start` restored port30835 without killing shared work.
+The main issue remains in progress under its existing owner. Continue U
+evaluation; the20 implementation gaps remain deferred.
