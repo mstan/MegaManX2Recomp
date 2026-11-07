@@ -63,6 +63,21 @@ remain U. After evaluation, implement and validate the accumulated gaps
 before completing the co-op burndown or releasing. Record findings in the
 existing records without gratuitously expanding the inventory. A rejected approach does not waive a required outcome.
 
+## Next independent evaluation
+
+The bounded E92/E93 focus check selects NET-024 next. Reuse the actual
+`coop_netplay_pair()` lobby/session paths in `tests/mmx_netplay_test.inc` and
+`tools/test_netplay_desktop.py`'s existing isolated-save/offline-preference
+checks. Exercise waiting-room cancel and active-session disconnect, then run
+actual offline native control before exiting. Verify restored own settings,
+local source paths, persistence and cleared stale online held input. A preserved
+`.sav` sentinel alone does not establish native progress or resumed gameplay;
+resolve the game's actual persistence contract and observe offline execution.
+Keep this on Windows; same-host teardown does not qualify separate-machine
+NET-017/018. Add demonstrated defects to I, without broadening the transport
+harness or inventing room prerequisites. Stop native-art fixture work now that
+VIS-011/VIS-014 are decided; repair them during the final I phase.
+
 ## Resume the existing work
 
 - Workspace: `G:/Temp/Codex/mmx2-coop`, branch `feat/x2-coop`.
