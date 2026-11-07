@@ -20,20 +20,20 @@ static unsigned coop_mine_pad(unsigned seat,unsigned tick) {
   return ((tick<24)^seat)?SNES_PAD_UP:SNES_PAD_DOWN;
 }
 static void coop_mine_prepare(void) {
-unsigned anchor=coop_context.anchor;
-unsigned safe_x=coop_word(coop_hurt_body(0)+5),safe_y=coop_word(coop_hurt_body(0)+8);
-for(unsigned seat=0;seat<2;++seat) {
-  check(X2CoopContextSelect(&coop_context,g_ram,seat),"Mine prerequisite projects its owner's native inventory");
-  g_ram[X2_COOP_ENERGY+12]=0;g_ram[X2_COOP_ENERGY+13]=0xdc;
-  g_ram[X2_COOP_BODY+0x33]=14;g_ram[X2_COOP_BODY+0x67]=g_snes->cart->rom[0x32f56+7];
-  g_ram[X2_COOP_BODY+0x69]&=191;g_ram[X2_COOP_BODY+0x28]=128;
-  /* Reuse the already grounded primary position; the contact fixture's
-   * secondary body overlaps the hostile and cannot be a flight control. */
-  coop_place(g_ram+X2_COOP_BODY,safe_x,safe_y);
-  memcpy(g_ram+X2_COOP_BODY+0x22,g_ram+X2_COOP_BODY+5,2);memcpy(g_ram+X2_COOP_BODY+0x24,g_ram+X2_COOP_BODY+8,2);
-  memset(g_ram+X2_COOP_BODY+0x1a,0,4);
-}
-check(X2CoopContextSelect(&coop_context,g_ram,anchor),"Mine prerequisite restores world ownership");
+  unsigned anchor=coop_context.anchor;
+  unsigned safe_x=coop_word(coop_hurt_body(0)+5),safe_y=coop_word(coop_hurt_body(0)+8);
+  for(unsigned seat=0;seat<2;++seat) {
+    check(X2CoopContextSelect(&coop_context,g_ram,seat),"Mine prerequisite projects its owner's native inventory");
+    g_ram[X2_COOP_ENERGY+12]=0;g_ram[X2_COOP_ENERGY+13]=0xdc;
+    g_ram[X2_COOP_BODY+0x33]=14;g_ram[X2_COOP_BODY+0x67]=g_snes->cart->rom[0x32f56+7];
+    g_ram[X2_COOP_BODY+0x69]&=191;g_ram[X2_COOP_BODY+0x28]=128;
+    /* Reuse the already grounded primary position; the contact fixture's
+     * secondary body overlaps the hostile and cannot be a flight control. */
+    coop_place(g_ram+X2_COOP_BODY,safe_x,safe_y);
+    memcpy(g_ram+X2_COOP_BODY+0x22,g_ram+X2_COOP_BODY+5,2);memcpy(g_ram+X2_COOP_BODY+0x24,g_ram+X2_COOP_BODY+8,2);
+    memset(g_ram+X2_COOP_BODY+0x1a,0,4);
+  }
+  check(X2CoopContextSelect(&coop_context,g_ram,anchor),"Mine prerequisite restores world ownership");
 }
 static unsigned coop_mine_owner_bad,coop_mine_terrain_positive;
 static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
