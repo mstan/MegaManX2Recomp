@@ -46,7 +46,13 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     check(X2CoopContextSelect(&coop_context,g_ram,caster),"Crystal prerequisite selects its caster context");
     g_ram[X2_COOP_BODY+0x33]=2;g_ram[X2_COOP_BODY+0x67]=rom[0x32f57];
     check(X2CoopContextSelect(&coop_context,g_ram,coop_context.anchor),"Crystal prerequisite restores the native world owner");
-    if(stock){check(X2CoopContextSelect(&coop_context,g_ram,caster),"original Crystal control selects native X");coop_context.anchor=(uint8_t)caster;check(X2CoopRuntimeDetach(),"Crystal support control runs original single-player code");}
+    if(stock){
+      check(X2CoopContextSelect(&coop_context,g_ram,caster),"original Crystal control selects native X");coop_context.anchor=(uint8_t)caster;
+      check(X2CoopRuntimeDetach(),"Crystal support control runs original single-player code");
+      /* As in the detached pit/capsule controls, use original ISA while
+       * retaining the same contact observers at compiled boundaries. */
+      X2CoopControllerSetRoutingEnabled(true);
+    }
     unsigned block=0,emitted=0,reserve=coop_crystal_energy(caster,stock),initial_hp=g_ram[enemy+0x27]&127;
     for(unsigned tick=0;tick<120 && !block;++tick) {
       coop_hit_frame(enemy,!emitted?SNES_PAD_Y<<(stock?0:caster*12):0,stock,true);
