@@ -13,6 +13,7 @@ static void coop_height_return_frame(unsigned input) {
 }
 static void coop_height_return_check(const void *ready,size_t n) {
   check(interp_bridge_add_pre_opcode_hook(0x0587c8,coop_height_return_observe) && interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"moving-floor return observes actual native support and the existing world boundary");
+  const size_t cap=2u*1024u*1024u;uint8_t *control=malloc(cap);check(control!=NULL,"returned floor control comparison allocates");
   for(unsigned seat=0;seat<2;++seat) {
     check(RtlLoadSnapshotFromMemory(ready,n),"moving-floor return restores both living arena bodies");
     unsigned floor=0;for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x45)floor=d;
@@ -49,13 +50,28 @@ static void coop_height_return_check(const void *ready,size_t n) {
     }
     coop_height_return_active=0;
     check(coop_height_return_contacts && !coop_height_return_bad && (coop_hurt_body(seat)[0x2c]&4) && progress && g_ram[floor],"returned body receives real native support while the original shared floor keeps moving");
+    size_t cn=RtlSaveSnapshotToMemory(control,cap);check(cn,"returned floor control saves its actual native position");
+    check(X2CoopContextSelect(&coop_context,g_ram,seat),"original returned-floor control projects the same body");coop_context.anchor=(uint8_t)seat;
+    check(X2CoopRuntimeDetach(),"returned-floor collision reference runs original single-player code");X2CoopControllerSetRoutingEnabled(true);
+    unsigned original_start=coop_word(g_ram+X2_COOP_BODY+5);
+    for(unsigned tick=0;tick<16;++tick){g_ram[X2_COOP_BODY+0x28]=128;coop_charged_native_frame(SNES_PAD_RIGHT,1);}
+    unsigned original_end=coop_word(g_ram+X2_COOP_BODY+5);
+    check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(control,cn),"returned floor comparison restores the same co-op source");
     unsigned start=coop_word(coop_hurt_body(seat)+5);
     for(unsigned tick=0;tick<16;++tick) {
       for(unsigned p=0;p<2;++p)coop_hurt_body(p)[0x28]=128;
       coop_charged_native_frame(SNES_PAD_RIGHT<<(seat*12),1);
     }
     unsigned end=coop_word(coop_hurt_body(seat)+5);
-    check(end>start+8,"returned moving-floor rider resumes actual directional control");
+    printf("Native returned-floor control: roster=%u seat=%u original_right=%u->%u coop_right=%u->%u action=%02x/%02x ground=%02x/%02x locks=%02x/%02x/%02x\n",coop_context.players[0].character,seat,original_start,original_end,start,end,coop_hurt_body(seat)[2],coop_hurt_body(seat)[3],coop_hurt_body(seat)[0x2b],coop_hurt_body(seat)[0x2c],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63]);
+    check((int)end-(int)start==(int)original_end-(int)original_start,"returned rider retains the original native Right collision result");
+    if(end<=start+8) {
+      unsigned left_start=end;
+      for(unsigned tick=0;tick<16;++tick){for(unsigned p=0;p<2;++p)coop_hurt_body(p)[0x28]=128;coop_charged_native_frame(SNES_PAD_LEFT<<(seat*12),1);}
+      unsigned left_end=coop_word(coop_hurt_body(seat)+5);
+      printf("Native returned-floor left control: roster=%u seat=%u X=%u->%u\n",coop_context.players[0].character,seat,left_start,left_end);
+      check(left_end+8<left_start,"native Right obstruction still permits actual returned-rider Left movement");
+    }
     for(unsigned p=0;p<2;++p) {
       check(coop_context.players[p].status==X2_COOP_ALIVE && (coop_hurt_body(p)[0x27]&127)==hp[p] && !memcmp(reserves[p],coop_context.players[p].energy,X2_COOP_ENERGY_BYTES),"moving-floor return preserves each living actor's injured HP and personal reserves");
     }
@@ -63,5 +79,5 @@ static void coop_height_return_check(const void *ready,size_t n) {
     printf("Native height-floor return result: roster=%u seat=%u beam=%u support=%02x contacts=%u bad=%u floor_progress=%u X=%u->%u HP=%u/%u lives=%u/%u\n",coop_context.players[0].character,seat,beam,coop_hurt_body(seat)[0x2c],coop_height_return_contacts,coop_height_return_bad,progress,start,end,coop_hurt_body(0)[0x27]&127,coop_hurt_body(1)[0x27]&127,g_ram[0x1fb3],lives);
     coop_combat_replay("returned moving-floor control and ongoing floor motion survive rollback");
   }
-  check(RtlLoadSnapshotFromMemory(ready,n),"moving-floor return restores the original live arena");
+  check(RtlLoadSnapshotFromMemory(ready,n),"moving-floor return restores the original live arena");free(control);
 }
