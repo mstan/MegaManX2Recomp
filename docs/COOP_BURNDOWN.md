@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,190 passes,94 open** (26 known implementation gaps and68 partial/
+items,192 passes,92 open** (26 known implementation gaps and66 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -5961,3 +5961,41 @@ source/QA/raw results for reuse; audited superseded prototype executables may
 be removed. Broader ZER-028 requirements remain open. Current284=
 190PASS+26I+68U=94open,64OUT. Continue independent U checks before final26-gap
 implementation/validation and release gates.
+
+
+## E106: capsule and one-shot story ownership reuse closes two stale rows
+
+NAT-015 and SCN-005 pass from accepted Windows native evidence on unchanged
+production handlers. Capsule class4D initializer29:930B/contact08:D752 selects
+eligible living, non-transporting X before the generic contact retry, and
+refuses contact without X. Source936b45cd/ac1afcdb is unchanged. E16-E19/E39
+qualify the four armor capsules and Shoryuken contact/grant, recorded commands,
+native terminators and counterpart restoration in both rosters. Reuse
+capsule-final-reference-windows, capsule-final-windows, capsule-arms-windows,
+capsule-body-commands-windows, capsule-head-final-windows,
+capsule-absent-release and secret-capsule-final-{stock,present}-windows
+result receipts (all child0). The earlier capsule-absent-windows/guard failures
+are rejected setup/oracle attempts, not the accepted absent-X release check.
+
+Final-Zero29:BA71/BA79 uses its separate original coordinate/scene path
+(01264b6e/ac1afcdb), rather than a generic contact retry. Either living entrant
+is valid; X-only capsule rules do not make final-Zero entry X-only. E08 and
+E57/E58 qualify both rosters/either entrant, both parts branches and original
+scene/return/Sigma flow. Verified current Windows receipts: sty001-windows-
+native-return, sty003/004/005/008-server-native, sty006-server-current19-beams
+(all result.json child0). Earlier sty001-current19-beams is not acceptance.
+E61/E62 original story-role/ending evidence remains accepted; verified
+sigma-sty001/002/003/004/006/007/008-server-result.json0. Native story Zero and
+canonical blue X stay distinct from playable Zero. Current native report
+story-windows-native19-evidence/sty003 records actual coordinate entry,
+parked counterpart, original live32HP fight, native continuation and31-frame
+WRAM/private-state/pixel replay. Earlier progression/health/position assists
+remain explicit; these checks do not claim actual Hunter part acquisition.
+
+The current production src/, CMake and pins remain9929f22/X2RS19/X2CC10;
+no new build, gameplay rerun, runtime repair or content inventory is needed.
+Remove NAT-015's unrelated G015 moving-platform mapping; retain G058/G059.
+SCN-016 unavailable-X deaths/interruption, STY-009..012 actual Hunter awards
+and VIS-009 earned armor art keep their existing open acceptance criteria.
+Current284=192PASS+26I+66U=92open;64OUT. Continue independent U decisions before
+the final implementation/validation phase and required release gates.

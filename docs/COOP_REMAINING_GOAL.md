@@ -21,7 +21,10 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:190PASS,26I and68U (94open).
+The current active ledger is284 co-op criteria:192PASS,26I and66U (92open).
+E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
+and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
+death/interruption SCN-016 and actual Hunter awards STY-009..012 remain open.
 E92 adds VIS-011 native follow-up class1D charged-buster art corruption and
 VIS-014 missing P2 X pre-emission charge effect to the deferred repair list.
 Independent original Cx4/OAM/VRAM and actual PPU private composition establish
