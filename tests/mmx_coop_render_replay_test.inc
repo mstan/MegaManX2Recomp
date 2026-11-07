@@ -19,7 +19,7 @@ static void coop_render_replay_check(void) {
       check(RtlLoadSnapshotFromMemory(start,sn),"redraw-count branch restores the same actual native start");
       for(unsigned tick=0;tick<16;++tick) {
         unsigned pad=SNES_PAD_Y|(tick<8?SNES_PAD_RIGHT:0);frame(pad|(pad<<12));
-        if(branch)for(unsigned draw=0;draw<=tick%3;++draw)CaptureSimulationFrame(1);
+        if(branch)for(unsigned draw=0;draw<=tick%3;++draw)X2DrawPpuFrame();
       }
       check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,"renderer replay retains both living actors");
       uint64_t picture=coop_render_picture_hash();
