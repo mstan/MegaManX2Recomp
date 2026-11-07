@@ -2758,6 +2758,7 @@ static void coop_chaser_exit_check(unsigned seat,const void *mounted,size_t n) {
   }
   check(RtlLoadSnapshotFromMemory(mounted,n),"native Chaser exit observation restores the boarded prerequisite");
 }
+#include "mmx_coop_rejoin_owner_test.inc"
 static void coop_chaser_check(void) {
   memset(chaser_graph_samples,0,sizeof(chaser_graph_samples));memset(chaser_graph_poses,0,sizeof(chaser_graph_poses));
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*mounted=malloc(cap);
@@ -2831,6 +2832,7 @@ static void coop_chaser_check(void) {
       "original Ride Chaser initializes with an empty saddle");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"native empty Ride Chaser saves");
   for(unsigned seat=0;seat<2;++seat) {
+    if(getenv("MMX2_CHASER_REJOIN_PROBE") && seat!=1)continue;
     check(RtlLoadSnapshotFromMemory(ready,rn),"native Ride Chaser seat case restores");
     unsigned x=coop_word(g_ram+0xccd),y=coop_word(g_ram+0xcd0);
     for(unsigned player=0;player<2;++player) {
@@ -2893,6 +2895,7 @@ static void coop_chaser_check(void) {
         coop_vehicle_picture(path);
       }
       size_t mn=RtlSaveSnapshotToMemory(mounted,cap);check(mn>0,"native Chaser driving state saves");
+      if(getenv("MMX2_CHASER_REJOIN_PROBE")) {coop_chaser_rejoin_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_TETHER_PROBE")) {coop_chaser_tether_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_HAZARD_PROBE")) {coop_chaser_hazard_check(seat,mounted,mn);continue;}
       if(getenv("MMX2_CHASER_EXIT_PROBE")) {coop_chaser_exit_check(seat,mounted,mn);continue;}
@@ -3797,6 +3800,7 @@ static void coop_scene_art_sample(unsigned seat,unsigned stats[7]) {
 }
 static void coop_door_entry_check(unsigned boss_kind) {
   if(!getenv("MMX2_DOOR_ENTRY_CHECK") && !getenv("MMX2_DOOR_EXPORT"))return;
+  bool rejoin_probe=getenv("MMX2_SCRIPT_REJOIN_PROBE")!=NULL;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native doorway fixture allocates");
   for(unsigned i=0;i<600;++i) {
@@ -3809,7 +3813,7 @@ static void coop_door_entry_check(unsigned boss_kind) {
   if(coop_context.players[0].character==X2_COOP_ZERO && getenv("MMX2_DOOR_EXPORT"))
     check(RtlSaveSnapshot(getenv("MMX2_DOOR_EXPORT")),"original pre-door prerequisite exports for peer crossing");
   if(!getenv("MMX2_DOOR_ENTRY_CHECK")) {free(saved);return;}
-  if(coop_context.players[0].character==X2_COOP_X) {
+  if(!rejoin_probe && coop_context.players[0].character==X2_COOP_X) {
     unsigned lives=g_ram[0x1fb3],boss=0;
     check(X2CoopRuntimeDetach() && X2Display_SetFixedAspect("21:9"),"stock doorway uses original X with the wide room view");
     for(unsigned i=0;i<720;++i) {
@@ -3826,6 +3830,8 @@ static void coop_door_entry_check(unsigned boss_kind) {
         RtlLoadSnapshotFromMemory(saved,n),"stock door comparison restores the original co-op checkpoint and adaptive view");
   }
   for(unsigned scenario=0;scenario<(getenv("MMX2_VOLUNTARY_PREEMPT")?4u:3u);++scenario)for(unsigned seat=0;seat<2;++seat) {
+    if(rejoin_probe && (scenario!=1 || seat!=1))continue;
+    unsigned blocked_join=0;
     check(RtlLoadSnapshotFromMemory(saved,n),"door entry case restores the same authored checkpoint");
     unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0,last_phase=255,art[7]={0},preempted=0;
     bool living=scenario==0 || scenario==3;
@@ -3882,13 +3888,19 @@ static void coop_door_entry_check(unsigned boss_kind) {
         if(b[0xe] && !(transported && !returned && player==other))
           b[0x27]=(uint8_t)((b[0x27]&128)|g_ram[0x1fd1]);
       }
-      frame(i<360?SNES_PAD_RIGHT<<(seat*12):0);
+      unsigned input=i<360?SNES_PAD_RIGHT<<(seat*12):0;
+      bool requested=rejoin_probe && g_ram[0x1f28];if(requested)input|=SNES_PAD_SELECT;
+      frame(input);
+      if(requested && g_ram[0x1f28]) {
+        ++blocked_join;
+        if(coop_context.players[0].status!=X2_COOP_ABSENT || coop_context.anchor!=1)check(false,"P1 cannot rejoin or steal ownership during the actual P2 doorway script");
+      }
       if(!scenario && getenv("MMX2_SCENE_ART_PROBE"))coop_scene_art_sample(other,art);
       if(transported && !returned && !partner->transport.phase && partner->body[0xe]) {
         check((partner->body[0x27]&127)==5 && (partner->energy[1]&63)==7,
             "door transport preserves the living partner's private HP and energy");returned=1;
       }
-      if(!replayed && g_ram[0x1f28]) {
+      if(!replayed && g_ram[0x1f28] && (!rejoin_probe || blocked_join)) {
         coop_combat_replay("active original door walk/camera script survives actual rollback");replayed=1;
       }
     }
@@ -3925,6 +3937,17 @@ static void coop_door_entry_check(unsigned boss_kind) {
       unsigned x=coop_word(body+5),left=coop_word(g_ram+0x1e5d);
       check(body[0xe] && x>=left+12 && x+12<left+256,
           "both living players finish inside the original doorway without a stranded partner");
+    }
+    if(rejoin_probe) {
+      check(blocked_join && !g_ram[0x1f28] && !g_ram[0x1f24] && coop_context.anchor==1,"real native script blocks P1 requests and then releases with P2 ownership intact");
+      frame(0);frame(SNES_PAD_SELECT);
+      check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[0].transport.phase==4,"fresh P1 Select can safely return after the native script releases");
+      unsigned arrival=0;for(;arrival<180 && coop_context.players[0].transport.phase;++arrival) {
+        coop_hurt_body(0)[0x28]=coop_hurt_body(1)[0x28]=128;frame(0);
+        if(coop_context.players[0].transport.phase && coop_context.anchor!=1)check(false,"P1 arrival retains the released script owner until formation completes");
+      }
+      check(arrival<180 && coop_context.players[0].status==X2_COOP_ALIVE && g_ram[0x1fb3]==lives,"P1 finishes safe enrollment after the native scripted owner releases");
+      printf("Native P1 script return: roster=%u blocked_updates=%u arrival=%u owner_after=%u lives=%u/%u\n",coop_context.players[0].character,blocked_join,arrival,coop_context.anchor,g_ram[0x1fb3],lives);
     }
     coop_combat_replay("native doorway ownership and boss arrival survive actual rollback");
   }
@@ -4093,7 +4116,7 @@ static void coop_boss_check(bool rematch) {
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
-  if(!rematch)coop_door_entry_check(boss_kind);
+  if(!rematch) {coop_door_entry_check(boss_kind);if(getenv("MMX2_SCRIPT_REJOIN_PROBE"))goto restore_source;}
   unsigned door_seeded=0,door_returned=0,door_seat=0;
   for(unsigned i=0;i<840;++i) {
     /* Keep the disposable shooters alive during this long prerequisite,
