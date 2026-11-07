@@ -1385,6 +1385,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_zero_firelock_test.inc"
 #include "mmx_coop_continuation_test.inc"
 #include "mmx_coop_burner_owner_test.inc"
+#include "mmx_coop_slicer_terrain_test.inc"
 #include "mmx_coop_bubble_owner_test.inc"
 #include "mmx_coop_stage_reset_test.inc"
 #include "mmx_coop_retry_scan_test.inc"
@@ -4767,7 +4768,7 @@ static void coop_native_check(unsigned roster) {
     bool refill_focus=getenv("MMX2_REFILL_AIRBORNE_PROBE")!=NULL;
     bool pickup_focus=getenv("MMX2_PICKUP_SIZES_PROBE")!=NULL;
     bool zero_audio_focus=getenv("MMX2_ZERO_AUDIO_PROBE")!=NULL;
-    bool burner_focus=getenv("MMX2_BURNER_OWNER_PROBE")!=NULL;
+    bool burner_focus=getenv("MMX2_BURNER_OWNER_PROBE")!=NULL || getenv("MMX2_SLICER_TERRAIN_PROBE")!=NULL;
     bool friendly_focus=getenv("MMX2_FRIENDLY_FIRE_PROBE")!=NULL;
     bool pool_focus=getenv("MMX2_POOL_PRESSURE_PROBE")!=NULL;
     bool overlap_visual_focus=getenv("MMX2_OVERLAP_VISUAL_PROBE")!=NULL;
@@ -4842,7 +4843,9 @@ static void coop_native_check(unsigned roster) {
     }
     if(refill_focus || pickup_focus)coop_pickup_check();
     if(zero_audio_focus)coop_zero_audio_check(zero);
-    if(burner_focus)coop_burner_owner_check();
+    if(burner_focus) {
+      if(getenv("MMX2_SLICER_TERRAIN_PROBE"))coop_slicer_terrain_check();else coop_burner_owner_check();
+    }
     if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
     if(pool_focus)coop_pool_pressure_check();
     if(stage_reset_focus)coop_stage_reset_check();
