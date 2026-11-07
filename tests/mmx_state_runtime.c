@@ -2346,6 +2346,7 @@ static void coop_upgrade_lock_probe(bool tank) {
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"heart qualification restores original scene and native inventory");free(saved);free(ready);
 }
+#include "mmx_coop_capsule_fallen_test.inc"
 static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
   const char *selected_stage=getenv("MMX2_CAPSULE_STAGE");
@@ -2364,6 +2365,10 @@ static void coop_capsule_probe(void) {
   if(!cooperative && coop_context.players[0].character!=X2_COOP_X)return;
   unsigned x=cooperative?(coop_context.players[0].character==X2_COOP_X?0:1):0,zero=x^1;
   bool absent_x=cooperative && getenv("MMX2_CAPSULE_ABSENT_X")!=NULL,contact_started=false;
+  const char *fallen=getenv("MMX2_CAPSULE_FALLEN_PROBE");
+  bool fallen_zero=cooperative && fallen && !strcmp(fallen,"zero");
+  uint8_t fallen_energy[X2_COOP_ENERGY_BYTES]={0};
+  if(fallen)check(cooperative && arms && (!strcmp(fallen,"x") || fallen_zero),"fallen capsule check reuses the qualified arm-room pit and names a native role");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n && (cooperative || X2CoopRuntimeDetach()),"capsule comparison keeps the requested native/co-op lane");
@@ -2439,6 +2444,12 @@ static void coop_capsule_probe(void) {
       check(arms,"pit probe uses the authored arm-room gap");coop_authored_pit_probe();
       check(RtlLoadSnapshotFromMemory(saved,n),"pit qualification restores the original co-op scene");free(saved);return;
     }
+    if(fallen) {
+      if(!coop_capsule_fallen_check(x,zero,!fallen_zero,pod_x,pod_y,grant_address,fallen_energy)) {
+        check(RtlLoadSnapshotFromMemory(saved,n),"fallen-X capsule refusal restores source gameplay");free(saved);return;
+      }
+      goto capsule_x_contact;
+    }
     if(absent_x) {
       /* Enrollment clears Select edge state. Observe its real release before
        * holding a new withdrawal request, including a just-enrolled P2. */
@@ -2499,6 +2510,7 @@ static void coop_capsule_probe(void) {
       for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+2]>2)contact_started=true;
     }
   }
+capsule_x_contact: ;
   /* Give the head reference the same120-update idle interval as the
    * cooperative Zero-only eligibility prerequisite. */
   if(!cooperative && stage==6)for(unsigned wait=0;wait<120;++wait)frame(0);
@@ -2583,8 +2595,15 @@ static void coop_capsule_probe(void) {
     unsigned energy=zero==coop_context.current?g_ram[X2_COOP_ENERGY+1]&63:coop_context.players[zero].energy[1];
     printf("capsule partner return: roster=%u anchor=%u Zero=%u,%u HP=%u energy=%u visible=%02x\n",
         coop_context.players[0].character,coop_context.anchor,coop_word(z+5),coop_word(z+8),z[0x27]&127,energy,z[0x0e]);
+    if(fallen_zero) {
+      X2CoopContextCapture(&coop_context,g_ram);
+      printf("capsule fallen Zero after demo: roster=%u status=%u HP=%u grant=%02x owner=%u lives=%u\n",coop_context.players[0].character,coop_context.players[zero].status,z[0x27]&127,g_ram[grant_address],coop_context.anchor,g_ram[0x1fb3]);
+      check(coop_context.anchor==x && coop_context.players[x].status==X2_COOP_ALIVE && coop_context.players[zero].status==X2_COOP_FALLEN && !(z[0x27]&127) && !memcmp(fallen_energy,coop_context.players[zero].energy,sizeof(fallen_energy)),"actual capsule movie never revives its natively fallen Zero or changes his private reserves");
+      coop_combat_replay("native capsule grant/release with a fallen counterpart survives rollback");
+    } else {
     check(coop_context.anchor==x && coop_context.players[zero].status==X2_COOP_ALIVE && z[0x0e] &&
         (z[0x27]&127)==5 && energy==7,"capsule keeps X ownership and returns its living partner with personal inventory");
+    }
   } else if(!secret)check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
   if(cooperative && getenv("MMX2_ARMOR_VISUAL_PROBE"))coop_earned_armor_visual_check(x);
   check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
