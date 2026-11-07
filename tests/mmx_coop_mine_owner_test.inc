@@ -35,7 +35,7 @@ for(unsigned seat=0;seat<2;++seat) {
 }
 check(X2CoopContextSelect(&coop_context,g_ram,anchor),"Mine prerequisite restores world ownership");
 }
-static unsigned coop_mine_owner_bad;
+static unsigned coop_mine_owner_bad,coop_mine_terrain_positive;
 static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
   CoopMineSample expected[2][128];
   for(unsigned caster=0;caster<2;++caster)for(unsigned lane=0;lane<4;++lane) {
@@ -62,7 +62,7 @@ static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
         terrain+=kind==13 && s.shot[i][1]==2 && s.shot[i][2]==2;
       }
       if(!lane)expected[caster][tick]=s;
-      else if(lane<3 && (lane==2 || tick<32) && memcmp(&s,&expected[caster][tick],sizeof(s))) {
+      else if(lane<3 && memcmp(&s,&expected[caster][tick],sizeof(s))) {
         if(!mismatch)printf("Mine owner mismatch: roster=%u caster=%u lane=%u world=%u mask=%03x/%03x energy=%04x/%04x\n",coop_context.players[0].character,caster,lane,tick+1,s.mask,expected[caster][tick].mask,s.energy,expected[caster][tick].energy);
         if(!mismatch) {
           printf("Mine first slot expected/actual:");for(unsigned k=0;k<24;++k)printf(" %02x/%02x",expected[caster][tick].shot[0][k],s.shot[0][k]);puts("");
@@ -83,6 +83,7 @@ static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
     }
     printf("Native Mine owner decision: roster=%u caster=%u lane=%u original=%u active=%u classes=%08x vertical_samples=%u mismatch=%u hostile_hit_samples=%u replayed=%u terrain_samples=%u retired=%u\n",coop_context.players[0].character,caster,lane,stock,live,classes,steered,mismatch,hit,replayed,terrain,retired);
     check(live && (classes&(1u<<13)),"actual Fire emits the native class0D Mine without supplied projectile state");
+    if(terrain)coop_mine_terrain_positive|=stock?1:2;
     if(mismatch)coop_mine_owner_bad|=1u<<(coop_context.players[0].character*2+caster);
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Mine reference restores co-op attachment");
   }
@@ -113,7 +114,7 @@ static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
       check(X2CoopContextSelect(&coop_context,g_ram,caster),"original Mine contact projects X");coop_context.anchor=(uint8_t)caster;
       check(X2CoopRuntimeDetach(),"Mine contact uses a detached original control");
     }
-    unsigned initial=g_ram[enemy+0x27]&127,spent=0,retired=0,explosion=0,replayed=0;
+    unsigned initial=g_ram[enemy+0x27]&127,min_hp=initial,spent=0,retired=0,explosion=0,replayed=0;
     for(unsigned tick=0;tick<24;++tick)coop_hit_frame(enemy,tick?0:SNES_PAD_Y<<((stock?0:caster)*12),stock,false);
     check(coop_mine_sample(caster,stock).mask,"Mine enemy contact starts with a genuinely emitted original projectile");
     coop_item_probe_slot=~0u;coop_world_updates=0;
@@ -122,6 +123,7 @@ static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
       do {coop_hit_frame(enemy,0,stock,tick==0);}while(coop_world_updates==world);
       check(coop_world_updates==world+1,"Mine enemy response samples one actual native world update");
       unsigned hp=g_ram[enemy+0x27]&127;CoopMineSample shot=coop_mine_sample(caster,stock);
+      if(hp<min_hp)min_hp=hp;
       spent+=hp<initial;retired+=tick>=64 && !shot.mask;
       for(unsigned i=0;i<9;++i)if((shot.mask&(1u<<i)) && (shot.shot[i][1]==4 || shot.shot[i][1]==8))++explosion;
       if(stock){hp_expected[tick][0]=(uint8_t)hp;hp_expected[tick][1]=g_ram[enemy+1];}
@@ -129,10 +131,10 @@ static void coop_mine_owner_check(const void *source,size_t n,unsigned enemy) {
       if(!stock && !replayed && hp<initial) {unsigned observed=coop_world_updates;coop_combat_replay("actual native Mine detonation and shared hostile response survive rollback");coop_world_updates=observed;replayed=1;}
     }
     unsigned final=g_ram[enemy+0x27]&127;
-    printf("Native Mine enemy decision: roster=%u lane=%u caster=%u original=%u HP=%u/%u spent_samples=%u explosion=%u retired=%u replayed=%u\n",coop_context.players[0].character,lane,caster,stock,initial,final,spent,explosion,retired,replayed);
+    printf("Native Mine enemy decision: roster=%u lane=%u caster=%u original=%u HP_initial/min/end=%u/%u/%u spent_samples=%u explosion=%u retired=%u replayed=%u\n",coop_context.players[0].character,lane,caster,stock,initial,min_hp,final,spent,explosion,retired,replayed);
     check(spent && explosion && retired,"actual Mine contact damages the native hostile, detonates and retires without supplied outcomes");
-    if(stock){original_damage=initial-final;check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Mine contact restores co-op attachment");}
-    else check(replayed && initial-final==original_damage,"either owner's native Mine retains the original damage with actual rollback");
+    if(stock){original_damage=initial-min_hp;check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Mine contact restores co-op attachment");}
+    else check(replayed && initial-min_hp==original_damage,"either owner's native Mine retains the original damage with actual rollback");
   }
   coop_item_probe_slot=0;check(RtlLoadSnapshotFromMemory(source,n),"Mine comparison restores its untouched original source");
 }
