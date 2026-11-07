@@ -3552,7 +3552,7 @@ static void coop_cadence_check(unsigned measured,unsigned settle,int height,unsi
       frame(input|(stock?0:input<<12));
     }
     double ms=1000.0*(SDL_GetPerformanceCounter()-began)/SDL_GetPerformanceFrequency();counts[lane]=coop_world_updates;
-    printf("Native cadence result: roster=%u lane=%u stock=%u hardware_frames=%u world_updates=%u wall_ms=%.3f stage=%u mode=%u/%u HP=%u flags=%u/%u\n",coop_context.players[0].character,lane,stock,measured,counts[lane],ms,g_ram[0x1fad],g_ram[0xd1],g_ram[0xd2],g_ram[X2_COOP_BODY+0x27]&127,g_ram[0x1f24],g_ram[0x1f2b]);fflush(stdout);
+    printf("Native cadence result: roster=%u lane=%u stock=%u warmup=%u hardware_frames=%u world_updates=%u wall_ms=%.3f stage=%u mode=%u/%u HP=%u flags=%u/%u\n",coop_context.players[0].character,lane,stock,settle,measured,counts[lane],ms,g_ram[0x1fad],g_ram[0xd1],g_ram[0xd2],g_ram[X2_COOP_BODY+0x27]&127,g_ram[0x1f24],g_ram[0x1f2b]);fflush(stdout);
     check(counts[lane] && g_ram[0xd1]==4 && g_ram[0xd2]==4 && (g_ram[X2_COOP_BODY+0x27]&127) && !g_ram[0x1f24] && !g_ram[0x1f2b],"native cadence runs real living gameplay without a supplied freeze");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native cadence restores the co-op attachment");
     else check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,"native cadence keeps both actual co-op actors living");
@@ -3791,7 +3791,11 @@ static void coop_intro_arrival_check(void) {
       coop_place(b,start-40+(seat?2:-2),height);
       memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);body_start[seat]=coop_word(b+5);
     }
-    if(getenv("MMX2_COOP_CADENCE_PROBE")) {coop_cadence_check(64,0,(int)height,SNES_PAD_RIGHT);continue;}
+    if(getenv("MMX2_COOP_CADENCE_PROBE")) {
+      unsigned warm=getenv("MMX2_COOP_CADENCE_WARMUP")?(unsigned)atoi(getenv("MMX2_COOP_CADENCE_WARMUP")):0;
+      check(warm<=32,"cadence priming stays bounded inside the actual native encounter");
+      coop_cadence_check(64,warm,(int)height,SNES_PAD_RIGHT);continue;
+    }
     coop_item_probe_slot=d;coop_item_side[0]=coop_item_side[1]=coop_item_updates=coop_world_updates=0;
     for(unsigned i=0;i<64;++i) {
       /* Hold only height to isolate horizontal wall contact over the gap.
@@ -4821,7 +4825,6 @@ static void coop_native_check(unsigned roster) {
     check(X2CoopRuntimeDetach(),"co-op runtime detaches after balanced native passes");
     X2ZeroAssetsFree(coop_zero_assets);coop_zero_assets=NULL;
   }
-  if(getenv("MMX2_COOP_CADENCE_PROBE"))check(!coop_cadence_missing,"co-op preserves native hardware-frame world cadence within a single boundary update");
 }
 static void coop_fresh_process_check(void) {
   char error[256];
@@ -5042,6 +5045,7 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_COOP_CADENCE_PROBE"))check(!coop_cadence_missing,"co-op preserves native hardware-frame world cadence within a single boundary update");
       if(getenv("MMX2_CHARGED_NATIVE_PROBE")) {
         printf("Native charged art failure mask: %02x\n",coop_native_charged_missing);
         check(!coop_native_charged_missing,"actual native full-charge buster pixels match original Cx4/OAM/VRAM in both X seats");
