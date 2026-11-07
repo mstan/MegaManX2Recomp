@@ -1,13 +1,19 @@
 /* WPN-013: native01:A15E/A19E caches room material1F1B;5/6 use distinct
  * refill branches. Room selection is a content prerequisite, never a result. */
 typedef struct CoopSilkSample {
-  uint8_t shots[9][64],items[16][48],energy[X2_COOP_ENERGY_BYTES],hp,tanks[4];
+  uint8_t shots[9][64],items[16][48],energy[X2_COOP_ENERGY_BYTES],hp,tanks[4],unlocks[X2_COOP_ENERGY_BYTES/2];
 } CoopSilkSample;
 static CoopSilkSample coop_silk_sample(unsigned caster,bool stock) {
   CoopSilkSample s={0};
   const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
   const uint8_t *e=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
   s.hp=body[0x27]&127;memcpy(s.energy,e,sizeof(s.energy));memcpy(s.tanks,g_ram+0x1fb6,4);
+  /* X2CoopContextCapture keeps personal reserves canonical, without shared
+   * C0 bits. Native00:D624..D68F uses80 only for HUD redraw. Keep shared40
+   * unlocks separately; never compare that redraw request as personal ammo. */
+  for(unsigned i=1;i<sizeof(s.energy);i+=2) {
+    s.unlocks[i/2]=g_ram[X2_COOP_ENERGY+i]&64;s.energy[i]&=63;
+  }
   for(unsigned slot=0;slot<9;++slot) {
     const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+slot*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+slot*64);
     if(p[0])memcpy(s.shots[slot],p,64);
@@ -49,8 +55,7 @@ static void coop_silk_item_check(void) {
     unsigned lives=g_ram[0x1fb3],peak=0,pieces=0,gains=0,mismatch=0,replayed=0;
     uint8_t other_energy[X2_COOP_ENERGY_BYTES];
     if(!stock) {
-      const uint8_t *e=(caster^1)==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster^1].energy;
-      memcpy(other_energy,e,sizeof(other_energy));
+      CoopSilkSample other=coop_silk_sample(caster^1,false);memcpy(other_energy,other.energy,sizeof(other_energy));
     }
     for(unsigned tick=0;tick<TICKS;++tick) {
       unsigned input=SNES_PAD_Y<<shift;
@@ -82,8 +87,8 @@ static void coop_silk_item_check(void) {
     check(peak>=2 && (material==5?previous.hp>initial_hp:(coop_word(previous.energy)&0x3fff)>initial_first),"original Silk produces its actual material pieces and collector-specific rewards");
     check(!mismatch && g_ram[0x1fb3]==lives,"Silk collector models and actual refill history match without a life change");
     if(!stock) {
-      const uint8_t *other=coop_hurt_body(caster^1),*e=(caster^1)==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster^1].energy;
-      check((other[0x27]&127)==5 && !memcmp(other_energy,e,sizeof(other_energy)),"Silk collection preserves the noncollector HP and every private reserve");
+      CoopSilkSample other=coop_silk_sample(caster^1,false);
+      check(other.hp==5 && !memcmp(other_energy,other.energy,sizeof(other_energy)),"Silk collection preserves the noncollector HP and every private reserve");
     }
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Silk original reference restores co-op");
   }
