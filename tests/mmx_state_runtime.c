@@ -4685,7 +4685,7 @@ static void coop_native_check(unsigned roster) {
     bool retry_scan_focus=getenv("MMX2_RETRY_SCAN_PROBE")!=NULL;
     bool rewind_focus=getenv("MMX2_REWIND_UI_PROBE")!=NULL;
     bool bubble_focus=getenv("MMX2_BUBBLE_OWNER_PROBE")!=NULL;
-    bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL;
+    bool intro_focus=getenv("MMX2_INTRO_ART_PROBE")!=NULL || getenv("MMX2_ITEM_SOLID_CHECK")!=NULL;
     bool vertical_focus=getenv("MMX2_VERTICAL_PROBE")!=NULL;
     bool voluntary_focus=getenv("MMX2_VOLUNTARY_PROBE")!=NULL;
     bool midpoint_focus=getenv("MMX2_MIDPOINT_PROBE")!=NULL;
