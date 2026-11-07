@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,197 passes,87 open** (26 known implementation gaps and61 partial/
+items,198 passes,86 open** (26 known implementation gaps and60 partial/
 unverified). The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -6202,3 +6202,54 @@ co-op handlers under representative scope, without demanding every door
 placement or duplicating closed scenes. SCN-007 distinct miniboss paths,
 SCN-009 intro completion and SCN-016 death/interruption remain U. Stop ordinary
 door reruns. Current284=197PASS+26I+61U=87open;64OUT.
+
+
+## E112: original intro completion and actual native next-stage entry
+
+SCN-009 passes on Windows, without a production change. Original checkpoint2
+loads its authored final shaft. Native29:D616 allocates class0E parent0D18
+and its real linked sub0A head0D98, initialized to32HP by07:9F73. The detached
+original control reaches playable readiness after785 updates, genuine native
+projectile defeat in29, completion/menu in1066 and actual stage7 entry in962.
+No completion/next-stage result is supplied after the killing blow.
+
+Reuse that original live, full-HP pre-kill arena for existing co-op context
+activation and natural partner enrollment. Both roster assignments qualify
+both players, real Select withdrawal to sole P1 and real Select withdrawal to
+sole P2. The required roster remains intact through the killing blow and native
+completion; withdrawn actors are not revived at the result. Genuine shots kill
+in6..29 updates. Native events reach the menu in1078, with one observed1FD2
+zero-to-one transition and lives2 unchanged. This transition count does not
+claim a literal native-store count. Neutral input, Up and Start then enter
+actual stage7 in962..963 updates; normal next-stage initialization safely
+enrolls both players, retains completion and spends no extra life. Actual
+pre-kill, completion/menu and next-stage canonical rollback checks pass.
+
+Assists bypass traversal/avoidance: original checkpoint selection, reusing the
+live original arena, relative body positioning/protection during sole-roster
+setup/aiming and head1HP before a genuine projectile hit. They do not create
+boss actors, a defeat, an award or a stage-selection result. Earlier neutral
+co-op approach waits on an upper enrollment ledge; directional approach reaches
+the boss after one actor falls. Neither rejected prerequisite proves an
+unavoidable defect. Keep shaft/platform hazards under their separate U checks.
+The first arena attempts also reject one hardware frame as a Select-release
+prerequisite: enrollment clears arming, and that frame can be native lag. The
+existing world observer measures two actual neutral gameplay updates over3
+hardware frames for X-first and4 for Zero-first; real Select then withdraws in97
+hardware frames and departure completes in21..22. Position protection alone
+did not fix the unobserved-release prerequisite. No product gap is inferred.
+
+Accepted sourcef9dc918, frozen build-coop-title/mmx_intro_finish_f9dc918.exe,
+SHA256 e5da479caafd20749e16c1e21d0b84228a9bba1d1103e1932d8967d8ebbf7e33.
+intro-finish-final-build-result.json0 and intro-finish-final-result.json0;
+raw log has two common completion markers, all12 roster guards, no FAIL and
+fresh-process/reset/plugin tails. Production src/, CMake and pins remain
+9929f22/X2RS19/X2CC10. Original ROMs, owner saves/settings and desktop focus are
+preserved. Stop further intro-completion fixture variants. SCN-007 distinct
+miniboss paths and SCN-016 actual script interruption remain U. Current284=
+198PASS+26I+60U=86open;64OUT. Continue independent U before deferred repairs.
+
+Audited e112-cleanup.json removes six superseded/rejected QA executables,
+194,411,190 bytes, after terminal jobs and exact hash/containment/process checks.
+Accepted final QA, source and raw evidence remain; existing wrappers remove
+their disposable runtime profiles. No owner files or saves are cleanup targets.

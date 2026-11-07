@@ -213,3 +213,13 @@ door/scene ownership: both rosters/either entrant, living/withdrawn/fallen and
 arrival-preemption cases, real boss streaming, retained status/resources/lives
 and rollback. The relevant adapter/lifecycle paths are unchanged. Miniboss,
 intro completion and during-script death/interruption retain SCN-007/009/016.
+
+
+E112 closes SCN-009 under G002/G059: actual original class0E intro parent/head,
+full-HP native initialization, genuine killing blow, one observed completion
+transition and actual menu-selected stage7. Both rosters/both or real-Select
+sole players retain status/lives through the result and actual rollback.
+Original live-arena activation bypasses shaft approach; relative positioning
+and1HP are prerequisites, without supplied victory/progress. Hardware lag must
+not substitute for an observed neutral Select release. Separate shaft/platform
+hazards and during-script deaths stay unverified; stop intro-completion setups.
