@@ -44,15 +44,15 @@ static void coop_lifecycle_guard_check(const void *ready,size_t n,unsigned enemy
     unsigned dying=0,finished=0;
     for(unsigned tick=0;tick<180;++tick) {
       coop_hurt_body(survivor)[0x28]=128;body=coop_hurt_body(victim);
-      dying+=body[2]==0x0c && body[3]<6;finished+=body[2]==0x0c && body[3]>=6;
+      dying+=body[2]==0x0c && body[0x0e]!=0;finished+=body[2]==0x0c && body[0x0e]==0;
       frame(SNES_PAD_SELECT|(SNES_PAD_SELECT<<12));
       if(coop_context.players[victim].status!=X2_COOP_FALLEN || coop_context.players[survivor].status!=X2_COOP_ALIVE ||
           coop_context.anchor!=survivor || !coop_guard_living() || g_ram[0x1fb3]!=lives)
         check(false,"fallen/dying Select cannot revive a victim or withdraw its sole survivor");
       if(tick==8 || tick==120)coop_combat_replay("native dying/fallen request guards preserve actual rollback");
     }
-    printf("Native fallen Select guard: roster=%u victim=%u death_updates=%u dying_samples=%u finished_samples=%u owner=%u lives=%u/%u\n",
-        coop_context.players[0].character,victim,waited,dying,finished,coop_context.anchor,g_ram[0x1fb3],lives);
+    printf("Native fallen Select guard: roster=%u victim=%u death_updates=%u dying_samples=%u finished_samples=%u owner=%u lives=%u/%u final_body=%02x/%02x/%u\n",
+        coop_context.players[0].character,victim,waited,dying,finished,coop_context.anchor,g_ram[0x1fb3],lives,body[2],body[3],body[0x0e]);
     check(dying && finished,"request guards cover both the actual death presentation and its completed fallen state");
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"Select guard restores its untouched original encounter");
