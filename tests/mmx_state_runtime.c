@@ -4207,7 +4207,7 @@ static int coop_original_stage_lives;
 static uint64_t coop_original_password_pixels;
 #include "mmx_coop_zero_finalhit_test.inc"
 #include "mmx_coop_height_landing_test.inc"
-#include "mmx_coop_conveyor_return_test.inc"
+#include "mmx_coop_height_return_test.inc"
 static void coop_boss_check(bool rematch) {
   if(!getenv("MMX2_BOSS_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
@@ -4348,6 +4348,7 @@ static void coop_boss_check(bool rematch) {
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
   if(getenv("MMX2_HEIGHT_LANDING_PROBE")) {check(!rematch && stage==8 && boss_kind==0x3c,"late landing check reuses the qualified native stage8 height-map arena");coop_height_landing_check(ready,rn);goto restore_source;}
+  if(getenv("MMX2_HEIGHT_RETURN_PROBE")) {check(!rematch && stage==8 && boss_kind==0x3c,"moving-floor return reuses the qualified original class45 arena");coop_height_return_check(ready,rn);goto restore_source;}
   if(getenv("MMX2_CHARGED_MINE_BOSS_PROBE")) {coop_charged_mine_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FIRELOCK_PROBE")) {check(!rematch && boss_kind==0x38,"actual Zero fire-lock check selects the established native Flame Stag parent");coop_zero_firelock_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_BUBBLE_BOSS_PROBE")) {coop_bubble_owner_check(boss);goto restore_source;}
@@ -4790,8 +4791,7 @@ static void coop_native_check(unsigned roster) {
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
     bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
     bool intro_finish_focus=getenv("MMX2_INTRO_FINISH_PROBE")!=NULL;
-    bool conveyor_focus=getenv("MMX2_CONVEYOR_RETURN_PROBE")!=NULL;
-    bool focused=conveyor_focus || intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -4822,7 +4822,6 @@ static void coop_native_check(unsigned roster) {
       check(getenv("MMX2_BOSS_CHECK")!=NULL,"focused rematch qualification requires the original encounter gate");
       coop_boss_check(true);
     }
-    if(conveyor_focus)coop_conveyor_return_check();
     if(cadence_focus)coop_cadence_check(600,60,-1,0);
     if(platform_timing_focus)coop_platform_check();
     if(charge_landing_focus)coop_zero_charge_landing_check(zero);
