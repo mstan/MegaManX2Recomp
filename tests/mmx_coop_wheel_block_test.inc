@@ -3,7 +3,7 @@
  * Native02:D218 uses projectile contact, then08:CBE5/00:B69A on destruction.
  * No projectile, collision tile, destruction flag or retirement is supplied. */
 enum { COOP_WHEEL_CELLS=8*16 };
-static unsigned coop_wheel_hold_y;
+static unsigned coop_wheel_hold_y,coop_wheel_hold_x;
 static void coop_wheel_map(uint8_t out[COOP_WHEEL_CELLS]) {
   for(unsigned y=0;y<16;++y)for(unsigned x=0;x<8;++x)
     out[y*8+x]=(uint8_t)X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1328+x*16,880+y*16);
@@ -11,7 +11,7 @@ static void coop_wheel_map(uint8_t out[COOP_WHEEL_CELLS]) {
 static void coop_wheel_float(unsigned caster,bool stock) {
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
     uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
-    coop_place(b,seat==(stock?0:caster)?1384:1320,coop_wheel_hold_y);
+    coop_place(b,seat==(stock?0:caster)?coop_wheel_hold_x:(coop_wheel_hold_x<1350?1384:1320),coop_wheel_hold_y);
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
   }
 }
@@ -33,7 +33,7 @@ static void coop_wheel_terrain_check(void) {
       check(X2CoopContextSelect(&coop_context,g_ram,anchor),"dual Wheel setup restores native world ownership");X2CoopRuntimeStateLoaded();
       coop_charged_native_select(8,caster^1,false);
     }
-    coop_wheel_hold_y=900;
+    coop_wheel_hold_x=1384;coop_wheel_hold_y=900;
     coop_wheel_float(caster,stock);coop_charged_native_frame(SNES_PAD_RIGHT<<((stock?0:caster)*12),8);
     coop_wheel_float(caster,stock);coop_charged_native_frame(0,8);
     unsigned settled=0;const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
@@ -47,7 +47,21 @@ static void coop_wheel_terrain_check(void) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
       coop_charged_native_frame(0,8);
     }
+    unsigned walked=0;
+    for(;walked<120;++walked) {
+      body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);if(coop_word(body+5)<=1320)break;
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
+      coop_charged_native_frame(SNES_PAD_LEFT<<((stock?0:caster)*12),8);
+    }
+    check(walked<120,"original native walking backs away from the breakable column on the existing floor");
+    for(unsigned tick=0;tick<12;++tick) {
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
+      coop_charged_native_frame((tick<4?SNES_PAD_RIGHT:0)<<((stock?0:caster)*12),8);
+    }
     body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);coop_wheel_hold_y=coop_word(body+8);
+    coop_wheel_hold_x=coop_word(body+5);
+    check(body[0x69]&64,"actual native turnaround faces the column before Fire");
+    printf("Native Wheel firing approach: stock=%u roster=%u lane=%u walked=%u xy=%u,%u facing=%02x\n",stock,coop_context.players[0].character,lane,walked,coop_wheel_hold_x,coop_wheel_hold_y,body[0x69]);
     bool clear=true;
     for(int dy=-18;dy<=16;++dy)for(int dx=-6;dx<=6;dx+=6) {
       int tile=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,(int)coop_word(body+5)+dx,(int)coop_word(body+8)+dy);
@@ -73,7 +87,7 @@ static void coop_wheel_terrain_check(void) {
     } else check(!memcmp(initial,start,sizeof(initial)),"Wheel firing starts from the identical original collision cells");
     const uint8_t *energy=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
     unsigned before=coop_word(energy+6)&0x3fff,lives=g_ram[0x1fb3],active=0,retired=0,first=0,opened=0,changed=0;
-    unsigned other_active=0,other_retired=0,destroyed=0,first_destroy=0,wheel_low=8192,wheel_high=0;
+    unsigned other_active=0,other_retired=0,destroyed=0,first_destroy=0,wheel_low=8192,wheel_high=0,wheel_left=8192,wheel_right=0,landed=0;
     const uint8_t *other_energy=(caster^1)==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster^1].energy;
     unsigned other_before=stock?0:coop_word(other_energy+6)&0x3fff;
     uint64_t classes=0;
@@ -84,7 +98,7 @@ static void coop_wheel_terrain_check(void) {
       unsigned live=0;
       for(unsigned slot=0;slot<9;++slot) {
         const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+slot*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+slot*64);
-        if(p[0]) {++live;if(p[10]<64)classes|=1ull<<p[10];if(p[10]==10 && coop_word(p+0x20)){unsigned y=coop_word(p+8);if(y<wheel_low)wheel_low=y;if(y>wheel_high)wheel_high=y;}}
+        if(p[0]) {++live;if(p[10]<64)classes|=1ull<<p[10];if(p[10]==10 && coop_word(p+0x20)){unsigned y=coop_word(p+8),x=coop_word(p+5);if(y<wheel_low)wheel_low=y;if(y>wheel_high)wheel_high=y;if(x<wheel_left)wheel_left=x;if(x>wheel_right)wheel_right=x;if(!landed && (p[0x2b]&4)){landed=tick+1;printf("Native Wheel first landing: stock=%u roster=%u lane=%u tick=%u xy=%u,%u box=%04x\n",stock,coop_context.players[0].character,lane,tick+1,x,y,coop_word(p+0x20));}}}
       }
       active+=live!=0;retired+=tick>=448 && !live;
       if(lane==3) {
@@ -102,7 +116,7 @@ static void coop_wheel_terrain_check(void) {
     energy=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
     unsigned remaining=coop_word(energy+6)&0x3fff;
     printf("Native Wheel terrain decision: stock=%u roster=%u caster=%u lane=%u active=%u classes=%016llx first=%u changed=%u opened=%u retired=%u reserve=%04x/%04x lives=%u/%u locks=%02x/%02x\n",stock,coop_context.players[0].character,caster,lane,active,(unsigned long long)classes,first,changed,opened,retired,before,remaining,g_ram[0x1fb3],lives,g_ram[0x1f24],g_ram[0x1f63]);
-    printf("Native Wheel projectile height: stock=%u roster=%u lane=%u center_y=%u..%u hurt_half_height=9\n",stock,coop_context.players[0].character,lane,wheel_low,wheel_high);
+    printf("Native Wheel projectile span: stock=%u roster=%u lane=%u center_x=%u..%u center_y=%u..%u initial_hurt_half_height=9\n",stock,coop_context.players[0].character,lane,wheel_left,wheel_right,wheel_low,wheel_high);
     printf("Native Wheel block decision: roster=%u lane=%u blocks=%u/%u first_destroy=%u HP=%u/%u active=%u/%u other_active=%u other_retired=%u\n",coop_context.players[0].character,lane,block_count,destroyed,first_destroy,g_ram[blocks[0]+0x27]&127,g_ram[blocks[1]+0x27]&127,g_ram[blocks[0]],g_ram[blocks[1]],other_active,other_retired);
     if(!lane)check(!changed && !active && !destroyed,"neutral original control leaves the actual breakable actors and terrain intact");
     else {
