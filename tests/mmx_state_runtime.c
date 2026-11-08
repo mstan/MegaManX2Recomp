@@ -5297,7 +5297,9 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_SPIKE_CONTACT_PROBE"))check(coop_spike_seen==15 && !coop_spike_bad,"both characters and seats retain actual native spike geometry, victim isolation and resources");
       if(getenv("MMX2_JOIN_HAZARD_PROBE")) {
         unsigned kind=!strcmp(getenv("MMX2_JOIN_HAZARD_PROBE"),"oneway");
-        check(coop_join_hazard_seen[kind]==15 && !coop_join_hazard_bad[kind],"both seats and rosters reject actual living unsafe joins with original safe-admission controls");
+        check(coop_join_hazard_seen[kind]==15 && !coop_join_hazard_bad[kind],kind?
+            "both seats and rosters provide native one-way landing/applicability evidence only; transient-floor join acceptance remains unverified":
+            "both seats and rosters reject actual living spike joins with original safe-admission controls");
       }
       if(getenv("MMX2_WHEEL_DROP_PROBE"))check(coop_drop_seen==63 && !coop_drop_bad,"both rosters retain native floor-loss/drop/landing and landing-frame input timing for both players");
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");

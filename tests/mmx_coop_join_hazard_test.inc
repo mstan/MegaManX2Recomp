@@ -1,4 +1,6 @@
-/* LIF-002: actual living spike approach / genuinely landed one-way support.
+/* LIF-002: actual living spike approach. The one-way mode records only
+ * applicability/landing: dispatch through D432 alone does not establish
+ * transient or unsafe support and supplies no join-refusal requirement.
  * E151 supplies the original spike positive; do not repeat its damage matrix.
  * Position, initial velocity and a single in-bounds camera placement prepare
  * the approach. Native terrain, ground, phases, death and transport are never
@@ -110,6 +112,12 @@ static void coop_join_hazard_check(unsigned kind) {
       coop_join_hazard_approach(owner,sx,sy,kind);cooperative_land=coop_join_hazard_landing(owner,false,sy);
       check(cooperative_land && coop_word(coop_hurt_body(owner)+8)==original_y,
           "actual co-op body naturally lands at the original one-way support height without supplied ground flags");
+      bool candidate=X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+          coop_context.players[seat].character,&wx,&wy);
+      printf("Native one-way applicability only: roster=%u seat=%u original_land=%u cooperative_land=%u height=%u candidate=%u at=%u,%u; stable one-way support is not established transient and no unsafe-join verdict is asserted\n",
+          coop_context.players[0].character,seat,original_land,cooperative_land,original_y,candidate,wx,wy);
+      coop_join_hazard_seen[kind]|=1u<<(coop_context.players[0].character*2+seat);
+      continue;
     } else coop_join_hazard_approach(owner,sx,sy,kind);
     an=RtlSaveSnapshotToMemory(absent,cap);check(an,"genuinely living prepared hazard source saves");
     unsigned refused=0;
