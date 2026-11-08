@@ -458,6 +458,51 @@ static bool pickup_slot(unsigned d) {return d>=0x1518 && d<0x1818 && !((d-0x1518
 static bool pickup_kind(unsigned d) {
   unsigned kind=g_ram[d+10];return kind==1 || kind==2 || kind==4 || kind==5 || kind==0x0b;
 }
+static bool small_platform_boundary(CpuState *cpu,uint32_t pc) {
+  unsigned d=cpu->D,kind=g_ram[d+10],at=pc&65535;
+  if(kind!=0x12 && kind!=0x17)return false;
+  NativePass *p=&item.contact;unsigned slot=(d-0x1518)/48;
+  /* Non-collecting items reuse their otherwise unused collector byte for
+   * a tagged rider mask. The native descriptor resets it at each update;
+   * pickup owners remain the original untagged values0/1/2. */
+  if(at==0xcce7) {
+    if(p->pass && p->pc==0xcc7f)item.owner[slot]|=(uint8_t)(1u<<context->current);
+    return true;
+  }
+  if(at==0xcc7f || at==0xcd2e) {
+    if(p->pass) {
+      if(p->pc!=at || p->entry.d!=d || p->entry.s!=cpu->S)abort();
+      return true;
+    }
+    if(context->current!=context->anchor)abort();
+    if(at==0xcd2e) {
+      unsigned mask=item.owner[slot]&3;
+      for(unsigned seat=0;seat<2;++seat)if(context->players[seat].status!=X2_COOP_ALIVE ||
+          (life.scene && seat!=context->anchor))mask&=~(1u<<seat);
+      if(!mask) {interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xcd4c);return true;}
+      p->entry=X2CoopRegistersCapture(cpu);p->pc=0xcd2e;p->pass=1;
+      if(!(mask&(1u<<context->anchor))) {
+        if(!select_player(context->anchor^1))abort();p->pass=3;
+      }
+    } else {
+      item.owner[slot]=128;p->entry=X2CoopRegistersCapture(cpu);p->pc=0xcc7f;p->pass=1;
+    }
+    return true;
+  }
+  if(!p->pass || p->entry.d!=d || p->entry.s!=cpu->S ||
+      (p->pc==0xcc7f?at!=0xcc9f && at!=0xcd2d:at!=0xcd4c))return false;
+  if(p->pass==1 && partner_enabled() &&
+      (p->pc==0xcc7f || (item.owner[slot]&(1u<<(context->anchor^1))))) {
+    p->result=X2CoopRegistersCapture(cpu);
+    if(!select_player(context->anchor^1))abort();
+    X2CoopRegistersRestore(cpu,&p->entry);p->pass=2;
+    interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|p->pc);return true;
+  }
+  unsigned pass=p->pass;
+  if(!select_player(context->anchor))abort();
+  if(pass==2)X2CoopRegistersRestore(cpu,&p->result);
+  p->pass=0;p->pc=0;return true;
+}
 static void pickup_boundary(CpuState *cpu,uint32_t pc) {
   if(!running() || life.menu_owner)return;
   unsigned at=pc&65535,d=cpu->D;
@@ -488,6 +533,7 @@ static void pickup_boundary(CpuState *cpu,uint32_t pc) {
   if(!item.active || d!=item.slot)return;
   NativePass *p=&item.contact;unsigned slot=(d-0x1518)/48;
   if(!pickup_kind(d)) {
+    if(small_platform_boundary(cpu,pc))return;
     /* Item07's original door tests one body at DFC8..DFED, then owns the
      * successful body for its walk/camera script. Retry only that read-only
      * entry test. The shared door animation and script still execute once. */
@@ -840,7 +886,10 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
   unsigned priority=source->body[0xa2],flags=source->body[0x69];
   if(!life.enrolled[seat])memcpy(p->energy,source->energy,sizeof(p->energy));
   memcpy(p->body,source->body,sizeof(p->body));
-  memset(p->body+0x28,0,sizeof(p->body)-0x28);memset(p->body+0x1a,0,6);
+  /* Clear only the copied velocity. Native acceleration1E/1F remains the
+   * source body's initialized physics until the original environment and
+   * action handlers adjust it for this player's actual position. */
+  memset(p->body+0x28,0,sizeof(p->body)-0x28);memset(p->body+0x1a,0,4);
   memset(p->auxiliaries,0,sizeof(p->auxiliaries));memset(p->shots,0,sizeof(p->shots));
   p->body[1]=2;p->body[2]=p->body[3]=p->body[4]=p->body[7]=0;
   p->body[0xe]=1;p->body[0xf]=0;p->body[0x10]=255;p->body[0x17]=0x80;
@@ -1376,7 +1425,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   if(!interp_bridge_add_pre_opcode_hook(0x00d291,death_orb_queue) ||
      !interp_bridge_add_pre_opcode_hook(0x7e2073,death_orb_queue))return false;
   const unsigned solids[]={0xcc7f,0xcce7,0xcc9f,0xcd2d,0xcd2e,0xcd4c};
-  for(unsigned i=0;i<6;++i)if(!interp_bridge_add_pre_opcode_hook(0x080000|solids[i],solid_boundary))return false;
+  for(unsigned i=0;i<6;++i)if(!interp_bridge_add_pre_opcode_hook(0x080000|solids[i],solid_boundary) ||
+      !interp_bridge_add_pre_opcode_hook(0x080000|solids[i],pickup_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x2ac8c3,lateral_crush_boundary) ||
       !interp_bridge_add_pre_opcode_hook(0x2ac8d8,lateral_crush_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x0587af,height_floor) ||
@@ -1855,10 +1905,14 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   NativePass pickup;pickup.entry=getregs(&p);pickup.result=getregs(&p);pickup.pc=(uint16_t)get16(&p);pickup.pass=*p++;
   unsigned slot=get16(&p),item_s=get16(&p),active=*p++;(void)item_s;
   const uint8_t *owners=p;p+=16;
-  if(active>1 || pickup.pass>2 || (pickup.pc && pickup.pc!=0xd822 && pickup.pc!=0xdfc8) ||
+  bool small_platform=pickup.pc==0xcc7f || pickup.pc==0xcd2e;
+  if(active>1 || pickup.pass>(small_platform?3:2) ||
+      (pickup.pc && pickup.pc!=0xd822 && pickup.pc!=0xdfc8 && !small_platform) ||
       (!pickup.pass && pickup.pc) || (pickup.pass && !active) || (active && !pickup_slot(slot)))return false;
   if(pickup.pass && (pickup.entry.d!=slot || (!pickup.pc && pickup.entry.x!=X2_COOP_BODY)))return false;
-  for(unsigned i=0;i<16;++i)if(owners[i]>2)return false;
+  for(unsigned i=0;i<16;++i)if(owners[i]>2 && (owners[i]<128 || owners[i]>131))return false;
+  if(small_platform && (!(owners[(slot-0x1518)/48]&128) ||
+      (pickup.pc==0xcc7f && pickup.pass==3)))return false;
   memcpy(ride,p,LARGE_ACTORS);p+=LARGE_ACTORS;
   l->deaths=*p++;l->wipe_lives=*p++;memcpy(l->death_flags,p,7);p+=7;
   if(l->deaths>3 || (!l->wipe && l->wipe_lives) || (l->deaths&(1u<<s->anchor)))return false;
@@ -1884,7 +1938,11 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(platform->pass)current=platform->pass>=2?s->anchor^1:s->anchor;
   if(hit->pass>=4)current=(hit->pass&1)?s->anchor^1:s->anchor;
   if(hit->pass==3)current=s->players[0].character==X2_COOP_X?0:1;
-  if(active)current=owners[(slot-0x1518)/48]?owners[(slot-0x1518)/48]-1:pickup.pass==2?s->anchor^1:s->anchor;
+  if(active) {
+    unsigned owner=owners[(slot-0x1518)/48];
+    if(owner&128)current=pickup.pass>=2?s->anchor^1:s->anchor;
+    else current=owner?owner-1:pickup.pass==2?s->anchor^1:s->anchor;
+  }
   bool corpse_control=c->pass==3 && (l->deaths&(1u<<current)) && s->players[current].status==X2_COOP_FALLEN;
   bool wipe_control=l->wipe && c->pass && s->players[current].status==X2_COOP_FALLEN && (l->deaths&(1u<<(s->anchor^1)));
   bool corpse_draw=sprite->pass && sprite->pc==0xd49c && s->players[current].character==X2_COOP_X &&
