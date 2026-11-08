@@ -15,6 +15,9 @@ static uint8_t coop_native_followup_high[32];
 static unsigned coop_native_charged_missing,coop_native_charged_x,coop_native_charged_y;
 static unsigned coop_native_charged_cost;
 static unsigned coop_native_charged_cancel_weapon;
+static unsigned coop_native_charge_withdraw_seen;
+static uint16_t coop_native_charge_held_pixels[COOP_NATIVE_SHOT_PIXELS];
+static uint8_t coop_native_charge_held_aux[32];
 static bool coop_charged_native_ready(const uint8_t *body,unsigned weapon) {
   /* Original08:B837..B856 rejects charged Wheel while35 or7D is nonzero.
    * Its first normal Wheel can still be in the actual retirement animation
@@ -182,6 +185,63 @@ static void coop_charged_picture_pair(const uint16_t *original,const uint16_t *a
   }
   check(!fclose(f),"native charged original/private picture pair saves");
 }
+static const uint8_t *coop_native_charge_aux(int seat) {
+  return seat<0 || (unsigned)seat==coop_context.current?g_ram+X2_COOP_AUX+96:coop_context.players[seat].auxiliaries+96;
+}
+static unsigned coop_native_charge_pool(unsigned seat,bool stock) {
+  unsigned live=0;for(unsigned i=0;i<9;++i) {
+    const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(seat,X2_COOP_SHOTS+i*64);live+=p[0]!=0;
+  }return live;
+}
+static unsigned coop_native_charge_view_pixels(int seat) {
+  uint16_t pixels[COOP_NATIVE_SHOT_PIXELS];
+  return coop_charged_grid(pixels,64,64,seat,12)+coop_charged_grid(pixels,64,192,seat,12);
+}
+static void coop_native_charge_withdraw_check(unsigned x) {
+  const uint8_t *body=coop_hurt_body(x),*aux=coop_native_charge_aux((int)x);
+  uint16_t pixels[COOP_NATIVE_SHOT_PIXELS];
+  unsigned opaque=coop_charged_grid(pixels,(int)coop_word(body+5)-(int)coop_word(g_ram+0x1e5d),
+      (int)coop_word(body+8)-(int)coop_word(g_ram+0x1e60),(int)x,12),models=0;
+  static const unsigned fields[]={0,1,2,3,5,6,8,9,10,11,14,15,0x10,0x11,0x12,0x16,0x17,0x18,0x1a,0x1b,0x1c,0x1d};
+  for(unsigned i=0;i<sizeof(fields)/sizeof(fields[0]);++i)models+=aux[fields[i]]!=coop_native_charge_held_aux[fields[i]];
+  printf("Native held-charge withdrawal positive: roster=%u X=%u pixels=%u model_differences=%u shots=%u\n",
+      coop_context.players[0].character,x,opaque,models,coop_native_charge_pool(x,false));
+  if(memcmp(pixels,coop_native_charge_held_pixels,sizeof(pixels)))coop_charged_picture_pair(coop_native_charge_held_pixels,pixels,0);
+  check(opaque && !models && !memcmp(pixels,coop_native_charge_held_pixels,sizeof(pixels)) && !coop_native_charge_pool(x,false),
+      "held pre-emission native auxiliary and actual pixels match the original before withdrawal");
+  X2CoopContextCapture(&coop_context,g_ram);unsigned lives=g_ram[0x1fb3],hp[2];uint8_t energy[2][X2_COOP_ENERGY_BYTES];
+  for(unsigned s=0;s<2;++s){hp[s]=coop_context.players[s].body[0x27]&127;memcpy(energy[s],coop_context.players[s].energy,sizeof(energy[s]));}
+  coop_combat_replay("actual held pre-emission charge and auxiliary pixels survive rollback");
+  unsigned held=0,emitted=0;
+  for(;held<240 && coop_context.players[x].status==X2_COOP_ALIVE;++held) {
+    for(unsigned s=0;s<2;++s)coop_hurt_body(s)[0x28]=128;
+    frame((SNES_PAD_Y|SNES_PAD_SELECT)<<(x*12));
+    emitted|=coop_native_charge_pool(x,false)!=0;
+  }
+  check(!emitted && coop_context.players[x].status==X2_COOP_ABSENT && coop_context.anchor==(x^1),
+      "real held-Fire Select withdraws only the charged creator");
+  unsigned departed=0;for(;departed<180 && coop_context.players[x].transport.phase;++departed)frame(0);
+  for(unsigned tick=0;tick<12;++tick)frame(0);
+  unsigned retired_pixels=coop_native_charge_view_pixels((int)x);
+  check(departed<180 && !coop_native_charge_aux((int)x)[0] && !coop_native_charge_pool(x,false) && !retired_pixels,
+      "completed withdrawal retires its real charge auxiliary, owned pool and visible effect across the full viewport");
+  coop_combat_replay("absent charged creator has no stale auxiliary or effect future across rollback");
+  frame(SNES_PAD_SELECT<<(x*12));frame(0);
+  unsigned returned=0;for(;returned<180 && (coop_context.players[x].status!=X2_COOP_ALIVE || coop_context.players[x].transport.phase);++returned)frame(0);
+  for(unsigned tick=0;tick<20;++tick)frame(0);
+  body=coop_hurt_body(x);unsigned returned_pixels=coop_native_charge_view_pixels((int)x);
+  check(returned<180 && coop_context.players[x].status==X2_COOP_ALIVE && !body[0x57] &&
+      !coop_native_charge_aux((int)x)[0] && !coop_native_charge_pool(x,false) && !returned_pixels,
+      "actual neutral rejoin starts with native zero charge and no resurrected auxiliary, shot or effect");
+  X2CoopContextCapture(&coop_context,g_ram);
+  for(unsigned s=0;s<2;++s)check((coop_context.players[s].body[0x27]&127)==hp[s] &&
+      !memcmp(energy[s],coop_context.players[s].energy,sizeof(energy[s])),"charge withdrawal and return preserve each actual owner's HP and reserves");
+  check(g_ram[0x1fb3]==lives && coop_context.players[x^1].status==X2_COOP_ALIVE,"charge lifecycle retains its living counterpart and team lives");
+  coop_combat_replay("returned native charge lifecycle and clean presentation survive rollback");
+  printf("Native held-charge withdrawal decision: roster=%u X=%u held=%u departure=%u return=%u retired_pixels=%u returned_pixels=%u\n",
+      coop_context.players[0].character,x,held,departed,returned,retired_pixels,returned_pixels);
+  coop_native_charge_withdraw_seen|=1u<<coop_context.players[0].character;
+}
 static void coop_charged_native_reference(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved && !X2CoopRuntimeAttached(),"charged art reference starts in original single-player code");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"charged original source saves");
@@ -203,6 +263,9 @@ static void coop_charged_native_reference(void) {
   coop_charged_native_inventory(weapon);coop_charged_native_select(weapon,0,true);
   g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
   unsigned reserve=weapon?coop_word(g_ram+X2_COOP_ENERGY+weapon-2)&0x3fff:0;
+  if(getenv("MMX2_CHARGED_NATIVE_WITHDRAW"))check(!weapon && !coop_native_charge_aux(-1)[0] &&
+      !coop_native_charge_pool(0,true) && !coop_native_charge_view_pixels(-1),
+      "original charge-lifecycle source has a quiet auxiliary, pool and native viewport");
   coop_charged_source_sample(-1);
   unsigned charged_updates=0,charged_hardware=0;
   for(;charged_updates<(weapon?600u:hold);++charged_updates) {
@@ -212,6 +275,17 @@ static void coop_charged_native_reference(void) {
   printf("Native charged hold: stock=1 weapon=%u updates=%u hardware=%u clock=%u\n",weapon,charged_updates,charged_hardware,g_ram[X2_COOP_BODY+0x57]);
   coop_charged_native_aux_sample(-1);
   if(weapon)check(coop_charged_native_ready(g_ram+X2_COOP_BODY,weapon),"actual original held Fire reaches its native charged release state");
+  if(getenv("MMX2_CHARGED_NATIVE_WITHDRAW")) {
+    const uint8_t *body=g_ram+X2_COOP_BODY,*aux=coop_native_charge_aux(-1);
+    unsigned opaque=coop_charged_grid(coop_native_charge_held_pixels,(int)coop_word(body+5)-(int)coop_word(g_ram+0x1e5d),
+        (int)coop_word(body+8)-(int)coop_word(g_ram+0x1e60),-1,12);
+    memcpy(coop_native_charge_held_aux,aux,32);
+    printf("Original held-charge auxiliary positive: charge=%u/%u live=%u visible=%02x group=%02x pose=%02x pixels=%u shots=%u\n",
+        body[0x57],body[0x58],aux[0],aux[14],aux[0x16],aux[0x17],opaque,coop_native_charge_pool(0,true));
+    check(body[0x57]>=200 && aux[0] && aux[14] && opaque && !coop_native_charge_pool(0,true),
+        "original real held Fire supplies visible pre-emission auxiliary pixels without a projectile");
+    goto restore_reference;
+  }
   unsigned frames=0,peak=0,pending=0,material=g_ram[0x1f1b];uint64_t classes=0;
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
     bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d);by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
@@ -245,6 +319,7 @@ static void coop_charged_native_reference(void) {
     unsigned family=weapon==6 && material<5?g_snes->cart->rom[0x33990+material]:15+weapon/2;
     check(reserve>remaining && (classes&(1ull<<family)),"original charged release emits its distinct native family and spends original reserve");
   }
+restore_reference:
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original reference restores untouched source");
   /* The matched original is nested inside the comparison's native view.
    * Restore its actual caller override, including an already fixed native
@@ -261,6 +336,8 @@ static void coop_charged_native_check(void) {
   int source_width=X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen);
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
   unsigned hold=coop_charged_native_hold(),weapon=coop_charged_native_weapon();coop_charged_native_armor();check(X2Display_SetFixedAspect("native"),"private charged art uses the same native256 view");
+  if(getenv("MMX2_CHARGED_NATIVE_WITHDRAW"))check(!weapon && hold==201 && !getenv("MMX2_CHARGED_NATIVE_FOLLOWUP") && !getenv("MMX2_CHARGED_NATIVE_CANCEL"),
+      "charge-withdrawal qualification selects the existing full native Buster hold without a release or follow-up");
   /* Use the already grounded world owner's location, then measure the
    * detached original from this same prepared native world/RNG state. */
   coop_native_charged_x=coop_word(g_ram+X2_COOP_BODY+5);coop_native_charged_y=coop_word(g_ram+X2_COOP_BODY+8);
@@ -302,6 +379,7 @@ static void coop_charged_native_check(void) {
   printf("Native charged hold: stock=0 weapon=%u roster=%u updates=%u hardware=%u clock=%u\n",weapon,coop_context.players[0].character,charged_updates,charged_hardware,body[0x57]);
   coop_charged_native_aux_sample((int)x);
   if(weapon)check(coop_charged_native_ready(body,weapon),"actual co-op held Fire reaches its native charged release state");
+  if(getenv("MMX2_CHARGED_NATIVE_WITHDRAW")) {coop_native_charge_withdraw_check(x);goto restore_comparison;}
   unsigned changed=0,model=0,visible=0,compared=0,first=~0u;uint16_t actual[COOP_NATIVE_SHOT_PIXELS];
   static const unsigned fields[]={0,1,2,3,4,5,6,7,8,9,10,11,0x11,0x16,0x17,0x18,0x1a,0x1b,0x1c,0x1d,0x20,0x21,0x31,0x32};
   for(unsigned tick=0;tick<COOP_NATIVE_SHOT_FRAMES;++tick) {
@@ -338,6 +416,7 @@ static void coop_charged_native_check(void) {
     printf("Native charged reserve: stock=0 weapon=%u roster=%u before=%04x after=%04x cost=%04x/%04x\n",weapon,coop_context.players[0].character,reserve,remaining,reserve-remaining,coop_native_charged_cost);
     check(reserve>=remaining && reserve-remaining==coop_native_charged_cost,"actual charged special emission retains the original reserve debit");
   }
+restore_comparison:
   check(RtlLoadSnapshotFromMemory(saved,n),"native charged comparison restores its original source");
   check(X2Display_SetFixedAspect(source_aspect) &&
       X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==source_width &&

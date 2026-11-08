@@ -92,6 +92,24 @@ static void coop_burner_owner_check(void) {
       if(!stock && (tick==200 || tick==208 || tick==212)) {
         unsigned observed=coop_world_updates;coop_combat_replay("actual charged Burner readiness, personal cancellation and trails survive rollback");coop_world_updates=observed;++replayed;
       }
+      if(getenv("MMX2_BURNER_FINITE_PROBE") && !facing && lane==8 && tick==32) {
+        /* E103's five natural identities came from this same dual-held Fire
+         * lane at25..34, before release. Require real objects in both native
+         * owned loops; an empty pass or an arbitrary wait is insufficient. */
+        for(unsigned owner=0;owner<2;++owner) {
+          const uint8_t *body=coop_hurt_body(owner);unsigned auxiliaries=0,shots=0;
+          for(unsigned d=0xb48;d<0xcc8;d+=32) {
+            const uint8_t *p=owner==coop_context.current?g_ram+d:coop_context.players[owner].auxiliaries+d-X2_COOP_AUX;
+            auxiliaries+=p[0]!=0;
+          }
+          for(unsigned slot=0;slot<9;++slot) {const uint8_t *p=coop_hurt_owned_shot(owner,X2_COOP_SHOTS+slot*64);shots+=p[0] && p[10]==0x0e;}
+          printf("Finite Burner real source: roster=%u owner=%u world=%u weapon=%u charge=%u/%u held=%02x auxiliaries=%u normal_flames=%u\n",
+              coop_context.players[0].character,owner,tick+1,body[0x33],body[0x57],body[0x58],body[0x37],auxiliaries,shots);
+          check(coop_context.players[owner].status==X2_COOP_ALIVE && body[0x33]==16 && body[0x57]>=20 &&
+              (body[0x37]&64) && auxiliaries && shots,"E103 held Fire genuinely supplies both live owned auxiliary and normal Burner pools before finite cuts");
+        }
+        unsigned observed=coop_world_updates;coop_native_suspend_source_check(2);coop_world_updates=observed;
+      }
     }
     for(unsigned owner=0;owner<2;++owner)if(dual || owner==caster) {
       unsigned cancel=(cancel_mask>>owner)&1;
