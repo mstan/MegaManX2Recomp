@@ -4412,6 +4412,7 @@ static int coop_original_stage_lives;
 static uint64_t coop_original_password_pixels;
 #include "mmx_coop_zero_finalhit_test.inc"
 #include "mmx_coop_capture_child_test.inc"
+#include "mmx_coop_crystal_trap_test.inc"
 #include "mmx_coop_zero_capture_lock_test.inc"
 #include "mmx_coop_height_landing_test.inc"
 #include "mmx_coop_height_return_test.inc"
@@ -4559,6 +4560,7 @@ static void coop_boss_check(bool rematch) {
   if(getenv("MMX2_HEIGHT_RETURN_PROBE")) {check(!rematch && stage==8 && boss_kind==0x3c,"moving-floor return reuses the qualified original class45 arena");coop_height_return_check(ready,rn);goto restore_source;}
   if(getenv("MMX2_CHARGED_MINE_BOSS_PROBE")) {coop_charged_mine_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_CAPTURE_CHILD_PROBE")) {check(!rematch && boss_kind==0x34,"actual capture-child check selects its established native parent");coop_capture_child_check(ready,rn,boss);goto restore_source;}
+  if(getenv("MMX2_CRYSTAL_TRAP_PROBE")) {check(!rematch && stage==6 && checkpoint==3 && boss_kind==0x1d,"personal trap reuses the actual stage6 parent and checkpoint");coop_crystal_trap_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_CAPTURE_LOCK")) {check(!rematch && boss_kind==0x34,"Zero fire lock selects the qualified native capture parent");coop_zero_capture_lock_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_ZERO_FIRELOCK_PROBE")) {check(!rematch && boss_kind==0x38,"actual Zero fire-lock check selects the established native Flame Stag parent");coop_zero_firelock_check(ready,rn,boss);goto restore_source;}
   if(getenv("MMX2_BUBBLE_BOSS_PROBE")) {coop_bubble_owner_check(boss);goto restore_source;}
