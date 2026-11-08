@@ -31,7 +31,7 @@ static void coop_crush_contact_check(void) {
   check(home_x[0]>=home_x[1]+64 && home_y[0]==home_y[1],"actual native formation has separated ground at the same real floor height");
   unsigned floor_y=home_y[0];size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n,"actual reached grounded formation saves for all native contact lanes");
   for(unsigned seat=0;seat<2;++seat) {
-    unsigned native_y[2]={0};
+    unsigned native_y[2]={0},native_actor_y[2]={0};
     for(unsigned lane=0;lane<3;++lane)for(unsigned contact=0;contact<2;++contact) {
       check(RtlLoadSnapshotFromMemory(ready,n),"crush lane restores actual native ground and original live roster");
       bool stock=lane<2;uint8_t body[X2_COOP_BODY_BYTES];memcpy(body,coop_hurt_body(seat),sizeof(body));X2ZeroGeometry shape={0};
@@ -54,8 +54,19 @@ static void coop_crush_contact_check(void) {
       check(g_ram[d] && g_ram[d+1]==2 && coop_word(g_ram+d+0x20)==0xd164,"original class39 constructor supplies the live native crush-enabled solid and its original rectangle");
       /* Translate only the constructed actor and an already grounded body.
        * Never clear class2C's suppression bit or supply a crush/result flag. */
-      coop_place(g_ram+d,home_x[seat],floor_y-32);memcpy(g_ram+d+0x22,g_ram+d+5,2);memcpy(g_ram+d+0x24,g_ram+d+8,2);g_ram[d+4]=g_ram[d+7]=0;
       v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);coop_place(v,home_x[contact?seat:seat^1],floor_y);memcpy(v+0x22,v+5,2);memcpy(v+0x24,v+8,2);
+      /* NativeCCAC..CCB2 chooses a vertical response only for overlap<8.
+       * Use a two-pixel original head overlap, independently saved for each
+       * native character shape; co-op never calibrates against its own result. */
+      if(stock) {
+        unsigned box=coop_word(v+0x20);check(box>=0x8000,"native crush preparation has an original player rectangle");
+        const uint8_t *pb=g_snes->cart->rom+0x30000+(box&32767),*ab=g_snes->cart->rom+0x30000+0x5164;
+        int head=(int)floor_y+(v[0x11]&128?-(int8_t)pb[1]:(int8_t)pb[1])-pb[3];
+        native_actor_y[lane]=(unsigned)(head-(int8_t)ab[1]-ab[3]+2);
+      }
+      unsigned actor_y=native_actor_y[stock?lane:coop_context.players[seat].character==X2_COOP_ZERO?1:0];
+      check(actor_y,"native crush has an independently established original approach height");
+      coop_place(g_ram+d,home_x[seat],actor_y);memcpy(g_ram+d+0x22,g_ram+d+5,2);memcpy(g_ram+d+0x24,g_ram+d+8,2);g_ram[d+4]=g_ram[d+7]=0;
       printf("Native crush preparation: stock=%u roster=%u seat=%u lane=%u contact=%u xy=%u,%u ground=%02x/%02x clear=%u head=%02x/%02x foot=%02x actor=%u,%u box=%04x\n",stock,coop_context.players[0].character,seat,lane,contact,coop_word(v+5),coop_word(v+8),v[0x2b],v[0x2c],coop_spike_clear(coop_word(v+5),floor_y),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),floor_y-26),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),floor_y-18),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),floor_y+17),coop_word(g_ram+d+5),coop_word(g_ram+d+8),coop_word(g_ram+d+0x20));
       check((v[0x2b]&4) && coop_spike_clear(coop_word(v+5),floor_y),"crush approach uses an actual grounded body with clear full standing geometry");
       int tile=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),floor_y+17);
