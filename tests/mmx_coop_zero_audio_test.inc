@@ -178,11 +178,14 @@ static void coop_zero_audio_movement(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"movement audio reuses an isolated current native source");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n,"movement audio source saves");
-  /* Original X3 DP09D8 movement uses01:802B, the identical centered queue
-   * gateway. Matching callers:04:8470/8852=08,85D5/86A0=09,8A3A=0A,
-   * AF62=07. Resource0 driver and resource2 BRR/directory bytes are identical;
-   * whole07/08/09/0A sequences match after their eight header relocations.
-   * The existing offline native-SPC compare mode qualifies their waveforms. */
+  /* Original X3 DP09D8 uses01:802B, the identical centered queue gateway:
+   * 04:8470/8852=08 jump,85D5/86A0=09 ground contact,8A3A=0A dash entry.
+   * X2's matching9C70 installs action14's0375 velocity/B045 dash box; its
+   * 9A37 landing09 explicitly requires ground bit5E:04. Neither is a wall
+   * prerequisite. AF62/BE6F's07 belongs to the charged-shot/readiness flash
+   * path, qualified separately. Resource0 driver/resource2 samples and whole
+   * 07/08/09/0A sequences match after eight header relocations; the existing
+   * offline native-SPC compare mode qualifies their actual waveforms. */
   static const uint32_t sites[]={0x008550,0x00855c};
   for(unsigned i=0;i<sizeof(sites)/sizeof(sites[0]);++i)
     check(interp_bridge_add_pre_opcode_hook(sites[i],coop_zero_movement_sound),"movement audio reuses an actual native cue/queue boundary");
@@ -219,13 +222,13 @@ static void coop_zero_audio_movement(unsigned zero) {
         g_ram[0xd1]==4 && g_ram[0xd2]==4,"actual living native movement controls positively exercise jumps, dashes and landings");
     if(!stock)check(coop_movement_sound.positioned,"actual Zero movement positively exercises a noncentered native source pan");
     if(stock) {
-      check((masks[0]&6)==6,"original native movement positively produces jump and dash audio before co-op qualification");
+      check((masks[0]&14)==14,"original native movement positively produces jump, ground-contact and dash-entry audio before co-op qualification");
       check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"movement audio original control restores co-op attachment");
     }
   }
   check((masks[1]&masks[0])==masks[0],"Zero movement retains every independently positive original cue with its own native owner and pan");
-  printf("Movement audio prerequisite disposition: roster=%u original=%x Zero=%x missing_original=%x\n",coop_context.players[0].character,masks[0],masks[1],15^masks[0]);
-  check(masks[0]==15 && masks[1]==15,"original and Zero controls positively reach both wall-slide and wall-kick audio prerequisites");
+  printf("Movement audio prerequisite disposition: roster=%u original=%x Zero=%x missing_movement=%x\n",coop_context.players[0].character,masks[0],masks[1],14&~masks[0]);
+  check((masks[0]&14)==14 && (masks[1]&14)==14,"original and Zero controls positively reach actual jump, ground-contact and dash-entry sound phases");
   coop_zero_audio_movement_seen|=1u<<coop_context.players[0].character;
   check(RtlLoadSnapshotFromMemory(saved,n),"movement audio restores untouched native source");free(saved);
 }
