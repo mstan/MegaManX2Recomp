@@ -1,5 +1,6 @@
 /* VIS-011: original Cx4/OAM/live-VRAM readback, without private art decoding.
  * Select an actual charge duration/facing without supplying charge results. */
+#include "x2_coop_hud.h"
 enum { COOP_NATIVE_SHOT_PIXELS=256*128,COOP_NATIVE_SHOT_FRAMES=96 };
 static uint16_t coop_native_charged_pixels[COOP_NATIVE_SHOT_FRAMES][COOP_NATIVE_SHOT_PIXELS];
 static uint8_t coop_native_charged_pose[COOP_NATIVE_SHOT_FRAMES][64];
@@ -120,15 +121,16 @@ static void coop_charged_native_aux_sample(int seat) {
   printf("Native charged pre-emission body: stock=%u seat=%d charge=%u/%u/%u/%u/%u action=%u/%u effect=%02x/%02x xy=%u,%u\n",seat<0,seat,body[0x57],body[0x58],body[0x59],body[0x5a],body[0x5b],body[2],body[3],body[0x82],body[0x87],coop_word(body+5),coop_word(body+8));
   for(unsigned i=0;i<X2_COOP_AUX_BYTES;i+=32)if(aux[i])printf("Native charged owned auxiliary: stock=%u seat=%d slot=%u modes=%u/%u/%u kind=%02x/%02x visible=%02x group=%02x pose=%02x xy=%u,%u\n",seat<0,seat,i/32,aux[i+1],aux[i+2],aux[i+3],aux[i+10],aux[i+11],aux[i+14],aux[i+16],aux[i+17],coop_word(aux+i+5),coop_word(aux+i+8));
 }
-static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned palettes) {
+static unsigned coop_charged_grid_oam(uint16_t *out,int bx,int by,int seat,unsigned palettes,unsigned native_begin,unsigned native_end) {
   memset(out,0,COOP_NATIVE_SHOT_PIXELS*sizeof(*out));
   if(seat<0) {
     check(PPU_objSize(g_ppu)==0,"native charged oracle uses the original8/16 OBJ mode");
     unsigned first=PPU_objPriority(g_ppu)?(g_ppu->oamaddl&254):0;
     for(int rank=127;rank>=0;--rank) {
       unsigned o=(first+(unsigned)rank)&127;
+      if(o<native_begin || o>=native_end)continue;
       unsigned xy=g_ppu->oam[o*2],ta=g_ppu->oam[o*2+1],attr=ta>>8;
-      unsigned palette=(attr>>1)&7;if(!(palettes&(1u<<palette)))continue; /* Observed native shot palette, not body/HUD. */
+      unsigned palette=(attr>>1)&7;if(!(palettes&(1u<<palette)))continue; /* Native shot/charge palettes; ordinary callers retain their body-local crop. */
       unsigned high=g_ppu->highOam[o/4]>>(o%4*2),side=high&2?16:8;
       int ox=(int)((xy&255)|((high&1)<<8)),oy=xy>>8;if(ox>=256)ox-=512;if(oy>=240)oy-=256;
       for(unsigned dy=0;dy<side;++dy)for(unsigned dx=0;dx<side;++dx) {
@@ -145,7 +147,7 @@ static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned 
   } else {
     /* Native charge particles share the beam palette. Preserve their real
      * OAM output on both sides instead of misclassifying them as shot pixels. */
-    coop_charged_grid(out,bx,by,-1,palettes);
+    coop_charged_grid_oam(out,bx,by,-1,palettes,native_begin,native_end);
     PpuExtraObject shots[128];size_t count=0;
     for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
       const PpuExtraObject *o=&g_ppu->extraObjects[i];if(X2CoopRuntimePrivateObjectOwner(o)==(int)seat){check(count<128,"native charged private submissions stay within the finite native draw list");shots[count++]=*o;}
@@ -159,6 +161,9 @@ static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned 
   }
 
   unsigned opaque=0;for(unsigned i=0;i<COOP_NATIVE_SHOT_PIXELS;++i)opaque+=(out[i]&32768)!=0;return opaque;
+}
+static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned palettes) {
+  return coop_charged_grid_oam(out,bx,by,seat,palettes,0,128);
 }
 static void coop_charged_first_pose(uint8_t out[64],int seat) {
   memset(out,0,64);
@@ -193,9 +198,29 @@ static unsigned coop_native_charge_pool(unsigned seat,bool stock) {
     const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(seat,X2_COOP_SHOTS+i*64);live+=p[0]!=0;
   }return live;
 }
-static unsigned coop_native_charge_view_pixels(int seat) {
+static unsigned coop_native_charge_view_range(int seat,unsigned first,unsigned end) {
   uint16_t pixels[COOP_NATIVE_SHOT_PIXELS];
-  return coop_charged_grid(pixels,64,64,seat,12)+coop_charged_grid(pixels,64,192,seat,12);
+  return coop_charged_grid_oam(pixels,64,64,seat,12,first,end)+coop_charged_grid_oam(pixels,64,192,seat,12,first,end);
+}
+static unsigned coop_native_charge_view_pixels(int seat) {
+  /* Native gameplay reserves actual OAM IDs0..15 for the HP/weapon HUD
+   * (D52C/D643). Its34/36 attributes use these same palettes2/3: slot0's
+   * known5008/3486 fingerprint is X2CoopHudPresent's native HUD contract.
+   * Cutscenes can reuse those IDs, so exclude them only with both the normal
+   * gameplay mode and the actual native HUD fingerprint present.
+   * Only lifecycle full-viewport scans omit HUD; body-local/art calls above
+   * still decode every actual native OAM entry through the0..128 wrapper. */
+  unsigned first=g_ram[0xd1]==4 && g_ram[0xd2]==4 && X2CoopHudPresent(g_ppu)?16:0;
+  return coop_native_charge_view_range(seat,first,128);
+}
+static void coop_native_charge_view_contributors(void) {
+  for(unsigned o=0;o<128;++o) {
+    unsigned ta=g_ppu->oam[o*2+1],palette=(ta>>9)&7;if(!(12&(1u<<palette)))continue;
+    unsigned pixels=coop_native_charge_view_range(-1,o,o+1);if(!pixels)continue;
+    unsigned xy=g_ppu->oam[o*2],hi=g_ppu->highOam[o/4]>>(o%4*2);
+    printf("Native quiet charge viewport OAM: id=%u HUD=%u xy=%u,%u tile=%02x attr=%02x pixels=%u\n",
+        o,o<16,(xy&255)|((hi&1)<<8),xy>>8,ta&255,ta>>8,pixels);
+  }
 }
 static void coop_native_charge_withdraw_check(unsigned x) {
   const uint8_t *body=coop_hurt_body(x),*aux=coop_native_charge_aux((int)x);
@@ -263,9 +288,14 @@ static void coop_charged_native_reference(void) {
   coop_charged_native_inventory(weapon);coop_charged_native_select(weapon,0,true);
   g_ram[X2_COOP_BODY+0x69]=(uint8_t)((g_ram[X2_COOP_BODY+0x69]&191)|coop_charged_native_face());
   unsigned reserve=weapon?coop_word(g_ram+X2_COOP_ENERGY+weapon-2)&0x3fff:0;
-  if(getenv("MMX2_CHARGED_NATIVE_WITHDRAW"))check(!weapon && !coop_native_charge_aux(-1)[0] &&
-      !coop_native_charge_pool(0,true) && !coop_native_charge_view_pixels(-1),
-      "original charge-lifecycle source has a quiet auxiliary, pool and native viewport");
+  if(getenv("MMX2_CHARGED_NATIVE_WITHDRAW")) {
+    unsigned auxiliary=coop_native_charge_aux(-1)[0],pool=coop_native_charge_pool(0,true);
+    unsigned raw=coop_native_charge_view_range(-1,0,128),pixels=coop_native_charge_view_pixels(-1);
+    printf("Original quiet charge conjunction: auxiliary=%u pool=%u full_viewport_pixels=%u gameplay_pixels=%u native_HUD=%u\n",auxiliary,pool,raw,pixels,X2CoopHudPresent(g_ppu));
+    if(raw)coop_native_charge_view_contributors();
+    check(!weapon && !auxiliary && !pool && !pixels,
+        "original charge-lifecycle source has a quiet auxiliary, pool and native viewport");
+  }
   coop_charged_source_sample(-1);
   unsigned charged_updates=0,charged_hardware=0;
   for(;charged_updates<(weapon?600u:hold);++charged_updates) {
