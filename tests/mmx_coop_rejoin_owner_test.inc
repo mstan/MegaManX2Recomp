@@ -34,20 +34,9 @@ static void coop_chaser_rejoin_check(unsigned seat,const void *mounted,size_t n)
       coop_context.players[0].character,coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0)+32,&x,&y);
   bool native_floor=X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
       coop_context.players[0].character,coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),&witness_x,&witness_y);
-  if(!shifted && native_floor) {
-    coop_chaser_rejoin_frame(SNES_PAD_LEFT<<12);unsigned blocked=0;
-    for(unsigned tick=0;tick<120;++tick) {
-      coop_chaser_rejoin_frame(SNES_PAD_SELECT|(SNES_PAD_LEFT<<12));blocked+=coop_context.players[0].status==X2_COOP_ABSENT;
-      if(coop_context.anchor!=1 || coop_hurt_body(1)[2]!=0x2c || !(g_ram[0xcd8]&64) || g_ram[0x1fb3]!=lives)
-        check(false,"failed P1 return requests retain the actual native P2 Chaser pilot");
-    }
-    printf("Native Chaser return decision: roster=%u shifted=%u native_floor=%u actual_requests=%u absent=%u source=%u,%u clear_ground=%u,%u owner=%u lives=%u/%u\n",
-        coop_context.players[0].character,shifted,native_floor,120u,blocked,coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),witness_x,witness_y,coop_context.anchor,g_ram[0x1fb3],lives);
-    if(blocked==120)coop_chaser_rejoin_fail|=1u<<coop_context.players[0].character;
-    coop_combat_replay("actual blocked P1 Chaser return preserves native state through rollback");
-    check(RtlLoadSnapshotFromMemory(mounted,n),"blocked Chaser return restores its real mounted source");return;
-  }
-  check(shifted,"native Chaser source provides the exact runtime return prerequisite");
+  printf("Native Chaser return query: roster=%u shifted=%u native_floor=%u source=%u,%u shifted_ground=%u,%u clear_ground=%u,%u owner=%u lives=%u/%u\n",
+      coop_context.players[0].character,shifted,native_floor,coop_word(g_ram+0xccd),coop_word(g_ram+0xcd0),x,y,witness_x,witness_y,coop_context.anchor,g_ram[0x1fb3],lives);
+  check(native_floor,"native Chaser source retains its actually witnessed clear floor for return");
   coop_chaser_rejoin_frame(SNES_PAD_LEFT<<12);coop_chaser_rejoin_frame(SNES_PAD_SELECT|(SNES_PAD_LEFT<<12));
   check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[0].transport.phase==4,
       "actual P1 Select starts the native safe arrival without assigning an enrollment result");
@@ -77,6 +66,6 @@ static void coop_chaser_rejoin_check(unsigned seat,const void *mounted,size_t n)
   check(pilot_x>reference[15][0]+8,"P2 still drives its actual Chaser after P1's completed return");
   coop_combat_replay("rejoined P1 and P2-owned Chaser controls retain actual rollback");
   printf("Native P1 Chaser return: roster=%u withdrawal=%u landing_steps=%u ground=%u,%u beam=%u owner=%u braked_x=%u pilot_x=%u lives=%u/%u\n",
-      coop_context.players[0].character,held,landing_steps,x,y,beam,coop_context.anchor,reference[15][0],pilot_x,g_ram[0x1fb3],lives);
+      coop_context.players[0].character,held,landing_steps,witness_x,witness_y,beam,coop_context.anchor,reference[15][0],pilot_x,g_ram[0x1fb3],lives);
   check(RtlLoadSnapshotFromMemory(mounted,n),"P1 Chaser return restores its untouched native source");free(joined);
 }
