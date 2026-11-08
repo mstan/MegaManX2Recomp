@@ -142,6 +142,10 @@ static void coop_native_suspend_check(void) {
       check(!RtlLoadSnapshotFromMemory(actual,gn) && X2NativeFramePending(NULL),"invalid pending hardware deadline rejects before state mutation");
       actual[guest+64]^=1;size_t unchanged=RtlSaveSnapshotToMemory(expected,cap);
       same(actual,gn,expected,unchanged,"rejected pending-frame state preserves the complete live machine");
+      actual[guest+84]^=1;
+      check(!RtlLoadSnapshotFromMemory(actual,gn) && X2NativeFramePending(NULL),"invalid pending native execution record rejects before state mutation");
+      actual[guest+84]^=1;unchanged=RtlSaveSnapshotToMemory(expected,cap);
+      same(actual,gn,expected,unchanged,"rejected native execution record preserves the complete live machine");
       check(RtlRollbackLoadFromMemory(start,bn),"uninterrupted native baseline restores its exact frame source");
       audio_trace_get_stats(&audio);uint64_t audio_start=audio.produced;
       frame(input&0xffffff);for(unsigned tick=0;tick<8;++tick)frame(tick<4?SNES_PAD_Y:0);

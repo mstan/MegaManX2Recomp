@@ -61,7 +61,7 @@ bool X2NativeSnapshotAllowed(void) {return !s_executing;}
 bool X2NativeRequestSuspend(void) {
   if(!s_main_bridge || s_suspend_deadline || g_cpu.master_cycles+1>=s_current_end)return false;
   s_suspend_deadline=g_cpu.master_cycles+1;
-  interp_bridge_set_master_deadline(s_suspend_deadline);return true;
+  interp_bridge_set_native_suspend_deadline(s_suspend_deadline);return true;
 }
 
 /* Read a 16-bit CPU vector out of bank $00's vector table. */
@@ -931,10 +931,12 @@ void X2OnStateLoaded(uint32_t version) {
 bool X2StatePreflight(const void *data,size_t size) {
   size_t n=X2CoopRuntimeStateSize();
   uint32_t version,header[2];X2LleSaveChunk chunk;
-  size_t guest=RtlSnapshotGuestSize(&version);
+  size_t wram,guest=RtlSnapshotGuestLayout(&version,&wram);
+  if(!guest || wram>guest || guest-wram<0x20000)return false;
   if(!data || size<n+sizeof(X2LleSaveChunk)+guest)return false;
   memcpy(header,data,sizeof(header));memcpy(&chunk,(const uint8_t *)data+guest,sizeof(chunk));
   if(header[1]!=version || chunk.magic!=kX2LleSaveMagic+4 || chunk.ws_extra>kWsExtraMax || !x2_frame_chunk_valid(&chunk))return false;
+  if(!RtlExecutionStateValid((const uint8_t *)data+guest+sizeof(chunk),size-guest-sizeof(chunk),(const uint8_t *)data+wram))return false;
   return X2CoopRuntimeStateValid((const uint8_t *)data+size-n,n);
 }
 static void x2_reset_execution_clock(void) {
