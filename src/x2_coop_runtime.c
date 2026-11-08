@@ -34,6 +34,9 @@ static uint16_t zero_pixels[128*128];
 static PpuExtraObject zero_object;
 static uint16_t transport_pixels[X2_SHOT_CANVAS*X2_SHOT_CANVAS];
 static PpuExtraObject transport_object;
+/* Native shots within one player's pool share DMA destinations. Index zero
+ * is that seat's atlas, including inherited bytes written by sibling shots.
+ * Retain the existing serialized capacity until the coordinator's state pass. */
 static X2ShotArt shot_art[2][9];
 static X2ShotArt visible_art[2][9];
 static uint8_t cached_weapon[2];
@@ -966,7 +969,7 @@ static void chr(CpuState *cpu,uint32_t pc) {
   (void)pc;
   if(running() && shot_address(cpu->D) && !X2ZeroCombatOwns(g_ram,cpu->D)) {
     uint8_t *b=g_ram+cpu->D;
-    if((b[0x17]&128) && !X2ShotArtUpload(&shot_art[context->current][(cpu->D-X2_COOP_SHOTS)/64],
+    if((b[0x17]&128) && !X2ShotArtUpload(&shot_art[context->current][0],
         g_snes->cart->rom,g_snes->cart->romImageSize,g_ram,b)) {
       fprintf(stderr,"[x2-coop] unresolved native shot upload d=%04x group=%02x pose=%02x table=%04x\n",
           cpu->D,b[0x16],b[0x17],word(b+0x31));abort();
@@ -1513,7 +1516,7 @@ void X2CoopRuntimePrepareFrame(void) {
       const uint8_t *b=visible.players[seat].shots+i*64;
       if(!b[0] || !b[0x0e] || word(b+0x3e)==0x5a53)continue;
       X2ShotImage image;
-      if(!X2ShotArtRender(&visible_art[seat][i],g_snes->cart->rom,g_snes->cart->romImageSize,b,
+      if(!X2ShotArtRender(&visible_art[seat][0],g_snes->cart->rom,g_snes->cart->romImageSize,b,
           colors,shot_pixels[seat][i],&image) || !image.width || !image.height)continue;
       frame_objects[count++]=(PpuExtraObject){
         .x=(int)word(b+5)-(int)visible_camera[0]+image.x,
