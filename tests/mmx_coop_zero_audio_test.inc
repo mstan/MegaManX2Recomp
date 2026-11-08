@@ -139,27 +139,37 @@ static struct {
 static void coop_zero_movement_sound(CpuState *cpu,uint32_t pc) {
   if(!coop_movement_sound.active || cpu->D!=X2_COOP_BODY)return;
   unsigned at=pc&0x7fffff;
-  if(at!=0x008550 && at!=0x00855c) {
+  if(at==0x008550) {
     if(!coop_movement_sound.stock && coop_context.current!=coop_movement_sound.owner)return;
-    unsigned cue=at==0x08be6f?7:at==0x08983b || at==0x089aa3?8:
-        at==0x08998f || at==0x089a37?9:10;
-    check((cpu->A&255)==cue && cpu->m_flag && cpu->x_flag && !coop_movement_sound.pending,
+    /* Movement callers can be compiled: their interior JSLs do not invoke
+     * opcode observers. The already routed8549 gateway has executed real
+     * PHX/PHY/PHP. Read its genuine JSL return frame, using the saved caller
+     * X width, without changing either execution tier or the stack. */
+    unsigned s=cpu->S;if(s+8>=0x2000)return;
+    unsigned p=g_ram[s+1],offset=(p&16)?4:6;
+    unsigned caller=((unsigned)g_ram[s+offset+2]<<16)|(uint16_t)(coop_word(g_ram+s+offset)-3);
+    unsigned source=caller&0x7fffff,cue=source==0x08be6f?7:
+        source==0x08983b || source==0x089aa3?8:
+        source==0x08998f || source==0x089a37?9:
+        source==0x089c81 || source==0x089d12?10:0;
+    if(!cue)return;
+    size_t rom=((caller>>16)&127)*32768u+(caller&32767);
+    const uint8_t *bytes=g_snes->cart->rom;size_t size=g_snes->cart->romImageSize;
+    check(rom>=2 && rom+4<=size && bytes[rom-2]==0xa9 && bytes[rom-1]==cue &&
+        bytes[rom]==0x22 && bytes[rom+1]==0x49 && bytes[rom+2]==0x85 && !bytes[rom+3] &&
+        (p&32) && (cpu->A&255)==cue && !coop_movement_sound.pending,
         "actual movement caller owns the original native cue and phase");
-    coop_movement_sound.pending=cue;coop_movement_sound.s=cpu->S;coop_movement_sound.pc=at;
+    coop_movement_sound.pending=cue;coop_movement_sound.s=s;coop_movement_sound.pc=source;
     coop_movement_sound.pan=coop_movement_sound.stock?0:coop_zero_audio_pan(coop_movement_sound.owner);
     if(!coop_movement_sound.requests[cue-7]++)printf("Actual movement cue phase: stock=%u owner=%u caller=%06x cue=%02x action=%02x/%02x xy=%u,%u pan=%02x\n",
-        coop_movement_sound.stock,coop_movement_sound.owner,at,cue,g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],
+        coop_movement_sound.stock,coop_movement_sound.owner,source,cue,g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],
         coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_movement_sound.pan);
-    return;
-  }
-  if(!coop_movement_sound.pending || (uint16_t)(cpu->S+6)!=coop_movement_sound.s)return;
-  if(at==0x008550) {
     check((cpu->A&255)==coop_movement_sound.pending && (cpu->Y&255)==coop_movement_sound.pan &&
         (coop_movement_sound.stock || coop_context.current==coop_movement_sound.owner),
         "original movement cue reaches the native queue gateway with its actual owner and intended pan");
-  } else {
-    unsigned i=cpu->X&30;
-    check(g_ram[0x9a2+i]==coop_movement_sound.pending && g_ram[0x9a3+i]==coop_movement_sound.pan,
+  } else if(at==0x00855c && coop_movement_sound.pending && cpu->S==coop_movement_sound.s) {
+    unsigned i=cpu->X;
+    check(i<=30 && !(i&1) && g_ram[0x9a2+i]==coop_movement_sound.pending && g_ram[0x9a3+i]==coop_movement_sound.pan,
         "actual native instructions write the movement cue and source pan into the guest sound queue");
     ++coop_movement_sound.queued[coop_movement_sound.pending-7];coop_movement_sound.positioned+=coop_movement_sound.pan!=0;coop_movement_sound.pending=0;
   }
@@ -173,7 +183,7 @@ static void coop_zero_audio_movement(unsigned zero) {
    * AF62=07. Resource0 driver and resource2 BRR/directory bytes are identical;
    * whole07/08/09/0A sequences match after their eight header relocations.
    * The existing offline native-SPC compare mode qualifies their waveforms. */
-  static const uint32_t sites[]={0x08983b,0x08998f,0x089a37,0x089aa3,0x089c81,0x089d12,0x08be6f,0x008550,0x00855c};
+  static const uint32_t sites[]={0x008550,0x00855c};
   for(unsigned i=0;i<sizeof(sites)/sizeof(sites[0]);++i)
     check(interp_bridge_add_pre_opcode_hook(sites[i],coop_zero_movement_sound),"movement audio reuses an actual native cue/queue boundary");
   unsigned masks[2]={0},landings[2]={0};
