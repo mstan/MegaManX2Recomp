@@ -126,6 +126,7 @@ static void coop_charged_picture_pair(const uint16_t *original,const uint16_t *a
 static void coop_charged_native_reference(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved && !X2CoopRuntimeAttached(),"charged art reference starts in original single-player code");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"charged original source saves");
+  int source_width=X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen);
   check(X2Display_SetFixedAspect("native"),"charged original art selects native256 view");
   unsigned weapon=coop_charged_native_weapon();uint16_t control[COOP_NATIVE_SHOT_PIXELS];
   int bx=(int)coop_word(g_ram+X2_COOP_BODY+5)-(int)coop_word(g_ram+0x1e5d),by=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+0x1e60);
@@ -179,10 +180,13 @@ static void coop_charged_native_reference(void) {
     unsigned family=weapon==6 && material<5?g_snes->cart->rom[0x33990+material]:15+weapon/2;
     check(reserve>remaining && (classes&(1ull<<family)),"original charged release emits its distinct native family and spends original reserve");
   }
-  check(RtlLoadSnapshotFromMemory(saved,n),"charged original reference restores untouched source");free(saved);
+  check(RtlLoadSnapshotFromMemory(saved,n),"charged original reference restores untouched source");
+  check(X2Display_SetFixedAspect(NULL) && X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==source_width,
+      "charged original reference releases its temporary native view and restores the source presentation width");free(saved);
 }
 static void coop_charged_native_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"native charged comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"native charged comparison saves actual co-op source");
+  int source_width=X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen);
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
   unsigned hold=coop_charged_native_hold(),weapon=coop_charged_native_weapon();coop_charged_native_armor();check(X2Display_SetFixedAspect("native"),"private charged art uses the same native256 view");
   if(weapon) {
@@ -258,5 +262,7 @@ static void coop_charged_native_check(void) {
     printf("Native charged reserve: stock=0 weapon=%u roster=%u before=%04x after=%04x cost=%04x/%04x\n",weapon,coop_context.players[0].character,reserve,remaining,reserve-remaining,coop_native_charged_cost);
     check(reserve>=remaining && reserve-remaining==coop_native_charged_cost,"actual charged special emission retains the original reserve debit");
   }
-  check(RtlLoadSnapshotFromMemory(saved,n),"native charged comparison restores its original source");free(saved);
+  check(RtlLoadSnapshotFromMemory(saved,n),"native charged comparison restores its original source");
+  check(X2Display_SetFixedAspect(NULL) && X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==source_width,
+      "native charged comparison releases its temporary native view before fresh-process replay");free(saved);
 }
