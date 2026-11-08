@@ -2355,6 +2355,7 @@ static void coop_upgrade_lock_probe(bool tank) {
 }
 #include "mmx_coop_capsule_fallen_test.inc"
 #include "mmx_coop_join_clearance_test.inc"
+#include "mmx_coop_low_passage_test.inc"
 static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
   const char *selected_stage=getenv("MMX2_CAPSULE_STAGE");
@@ -2446,6 +2447,10 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
+    if(getenv("MMX2_ZERO_LOW_PASSAGE")) {
+      check(body_capsule,"low passage uses the independently qualified body-room roof");coop_low_passage_check();
+      check(RtlLoadSnapshotFromMemory(saved,n),"low passage restores original co-op source");free(saved);return;
+    }
     if(getenv("MMX2_JOIN_CLEARANCE_PROBE")) {
       check(arms || body_capsule,"negative enrollment reuses actual arm/body-room geometry");coop_join_clearance_check(body_capsule);
       check(RtlLoadSnapshotFromMemory(saved,n),"negative enrollment restores the original co-op scene");free(saved);return;
@@ -5173,6 +5178,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_CAPTURE_LOCK"))check(coop_zero_capture_lock_seen==3 && !coop_zero_capture_lock_bad,"actual native capture blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_DOOR_LOCK"))check(coop_zero_door_lock_seen==3 && !coop_zero_door_lock_bad,"actual Zero-owned door scripts block real buster and saber Fire in both rosters");
       if(getenv("MMX2_JOIN_CLEARANCE_PROBE"))check(coop_join_clearance_seen==15 && !coop_join_clearance_bad,"actual hazardous Select joins are refused in both seats and rosters with resources intact");
+      if(getenv("MMX2_ZERO_LOW_PASSAGE"))check(coop_low_passage_seen==3 && !coop_low_passage_bad,"actual Zero dash traverses the native low roof without an obstructed standing shape in both rosters");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
