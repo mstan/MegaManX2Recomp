@@ -952,10 +952,13 @@ static int solid_slot(unsigned d) {
 static void lateral_crush_boundary(CpuState *cpu,uint32_t pc) {
   if(!running() || life.menu_owner || solid_slot(cpu->D)<0)return;
   unsigned at=pc&65535;
-  if(at==0xc8c3) {
-    /* Class39's active controller checks the absolute player's accumulated
-     * side contacts after CC7F. Repeat only this native fatal predicate and
-     * hit, preserving the actor's single update and original return flags. */
+  bool slab=((pc>>16)&127)==5;
+  unsigned entry=slab?0x93b5:0xc8c3,exit=slab?0x93ca:0xc8d8;
+  if(slab && g_ram[cpu->D+10]!=0x51)return;
+  if(at==entry) {
+    /* Class39 and class51 use the same21-byte absolute-player pinch test.
+     * Repeat only that native predicate/hit. Stop before class51's RTS or
+     * class39's world-tail JML, so either original caller returns once. */
     if(solid.pass) {
       if(solid.pc!=at || solid.pass!=2 || solid.entry.d!=cpu->D || solid.entry.s!=cpu->S)abort();
     } else {
@@ -965,13 +968,13 @@ static void lateral_crush_boundary(CpuState *cpu,uint32_t pc) {
     }
     return;
   }
-  if(!solid.pass || solid.pc!=0xc8c3)return;
-  if(at!=0xc8d8 || solid.entry.d!=cpu->D || solid.entry.s!=cpu->S)abort();
+  if(!solid.pass || solid.pc!=entry)return;
+  if(at!=exit || solid.entry.d!=cpu->D || solid.entry.s!=cpu->S)abort();
   if(solid.pass==1 && partner_enabled()) {
     solid.result=X2CoopRegistersCapture(cpu);
     if(!select_player(context->anchor^1))abort();
     X2CoopRegistersRestore(cpu,&solid.entry);solid.pass=2;
-    interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc8c3);return;
+    interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|entry);return;
   }
   unsigned pass=solid.pass;
   if(!select_player(context->anchor))abort();
@@ -1798,6 +1801,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
       !interp_bridge_add_pre_opcode_hook(0x080000|solids[i],pickup_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x2ac8c3,lateral_crush_boundary) ||
       !interp_bridge_add_pre_opcode_hook(0x2ac8d8,lateral_crush_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x0593b5,lateral_crush_boundary) ||
+      !interp_bridge_add_pre_opcode_hook(0x0593ca,lateral_crush_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x0587af,height_floor) ||
       !interp_bridge_add_pre_opcode_hook(0x0587cb,height_floor))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x29d298,gravity_region) ||
@@ -2374,7 +2379,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
       (sprite->pc==0xd42a && auxiliary_address((sprite->entry.d+sprite->entry.x)&65535)) ||
       (sprite->pc==0xd4a6 && current==s->anchor && (l->scene || s->players[current^1].status!=X2_COOP_ALIVE))))return false;
   if(platform->pass) {
-    if(platform->pc==0xc8c3) {
+    if(platform->pc==0xc8c3 || platform->pc==0x93b5) {
       if(solid_slot(platform->entry.d)<0 || platform->pass>2 ||
           (platform->entry.p&0x30)!=0x30)return false;
     } else if(platform->pc==0x8156 || platform->pc==0xa108) {
