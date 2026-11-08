@@ -153,6 +153,8 @@ static void coop_charged_picture_pair(const uint16_t *original,const uint16_t *a
 static void coop_charged_native_reference(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved && !X2CoopRuntimeAttached(),"charged art reference starts in original single-player code");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"charged original source saves");
+  const char *source_aspect=X2Display_GetFixedAspect();
+  int source_extra=g_ws_extra;bool source_active=g_ws_active;
   int source_width=X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen);
   check(X2Display_SetFixedAspect("native"),"charged original art selects native256 view");
   unsigned weapon=coop_charged_native_weapon();uint16_t control[COOP_NATIVE_SHOT_PIXELS];
@@ -211,11 +213,18 @@ static void coop_charged_native_reference(void) {
     check(reserve>remaining && (classes&(1ull<<family)),"original charged release emits its distinct native family and spends original reserve");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"charged original reference restores untouched source");
-  check(X2Display_SetFixedAspect(NULL) && X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==source_width,
+  /* The matched original is nested inside the comparison's native view.
+   * Restore its actual caller override, including an already fixed native
+   * view. Clearing it here selected the adaptive width during the next lane. */
+  check(X2Display_SetFixedAspect(source_aspect) &&
+      X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==source_width &&
+      g_ws_extra==source_extra && g_ws_active==source_active,
       "charged original reference releases its temporary native view and restores the source presentation width");free(saved);
 }
 static void coop_charged_native_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"native charged comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"native charged comparison saves actual co-op source");
+  const char *source_aspect=X2Display_GetFixedAspect();
+  int source_extra=g_ws_extra;bool source_active=g_ws_active;
   int source_width=X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen);
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
   unsigned hold=coop_charged_native_hold(),weapon=coop_charged_native_weapon();coop_charged_native_armor();check(X2Display_SetFixedAspect("native"),"private charged art uses the same native256 view");
@@ -297,6 +306,8 @@ static void coop_charged_native_check(void) {
     check(reserve>=remaining && reserve-remaining==coop_native_charged_cost,"actual charged special emission retains the original reserve debit");
   }
   check(RtlLoadSnapshotFromMemory(saved,n),"native charged comparison restores its original source");
-  check(X2Display_SetFixedAspect(NULL) && X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==source_width,
+  check(X2Display_SetFixedAspect(source_aspect) &&
+      X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==source_width &&
+      g_ws_extra==source_extra && g_ws_active==source_active,
       "native charged comparison releases its temporary native view before fresh-process replay");free(saved);
 }

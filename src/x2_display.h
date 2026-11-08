@@ -14,6 +14,8 @@ bool X2Display_IsWidescreenActive(void);
 int X2Display_GetCurrentFrameWidth(void);
 /* A room fixes simulation width before frame0. NULL restores adaptive view. */
 bool X2Display_SetFixedAspect(const char *aspect);
+/* Borrowed name for the exact current override; NULL means adaptive. */
+const char *X2Display_GetFixedAspect(void);
 /* Presentation identity is local and never enters simulation decisions. */
 void X2Display_SetPresentationSeat(int seat);
 int X2Display_PresentationSeat(void);

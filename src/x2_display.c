@@ -18,6 +18,15 @@ bool X2Display_SetFixedAspect(const char *aspect) {
   else return false;
   return true;
 }
+const char *X2Display_GetFixedAspect(void) {
+  switch(fixed_width) {
+    case 256:return "native";
+    case 342:return "16:9";
+    case 448:return "21:9";
+    case 682:return "32:9";
+    default:return NULL;
+  }
+}
 
 static int ClampEven(int64_t value) {
   value &= ~1;
