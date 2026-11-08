@@ -2,10 +2,12 @@
  * routine decide contact. Position/protection prerequisites isolate geometry. */
 static unsigned coop_head_seen;
 static bool coop_head_active;
-static unsigned coop_head_enemy,coop_head_calls,coop_head_only,coop_head_clear;
+static bool coop_head_stock;
+static unsigned coop_head_victim,coop_head_enemy,coop_head_calls,coop_head_only,coop_head_clear,coop_head_band;
 static void coop_head_contact_observe(CpuState *cpu,uint32_t pc) {
   (void)pc;
   if(!coop_head_active || cpu->D!=coop_head_enemy || cpu->X!=X2_COOP_BODY)return;
+  if(!coop_head_stock && coop_context.current!=coop_head_victim)return;
   unsigned eb=coop_word(g_ram+cpu->D+0x20),pb=coop_word(g_ram+X2_COOP_BODY+0x20);
   const uint8_t *rom=g_snes->cart->rom;
   check(eb>=0x8000 && pb>=0x8000,"actual head contact uses native ROM collision boxes");
@@ -13,6 +15,7 @@ static void coop_head_contact_observe(CpuState *cpu,uint32_t pc) {
   int ey=(int)coop_word(g_ram+cpu->D+8)+(g_ram[cpu->D+0x11]&128?-(int8_t)e[1]:(int8_t)e[1]);
   int py=(int)coop_word(g_ram+X2_COOP_BODY+8),bottom=ey+e[3],top=py+(int8_t)p[1]-p[3];
   ++coop_head_calls;
+  coop_head_band+=bottom>=py-23 && bottom<py-15;
   coop_head_only+=bottom>=top && bottom<py-15;
   coop_head_clear+=bottom<top;
 }
@@ -32,7 +35,8 @@ static void coop_head_contact_check(const void *ready,size_t n,unsigned enemy) {
       uint8_t *b=lane<2?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
       b[0x27]=(uint8_t)(128|g_ram[0x1fd1]);b[0x28]=0;
       unsigned hp=b[0x27]&127,lives=g_ram[0x1fb3],peer_hp=coop_hurt_body(seat^1)[0x27]&127;
-      coop_head_enemy=enemy;coop_head_calls=coop_head_only=coop_head_clear=0;coop_head_active=true;
+      coop_head_stock=lane<2;coop_head_victim=seat;
+      coop_head_enemy=enemy;coop_head_calls=coop_head_only=coop_head_clear=coop_head_band=0;coop_head_active=true;
       unsigned ticks=0;
       for(;ticks<32;++ticks) {
         check(g_ram[enemy] && g_ram[enemy+0x26] && !(g_ram[enemy+0x26]&128),"head contact retains its original damaging enemy");
@@ -47,11 +51,11 @@ static void coop_head_contact_check(const void *ready,size_t n,unsigned enemy) {
         }
         frame(0);
         b=lane<2?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
-        if((b[0x27]&127)<hp)break;
+        if((b[0x27]&127)<hp || coop_head_calls>=8)break;
       }
       coop_head_active=false;damage[lane]=hp-(b[0x27]&127);calls[lane]=coop_head_calls;head[lane]=coop_head_only;clear[lane]=coop_head_clear;
-      printf("Native head-only contact: roster=%u seat=%u lane=%u ticks=%u source=%04x class=%02x box=%04x calls=%u head_only=%u clear=%u damage=%u action=%02x/%02x lives=%u/%u\n",coop_context.players[0].character,seat,lane,ticks,enemy,g_ram[enemy+10],coop_word(g_ram+enemy+0x20),calls[lane],head[lane],clear[lane],damage[lane],b[2],b[3],g_ram[0x1fb3],lives);
-      check(calls[lane] && g_ram[0x1fb3]==lives,"head-contact lane reaches actual native collision without team-life loss");
+      printf("Native head-only contact: roster=%u seat=%u lane=%u ticks=%u source=%04x class=%02x box=%04x calls=%u band=%u head_only=%u clear=%u damage=%u action=%02x/%02x lives=%u/%u\n",coop_context.players[0].character,seat,lane,ticks,enemy,g_ram[enemy+10],coop_word(g_ram+enemy+0x20),calls[lane],coop_head_band,head[lane],clear[lane],damage[lane],b[2],b[3],g_ram[0x1fb3],lives);
+      check(calls[lane] && coop_head_band==calls[lane] && g_ram[0x1fb3]==lives,"head-contact opportunities stay inside the native X/Zero extra-head band without team-life loss");
       if(lane<2) {
         check(X2ZeroGeometrySelect(&shape,false) && X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"head-contact reference restores ordinary co-op attachment");
       } else {
