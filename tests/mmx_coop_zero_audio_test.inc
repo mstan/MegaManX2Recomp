@@ -183,7 +183,9 @@ static void coop_zero_audio_overlap(unsigned zero) {
         t.arguments[0x7d]==coop_zero_audio_pan(zero) && t.spc_commands[2] && t.spc_commands[0x7d] &&
         coop_zero_audio_charging(0) && coop_zero_audio_charging(1),
         "both actual charging inputs emit their original cues and retain private native charge ownership");
-    unsigned command=remain==zero?0x7d:2,pan=coop_zero_audio_pan(remain),release_pan=coop_zero_audio_pan(stop);
+    /* X's native release cue retains its original centered008549 entry;
+     * the imported Zero emitter uses its actual source position. */
+    unsigned command=remain==zero?0x7d:2,pan=coop_zero_audio_pan(remain),release_pan=stop==zero?coop_zero_audio_pan(stop):0;
     coop_zero_audio_begin(&t);t.samples=remaining_start;
     unsigned audible=0;bool retained=true;
     for(unsigned tick=0;tick<96;++tick) {
