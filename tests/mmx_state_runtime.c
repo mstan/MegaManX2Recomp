@@ -3864,6 +3864,11 @@ static void coop_cadence_cost_register(void) {
 static void coop_cadence_check(unsigned measured,unsigned settle,int height,unsigned input) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);
   check(source!=NULL,"native cadence source allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native cadence source saves");
+  const char *export_prefix=getenv("MMX2_COOP_CADENCE_EXPORT");
+  if(export_prefix) {
+    char path[1024];check(snprintf(path,sizeof(path),"%s.r%u-stage%u.sav",export_prefix,coop_context.players[0].character,g_ram[0x1fad])<(int)sizeof(path),"existing native cadence state export path fits");
+    check(RtlSaveSnapshot(path),"actual current-build cadence source exports for desktop pacing and prepared validation");
+  }
   bool costs=getenv("MMX2_COOP_CADENCE_COST")!=NULL;
   if(costs) {
     coop_cadence_cost_size=X2CoopRuntimeStateSize();coop_cadence_cost_state=malloc(coop_cadence_cost_size);
