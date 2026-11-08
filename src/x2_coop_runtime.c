@@ -1108,6 +1108,7 @@ static bool x_body_drawable(unsigned x) {
 }
 static void draw_boundary(CpuState *cpu,uint32_t pc) {
   if(!context)return;
+  unsigned at=pc&65535;
   unsigned x=context->players[0].character==X2_COOP_X?0:1;
   bool death=life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6 && x_body_drawable(x);
   if(!running() && !draw.pass && !death) {
@@ -1116,7 +1117,18 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
       interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd4a6);
     return;
   }
-  if((pc&65535)==0xd49c) {
+  if(at==0xd3f9) {
+    /* The three armor objects are drawn directly, before the native body.
+     * Their RAM must belong to X even when Zero owns the world update. */
+    if(draw.pass || context->current!=context->anchor || controller.pass || terrain.pass || objects.pass || contact.pass || solid.pass)abort();
+    draw.entry=X2CoopRegistersCapture(cpu);draw.pc=0xd3f9;draw.pass=(uint8_t)(x+1);
+    if(context->players[x].status!=X2_COOP_ALIVE || context->players[x].transport.phase ||
+        (life.scene && x!=context->anchor)) {
+      draw.pass=0;interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xd429);return;
+    }
+    if(!select_player(x))abort();return;
+  }
+  if(at==0xd49c) {
     if(draw.pass || context->current!=context->anchor || controller.pass || terrain.pass || objects.pass || contact.pass || solid.pass)abort();
     draw.entry=X2CoopRegistersCapture(cpu);draw.pc=0xd49c;
     if(!x_body_drawable(x) || (life.scene && x!=context->anchor)) {
@@ -1130,6 +1142,7 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
      * attributes into Cx4 RAM. Later OAM conversion no longer reads the body. */
     return;
   }
+  if(at==0xd429 && (!draw.pass || draw.pc!=0xd3f9))return;
   if(!draw.pass || cpu->S!=draw.entry.s || cpu->D!=draw.entry.d)abort();
   if(!(context->players[context->anchor].status==X2_COOP_FALLEN?
       X2CoopContextSelectFallen(context,g_ram,context->anchor) && X2ZeroGeometrySelect(&geometry,false):select_player(context->anchor)))abort();
@@ -1227,7 +1240,9 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   for(unsigned i=0;i<sizeof(contact_hooks)/sizeof(contact_hooks[0]);++i)
     if(!interp_bridge_add_pre_opcode_hook(0x080000|contact_hooks[i],contact_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd49c,draw_boundary) ||
-     !interp_bridge_add_pre_opcode_hook(0xd4a6,draw_boundary))return false;
+     !interp_bridge_add_pre_opcode_hook(0xd4a6,draw_boundary) ||
+     !interp_bridge_add_pre_opcode_hook(0xd3f9,draw_boundary) ||
+     !interp_bridge_add_pre_opcode_hook(0xd429,draw_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd88c,shot_queue))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd0a8,zero_projectile) ||
      !interp_bridge_add_pre_opcode_hook(0x08d7b1,zero_projectile) ||
@@ -1681,7 +1696,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(hit->pass>=4 && (hit->entry.d || hit->pc!=0x990e))return false;
   if(hit->pass==3 && (hit->pc==0xd79a || hit->entry.d<0xd18 || hit->entry.d>=0x10d8 ||
       (hit->entry.d-0xd18)%64 || s->players[current].character!=X2_COOP_X))return false;
-  if(sprite->pass && !((sprite->pc==0xd49c && s->players[current].character==X2_COOP_X) ||
+  if(sprite->pass && !(((sprite->pc==0xd49c || sprite->pc==0xd3f9) && s->players[current].character==X2_COOP_X) ||
       (sprite->pc==0xd4a6 && current==s->anchor && (l->scene || s->players[current^1].status!=X2_COOP_ALIVE))))return false;
   if(platform->pass) {
     if(platform->pc==0x8156 || platform->pc==0xa108) {
