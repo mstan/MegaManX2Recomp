@@ -96,7 +96,7 @@ static void coop_wheel_terrain_check(void) {
     } else check(!memcmp(initial,start,sizeof(initial)),"Wheel firing starts from the identical original collision cells");
     const uint8_t *energy=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
     unsigned before=coop_word(energy+6)&0x3fff,lives=g_ram[0x1fb3],active=0,retired=0,first=0,opened=0,changed=0;
-    unsigned other_active=0,other_retired=0,destroyed=0,first_destroy=0,wheel_low=8192,wheel_high=0,wheel_left=8192,wheel_right=0,landed=0;
+    unsigned other_active=0,other_retired=0,destroyed=0,first_destroy=0,wheel_low=8192,wheel_high=0,wheel_left=8192,wheel_right=0,landed=0,clear_replayed=0;
     const uint8_t *other_energy=(caster^1)==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster^1].energy;
     unsigned other_before=stock?0:coop_word(other_energy+6)&0x3fff;
     uint64_t classes=0;
@@ -120,6 +120,7 @@ static void coop_wheel_terrain_check(void) {
       for(unsigned i=0;i<COOP_WHEEL_CELLS;++i) {differences+=after[i]!=start[i];air+=start[i] && start[i]!=255 && !after[i];}
       if(differences && !first) {first=tick+1;for(unsigned i=0;i<COOP_WHEEL_CELLS;++i)if(after[i]!=start[i])printf("Native Wheel first terrain change: stock=%u roster=%u lane=%u tick=%u xy=%u,%u class=%02x/%02x\n",stock,coop_context.players[0].character,lane,tick+1,1328+(i%8)*16,880+(i/8)*16,start[i],after[i]);}
       if(air>opened)opened=air;if(differences>changed)changed=differences;
+      if(!stock && first && !clear_replayed) {unsigned world=coop_world_updates;coop_combat_replay("actual first native Wheel block clear and active owned child retain canonical rollback");coop_world_updates=world;clear_replayed=1;}
       if(!stock && (tick==32 || tick==256)) {unsigned world=coop_world_updates;coop_combat_replay("actual Wheel terrain interaction and owned projectile retain canonical rollback");coop_world_updates=world;}
     }
     energy=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
@@ -150,7 +151,7 @@ static void coop_wheel_terrain_check(void) {
       if(stock) {memcpy(native_final,after,sizeof(native_final));native_cost=before-remaining;}
       else {
         bool terrain=true;if(lane==2)for(unsigned i=0;i<COOP_WHEEL_CELLS;++i)terrain=terrain && after[i]==native_final[i];
-        check(terrain && before-remaining==native_cost && g_ram[0x1fb3]==lives,"co-op Wheel retains native destruction, retirement, reserve and team lives");
+        check(terrain && clear_replayed && before-remaining==native_cost && g_ram[0x1fb3]==lives,"co-op Wheel retains native destruction, active-clear rollback, retirement, reserve and team lives");
         if(lane==3) {
           other_energy=(caster^1)==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster^1].energy;
           check(other_active && other_retired && other_before-(coop_word(other_energy+6)&0x3fff)==native_cost,"both genuine simultaneous Wheels retain their own allocation, reserve and natural retirement");
