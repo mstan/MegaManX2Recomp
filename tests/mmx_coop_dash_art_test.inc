@@ -85,7 +85,9 @@ static void coop_dash_art_check(void) {
      * with an incidental native hurt/drop/refill outcome. */
     for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26])coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
     for(unsigned tick=0;tick<6;++tick){for(unsigned s=0;s<2;++s)coop_hurt_body(s)[0x28]=128;frame(tick<4?direction<<(caster*12):0);}
-    check(((coop_hurt_body(caster)[0x69]&64)!=0)==(facing!=0),"real direction input establishes native dash facing");
+    /* Native horizontal flip is set when facing right, as in the original
+     * Wheel column approach; the case index names direction, not the bit. */
+    check(((coop_hurt_body(caster)[0x69]&64)!=0)==(direction==SNES_PAD_RIGHT),"real direction input establishes native dash facing");
     size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"actual grounded facing source saves");
     for(unsigned lane=0;lane<3;++lane) {
       bool stock=!lane,stress=lane==2;check(RtlLoadSnapshotFromMemory(ready,rn),"flame lane restores identical actual source");X2ZeroGeometry shape={0};
