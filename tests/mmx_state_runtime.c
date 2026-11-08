@@ -4846,7 +4846,7 @@ static void coop_animation_observe(CpuState *cpu,uint32_t pc) {
            g_ram[X2_COOP_BODY+0x17]&127,coop_word(g_ram+X2_COOP_BODY+0x20));
 }
 static void coop_boundary(CpuState *cpu,uint32_t pc) {
-  (void)cpu;
+  coop_floor_drop_controller(cpu,pc);
   const X2CoopController *pass=X2CoopRuntimeController();
   if((pc&65535)==0x9430 && !pass->pass)++coop_entries;
   if((pc&65535)==0x9430 && X2CoopRuntimeActive() &&
