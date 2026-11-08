@@ -74,11 +74,22 @@ static void coop_join_hazard_check(unsigned kind) {
     check(RtlLoadSnapshotFromMemory(source,n),"hazard join case restores both genuinely enrolled actors");
     unsigned owner=seat^1,lives=g_ram[0x1fb3],hp[2],held=0;uint8_t reserve[2][X2_COOP_ENERGY_BYTES];
     for(unsigned p=0;p<2;++p) {coop_hurt_body(p)[0x27]=(uint8_t)(128|(p==owner?5:9));coop_hurt_body(p)[0x28]=128;}
+    /* Fresh enrollment clears Select's armed edge. As in the capsule-absent
+     * driver, observe a real release before starting either seat's hold. */
+    coop_charged_native_frame(0,8);
     for(;held<180 && coop_context.players[seat].status==X2_COOP_ALIVE;++held) {
       for(unsigned p=0;p<2;++p)coop_hurt_body(p)[0x28]=128;
       coop_charged_native_frame(SNES_PAD_SELECT<<(seat*12),8);
     }
-    check(held<180 && coop_context.players[seat].status==X2_COOP_ABSENT && coop_context.anchor==owner,
+    bool withdrawn=held<180 && coop_context.players[seat].status==X2_COOP_ABSENT && coop_context.anchor==owner;
+    if(!withdrawn) {
+      const uint8_t *a=coop_hurt_body(0),*b=coop_hurt_body(1);
+      size_t bytes=X2CoopRuntimeStateSave(absent,cap),cc=X2CoopContextSize();
+      unsigned scene=bytes>cc+180?absent[cc+180]:255;
+      printf("Native hazard withdrawal prerequisite: kind=%u roster=%u seat=%u held=%u status=%u/%u HP=%u/%u action=%02x/%02x,%02x/%02x A3=%02x/%02x hold=%02x/%02x transport=%u/%u scene=%02x locks=%02x/%02x/%02x mode=%u/%u/%u owner=%u menu=%u pilot=%02x/%02x/%02x input=%03x/%03x\n",
+          kind,coop_context.players[0].character,seat,held,coop_context.players[0].status,coop_context.players[1].status,a[0x27]&127,b[0x27]&127,a[2],a[3],b[2],b[3],a[0xa3],b[0xa3],a[0x6e],b[0x6e],coop_context.players[0].transport.phase,coop_context.players[1].transport.phase,scene,g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],g_ram[0xd0],g_ram[0xd1],g_ram[0xd2],coop_context.anchor,X2CoopRuntimeMenuOwner(),g_ram[0xcc8],g_ram[0xcd2],g_ram[0xcd8],RtlGetPadState(0),RtlGetPadState(1));
+    }
+    check(withdrawn,
         "real Select withdraws the tested seat before unsafe enrollment requests");
     unsigned departed=0;for(;departed<180 && coop_context.players[seat].transport.phase;++departed) {
       coop_hurt_body(owner)[0x28]=128;coop_charged_native_frame(0,8);
