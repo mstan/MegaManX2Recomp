@@ -1,0 +1,141 @@
+/* ZER-011/025/026: one source-derived stage1 corridor. This is not the
+ * rejected1384/943 solid volume. At1408..1439 the roof ends at1168 and
+ * native floor starts1200, with clear approach/openings on both sides.
+ * Ground Dash's actual CE4C side rows are Y-1,Y-10,Y+8, not the upward
+ * CD95 ceiling query. Imported standing's upper side row is Y-18. */
+static unsigned coop_roof_bad,coop_roof_seen;
+static uint8_t *coop_roof_body(unsigned caster,bool stock) {return stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);}
+static int coop_roof_tile(int x,int y) {return X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x,y);}
+static bool coop_roof_inside(const uint8_t *b) {
+  unsigned x=coop_word(b+5);return x>=1414 && x<=1433 && coop_word(b+8)==1183;
+}
+static bool coop_roof_standing(const uint8_t *b) {
+  int x=(int)coop_word(b+5),y=(int)coop_word(b+8);
+  for(int dx=-6;dx<=6;dx+=6)for(int dy=-26;dy<=-18;dy+=8) {
+    int type=coop_roof_tile(x+dx,y+dy);if(type>=0x33 && type<=0x3d)return true;
+  }
+  return false;
+}
+static bool coop_roof_short(const uint8_t *b) {
+  return b[1]==2 && b[2]==0x14 && coop_word(b+0x20)==0xb045 && (b[0x2b]&4);
+}
+static void coop_roof_resources(unsigned caster,bool stock,const uint8_t hp[2],
+    const uint8_t energy[2][X2_COOP_ENERGY_BYTES],unsigned lives) {
+  check(g_ram[0x1fb3]==lives,"actual roof controls preserve shared lives");
+  for(unsigned seat=stock?caster:0;seat<(stock?caster+1:2);++seat) {
+    const uint8_t *b=coop_roof_body(seat,stock);
+    const uint8_t *e=stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+    check((b[0x27]&127)==hp[seat] && !memcmp(e,energy[seat],X2_COOP_ENERGY_BYTES),
+        "actual roof traversal and control preserve private HP and all eighteen energy bytes");
+  }
+}
+static void coop_roof_step(unsigned caster,bool stock,unsigned input) {
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat)coop_roof_body(seat,stock)[0x28]=128;
+  frame(input<<((stock?0:caster)*12));
+}
+static void coop_low_roof_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*entered=malloc(cap);
+  check(source && entered,"single authored roof comparison allocates its ordinary snapshots");
+  size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"roof comparison saves the unchanged E172 grounded source");
+  unsigned roster=coop_context.players[0].character,xseat=roster==X2_COOP_X?0:1;
+  check(g_ram[0x1fad]==1,"roof comparison uses the documented stage1 body-room map");
+  /* Verify the one authored shape directly; this does not search for another
+   * coordinate or require the inapplicable upward-ceiling-clear proxy. */
+  bool geometry=true;
+  for(int x=1408;x<1440;++x) {
+    geometry&=coop_roof_tile(x,1152)==0x3b && coop_roof_tile(x,1200)==0x3b;
+    for(int y=1168;y<1200;++y)geometry&=coop_roof_tile(x,y)==0;
+  }
+  check(geometry,"one authored corridor retains its native solid roof, floor and thirty-two-pixel horizontal clearance");
+  for(int x=1450;x<=1462;++x)for(int y=1157;y<1200;++y)
+    geometry&=coop_roof_tile(x,y)==0;
+  check(geometry,"single right entrance has genuine full standing clearance");
+  check(coop_roof_tile(1392,1200)==0x3b && coop_roof_tile(1456,1200)==0x3b,
+      "both authored corridor openings retain native floor");
+  unsigned original_traversed=0;
+  for(unsigned lane=0;lane<3;++lane) {
+    bool stock=lane==0;unsigned caster=lane<2?xseat:xseat^1;
+    check(RtlLoadSnapshotFromMemory(source,n),"roof lane restores the same qualified original dash source");
+    check(!coop_hurt_body(0)[0x33] && !coop_hurt_body(1)[0x33],"roof input source retains E172's native buster selection");
+    for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26])
+      coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
+    /* E172's exact six preparation frames and twelve-frame dash-input
+     * budget. The approach starts only at a genuinely observed native14;
+     * no action, support, velocity, shape or timer is supplied. */
+    for(unsigned tick=0;tick<6;++tick)coop_roof_step(caster,false,tick<4?SNES_PAD_LEFT:0);
+    check(!(coop_hurt_body(caster)[0x69]&64),"real E172 preparation turns the actual roof entrant left");
+    if(stock) {
+      check(X2CoopContextSelect(&coop_context,g_ram,caster),"original roof control projects native X");coop_context.anchor=(uint8_t)caster;
+      check(X2CoopRuntimeDetach(),"roof prerequisite runs the detached original controller");X2CoopControllerSetRoutingEnabled(true);
+    } else check(original_traversed,"original native X qualifies the corridor before either co-op character");
+    unsigned acquired=0;
+    for(;acquired<12;++acquired) {
+      coop_roof_step(caster,stock,SNES_PAD_A|SNES_PAD_LEFT);const uint8_t *b=coop_roof_body(caster,stock);
+      if(coop_roof_short(b) && (int16_t)coop_word(b+0x1a)<=-0x300)break;
+    }
+    const uint8_t *body=coop_roof_body(caster,stock);
+    printf("Native roof actual dash prerequisite: roster=%u caster=%u stock=%u input_frames=%u action=%02x/%02x box=%04x ground=%02x facing=%02x VX=%04x xy=%u,%u\n",
+        roster,caster,stock,acquired+1,body[2],body[3],coop_word(body+0x20),body[0x2b],body[0x69],coop_word(body+0x1a),coop_word(body+5),coop_word(body+8));
+    check(acquired<12,"the exact E172 real dash input supplies native14/B045 before the roof approach");
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+      uint8_t *b=coop_roof_body(stock?caster:seat,stock);coop_place(b,1456,1183);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+    }
+    uint8_t hp[2]={0},energy[2][X2_COOP_ENERGY_BYTES]={{0}};unsigned lives=g_ram[0x1fb3];
+    for(unsigned seat=stock?caster:0;seat<(stock?caster+1:2);++seat) {
+      hp[seat]=coop_roof_body(seat,stock)[0x27]&127;
+      memcpy(energy[seat],stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
+    }
+    unsigned approach=0;
+    for(;approach<32;++approach) {
+      coop_roof_step(caster,stock,SNES_PAD_A|SNES_PAD_LEFT);body=coop_roof_body(caster,stock);
+      if(coop_roof_inside(body))break;
+    }
+    body=coop_roof_body(caster,stock);
+    printf("Native roof actual entry: roster=%u caster=%u stock=%u steps=%u xy=%u,%u action=%02x/%02x box=%04x standing_blocked=%u side=%02x/%02x/%02x\n",
+        roster,caster,stock,approach,coop_word(body+5),coop_word(body+8),body[2],body[3],coop_word(body+0x20),coop_roof_standing(body),
+        coop_roof_tile((int)coop_word(body+5)-6,1182),coop_roof_tile((int)coop_word(body+5)-6,1173),coop_roof_tile((int)coop_word(body+5)-6,1191));
+    check(approach<32 && coop_roof_short(body) && coop_roof_standing(body),
+        "actual native dash enters the authored roof with short side clearance and blocked standing rows");
+    size_t en=RtlSaveSnapshotToMemory(entered,cap);check(en,"actual entered dash saves without supplying a slide state");
+    unsigned through=0;
+    for(;through<32 && coop_word(coop_roof_body(caster,stock)+5)+6>=1408;++through)
+      coop_roof_step(caster,stock,SNES_PAD_A|SNES_PAD_LEFT);
+    body=coop_roof_body(caster,stock);
+    printf("Native roof actual traversal: roster=%u caster=%u stock=%u steps=%u xy=%u,%u action=%02x/%02x box=%04x VX=%04x\n",
+        roster,caster,stock,through,coop_word(body+5),coop_word(body+8),body[2],body[3],coop_word(body+0x20),coop_word(body+0x1a));
+    check(through<32 && coop_word(body+5)+6<1408 && coop_word(body+8)==1183,
+        "original-positive native controls genuinely traverse and leave the low corridor");
+    coop_roof_resources(caster,stock,hp,energy,lives);if(stock)original_traversed=1;
+    for(unsigned branch=0;branch<2;++branch) {
+      check(RtlLoadSnapshotFromMemory(entered,en),"roof control branch restores the actually entered native dash");
+      unsigned states=0,lost_short=0,stopped=0,wall_stopped=0,turned=0,steps=0;
+      for(;steps<8;++steps) {
+        body=coop_roof_body(caster,stock);
+        /* Stop before a further neutral update could leave the short roof.
+         * C2ED's actual release/reverse test leads to BA72's native20 and
+         * 9D85's standing recovery. Never manufacture zero velocity or14. */
+        if(!branch && coop_word(body+5)<=1418)break;
+        coop_roof_step(caster,stock,branch?(SNES_PAD_A|SNES_PAD_RIGHT):0);body=coop_roof_body(caster,stock);
+        states|=body[2]==0x14?1:body[2]==0x18?2:body[2]==0x20?4:8;
+        if(coop_roof_standing(body))lost_short+=!coop_roof_short(body);
+        stopped=coop_roof_inside(body) && !coop_word(body+0x1a);
+        wall_stopped=stopped && (body[0x5e]&3) && coop_roof_standing(body);
+        turned=(body[0x69]&64) && (int16_t)coop_word(body+0x1a)>=0x300 && coop_roof_short(body);
+        if((!branch && stopped) || (branch && turned))break;
+      }
+      body=coop_roof_body(caster,stock);
+      printf("Native roof control decision: roster=%u caster=%u stock=%u branch=%s steps=%u xy=%u,%u action=%02x/%02x box=%04x ground=%02x facing=%02x VX=%04x standing_blocked=%u states_14_18_20_other=%x lost_short=%u stopped_inside=%u wall_stopped_inside=%u turned=%u\n",
+          roster,caster,stock,branch?"reverse":"release",steps,coop_word(body+5),coop_word(body+8),body[2],body[3],coop_word(body+0x20),body[0x2b],body[0x69],coop_word(body+0x1a),coop_roof_standing(body),states,lost_short,stopped,wall_stopped,turned);
+      if(stock && !branch)check(stopped && coop_roof_standing(body),
+          "actual original release stops inside the roof before any imported slide decision");
+      if(!stock && coop_context.players[caster].character==X2_COOP_ZERO &&
+          (lost_short || (branch && !turned)))coop_roof_bad|=1u<<(roster*2+branch);
+      coop_roof_resources(caster,stock,hp,energy,lives);
+      if(!stock)coop_combat_replay("actual roof entry, control and native recovery preserve eight-frame canonical rollback");
+    }
+    if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original roof prerequisite restores the co-op attachment");
+    else coop_roof_seen|=1u<<(roster*2+caster);
+  }
+  check(RtlLoadSnapshotFromMemory(source,n),"single authored roof check restores its original grounded source");free(source);free(entered);
+}
