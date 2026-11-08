@@ -42,6 +42,7 @@ static void coop_crush_contact_check(void) {
        * Never clear class2C's suppression bit or supply a crush/result flag. */
       coop_place(g_ram+d,160,911);memcpy(g_ram+d+0x22,g_ram+d+5,2);memcpy(g_ram+d+0x24,g_ram+d+8,2);g_ram[d+4]=g_ram[d+7]=0;
       v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);coop_place(v,contact?160:240,943);memcpy(v+0x22,v+5,2);memcpy(v+0x24,v+8,2);
+      printf("Native crush preparation: stock=%u roster=%u seat=%u lane=%u contact=%u xy=%u,%u ground=%02x/%02x clear=%u head=%02x/%02x foot=%02x actor=%u,%u box=%04x\n",stock,coop_context.players[0].character,seat,lane,contact,coop_word(v+5),coop_word(v+8),v[0x2b],v[0x2c],coop_spike_clear(coop_word(v+5),943),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),917),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),925),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),960),coop_word(g_ram+d+5),coop_word(g_ram+d+8),coop_word(g_ram+d+0x20));
       check((v[0x2b]&4) && coop_spike_clear(coop_word(v+5),943),"crush approach uses an actual grounded body with clear full standing geometry");
       int tile=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),960);
       check(tile==0x13 || (tile>=0x34 && tile<=0x3d),"native crush floor is a real non-hazard static support");
