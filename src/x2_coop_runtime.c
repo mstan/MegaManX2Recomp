@@ -603,6 +603,34 @@ static void pickup_boundary(CpuState *cpu,uint32_t pc) {
   if(!select_player(context->anchor))abort();
   X2CoopRegistersRestore(cpu,&p->result);p->pass=0;
 }
+static void cancel_capsule(void) {
+  bool camera=false,held=false,mapping=false;
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(capsule_actor(d) && g_ram[d+1]==2) {
+    camera|=g_ram[d+2]>=4;
+    if(g_ram[d+2]==8 && g_ram[d+3]<16) {
+      held=true;mapping|=g_ram[d+3]==14;
+    }
+  }
+  /* Native29:9445 saves these before adopting the capsule's camera bounds;
+   * Light's ordinary exit29:B50D restores them. A dead owner cannot finish
+   * that dialogue. Restore its actual backup, without advancing the script. */
+  if(camera) {
+    static const unsigned targets[]={0x1e6e,0x1e70,0x1e78,0x1e7e};
+    for(unsigned i=0;i<4;++i)putword(g_ram+targets[i],word(g_ram+0x1f000+i*2));
+  }
+  /* Only phase8/14 has replaced the real action mapping (29:9645). Earlier
+   * demo phases have no backup yet; phase16 already ran native29:9679. */
+  if(mapping)memcpy(g_ram+0xffc0,g_ram+0x1f008,6);
+  if(held) {
+    g_ram[0x1f63]=g_ram[0x1f45]=0;
+    if(g_ram[0x1f4f])--g_ram[0x1f4f];
+  }
+  /* Retire the actual capsule, its armor effect and Light through their
+   * native mode4 exits (29:96CD,01:CDEC,29:B56D). In particular, a pending
+   * armor animation must never reach01:CDDC and award after its owner died. */
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] &&
+      (g_ram[d+10]==0x4d || g_ram[d+10]==0x4e || g_ram[d+10]==0x5c))g_ram[d+1]=4;
+}
 static void settle_deaths(void) {
   if(!running() || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f36])return;
   X2CoopContextCapture(context,g_ram);
@@ -621,9 +649,10 @@ static void settle_deaths(void) {
     if(!select_player(survivor))abort();
     context->anchor=(uint8_t)survivor;
     if(life.scene && (life.scene&3)-1!=survivor) {
-      /* The transported partner was alive throughout. A fatal interruption
-       * hands it the last scripted position and ordinary native physics. */
-      if(!(life.scene&16)) {
+      /* A capsule fatality retains the healthy partner's parked body. The
+       * script owner's last position can itself be the native fatal pit. */
+      if(life.scene&32)cancel_capsule();
+      else if(!(life.scene&16)) {
         putword(g_ram+X2_COOP_BODY+5,x);putword(g_ram+X2_COOP_BODY+8,y);
         putword(g_ram+X2_COOP_BODY+0x22,x);putword(g_ram+X2_COOP_BODY+0x24,y);
       }
@@ -685,10 +714,14 @@ static void pit_boundary(CpuState *cpu,uint32_t pc) {
     if(life.wipe)g_ram[X2_COOP_BODY+0x27]&=127;
     interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0x990e);return;
   }
-  if(!running() || life.scene || life.menu_owner || g_ram[0x1f2b] || g_ram[0x1f36] || g_ram[0x1f63])return;
+  if(!running() || life.menu_owner)return;
   if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || solid.pass || item.active ||
       context->current!=context->anchor)abort();
+  /* Native camera damage runs after the paired controllers/terrain. Settle
+   * its actual HP result even while a scene owns input, before990E can start
+   * a whole-party retry despite a healthy parked counterpart. */
   settle_deaths();if(!running())return;
+  if(life.scene || g_ram[0x1f2b] || g_ram[0x1f36] || g_ram[0x1f63])return;
   X2CoopContextCapture(context,g_ram);
   for(unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&context->players[seat];

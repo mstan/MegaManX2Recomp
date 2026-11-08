@@ -46,6 +46,7 @@ static void coop_capsule_interrupt_check(unsigned x,unsigned zero,unsigned grant
   check(state && X2CoopRuntimeStateSave(state,bytes)==bytes && bytes>X2CoopContextSize()+180,"actual capsule dialogue ownership serializes before the interruption");
   unsigned scene=state[X2CoopContextSize()+180];free(state);
   unsigned lives=g_ram[0x1fb3],grant=g_ram[grant_address],zero_hp=coop_hurt_body(zero)[0x27]&127;
+  uint8_t mapping[6];memcpy(mapping,g_ram+0xffc0,sizeof(mapping));
   X2CoopContextCapture(&coop_context,g_ram);uint8_t energy[2][X2_COOP_ENERGY_BYTES];
   for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
   check((scene&32) && !(scene&128) && coop_context.anchor==x && coop_hurt_body(x)[2]==0x1e,"native capsule dialogue really owns X before the hazard placement");
@@ -74,7 +75,8 @@ static void coop_capsule_interrupt_check(unsigned x,unsigned zero,unsigned grant
   bool resources=(coop_hurt_body(zero)[0x27]&127)==zero_hp;
   for(unsigned seat=0;seat<2;++seat)resources=resources && !memcmp(energy[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
   printf("capsule fatal resource witness: roster=%u retained=%u ZeroHP=%u/%u\n",coop_context.players[0].character,resources,zero_hp,coop_hurt_body(zero)[0x27]&127);
-  bool good=!wrong && resources && after<before && g_ram[0xd1]==4 && g_ram[0xd2]==4 && !g_ram[0x1f63] && !g_ram[0x1f24] && !g_ram[0x1f2b];
+  bool controls=!memcmp(mapping,g_ram+0xffc0,sizeof(mapping)) && !g_ram[0x1f45] && !g_ram[0x1f4f];
+  bool good=!wrong && resources && controls && after<before && g_ram[0xd1]==4 && g_ram[0xd2]==4 && !g_ram[0x1f63] && !g_ram[0x1f24] && !g_ram[0x1f2b];
   printf("capsule script fatal recovery: roster=%u wrong=%u ZeroX=%u/%u status=%u/%u owner=%u mode=%u/%u locks=%02x/%02x/%02x grant=%02x/%02x lives=%u/%u good=%u\n",coop_context.players[0].character,wrong,before,after,coop_context.players[0].status,coop_context.players[1].status,coop_context.anchor,g_ram[0xd1],g_ram[0xd2],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],grant,g_ram[grant_address],g_ram[0x1fb3],lives,good);
   if(!good)coop_capsule_interrupt_bad|=1u<<coop_context.players[0].character;
   coop_combat_replay("native capsule fatal-interruption outcome survives actual rollback");
