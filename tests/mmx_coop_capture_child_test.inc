@@ -2,8 +2,28 @@
  * Wait for actual allocation/initialization. Position/protection prepare contact;
  * never supply a child, grab/forced action, escape count, release or result. */
 static unsigned coop_capture_child_missing;
+static unsigned coop_capture_binding_samples;
+static void coop_capture_binding_observe(CpuState *cpu,uint32_t pc) {
+  if(!X2CoopRuntimeActive() || coop_capture_binding_samples>=128)return;
+  unsigned at=pc&0x7fffff,d=cpu->D;
+  if(d<0xd18 || d>=0x10d8 || (d-0xd18)%64 || g_ram[d+10]!=0x34)return;
+  if(at==0x00d1cd && !(g_ram[d+0x36]&1))return;
+  ++coop_capture_binding_samples;
+  printf("Native capture binding: roster=%u pc=%06x actor=%04x subtype=%u tag=%u child=%04x child_tag=%u current=%u anchor=%u pads=%03x/%03x actions=%04x previous=%04x edges=%04x escape=%u grab=%02x\n",
+      coop_context.players[0].character,at,d,g_ram[d+11],g_ram[d+0x3f],cpu->X,
+      cpu->X<0x1fc0?g_ram[cpu->X+0x3f]:0,coop_context.current,coop_context.anchor,
+      coop_context.players[0].input,coop_context.players[1].input,
+      coop_word(g_ram+X2_COOP_BODY+0x36),coop_word(g_ram+X2_COOP_BODY+0x38),
+      coop_word(g_ram+X2_COOP_BODY+0x3a),g_ram[d+0x37],g_ram[d+0x36]);
+}
 static bool coop_capture_child_locked(const uint8_t *b) {return b[2]==0x16 || b[0xa3]==0x96;}
 static void coop_capture_child_check(const void *source,size_t n,unsigned boss) {
+  if(getenv("MMX2_CAPTURE_BINDING_TRACE")) {
+    const unsigned sites[]={0x04b31d,0x04b668,0x00d1cd};
+    for(unsigned i=0;i<sizeof(sites)/sizeof(sites[0]);++i)
+      check(interp_bridge_add_pre_opcode_hook(sites[i],coop_capture_binding_observe),"bounded actual capture binding observer registers");
+    coop_capture_binding_samples=0;
+  }
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready && RtlLoadSnapshotFromMemory(source,n),"capture child restores the actual living native parent");
   unsigned child=0,waited=0;
@@ -15,6 +35,7 @@ static void coop_capture_child_check(const void *source,size_t n,unsigned boss) 
   }
   unsigned owner=coop_context.anchor;
   printf("Native capture child prerequisite: roster=%u owner=%u waited=%u parent=%04x child=%04x modes=%u/%u timer=%u xy=%u,%u parent_xy=%u,%u\n",coop_context.players[0].character,owner,waited,boss,child,child?g_ram[child+1]:0,child?g_ram[child+2]:0,child?g_ram[child+0x37]:0,child?coop_word(g_ram+child+5):0,child?coop_word(g_ram+child+8):0,coop_word(g_ram+boss+5),coop_word(g_ram+boss+8));
+  if(child)printf("Native capture construction tags: parent=%u child=%u\n",g_ram[boss+0x3f],g_ram[child+0x3f]);
   check(child && !(g_ram[boss+0x36]&1),"original parent actually allocates its uncaptured subtype2 grab child");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn,"actual initialized grab-child source saves");
   /* 04:B735 copies the currently projected body at child construction. Keep
