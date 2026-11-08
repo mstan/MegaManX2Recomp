@@ -1416,6 +1416,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_overlap_visual_test.inc"
 #include "mmx_coop_render_replay_test.inc"
 #include "mmx_coop_independent_view_test.inc"
+#include "mmx_coop_weather_test.inc"
 #include "mmx_coop_rewind_ui_test.inc"
 #include "mmx_coop_lifecycle_guard_test.inc"
 static void coop_zero_combat_check(unsigned zero) {
@@ -4761,6 +4762,7 @@ static void coop_boss_check(bool rematch) {
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
+  if(getenv("MMX2_WEATHER_CHECK")) {check(!rematch && stage==2 && !checkpoint,"weather check reuses the original stage2 entry loader");coop_weather_check();goto restore_source;}
   if(!rematch) {coop_door_entry_check(boss_kind);if(getenv("MMX2_SCRIPT_REJOIN_PROBE") || getenv("MMX2_ZERO_DOOR_LOCK") || getenv("MMX2_INDEPENDENT_DOOR_PROBE"))goto restore_source;}
   unsigned door_seeded=0,door_returned=0,door_seat=0;
   for(unsigned i=0;i<840;++i) {
@@ -5670,6 +5672,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_CAPTURE_CHILD_PROBE"))check(!coop_capture_child_missing,"actual native capture child retains its eligible victim and release through partner approach in both rosters");
       if(getenv("MMX2_MACHINE_RIDER_PROBE"))check(coop_machine_seen==3 && !coop_machine_bad,"both rosters earn the stationary native ledge, support either or both riders and retain actual zero carry without moving separated non-riders");
+      if(getenv("MMX2_WEATHER_CHECK"))check(coop_weather_seen==3 && !coop_weather_bad,"actual weather preserves native center and co-op HUD through adaptive views and actual world ownership changes in both rosters");
       if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");
       if(getenv("MMX2_ZERO_CAPSULE_LOCK"))check(!coop_zero_capsule_lock_bad,"actual capsule recorded input blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_CAPTURE_LOCK"))check(coop_zero_capture_lock_seen==3 && !coop_zero_capture_lock_bad,"actual native capture blocks Zero's real buster and saber requests in both rosters");
