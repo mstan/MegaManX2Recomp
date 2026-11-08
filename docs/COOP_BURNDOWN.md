@@ -8286,3 +8286,61 @@ Capture7953ef8 follows actual child-success/release/allocation events; engine
 Both remain prepared and unqualified, with exact mismatch snapshots available
 for the Cx4 fraction discrepancy. No shared-engine pin/merge, human-ready build
 or release is claimed.
+
+
+## E161: Capture binding qualifies; floor drop matches; returned suspension exposes tier timing
+
+Actual Windows source4140a8563d98691ba3f4233c44747dabeab95c42,
+engine48edf0fd90b0fcf3bcb89e925a0b6cae1f675270, X2RS22/X2CC11 and
+X2LL+4/80. Frozen mmx_repair_batch8_4140a85.exe SHA256
+3fad57c81f6ab530652e838578bcbfce09caf3065fdc02648ed6181bb9bfe313,
+loaded source8e47f6f889dd1de4ae7bb29128dbcaeef254dbe8f58947f0772405514e6553cd,
+qualificationba5db6f7; loaded assets5670ff4020763a3e6464d3fda02b5522df2286e1843a3be77a29f472a0b3c160.
+All overrides remain isolated; no shared pin or engine PR merged.
+
+batch8-{baseline,capture-binding,floor-drop}-result.json each finishes0/two
+completion markers/full fresh-reset-plugin-resume tails. DMG-015 passes:
+actual class34/subtype2 child construction hands its owner to the parent
+across native successful child retirement. Original/fixed co-op/changed-owner
+lanes all pin16/release18 in both rosters, stolen0. Valid assisted projection
+at completed008100/8103 retains native fields and selected collision profile;
+post-switch victim8/partner-free8 remain correct before actual escape input.
+VictimHP5/peerHP9, personal reserves/lives2, active/changed-owner/released
+canonical rollback pass. No capture/release/result flags are supplied.
+Multiple-captor DMG-016 is not covered.
+
+OBJ-004's E150 floor-removal defect is repaired, without whole-row credit.
+All18 original/co-op body decisions match across neutral, original-landing-
+frame Jump and following-frame Jump, both rosters: mutation/loss89, down93,
+neutral landing106, actual landing-input jump111 and following jump107.
+Y/fraction/VY/ground and matched real controller-entry gravity differ0; raw
+frame-end acceleration may straddle its native reset/rewrite. Each has28
+supported samples, exact HP/reserve/life decisions and actual removal/landing
+canonical replay/full tails. Reuse E147's moving-support first-downward carry;
+distinct object-specific slab/collapse carry remains unqualified.
+
+NAT-013/NET-009 move U->I. batch8-native-suspend finishes1/one base marker.
+The new real returned controller pass1 reaches PC08D71C/S012D, keeps a valid
+bound state and pending deadline, rejects an invalid deadline before writes,
+and resumes/counts the same hardware frame once. Its exact eight-frame future
+still differs at170506/638885 (Cx4.frac). Retained SERVER snapshots
+batch8-native-suspend.r0-t0-p1-{expected,actual}.state reveal only timing/
+residue differences: sliced final master timestamps/hPos are14 clocks early,
+while architectural CPU, WRAM, PPU memory and APU guest state match. The
+suspension abandoned generated callers and resumed their code in the byte
+interpreter, whose clock attribution differs. Preserve real clocks/Cx4 state;
+repair the tier continuation rather than normalizing state or substituting a
+slower test profile. Remaining actual controller/contact/draw/solid/item cases
+are pending. Engine issuebeads-8wg.2.203 stays in progress.
+
+Other failures earn no pass. Audio reaches actual separated sources128/160 and
+exact02/7D cues, then incorrectly requires native X's charge bit to match
+imported Zero's; the same predicate blocks real surviving-X audio handoff.
+0823f09 corrects per-character ownership, pending SPC/DSP qualification.
+Capsule movie earns the real grant00->02 and reaches phase8/14; its detailed
+ownership prerequisite fails before hazard placement, so there is no movie-
+fatality verdict. Art9 reaches model/pixel comparisons after004e0b9 fixes
+nested aspect restoration; initial Buster follow-up model/tile/palette match
+but native streak pixels remain absent. Those separate repairs stay open.
+Current215PASS/33I/36U=69open;284active/64OUT unchanged. No human-ready or
+release claim.
