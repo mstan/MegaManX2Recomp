@@ -28,19 +28,25 @@ static void coop_low_passage_check(void) {
   for(unsigned lane=0;lane<2;++lane) {
     bool stock=!lane;check(RtlLoadSnapshotFromMemory(source,n),"low passage lanes restore the identical authored room");
     if(stock) {check(X2CoopContextSelect(&coop_context,g_ram,zero),"original dash projects the tested body's actual source");coop_context.anchor=(uint8_t)zero;check(X2CoopRuntimeDetach(),"low passage reference uses original X's native controller");}
-    unsigned lives=g_ram[0x1fb3],energy_owner=coop_context.current;
+    unsigned lives=g_ram[0x1fb3];
     if(stock)g_ram[X2_COOP_BODY+0x27]=5;
     else for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x27]=(uint8_t)(128|(seat==zero?5:9));
     uint8_t energy[2][X2_COOP_ENERGY_BYTES];
     if(!stock) {X2CoopContextCapture(&coop_context,g_ram);for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);}
-    (void)energy_owner;
-    const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(zero);unsigned start=coop_word(b+5),prepared=0;
+    const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(zero);unsigned settled=0;
+    for(;settled<120;++settled) {
+      coop_low_passage_guard(zero,stock,false);coop_charged_native_frame(0,1);
+      b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(zero);if(settled>=1 && (b[0x2b]&4) && !b[2])break;
+    }
+    printf("Native passage grounded prerequisite: stock=%u roster=%u frames=%u xy=%u,%u action=%02x/%02x ground=%02x forced=%02x locks=%02x/%02x/%02x\n",stock,roster,settled,coop_word(b+5),coop_word(b+8),b[2],b[3],b[0x2b],b[0xa3],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63]);
+    check(settled<120,"original neutral physics supplies actual grounded idle and released input before Dash");
+    unsigned start=coop_word(b+5),prepared=0;
     for(;prepared<24;++prepared) {
       coop_low_passage_guard(zero,stock,false);coop_charged_native_frame((SNES_PAD_LEFT|SNES_PAD_A)<<((stock?0:zero)*12),1);
       b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(zero);
       if((b[0x2b]&4) && (int16_t)coop_word(b+0x1a)<=-0x300 && (int)start-(int)coop_word(b+5)>=4)break;
     }
-    printf("Native passage dash preparation: stock=%u roster=%u zero=%u frames=%u xy=%u,%u action=%02x/%02x velocity=%04x box=%04x\n",stock,roster,zero,prepared,coop_word(b+5),coop_word(b+8),b[2],b[3],coop_word(b+0x1a),coop_word(b+0x20));
+    printf("Native passage dash preparation: stock=%u roster=%u zero=%u frames=%u xy=%u,%u action=%02x/%02x ground=%02x velocity=%04x box=%04x held=%02x edge=%02x\n",stock,roster,zero,prepared,coop_word(b+5),coop_word(b+8),b[2],b[3],b[0x2b],coop_word(b+0x1a),coop_word(b+0x20),b[0x37],b[0x3b]);
     check(prepared<24,"real original controls establish a moving grounded dash before the entrance bypass");
     uint8_t *placed=stock?g_ram+X2_COOP_BODY:coop_hurt_body(zero);coop_place(placed,1384,943);memcpy(placed+0x22,placed+5,2);memcpy(placed+0x24,placed+8,2);
     check(coop_low_passage_standing_blocked(placed) && X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1384,960)==0x34,"entrance bypass places the real dash under the actual obstructed standing roof");
