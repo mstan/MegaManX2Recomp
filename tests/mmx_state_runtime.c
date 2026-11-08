@@ -5646,6 +5646,8 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
       if(getenv("MMX2_SUBTANK_INDEPENDENT_PROBE"))check(coop_subtank_visit_seen==15,
           "both actual SubTank collectors and rosters preserve native collected flags through independent view visits");
+      if(getenv("MMX2_CAPTURE_INDEPENDENT_PROBE"))check(coop_capture_independent_seen==3,
+          "both rosters exercise actual independent capture targeting and caller restoration");
       if(getenv("MMX2_CAPSULE_PAN_PROBE") && getenv("MMX2_CAPSULE_COOP"))check(capsule_pan_seen==3,
           "both roster assignments qualify actual independent native capsule pans and release");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
