@@ -2804,6 +2804,7 @@ capsule_x_contact: ;
   bool original_demo=secret?(capsule_demo_calls==85 && capsule_demo_hash==UINT64_C(0xb08208a7fe83003e)):
       stage==6?(capsule_demo_calls==54 && capsule_demo_hash==UINT64_C(0x75c4d49b3befd619)):
       capsule_firelock?(capsule_demo_calls==131 && capsule_demo_hash==UINT64_C(0xfe6e323a5b120c3c)):
+      body_capsule?(movie_updates==native_updates && capsule_demo_calls==131 && capsule_demo_hash==UINT64_C(0xfe6e323a5b120c3c)):
       movie_updates==native_updates;
   /* The current detached/routed body reference observes these exact131
    * commands and the original endpoint. Current co-op's654 versus native765
