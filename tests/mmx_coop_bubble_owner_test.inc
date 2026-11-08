@@ -40,7 +40,7 @@ static unsigned coop_bubble_precharge_fail;
  * an isolated caster. Observe each real native pass before projection changes
  * and validate its actual shared-history inputs and owned retirement instead. */
 static struct {
-  unsigned active,inflight,seat,s,pending,bad,charged,object,object_s,object_active,seed,energy,parent_count;
+  unsigned active,inflight,seat,s,pending,bad,charged,object,object_s,object_active,seed,energy,parent_count,normal_retired;
   unsigned passes[2],births[2],timers[2],retired[2],rng[2];
   unsigned charged_births[2],charged_rng[2],delays[2],segments[2],geometry[2],charged_retired[2];
   uint8_t before[X2_COOP_SHOT_BYTES],other[X2_COOP_SHOT_BYTES],other_mask;
@@ -61,7 +61,13 @@ static bool coop_bubble_parent(unsigned d){return d>=X2_COOP_SHOTS && d<X2_COOP_
 static void coop_bubble_charged_object(CpuState *cpu,unsigned seat) {
   const uint8_t *a=coop_bubble_trace.object_before,*b=g_ram+coop_bubble_trace.object;
   unsigned energy_now=coop_word(g_ram+X2_COOP_ENERGY+2)&0x3fff;
-  if(a[10]!=17){if(energy_now!=coop_bubble_trace.energy)coop_bubble_trace.bad|=1024;return;}
+  if(a[10]!=17){
+    if(a[10]==8 && a[1]==10) {
+      if(b[0])coop_bubble_trace.bad|=8;
+      else coop_bubble_trace.normal_retired|=1u<<((coop_bubble_trace.object-X2_COOP_SHOTS)/64);
+    }
+    if(energy_now!=coop_bubble_trace.energy)coop_bubble_trace.bad|=1024;return;
+  }
   if(a[11] && energy_now!=coop_bubble_trace.energy)coop_bubble_trace.bad|=1024;
   if(!a[11]) {
     unsigned births=0;
@@ -133,7 +139,7 @@ static void coop_bubble_native_trace(CpuState *cpu,uint32_t pc) {
   unsigned seat=coop_context.current,at=pc&0xffffff;
   if(at==0x00d0a0) {
     if(coop_bubble_trace.inflight){coop_bubble_trace.bad|=1;return;}
-    coop_bubble_trace.inflight=1;coop_bubble_trace.seat=seat;coop_bubble_trace.s=cpu->S;coop_bubble_trace.pending=0;
+    coop_bubble_trace.inflight=1;coop_bubble_trace.seat=seat;coop_bubble_trace.s=cpu->S;coop_bubble_trace.pending=0;coop_bubble_trace.normal_retired=0;
     memcpy(coop_bubble_trace.before,g_ram+X2_COOP_SHOTS,X2_COOP_SHOT_BYTES);
     memcpy(coop_bubble_trace.other,coop_context.players[seat^1].shots,X2_COOP_SHOT_BYTES);
     coop_bubble_trace.other_mask=coop_context.players[seat^1].projectile_mask;
@@ -186,7 +192,17 @@ static void coop_bubble_native_trace(CpuState *cpu,uint32_t pc) {
       mask|=bit;
     }
     if(!before[0] || before[10]!=8 || !before[1])continue;
-    if(before[1]==10){++coop_bubble_trace.retired[seat];if(b[0])coop_bubble_trace.bad|=8;continue;}
+    if(before[1]==10){
+      ++coop_bubble_trace.retired[seat];
+      /* A later native charged parent can reuse a just-retired lower slot
+       * during this same loop. Require its actual post-dispatch retirement,
+       * before that valid allocation, rather than a free slot at loop end. */
+      bool retired=coop_bubble_trace.charged?(coop_bubble_trace.normal_retired&(1u<<i))!=0:!b[0];
+      if(!retired)coop_bubble_trace.bad|=8;
+      else if(coop_bubble_trace.charged && b[0])printf("Bubble native same-pass slot reuse: roster=%u seat=%u slot=%u retired_kind=%u replacement_kind=%u replacement_mode=%u/%u\n",
+          coop_context.players[0].character,seat,i,before[10],b[10],b[1],b[2]);
+      continue;
+    }
     if(!b[0] || b[10]!=8 || b[0x38]!=before[0x38]){coop_bubble_trace.bad|=16;continue;}
     unsigned timer=before[0x37];
     if(before[1]==2 && before[2]==6){++coop_bubble_trace.timers[seat];timer=(timer-1)&255;
