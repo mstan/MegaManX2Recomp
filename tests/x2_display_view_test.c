@@ -10,11 +10,13 @@ static Cart cart;
 static X2CoopContext context;
 static X2CoopWorldDrawList world;
 static int seat;
+static bool private_submission;
 int X2Display_PresentationSeat(void){return seat;}
 int X2Display_ExpandStageScroll(uint16_t camera,uint16_t scroll){int v=(camera&~255)|(scroll&255);if(v-camera>128)v-=256;else if(v-camera< -128)v+=256;return v;}
 bool X2CoopRuntimePresentationView(unsigned s,int *x,int *y){*x=(int)s*256;*y=0;return true;}
 const X2CoopContext *X2CoopRuntimeVisibleContext(void){return &context;}
 const X2CoopWorldDrawList *X2CoopRuntimeVisibleWorld(void){return &world;}
+bool X2CoopRuntimePrivateDraw(const X2CoopWorldDraw *d){(void)d;return private_submission;}
 const X2ShotArt *X2CoopRuntimeVisibleShotArt(unsigned s){(void)s;return NULL;}
 uint8_t cart_read(Cart *c,uint8_t bank,uint16_t adr){size_t p=(bank&127)*32768+(adr&32767);return p<c->romImageSize?c->rom[p]:0;}
 static uint8_t *at(unsigned a){return cart.rom+((a>>16)&127)*32768+(a&32767);}
@@ -56,5 +58,6 @@ int main(void){
   CHECK(X2Display_BeginIndependentFrame(&p));X2Display_DrawIndependentLine(&p,33);CHECK(pixels[32][32]==0);
   d->body[9]=0;d->body[0xe]=0;CHECK(X2Display_BeginIndependentFrame(&p));X2Display_DrawIndependentLine(&p,33);CHECK(pixels[32][32]==0);
   d->body[0xe]=1;CHECK(X2Display_BeginIndependentFrame(&p));X2Display_DrawIndependentLine(&p,33);CHECK(pixels[32][32]==0xff0000);
+  private_submission=true;CHECK(X2Display_BeginIndependentFrame(&p));X2Display_DrawIndependentLine(&p,33);CHECK(pixels[32][32]==0);
   free(cart.rom);puts("X2 independent source/composition component checks passed");return 0;
 }
