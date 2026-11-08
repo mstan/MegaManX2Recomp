@@ -219,14 +219,22 @@ static bool select_player(unsigned seat) {
 static bool capture_actor(unsigned d) {
   return d>=0xd18 && d<0x10d8 && !((d-0xd18)%64) && g_ram[d] && g_ram[d+10]==0x34;
 }
-static bool capture_child_live(unsigned parent) {
-  for(unsigned d=0xd18;d<0x10d8;d+=64)
-    if(capture_actor(d) && g_ram[d+11]==2 && word(g_ram+d+12)==parent && g_ram[d+1]<4)return true;
-  return false;
-}
 static void capture_boundary(CpuState *cpu,uint32_t pc) {
   if(!running())return;
   unsigned at=pc&0x7fffff,d=cpu->D;
+  if(at==0x00daff) {
+    /* The native large-actor allocator has selected an actually free slot.
+     * No new occupant may inherit the previous class34 victim binding. */
+    unsigned child=cpu->X;
+    if(child>=0xd18 && child<0x10d8 && !((child-0xd18)%64))g_ram[child+0x3f]=0;
+    return;
+  }
+  if(at==0x04aba8 || at==0x04b70b) {
+    /* Actual parent initialization or native release/cancellation. In the
+     * latter case the borrowed projection lasts until the outer return. */
+    if(capture_actor(d) && !g_ram[d+11])g_ram[d+0x3f]=0;
+    return;
+  }
   if(at==0x04b31d) {
     /* $04:B317's original allocator succeeded; X is the actual child slot.
      * .3F is unused throughout the native class34 handlers. Ownership is
@@ -239,6 +247,18 @@ static void capture_boundary(CpuState *cpu,uint32_t pc) {
   }
   bool ending=at==0x00d1d0 || at==0x00d1f4;
   if(ending) {
+    if(d>=0xd18 && d<0x10d8 && !((d-0xd18)%64) && g_ram[d+10]==0x34 &&
+        (!g_ram[d] || g_ram[d+1]>=4)) {
+      if(g_ram[d+11]==2) {
+        unsigned parent=word(g_ram+d+12),owner=g_ram[d+0x3f];
+        /* B284 publishes success as parent bit80 before retiring this child.
+         * B00C/B5F4 acquire the pin on the following parent update. Failure
+         * retires the same child without that event; it releases the binding. */
+        if(capture_actor(parent) && !g_ram[parent+11] && owner>=1 && owner<=2 &&
+            g_ram[parent+0x3f]==owner && !(g_ram[parent+0x36]&0x81))g_ram[parent+0x3f]=0;
+      }
+      g_ram[d+0x3f]=0;
+    }
     if(!captor.active)return;
     if(d!=captor.slot || cpu->S!=captor.s || controller.pass || terrain.pass || objects.pass ||
         contact.pass || draw.pass || solid.pass || item.active || context->current!=context->anchor)abort();
@@ -252,18 +272,6 @@ static void capture_boundary(CpuState *cpu,uint32_t pc) {
   if(!capture_actor(d) || life.scene || life.menu_owner)return;
   if(captor.active || controller.pass || terrain.pass || objects.pass || contact.pass ||
       draw.pass || solid.pass || item.active || context->current!=context->anchor)abort();
-  if(!g_ram[d+11]) {
-    /* Reused native slots must not inherit another encounter's owner. A
-     * child retires after writing the victim's forced96 request, before the
-     * parent publishes its pin bit on the next update. Keep the original
-     * construction binding through that real handoff, then clear it after
-     * both the native pin and victim lock have actually released. */
-    unsigned owner=g_ram[d+0x3f];
-    const uint8_t *victim=owner>=1 && owner<=2?
-        (owner-1==context->current?g_ram+X2_COOP_BODY:context->players[owner-1].body):NULL;
-    bool pending=victim && (victim[0xa3]==0x96 || victim[2]==0x16);
-    if(!g_ram[d+1] || (!(g_ram[d+0x36]&1) && !capture_child_live(d) && !pending))g_ram[d+0x3f]=0;
-  }
   unsigned owner=g_ram[d+0x3f];
   if(owner<1 || owner>2)return;
   unsigned seat=owner-1;
@@ -1815,7 +1823,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   for(unsigned i=0;i<4;++i)if(!interp_bridge_add_pre_opcode_hook(doors[i],pickup_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x29ba71,story_zero_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x29ba79,story_zero_boundary))return false;
-  const unsigned captures[]={0x00d1cd,0x00d1d0,0x00d1f1,0x00d1f4,0x04b31d};
+  const unsigned captures[]={0x00d1cd,0x00d1d0,0x00d1f1,0x00d1f4,0x00daff,0x04aba8,0x04b31d,0x04b70b};
   for(unsigned i=0;i<sizeof(captures)/sizeof(captures[0]);++i)
     if(!interp_bridge_add_pre_opcode_hook(captures[i],capture_boundary))return false;
   const unsigned capsules[]={0x930b,0x9338,0x938d,0x9679};
