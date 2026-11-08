@@ -122,8 +122,22 @@ static void coop_native_suspend_check(void) {
           "actual requested native boundary returns fully unwound without publishing or counting an unfinished frame");
       check((interp_bridge_lle_resume_pc()&0x7fffff)!=coop_suspend_pcs[target],
           "native execution advances beyond the entry opcode before suspension so the ownership hook cannot execute twice");
-      check(X2CoopRuntimeStateSave(coop_suspend_state,coop_suspend_size)==coop_suspend_size &&
-          coop_suspend_flag(target,coop_suspend_state) && X2CoopRuntimeStateValid(coop_suspend_state,coop_suspend_size),
+      size_t bound_n=X2CoopRuntimeStateSave(coop_suspend_state,coop_suspend_size);
+      bool bound_valid=bound_n==coop_suspend_size && X2CoopRuntimeStateValid(coop_suspend_state,bound_n);
+      unsigned bound_flag=bound_n==coop_suspend_size?coop_suspend_flag(target,coop_suspend_state):0;
+      if(!bound_valid || !bound_flag) {
+        const uint8_t *p=coop_suspend_state+8+X2CoopContextSize();
+        printf("Finite native bound validation: roster=%u target=%u pass=%u size=%zu/%zu flag=%u valid=%u current=%u anchor=%u controller=%u terrain=%u objects=%u contact=%u draw=%u solid=%u CPU=%02x:%04x S=%04x\n",
+            coop_context.players[0].character,target,pass,bound_n,coop_suspend_size,bound_flag,bound_valid,coop_context.current,coop_context.anchor,
+            p[24],p[26+26],p[26+27+26],p[26+54+26],p[26+81+26],p[26+108+26],g_cpu.PB,(unsigned)interp_bridge_lle_resume_pc()&65535,g_cpu.S);fflush(stdout);
+        const char *failure_prefix=getenv("MMX2_NATIVE_SUSPEND_PREFIX");
+        if(failure_prefix) {
+          char failure_path[1024];snprintf(failure_path,sizeof(failure_path),"%s.r%u-t%u-p%u-invalid-bound.state",failure_prefix,coop_context.players[0].character,target,pass);
+          size_t failure_n=RtlSaveSnapshotToMemory(actual,cap);FILE *failure=fopen(failure_path,"wb");
+          check(failure && failure_n && fwrite(actual,1,failure_n,failure)==failure_n,"actual rejected bound state retains its exact native evidence");fclose(failure);
+        }
+      }
+      check(bound_valid && bound_flag,
           "returned suspension retains an actual valid bound controller/contact/draw/solid/item pass");
       printf("Finite native capture: roster=%u target=%u requested_pass=%u observed_pass=%u pc=%06x CPU=%02x:%04x S=%04x frame=%u attempts=%u\n",
           coop_context.players[0].character,target,pass,coop_suspend_flag(target,coop_suspend_state),coop_suspend_pcs[target],g_cpu.PB,
