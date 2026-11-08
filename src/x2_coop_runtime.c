@@ -36,7 +36,7 @@ static uint16_t transport_pixels[X2_SHOT_CANVAS*X2_SHOT_CANVAS];
 static PpuExtraObject transport_object;
 /* Native shots within one player's pool share DMA destinations. Index zero
  * is that seat's atlas, including inherited bytes written by sibling shots.
- * Retain the existing serialized capacity until the coordinator's state pass. */
+ * The remaining entries retain the existing current-build state capacity. */
 static X2ShotArt shot_art[2][9];
 static X2ShotArt visible_art[2][9];
 static uint8_t cached_weapon[2];
