@@ -35,6 +35,81 @@ static void coop_bubble_enemy_place(unsigned enemy,unsigned caster,bool stock,bo
   }
 }
 static unsigned coop_bubble_precharge_fail;
+/* A second caster consumes the same retail RNG, so its random normal-bubble
+ * velocities/retention times need not leave the same endpoint slot mask as
+ * an isolated caster. Observe each real native pass before projection changes
+ * and validate its actual shared-history inputs and owned retirement instead. */
+static struct {
+  unsigned active,inflight,seat,s,pending,bad;
+  unsigned passes[2],births[2],timers[2],retired[2],rng[2];
+  uint8_t before[X2_COOP_SHOT_BYTES],other[X2_COOP_SHOT_BYTES],other_mask;
+} coop_bubble_trace;
+static unsigned coop_bubble_rng_previous(unsigned seed) {
+  /* Inverse of the original $08:CB42 byte-mixing step at $09D6/$09D7. */
+  unsigned hi=seed>>8,lo=((seed&255)-hi)&255;
+  return lo|(((hi-(lo*3>>8))*171&255)<<8);
+}
+static void coop_bubble_native_trace(CpuState *cpu,uint32_t pc) {
+  if(!coop_bubble_trace.active || !X2CoopRuntimeActive())return;
+  unsigned seat=coop_context.current,at=pc&0xffffff;
+  if(at==0x00d0a0) {
+    if(coop_bubble_trace.inflight){coop_bubble_trace.bad|=1;return;}
+    coop_bubble_trace.inflight=1;coop_bubble_trace.seat=seat;coop_bubble_trace.s=cpu->S;coop_bubble_trace.pending=0;
+    memcpy(coop_bubble_trace.before,g_ram+X2_COOP_SHOTS,X2_COOP_SHOT_BYTES);
+    memcpy(coop_bubble_trace.other,coop_context.players[seat^1].shots,X2_COOP_SHOT_BYTES);
+    coop_bubble_trace.other_mask=coop_context.players[seat^1].projectile_mask;
+    for(unsigned i=0;i<9;++i){const uint8_t *b=g_ram+X2_COOP_SHOTS+i*64;
+      if(b[0] && b[10]==8 && !b[1])coop_bubble_trace.pending|=1u<<i;}
+    return;
+  }
+  if(!coop_bubble_trace.inflight || seat!=coop_bubble_trace.seat)return;
+  if(at==0x08c9b9) {
+    if(cpu->D<X2_COOP_SHOTS || cpu->D>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES || (cpu->D-X2_COOP_SHOTS)%64)return;
+    unsigned slot=(cpu->D-X2_COOP_SHOTS)/64,bit=1u<<slot;const uint8_t *b=g_ram+cpu->D;
+    if(!(coop_bubble_trace.pending&bit) || b[10]!=8 || b[1]!=2)return;
+    coop_bubble_trace.pending&=~bit;
+    /* 01:9037,9062,9071 call the real shared RNG; 9075 selects the variant,
+     * then C690/C9B8 submit its actual pose. No RNG/trajectory is supplied. */
+    unsigned r3=coop_word(g_ram+0x9d6),r2=coop_bubble_rng_previous(r3),r1=coop_bubble_rng_previous(r2);
+    int delta=(int16_t)(coop_word(g_ram+0x9fa)-coop_word(g_ram+0x9dd));if(delta<0)delta=-delta;
+    unsigned motion=(((unsigned)delta<<8)|((unsigned)delta>>8))&65535;
+    unsigned speed=((motion>>1)+256+(r1&255))&65535;if(!(b[0x11]&64))speed=(-speed)&65535;
+    unsigned variant=cart_read(g_snes->cart,cpu->DB,(uint16_t)(0xb6b2+(r3&15)));
+    bool matches=coop_word(b+0x1a)==speed && coop_word(b+0x1c)==0 && coop_word(b+0x1e)==12 &&
+        b[0x37]==6+(r2&15) && b[11]==variant;
+    ++coop_bubble_trace.births[seat];coop_bubble_trace.rng[seat]+=(unsigned)matches;
+    if(!matches || coop_bubble_trace.births[seat]==1)
+      printf("Bubble actual native birth: roster=%u seat=%u slot=%u RNG=%04x/%04x/%04x speed=%04x/%04x timer=%u/%u variant=%u/%u matches=%u\n",
+          coop_context.players[0].character,seat,slot,r1,r2,r3,coop_word(b+0x1a),speed,b[0x37],6+(r2&15),b[11],variant,matches);
+    if(!matches)coop_bubble_trace.bad|=2;return;
+  }
+  if(at!=0x00d0c1 || cpu->S!=coop_bubble_trace.s)return;
+  ++coop_bubble_trace.passes[seat];unsigned mask=0,live=0;
+  for(unsigned i=0;i<9;++i) {
+    const uint8_t *before=coop_bubble_trace.before+i*64,*b=g_ram+X2_COOP_SHOTS+i*64;
+    if(b[0] && b[10]==8) {
+      ++live;unsigned bit=b[0x38];
+      if((bit && ((bit&1) || (bit&(bit-1)) || (mask&bit))) || (!bit && b[1]!=10))coop_bubble_trace.bad|=4;
+      mask|=bit;
+    }
+    if(!before[0] || before[10]!=8 || !before[1])continue;
+    if(before[1]==10){++coop_bubble_trace.retired[seat];if(b[0])coop_bubble_trace.bad|=8;continue;}
+    if(!b[0] || b[10]!=8 || b[0x38]!=before[0x38]){coop_bubble_trace.bad|=16;continue;}
+    unsigned timer=before[0x37];
+    if(before[1]==2 && before[2]==6){++coop_bubble_trace.timers[seat];timer=(timer-1)&255;
+      if(!timer && (b[1]!=8 || b[2]))coop_bubble_trace.bad|=32;}
+    if(b[0x37]!=timer)coop_bubble_trace.bad|=64;
+  }
+  if(mask!=g_ram[0x1f64] || live!=g_ram[X2_COOP_BODY+0x35])coop_bubble_trace.bad|=128;
+  if(coop_bubble_trace.other_mask!=coop_context.players[seat^1].projectile_mask ||
+      memcmp(coop_bubble_trace.other,coop_context.players[seat^1].shots,X2_COOP_SHOT_BYTES))coop_bubble_trace.bad|=256;
+  coop_bubble_trace.inflight=0;
+}
+static void coop_bubble_trace_register(void) {
+  check(interp_bridge_add_pre_opcode_hook(0x00d0a0,coop_bubble_native_trace) &&
+      interp_bridge_add_pre_opcode_hook(0x00d0c1,coop_bubble_native_trace) &&
+      interp_bridge_add_pre_opcode_hook(0x08c9b9,coop_bubble_native_trace),"Bubble observes existing native pass and pose-upload boundaries before owner restoration");
+}
 static void coop_bubble_owner_check(unsigned enemy) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   BubbleOwnerSample *expected=calloc(2u*960,sizeof(*expected));
@@ -70,6 +145,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       check(X2CoopRuntimeDetach(),"Bubble reference uses original single-player weapon code");
     }
     unsigned fire=stock?SNES_PAD_Y:(casters&1?SNES_PAD_Y:0)|(casters&2?SNES_PAD_Y<<12:0);
+    memset(&coop_bubble_trace,0,sizeof(coop_bubble_trace));coop_bubble_trace.active=precharge && !stock;
     unsigned held_ticks=0;
     for(unsigned tick=0;tick<600 && ((stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x57]<200 || (dual && coop_hurt_body(1)[0x57]<200));++tick) {
       g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;
@@ -86,6 +162,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       check((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57]>=192,"native held input reaches genuine charged Bubble readiness");
     printf("Bubble genuine pre-release: roster=%u scene=%u held=%u clocks=%u/%u\n",
         coop_context.players[0].character,scene,held_ticks,(stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x57],stock?0:coop_hurt_body(caster^1)[0x57]);
+    coop_bubble_trace.active=0;
     if(!lane)coop_bubble_sample(prepared+caster,caster,stock);
     if(precharge) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)if(stock || (casters&(1u<<seat))) {
@@ -94,8 +171,15 @@ static void coop_bubble_owner_check(unsigned enemy) {
         printf("Bubble matched held-charge: roster=%u scene=%u seat=%u original=%u clock=%u input=%04x energy=%04x/%04x mask=%03x/%03x\n",
             coop_context.players[0].character,scene,owner,stock,(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x57],
             coop_word((stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))+0x36),actual.energy,prepared[owner].energy,actual.mask,prepared[owner].mask);
-        if(dual && (actual.energy!=prepared[owner].energy || actual.mask!=prepared[owner].mask))
+        if(actual.energy!=prepared[owner].energy || (!dual && actual.mask!=prepared[owner].mask))
           coop_bubble_precharge_fail|=1u<<(coop_context.players[0].character*2+seat);
+        if(!stock){
+          bool reached=coop_bubble_trace.passes[seat]>=192 && coop_bubble_trace.births[seat] &&
+              coop_bubble_trace.births[seat]==coop_bubble_trace.rng[seat] && coop_bubble_trace.timers[seat] && coop_bubble_trace.retired[seat];
+          printf("Bubble native shared-history decision: roster=%u scene=%u seat=%u passes=%u births=%u RNG_matches=%u timed_updates=%u retired=%u oracle_bad=%x reached=%u endpoint_mask=%03x isolated_mask=%03x\n",
+              coop_context.players[0].character,scene,seat,coop_bubble_trace.passes[seat],coop_bubble_trace.births[seat],coop_bubble_trace.rng[seat],coop_bubble_trace.timers[seat],coop_bubble_trace.retired[seat],coop_bubble_trace.bad,reached,actual.mask,prepared[owner].mask);
+          if(!reached || coop_bubble_trace.bad)coop_bubble_precharge_fail|=1u<<(coop_context.players[0].character*2+seat);
+        }
       }
       if(dual)coop_combat_replay("simultaneous held native Bubble inputs and reserve state survive actual rollback");
       if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"held Bubble reference restores its co-op attachment");

@@ -4898,6 +4898,7 @@ static void coop_native_check(unsigned roster) {
       interp_bridge_add_pre_opcode_hook(0x00cfd1,coop_item_update_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"native shared world/item-update observation registers");
   if(getenv("MMX2_FIRST_CONTACT_PROBE"))coop_first_scan_register();
+  if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE"))coop_bubble_trace_register();
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"game runtime attaches verified original Zero resources");
   if(getenv("MMX2_FIRST_CONTACT_PROBE"))coop_first_scan_register_after();
   for(unsigned i=0;i<120 && coop_context.players[1].status==X2_COOP_ABSENT;++i)frame(0);
@@ -5360,7 +5361,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_INDEPENDENT_VIEW_PROBE"))check(coop_view_native_seen==3 && !coop_view_native_bad,"both actual independent X seats retain source pictures, native separation and rollback without presentation writes");
       if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE")) {
         printf("Bubble simultaneous held-input failure mask: %02x\n",coop_bubble_precharge_fail);
-        check(!coop_bubble_precharge_fail,"two held Bubble charges retain the matched native reserve and shot history in both rosters");
+        check(!coop_bubble_precharge_fail,"two held Bubble charges retain matched native reserves and each owner's actual shared-RNG lifecycle in both rosters");
       }
     }
   }
