@@ -1568,6 +1568,22 @@ static size_t prepare_hud(size_t count) {
   }
   return count;
 }
+static unsigned shot_queue_rank(const uint8_t *shot) {
+  /* D88F puts queue10 first, followed by0,2,4,6,8 around the body.
+   * Charged Bubble's native script changes12 while orbit pieces overlap. */
+  unsigned queue=shot[0x12]&128?10:shot[0x12];
+  return queue==10?0:queue/2+1;
+}
+static unsigned shot_draw_rank(const X2CoopPlayer *p,unsigned slot) {
+  const uint8_t *shot=p->shots+slot*64;unsigned rank=0,queue=shot_queue_rank(shot);
+  for(unsigned i=0;i<9;++i) {
+    const uint8_t *other=p->shots+i*64;
+    if(!other[0] || !other[0x0e] || word(other+0x3e)==0x5a53)continue;
+    unsigned q=shot_queue_rank(other);
+    if(q<queue || (q==queue && i<slot))++rank;
+  }
+  return rank;
+}
 void X2CoopRuntimePrepareFrame(void) {
   hidden_pilot=-1;
   if(!context || !g_ppu)return;
@@ -1614,7 +1630,7 @@ void X2CoopRuntimePrepareFrame(void) {
         .x=(int)word(b+5)-(int)visible_camera[0]+image.x,
         .y=(int)word(b+8)-(int)visible_camera[1]+image.y,
         .width=(uint16_t)image.width,.height=(uint16_t)image.height,.stride=256,
-        .priority=(b[0x11]>>4)&3,.oamSlot=(uint8_t)(108+seat*9+i),.order=1,
+        .priority=(b[0x11]>>4)&3,.oamSlot=(uint8_t)(108+seat*9+shot_draw_rank(&visible.players[seat],i)),.order=1,
         .pixels=shot_pixels[seat][i]+(image.y+128)*256+image.x+128};
     }
   }
