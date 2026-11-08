@@ -1,14 +1,47 @@
+static CoopMineSample coop_charged_contact_sample(unsigned caster,bool stock,unsigned weapon) {
+  CoopMineSample sample=coop_mine_sample(caster,stock);
+  const uint8_t *energy=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
+  sample.energy=(uint16_t)(coop_word(energy+weapon-2)&0x3fff);return sample;
+}
+enum {COOP_CHARGED_CONTACT_TICKS=512};
+/* A hardware frame can stop inside the native world update. Apply this
+ * contact approach once at CE73 and observe the completed world at its CF4E
+ * return, without repeatedly placing shots between native actor passes. */
+static struct {
+  unsigned active,pending,complete,starts,enemy,caster,stock,weapon;
+  CoopMineSample sample[COOP_CHARGED_CONTACT_TICKS];
+  uint8_t hp[COOP_CHARGED_CONTACT_TICKS],mode[COOP_CHARGED_CONTACT_TICKS],counters[COOP_CHARGED_CONTACT_TICKS][2];
+} coop_charged_contact;
+static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
+  (void)cpu;if(!coop_charged_contact.active || coop_charged_contact.complete>=COOP_CHARGED_CONTACT_TICKS)return;
+  if((pc&0x7fffff)==0x00ce73) {
+    check(!coop_charged_contact.pending,"charged contact begins one actual native world interval");
+    coop_charged_contact.pending=1;++coop_charged_contact.starts;
+    if(coop_charged_contact.complete==16)coop_hit_place(coop_charged_contact.enemy,coop_charged_contact.stock,true);
+  } else if((pc&0x7fffff)==0x00cf4e && coop_charged_contact.pending) {
+    unsigned caster=coop_charged_contact.caster,tick=coop_charged_contact.complete;bool stock=coop_charged_contact.stock!=0;
+    const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+    coop_charged_contact.sample[tick]=coop_charged_contact_sample(caster,stock,coop_charged_contact.weapon);
+    coop_charged_contact.hp[tick]=g_ram[coop_charged_contact.enemy+0x27]&127;
+    coop_charged_contact.mode[tick]=g_ram[coop_charged_contact.enemy+1];
+    coop_charged_contact.counters[tick][0]=body[0x35];coop_charged_contact.counters[tick][1]=body[0x7d];
+    coop_charged_contact.pending=0;++coop_charged_contact.complete;
+  }
+}
 /* WPN-027 remaining functional checks. Reuse the native initialized hostile,
  * charge clock observation, nine-slot model and positive contact positioning.
  * Existing E113 pictures/R refusal are not repeated. */
 static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
-  enum { TICKS=512 };
+  enum { TICKS=COOP_CHARGED_CONTACT_TICKS };
   CoopMineSample expected[TICKS];uint8_t hp_expected[TICKS][2],counter_expected[TICKS][2];
   unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
   const char *requested=getenv("MMX2_CHARGED_CONTACT_WEAPON");
   unsigned weapon=requested?(unsigned)atoi(requested):14,family=15+weapon/2;
   check(weapon==8 || weapon==12 || weapon==14,"charged hostile contact reuses only native Wheel, Chain or Mine");
   bool damage_only=weapon!=14;
+  if(damage_only)check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_charged_contact_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_charged_contact_observe),
+      "charged damage reuses actual native world entry and completed return boundaries");
   /* WPN-015/021 retain their already qualified art/control jobs. Reuse this
    * single real hostile-contact lane; keep Mine's full existing scope. */
   for(unsigned contact=damage_only?1:0;contact<(damage_only?2u:3u);++contact)for(unsigned lane=0;lane<2;++lane) {
@@ -43,43 +76,57 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     if(!stock)memcpy(other_energy,coop_context.players[caster^1].energy,sizeof(other_energy));
     unsigned actor_hp=body[0x27]&127,hurt=0,recoil=0,lives=g_ram[0x1fb3];
     unsigned initial=g_ram[enemy+0x27]&127,min_hp=initial,live=0,charged=0,retired=0,mismatch=0,first=~0u,replayed=0;
+    if(damage_only) {
+      memset(&coop_charged_contact,0,sizeof(coop_charged_contact));coop_charged_contact.active=1;
+      coop_charged_contact.enemy=enemy;coop_charged_contact.caster=caster;
+      coop_charged_contact.stock=stock;coop_charged_contact.weapon=weapon;
+    }
     for(unsigned tick=0;tick<TICKS;++tick) {
       unsigned prior=coop_item_probe_slot,world=coop_world_updates,hardware=0;coop_item_probe_slot=~0u;
       do {
+        if(damage_only && coop_charged_contact.complete>tick)break;
         body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
         for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
         if(contact==2 && tick>=16 && tick<88 && !hurt) {
           coop_place(body,coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8)+14);
           memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);body[0x28]=0;
         }
-        if(contact==1 && tick==16)coop_hit_frame(enemy,0,stock,true);else frame(0);
+        if(!damage_only && contact==1 && tick==16)coop_hit_frame(enemy,0,stock,true);else frame(0);
         ++hardware;
-      }while(coop_world_updates==world && hardware<16);
+      }while((damage_only?coop_charged_contact.complete<=tick:coop_world_updates==world) && hardware<16);
       coop_item_probe_slot=prior;
-      if(coop_world_updates!=world+1)check(false,"charged Mine response samples one actual native world update");
+      if(damage_only)check(coop_charged_contact.complete>tick,
+          "charged damage samples one fully completed native world with its contact assist applied once");
+      else if(coop_world_updates!=world+1)check(false,"charged Mine response samples one actual native world update");
       /* A native pass may suspend with either owner projected. Never keep a
        * private-body pointer across a frame or rollback ownership swap. */
       body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
-      CoopMineSample actual=coop_mine_sample(caster,stock);
-      const uint8_t *energy=stock || caster==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster].energy;
-      actual.energy=(uint16_t)(coop_word(energy+weapon-2)&0x3fff);
+      CoopMineSample actual=damage_only?coop_charged_contact.sample[tick]:coop_charged_contact_sample(caster,stock,weapon);
       hurt|=(body[0x27]&127)<actor_hp;recoil+=body[2]==0x0e;
-      unsigned hp=g_ram[enemy+0x27]&127;if(hp<min_hp)min_hp=hp;
+      unsigned hp=damage_only?coop_charged_contact.hp[tick]:g_ram[enemy+0x27]&127;if(hp<min_hp)min_hp=hp;
+      unsigned mode=damage_only?coop_charged_contact.mode[tick]:g_ram[enemy+1];
+      unsigned count35=damage_only?coop_charged_contact.counters[tick][0]:body[0x35];
+      unsigned count7d=damage_only?coop_charged_contact.counters[tick][1]:body[0x7d];
       live+=actual.mask!=0;retired+=tick>=384 && !actual.mask;
       for(unsigned slot=0;slot<9;++slot)if((actual.mask&(1u<<slot)) && actual.shot[slot][10]==family)++charged;
-      if(stock){expected[tick]=actual;hp_expected[tick][0]=(uint8_t)hp;hp_expected[tick][1]=g_ram[enemy+1];counter_expected[tick][0]=body[0x35];counter_expected[tick][1]=body[0x7d];}
-      else if(memcmp(&actual,&expected[tick],sizeof(actual)) || hp!=hp_expected[tick][0] || g_ram[enemy+1]!=hp_expected[tick][1] || body[0x35]!=counter_expected[tick][0] || body[0x7d]!=counter_expected[tick][1]) {
+      if(stock){expected[tick]=actual;hp_expected[tick][0]=(uint8_t)hp;hp_expected[tick][1]=(uint8_t)mode;counter_expected[tick][0]=(uint8_t)count35;counter_expected[tick][1]=(uint8_t)count7d;}
+      else if(memcmp(&actual,&expected[tick],sizeof(actual)) || hp!=hp_expected[tick][0] || mode!=hp_expected[tick][1] || count35!=counter_expected[tick][0] || count7d!=counter_expected[tick][1]) {
         if(first==~0u) {
           first=tick;printf("Charged special functional mismatch: weapon=%u roster=%u contact=%u world=%u mask=%03x/%03x energy=%04x/%04x HP=%u/%u\n",weapon,coop_context.players[0].character,contact,tick+1,actual.mask,expected[tick].mask,actual.energy,expected[tick].energy,hp,hp_expected[tick][0]);
-          printf("Charged Mine owner counter observation: world=%u 35=%u/%u 7d=%u/%u current=%u anchor=%u\n",tick+1,body[0x35],counter_expected[tick][0],body[0x7d],counter_expected[tick][1],coop_context.current,coop_context.anchor);
+          printf("Charged Mine owner counter observation: world=%u 35=%u/%u 7d=%u/%u current=%u anchor=%u\n",tick+1,count35,counter_expected[tick][0],count7d,counter_expected[tick][1],coop_context.current,coop_context.anchor);
           for(unsigned slot=0;slot<9;++slot)for(unsigned k=0;k<24;++k)if(actual.shot[slot][k]!=expected[tick].shot[slot][k])printf("Charged Mine model difference: slot=%u field_index=%u original=%02x private=%02x\n",slot,k,expected[tick].shot[slot][k],actual.shot[slot][k]);
         }
         ++mismatch;
       }
       if(!stock && (tick==24 || tick==384)) {
+        coop_charged_contact.active=0;
         unsigned observed=coop_world_updates;coop_combat_replay("charged special active/contact/retired state retains its exact native future across rollback");coop_world_updates=observed;++replayed;
+        if(damage_only)coop_charged_contact.active=1;
       }
     }
+    coop_charged_contact.active=0;
+    if(damage_only)check(coop_charged_contact.starts==TICKS && coop_charged_contact.complete==TICKS,
+        "charged damage retains every one of its512 actual consecutive native world completions");
     printf("Charged special functional decision: weapon=%u family=%02x roster=%u stock=%u caster=%u contact=%u live=%u charged=%u retired=%u HP=%u/%u mismatch=%u replayed=%u\n",weapon,family,coop_context.players[0].character,stock,caster,contact,live,charged,retired,initial,min_hp,mismatch,replayed);
     /* 08:E5E6 retires on native visibility loss; a contact-positioned Mine
      * may remain in this bounded arena. Require natural free-flight retirement

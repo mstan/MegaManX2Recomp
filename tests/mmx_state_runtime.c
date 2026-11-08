@@ -2170,13 +2170,49 @@ static void coop_authored_pit_probe(void) {
 static unsigned capsule_npc_calls,capsule_effect_calls,capsule_grant_calls,capsule_demo_calls;
 static uint64_t capsule_demo_hash;
 typedef struct {
+  bool active,pending;
+  unsigned d,before,started,awarded,initialized;
+} CapsuleEffectObservation;
+static CapsuleEffectObservation capsule_native_effect;
+static void coop_capsule_effect_observe(CpuState *cpu,uint32_t pc) {
+  if(!capsule_native_effect.active)return;
+  unsigned at=pc&0x7fffff,d=cpu->D;
+  if(d<0xd18 || d>=0x10d8 || (d-0xd18)%64 || !g_ram[d] || g_ram[d+10]!=0x4e)return;
+  if(at==0x08c690 || at==0x08c673) {
+    /* The compiled01:CD45 effect dispatcher has no opcode callbacks.
+     * These already routed animation gateways see its genuine JSL frame,
+     * before PHP/PHB; do not reroute production code just for counters. */
+    unsigned s=cpu->S;if(s+3>=0x2000)return;
+    unsigned caller=(((unsigned)g_ram[s+3]<<16)|(uint16_t)(coop_word(g_ram+s+1)-3))&0x7fffff;
+    if(at==0x08c690 && caller==0x01cdc7) {
+      ++capsule_native_effect.started;++capsule_effect_calls;capsule_native_effect.initialized|=1u<<((d-0xd18)/64);
+    } else if(at==0x08c673 && caller==0x01cdcc) {
+      capsule_native_effect.pending=true;capsule_native_effect.d=d;capsule_native_effect.before=g_ram[0x1fd0];
+    }
+  } else if(at==0x00d859 && capsule_native_effect.pending && capsule_native_effect.d==d) {
+    unsigned mask=g_snes->cart->rom[6u*32768u+(0xd7dfu&32767u)+g_ram[d+11]];
+    /*01:CDD8..CDE8 awards on the native animation's V flag, independently
+     * of its separate N-flag retirement. Require that real write and the
+     * same live native effect's TRB11 result at its ordinary draw tail. */
+    if(!(capsule_native_effect.before&mask) && (g_ram[0x1fd0]&mask)==mask && mask) {
+      check((capsule_native_effect.initialized&(1u<<((d-0xd18)/64))) && (g_ram[d+15]&64) && !(g_ram[d+17]&14),
+          "same initialized native armor animation reaches its real award flag and effect transition");
+      ++capsule_native_effect.awarded;++capsule_grant_calls;
+      printf("Actual native armor effect award: slot=%04x subtype=%u mask=%02x grant=%02x->%02x mode=%u/%u animation=%02x\n",
+          d,g_ram[d+11],mask,capsule_native_effect.before,g_ram[0x1fd0],g_ram[d+1],g_ram[d+2],g_ram[d+15]);
+    }
+    capsule_native_effect.pending=false;
+  }
+}
+typedef struct {
   unsigned body[2],camera[2],limits[4],targets[4],phase[2];
 } CapsulePanSample;
 static struct {
-  bool active,previous;
-  unsigned updates,stationary,positive[2],negative[2],target_changes;
+  bool active,previous,cooperative;
+  unsigned updates,stationary,positive[2],negative[2],target_changes,shared;
   CapsulePanSample last;
 } capsule_pan;
+static unsigned capsule_pan_seen;
 static void coop_capsule_pan_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;(void)pc;if(!capsule_pan.active)return;
   CapsulePanSample now={0};
@@ -2197,7 +2233,13 @@ static void coop_capsule_pan_observe(CpuState *cpu,uint32_t pc) {
       ++capsule_pan.stationary;
       for(unsigned axis=0;axis<2;++axis) {
         int delta=(int)now.camera[axis]-(int)old->camera[axis];
-        if(!delta)continue;
+        if(!delta || (now.phase[0]!=4 && now.phase[0]!=6))continue;
+        if(capsule_pan.cooperative)for(unsigned seat=0;seat<2;++seat) {
+          X2CoopView view=X2CoopViewsForPlayer(g_ram,&coop_context,seat,false);
+          if(view.x!=(int)now.camera[0] || view.y!=(int)now.camera[1])check(false,
+              "each independent peer follows the actual shared native capsule pan while its owner is stationary");
+          ++capsule_pan.shared;
+        }
         unsigned *count=delta>0?&capsule_pan.positive[axis]:&capsule_pan.negative[axis];
         if(!(*count)++)printf("Native capsule stationary pan: update=%u axis=%c delta=%d body=%u,%u camera=%u,%u->%u,%u limits=%u/%u/%u/%u->%u/%u/%u/%u targets=%u/%u/%u/%u->%u/%u/%u/%u phase=%u/%u->%u/%u\n",
             capsule_pan.updates,axis?'Y':'X',delta,now.body[0],now.body[1],old->camera[0],old->camera[1],now.camera[0],now.camera[1],
@@ -2208,6 +2250,16 @@ static void coop_capsule_pan_observe(CpuState *cpu,uint32_t pc) {
     }
   }
   capsule_pan.last=now;capsule_pan.previous=true;
+}
+static void coop_capsule_pan_replay(const char *name) {
+  uint8_t before[X2_COOP_VIEW_STATE_BYTES],after[X2_COOP_VIEW_STATE_BYTES];X2CoopViewsSave(before);
+  CapsuleEffectObservation effect=capsule_native_effect;
+  unsigned calls=capsule_demo_calls;uint64_t hash=capsule_demo_hash;
+  capsule_pan.active=capsule_native_effect.active=false;
+  coop_combat_replay(name);
+  capsule_pan.active=true;capsule_native_effect=effect;capsule_demo_calls=calls;capsule_demo_hash=hash;
+  X2CoopViewsSave(after);check(!memcmp(before,after,sizeof(before)),
+      "actual capsule pan and release restore complete independent camera, bounds and visit history");
 }
 static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
   if(pc==0x299660) {
@@ -2437,21 +2489,28 @@ static void coop_capsule_probe(void) {
   const char *interrupt=getenv("MMX2_CAPSULE_INTERRUPT_PROBE");
   bool interrupt_movie=interrupt && !strcmp(interrupt,"movie");
   bool pan_probe=getenv("MMX2_CAPSULE_PAN_PROBE")!=NULL;
-  if(pan_probe)check(!cooperative && arms && !fallen && !interrupt && !capsule_firelock,
-      "stationary pan prerequisite uses the intact original arms-capsule sequence first");
+  if(pan_probe)check(arms && !fallen && !interrupt && !capsule_firelock && !absent_x,
+      "stationary pan comparison uses the intact actual arms-capsule sequence");
   if(capsule_firelock)check(cooperative && body_capsule && !fallen && !absent_x && !getenv("MMX2_CAPSULE_INTERRUPT_PROBE"),"capsule fire-lock reuses only the qualified healthy body-capsule sequence");
   uint8_t fallen_energy[X2_COOP_ENERGY_BYTES]={0};unsigned fallen_lives=0;
   if(fallen)check(cooperative && arms && (!strcmp(fallen,"x") || fallen_zero),"fallen capsule check reuses the qualified arm-room pit and names a native role");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original capsule-location probe allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   bool routing=X2CoopControllerRoutingEnabled();
+  bool prior_independent=X2CoopViewsIndependent();const char *prior_aspect=X2Display_GetFixedAspect();
   check(n && (cooperative || X2CoopRuntimeDetach()),"capsule comparison keeps the requested native/co-op lane");
+  if(pan_probe && cooperative) {
+    X2CoopViewsConfigure(true);check(X2Display_SetFixedAspect("native"),"actual capsule pan uses independent native-size peer views");
+  }
   if(cooperative && arms && getenv("MMX2_ARMOR_PIT_PROBE"))g_ram[0x1fd0]|=6;
   /* As in the existing detached pit reference, retain original guest code
    * while routing its compiled boundaries through the same observer. */
   if((secret || body_capsule || pan_probe) && !cooperative)X2CoopControllerSetRoutingEnabled(true);
   if(pan_probe)check(interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_capsule_pan_observe),
       "original capsule pan observes the actual completed native world update");
+  if(pan_probe)check(interp_bridge_add_pre_opcode_hook(0x08c690,coop_capsule_effect_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x08c673,coop_capsule_effect_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00d859,coop_capsule_effect_observe),"capsule effect observation reuses actual animation and draw gateways");
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
   g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=secret?2:0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint_index;
   if(secret) {
@@ -2492,6 +2551,7 @@ static void coop_capsule_probe(void) {
   for(;elapsed<3000;++elapsed) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
   if(stage==7)memcpy(checkpoint,original_checkpoint,sizeof(original_checkpoint));
   check(elapsed<3000 && g_ram[0x1fb4]==checkpoint_index,"original capsule probe reaches the positioned native checkpoint");
+  if(pan_probe)check(X2CoopControllerRoutingEnabled(),"native capsule loader preserves actual observer routing");
   uint8_t *body=g_ram+X2_COOP_BODY;
   /* Native class4D chooses the original position/index from06:D6F1/D721.
    * Preserve actual arrival, physics and capsule contact. */
@@ -2625,6 +2685,7 @@ capsule_x_contact: ;
   uint8_t native_mapping[6];memcpy(native_mapping,g_ram+0xffc0,sizeof(native_mapping));
   capsule_demo_calls=0;capsule_demo_hash=UINT64_C(14695981039346656037);
   bool movie=false,jumped=false;unsigned jump_left=0,movie_updates=0,shoryuken_updates=0;
+  unsigned pan_replayed=0,pan_released=0,pan_lives=g_ram[0x1fb3];
   const char *prefix=getenv("MMX2_COOP_SCREENSHOT");char path[1024];
   if(prefix) {
     snprintf(path,sizeof(path),"%s.before.sav",prefix);check(RtlSaveSnapshot(path),"original capsule pre-entry state exports");
@@ -2632,7 +2693,10 @@ capsule_x_contact: ;
   /* Native29:9445..947B installs capsule targets;29:B50F..B528 restores
    * their saved values. Observe the real world-update boundary throughout
    * contact, movie and release; neither origin nor targets are supplied. */
-  if(pan_probe) {memset(&capsule_pan,0,sizeof(capsule_pan));capsule_pan.active=true;}
+  if(pan_probe) {
+    memset(&capsule_pan,0,sizeof(capsule_pan));capsule_pan.active=true;capsule_pan.cooperative=cooperative;
+    memset(&capsule_native_effect,0,sizeof(capsule_native_effect));capsule_native_effect.active=true;
+  }
   for(unsigned tick=0;tick<3000;++tick) {
     entrant=cooperative && x!=coop_context.current?coop_context.players[x].body:body;
     entrant[0x27]=(uint8_t)((secret?0:128)|g_ram[0x1fd1]);entrant[0x28]=128;
@@ -2682,10 +2746,30 @@ capsule_x_contact: ;
     if(!movie && g_ram[0x1f63]) {
       movie=true;if(cooperative) {
         unsigned calls=capsule_demo_calls;uint64_t hash=capsule_demo_hash;
-        coop_combat_replay("actual capsule recorded demonstration survives rollback");
+        if(pan_probe)coop_capsule_pan_replay("actual capsule recorded demonstration survives rollback");
+        else coop_combat_replay("actual capsule recorded demonstration survives rollback");
         capsule_demo_calls=calls;capsule_demo_hash=hash;
       }
       if(prefix) {snprintf(path,sizeof(path),"%s.movie.sav",prefix);check(RtlSaveSnapshot(path),"actual original recorded demonstration exports");}
+    }
+    if(pan_probe && cooperative) {
+      unsigned signs=(capsule_pan.negative[0] || capsule_pan.negative[1]?1u:0u)|
+          (capsule_pan.positive[0] || capsule_pan.positive[1]?2u:0u);
+      if(signs&~pan_replayed) {
+        coop_capsule_pan_replay("stationary native capsule pan survives actual rollback in its observed direction");pan_replayed|=signs;
+      }
+      const X2CoopViewState *s=X2CoopViewsState();
+      if(!pan_released && movie && !g_ram[0x1f63] && !coop_context.players[0].transport.phase &&
+          !coop_context.players[1].transport.phase && s->valid==3 && s->camera_valid==3) {
+        unsigned owner=coop_context.anchor;bool continuous=s->camera[owner][0]==coop_word(g_ram+0x1e5d) &&
+            s->camera[owner][1]==coop_word(g_ram+0x1e60);
+        for(unsigned i=0;i<4;++i)continuous&=s->current[owner][i]==coop_word(g_ram+0x1e66+i*2);
+        printf("Native capsule pan release: roster=%u owner=%u native=%u,%u views=%u,%u/%u,%u current_limits_match=%u lives=%u/%u\n",
+            coop_context.players[0].character,owner,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),s->camera[0][0],s->camera[0][1],
+            s->camera[1][0],s->camera[1][1],continuous,g_ram[0x1fb3],pan_lives);
+        check(continuous && g_ram[0x1fb3]==pan_lives,"native capsule release retains the actual owner camera and current limits while both independent histories resume");
+        coop_capsule_pan_replay("actual capsule release and resumed independent camera history survive rollback");pan_released=1;
+      }
     }
     if(tick==40 || tick==499 || tick==1499 || tick==2999) {
       printf("original capsule-location probe: tick=%u body=%u,%u action=%02x/%02x upgrades=%02x->%02x npc=%u effects=%u grants=%u camera=%u,%u locks=%02x/%02x demo=%02x coop=%u X=%u\n",
@@ -2701,6 +2785,7 @@ capsule_x_contact: ;
     }
   }
   capsule_pan.active=false;
+  capsule_native_effect.active=false;
   if(interrupt)check(false,interrupt_movie?"native recorded capsule phase8/14 interruption prerequisite was actually reached":
       "native early capsule dialogue interruption prerequisite was actually reached");
   printf("capsule disposition: coop=%u X=%u upgrades=%02x->%02x movie=%u remaining=%02x effects=%u grants=%u\n",
@@ -2719,6 +2804,7 @@ capsule_x_contact: ;
   bool original_demo=secret?(capsule_demo_calls==85 && capsule_demo_hash==UINT64_C(0xb08208a7fe83003e)):
       stage==6?(capsule_demo_calls==54 && capsule_demo_hash==UINT64_C(0x75c4d49b3befd619)):
       capsule_firelock?(capsule_demo_calls==131 && capsule_demo_hash==UINT64_C(0xfe6e323a5b120c3c)):
+      body_capsule?(movie_updates==native_updates && capsule_demo_calls==131 && capsule_demo_hash==UINT64_C(0xfe6e323a5b120c3c)):
       movie_updates==native_updates;
   /* The current detached/routed body reference observes these exact131
    * commands and the original endpoint. Current co-op's654 versus native765
@@ -2747,18 +2833,26 @@ capsule_x_contact: ;
     }
   } else if(!secret)check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
   if(pan_probe) {
+    check(capsule_native_effect.started && capsule_native_effect.awarded,
+        "same real native armor effect initializes its graph and performs the actual unearned-to-earned award");
     printf("Native capsule pan prerequisite: updates=%u stationary=%u positive=%u/%u negative=%u/%u target_changes=%u final_camera=%u,%u final_limits=%u/%u/%u/%u final_targets=%u/%u/%u/%u\n",
         capsule_pan.updates,capsule_pan.stationary,capsule_pan.positive[0],capsule_pan.positive[1],capsule_pan.negative[0],capsule_pan.negative[1],capsule_pan.target_changes,
         capsule_pan.last.camera[0],capsule_pan.last.camera[1],capsule_pan.last.limits[0],capsule_pan.last.limits[1],capsule_pan.last.limits[2],capsule_pan.last.limits[3],
         capsule_pan.last.targets[0],capsule_pan.last.targets[1],capsule_pan.last.targets[2],capsule_pan.last.targets[3]);
     check((capsule_pan.positive[0] && capsule_pan.negative[0]) || (capsule_pan.positive[1] && capsule_pan.negative[1]),
-        "original arms capsule supplies stationary-body native camera pans of both signs on the same axis");
+        "actual arms capsule supplies stationary-body native camera pans of both signs on the same axis");
+    if(cooperative) {
+      check(capsule_pan.shared && pan_replayed==3 && pan_released && g_ram[0x1fb3]==pan_lives,
+          "both native pan directions share actual peer origins, survive mid-pan rollback and release without losing camera history or team lives");
+      capsule_pan_seen|=1u<<coop_context.players[0].character;
+    }
   }
   if(cooperative && getenv("MMX2_ARMOR_VISUAL_PROBE"))coop_earned_armor_visual_check(x);
   if(capsule_firelock) {
     check(coop_zero_capsule_locked+1==movie_updates && coop_zero_capsule_requested && coop_zero_capsule_requested<coop_zero_capsule_locked,"held/released Zero Fire covers the actual native recorded-script interval");
     if(coop_zero_capsule_untagged || coop_zero_capsule_tagged || coop_zero_capsule_offensive || coop_zero_capsule_slash)coop_zero_capsule_lock_bad|=1u<<coop_context.players[0].character;
   }
+  if(pan_probe && cooperative) {X2CoopViewsConfigure(prior_independent);check(X2Display_SetFixedAspect(prior_aspect),"capsule pan restores its caller's camera policy");}
   check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
       "original capsule-location probe restores the co-op scene");free(saved);
   if(pan_probe)X2CoopControllerSetRoutingEnabled(routing);
@@ -5537,6 +5631,8 @@ int main(int argc,char **argv) {
       }
       if(getenv("MMX2_WHEEL_DROP_PROBE"))check(coop_drop_seen==63 && !coop_drop_bad,"both rosters retain native floor-loss/drop/landing and landing-frame input timing for both players");
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
+      if(getenv("MMX2_CAPSULE_PAN_PROBE") && getenv("MMX2_CAPSULE_COOP"))check(capsule_pan_seen==3,
+          "both roster assignments qualify actual independent native capsule pans and release");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_CAPTURE_CHILD_PROBE"))check(!coop_capture_child_missing,"actual native capture child retains its eligible victim and release through partner approach in both rosters");
       if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");

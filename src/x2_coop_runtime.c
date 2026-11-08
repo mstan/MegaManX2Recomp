@@ -1405,7 +1405,13 @@ static void boundary(CpuState *cpu,uint32_t pc) {
   }
   const X2CoopPlayer *teammate=&context->players[context->current^1];
   bool giga_pending=teammate->status==X2_COOP_ALIVE && (teammate->body[0x87]&0x20);
-  if(at==0x9430 && (g_ram[0x1f4f] || giga_pending) && g_ram[X2_COOP_BODY+0x33]==18 &&
+  /* Native29:9503 reserves1F4F for the capsule itself. Its recorded body
+   * demonstration legitimately casts Giga inside that reservation. The
+   * native movie owns X's action words and parks the other controller;
+   * this is not a competing player's cast. Keep ordinary exclusivity. */
+  bool capsule_movie=live && (life.scene&32) && g_ram[0x1f63] && context->current==context->anchor &&
+      context->players[context->current].character==X2_COOP_X;
+  if(at==0x9430 && !capsule_movie && (g_ram[0x1f4f] || giga_pending) && g_ram[X2_COOP_BODY+0x33]==18 &&
       g_ram[X2_COOP_BODY+2]!=0x58) {
     /* Giga owns one original full-screen effect and its shared scratch.
      * B837 spends charge before B915 queues87:20, one update before C520
