@@ -170,7 +170,8 @@ static unsigned coop_visit_seen;
 static struct {unsigned active,flag,pending,s,d,outside,calls,outside_returns,bad;} coop_visit_cull;
 /* DAE5's free-slot search clears no old actor bytes. Keep the last actual
  * allocator caller and stream constructor separately: +0C alone can survive
- * reuse by an unstreamed native child. These diagnostics never filter counts. */
+ * reuse by an unstreamed native child. Count the actual stream construction
+ * since the last allocation, retaining unknown provenance as a test failure. */
 static bool coop_visit_alloc_active;
 static struct {unsigned caller,parent,stream,record;} coop_visit_alloc[15];
 static void coop_visit_alloc_observe(CpuState *cpu,uint32_t pc) {
@@ -227,11 +228,24 @@ static bool coop_visit_inside(int x,int y,bool stock,int seat) {
   return false;
 }
 static unsigned coop_visit_count(CoopRetryRecord r,unsigned *slot) {
-  unsigned count=0;for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && coop_word(g_ram+d+12)==r.ram){++count;if(slot)*slot=d;}return count;
+  unsigned count=0;
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && coop_word(g_ram+d+12)==r.ram) {
+    unsigned i=(d-0xd18)/64;
+    check(coop_visit_alloc[i].caller || coop_visit_alloc[i].stream,
+        "a candidate record pointer has actual native allocation or stream-construction provenance");
+    if(coop_visit_alloc[i].stream!=r.ram || coop_visit_alloc[i].record!=r.rom) {
+      check(coop_visit_alloc[i].caller && !coop_visit_alloc[i].stream,
+          "a stale record pointer belongs to an observed unstreamed native allocation");
+      continue;
+    }
+    ++count;if(slot)*slot=d;
+  }
+  return count;
 }
 static void coop_visit_cull_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_visit_cull.active)return;unsigned at=pc&0xffffff,d=cpu->D;
-  if(at==0x00d813){if(d<0xd18 || d>=0x10d8 || (d-0xd18)%64 || !g_ram[d] || coop_word(g_ram+d+12)!=coop_visit_cull.flag)return;
+  if(at==0x00d813){if(d<0xd18 || d>=0x10d8 || (d-0xd18)%64 || !g_ram[d] || coop_word(g_ram+d+12)!=coop_visit_cull.flag ||
+      coop_visit_alloc[(d-0xd18)/64].stream!=coop_visit_cull.flag)return;
     coop_visit_cull.pending=1;coop_visit_cull.s=cpu->S;coop_visit_cull.d=d;
     coop_visit_cull.outside=!coop_visit_inside((int)coop_word(g_ram+d+5),(int)coop_word(g_ram+d+8),false,-1);return;}
   if(at!=0x00d831 || !coop_visit_cull.pending || d!=coop_visit_cull.d || cpu->S!=coop_visit_cull.s)return;
