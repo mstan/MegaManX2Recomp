@@ -5,7 +5,7 @@ typedef struct CoopZeroAudioTrace {
   unsigned commands[256],arguments[256],spc_commands[256],applied_commands[256],frames;
   uint64_t ports,samples,sample_end;
 } CoopZeroAudioTrace;
-static unsigned coop_zero_audio_missing,coop_zero_audio_overlap_seen;
+static unsigned coop_zero_audio_missing,coop_zero_audio_overlap_seen,coop_zero_audio_movement_seen;
 static void coop_zero_audio_begin(CoopZeroAudioTrace *t) {
   memset(t,0,sizeof(*t));AudioTraceStats s;audio_trace_get_stats(&s);t->samples=s.produced;
   audio_trace_copy_port_events(0,0,NULL,NULL,&t->ports);
@@ -131,6 +131,93 @@ static bool coop_zero_audio_charging(unsigned seat) {
   /* Original X's02 cue enters native58=04 at57=14. Its own clock/phase,
    * rather than Zero's imported87:40 presenter flag, identifies the hold. */
   return b[0x57]>=20 && b[0x58]>=4 && b[0x58]<=10 && !(b[0x58]&1);
+}
+static struct {
+  bool active,stock;
+  unsigned owner,pending,pan,s,pc,positioned,requests[4],queued[4];
+} coop_movement_sound;
+static void coop_zero_movement_sound(CpuState *cpu,uint32_t pc) {
+  if(!coop_movement_sound.active || cpu->D!=X2_COOP_BODY)return;
+  unsigned at=pc&0x7fffff;
+  if(at!=0x008550 && at!=0x00855c) {
+    if(!coop_movement_sound.stock && coop_context.current!=coop_movement_sound.owner)return;
+    unsigned cue=at==0x08be6f?7:at==0x08983b || at==0x089aa3?8:
+        at==0x08998f || at==0x089a37?9:10;
+    check((cpu->A&255)==cue && cpu->m_flag && cpu->x_flag && !coop_movement_sound.pending,
+        "actual movement caller owns the original native cue and phase");
+    coop_movement_sound.pending=cue;coop_movement_sound.s=cpu->S;coop_movement_sound.pc=at;
+    coop_movement_sound.pan=coop_movement_sound.stock?0:coop_zero_audio_pan(coop_movement_sound.owner);
+    if(!coop_movement_sound.requests[cue-7]++)printf("Actual movement cue phase: stock=%u owner=%u caller=%06x cue=%02x action=%02x/%02x xy=%u,%u pan=%02x\n",
+        coop_movement_sound.stock,coop_movement_sound.owner,at,cue,g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],
+        coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_movement_sound.pan);
+    return;
+  }
+  if(!coop_movement_sound.pending || (uint16_t)(cpu->S+6)!=coop_movement_sound.s)return;
+  if(at==0x008550) {
+    check((cpu->A&255)==coop_movement_sound.pending && (cpu->Y&255)==coop_movement_sound.pan &&
+        (coop_movement_sound.stock || coop_context.current==coop_movement_sound.owner),
+        "original movement cue reaches the native queue gateway with its actual owner and intended pan");
+  } else {
+    unsigned i=cpu->X&30;
+    check(g_ram[0x9a2+i]==coop_movement_sound.pending && g_ram[0x9a3+i]==coop_movement_sound.pan,
+        "actual native instructions write the movement cue and source pan into the guest sound queue");
+    ++coop_movement_sound.queued[coop_movement_sound.pending-7];coop_movement_sound.positioned+=coop_movement_sound.pan!=0;coop_movement_sound.pending=0;
+  }
+}
+static void coop_zero_audio_movement(unsigned zero) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
+  check(saved!=NULL,"movement audio reuses an isolated current native source");size_t n=RtlSaveSnapshotToMemory(saved,cap);
+  check(n,"movement audio source saves");
+  /* Original X3 DP09D8 movement uses01:802B, the identical centered queue
+   * gateway. Matching callers:04:8470/8852=08,85D5/86A0=09,8A3A=0A,
+   * AF62=07. Resource0 driver and resource2 BRR/directory bytes are identical;
+   * whole07/08/09/0A sequences match after their eight header relocations.
+   * The existing offline native-SPC compare mode qualifies their waveforms. */
+  static const uint32_t sites[]={0x08983b,0x08998f,0x089a37,0x089aa3,0x089c81,0x089d12,0x08be6f,0x008550,0x00855c};
+  for(unsigned i=0;i<sizeof(sites)/sizeof(sites[0]);++i)
+    check(interp_bridge_add_pre_opcode_hook(sites[i],coop_zero_movement_sound),"movement audio reuses an actual native cue/queue boundary");
+  unsigned masks[2]={0},landings[2]={0};
+  for(unsigned lane=0;lane<2;++lane) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"movement audio restores the same real terrain and bodies");
+    bool stock=lane==0;unsigned owner=stock?(zero^1):zero;
+    if(stock) {
+      check(X2CoopContextSelect(&coop_context,g_ram,owner),"movement audio original control selects native X");coop_context.anchor=(uint8_t)owner;
+      check(X2CoopRuntimeDetach(),"movement audio original positive runs without a second player");X2CoopControllerSetRoutingEnabled(true);
+    }
+    memset(&coop_movement_sound,0,sizeof(coop_movement_sound));coop_movement_sound.active=true;coop_movement_sound.stock=stock;coop_movement_sound.owner=owner;
+    unsigned reads[4]={0},air=0,dash=0;CoopZeroAudioTrace t;coop_zero_audio_begin(&t);
+    const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(owner);bool grounded=(b[0x2b]&4)!=0;
+    for(unsigned tick=0;tick<240;++tick) {
+      unsigned input=coop_zero_movement_input(tick);coop_zero_audio_frame(&t,stock?input:input<<(owner*12),owner);
+      b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(owner);bool now=(b[0x2b]&4)!=0;
+      air+=!now;dash+=now && abs((int16_t)coop_word(b+0x1a))>=0x300;landings[lane]+=!grounded && now;grounded=now;
+      if((tick+1)%80==0) {
+        char label[80];snprintf(label,sizeof(label),"movement-%s-part%u",stock?"original":"Zero",tick/80);
+        coop_zero_audio_finish(&t,owner,label,true);for(unsigned i=0;i<4;++i)reads[i]+=t.spc_commands[i+7];
+        if(tick<239)coop_zero_audio_begin(&t);
+      }
+    }
+    coop_movement_sound.active=false;
+    for(unsigned i=0;i<4;++i)if(coop_movement_sound.requests[i]) {
+      check(coop_movement_sound.queued[i]==coop_movement_sound.requests[i] && reads[i],
+          "each positively exercised native movement cue is queued with its source pan and reaches the actual SPC");masks[lane]|=1u<<i;
+    }
+    printf("Actual native movement audio: roster=%u stock=%u mask=%x queued07/08/09/0A=%u/%u/%u/%u SPC=%u/%u/%u/%u air=%u dash=%u landings=%u positioned=%u\n",
+        coop_context.players[0].character,stock,masks[lane],coop_movement_sound.queued[0],coop_movement_sound.queued[1],coop_movement_sound.queued[2],coop_movement_sound.queued[3],
+        reads[0],reads[1],reads[2],reads[3],air,dash,landings[lane],coop_movement_sound.positioned);
+    check(!coop_movement_sound.pending && air>=20 && dash && landings[lane] && (b[0x27]&127) &&
+        g_ram[0xd1]==4 && g_ram[0xd2]==4,"actual living native movement controls positively exercise jumps, dashes and landings");
+    if(!stock)check(coop_movement_sound.positioned,"actual Zero movement positively exercises a noncentered native source pan");
+    if(stock) {
+      check((masks[0]&6)==6,"original native movement positively produces jump and dash audio before co-op qualification");
+      check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"movement audio original control restores co-op attachment");
+    }
+  }
+  check((masks[1]&masks[0])==masks[0],"Zero movement retains every independently positive original cue with its own native owner and pan");
+  printf("Movement audio prerequisite disposition: roster=%u original=%x Zero=%x missing_original=%x\n",coop_context.players[0].character,masks[0],masks[1],15^masks[0]);
+  check(masks[0]==15 && masks[1]==15,"original and Zero controls positively reach both wall-slide and wall-kick audio prerequisites");
+  coop_zero_audio_movement_seen|=1u<<coop_context.players[0].character;
+  check(RtlLoadSnapshotFromMemory(saved,n),"movement audio restores untouched native source");free(saved);
 }
 static void coop_zero_audio_overlap(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"charge overlap snapshot allocates");
@@ -258,6 +345,9 @@ static void coop_zero_audio_overlap(unsigned zero) {
 static void coop_zero_audio_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*ready=malloc(cap);
   check(source && ready,"actual Zero audio source buffers allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual Zero audio source saves");
+  if(getenv("MMX2_ZERO_AUDIO_MOVEMENT")) {
+    coop_zero_audio_movement(zero);check(RtlLoadSnapshotFromMemory(source,n),"movement audio restores its original gameplay");free(source);free(ready);return;
+  }
   if(getenv("MMX2_ZERO_AUDIO_OVERLAP")) {
     coop_zero_audio_overlap(zero);check(RtlLoadSnapshotFromMemory(source,n),"charge overlap restores its original unmodified gameplay");free(source);free(ready);return;
   }

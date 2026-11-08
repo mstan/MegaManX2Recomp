@@ -97,6 +97,7 @@ static void coop_scene_art_sample(unsigned seat,unsigned stats[7]);
 static void coop_midpoint_check(void);
 static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy);
 static void coop_rabbit_check(void);
+static unsigned coop_zero_movement_input(unsigned tick);
 #include "mmx_coop_interaction_test.inc"
 #include "mmx_coop_hurt_test.inc"
 #include "mmx_coop_head_contact_test.inc"
@@ -4989,6 +4990,13 @@ restore_source:
       coop_word(coop_context.players[1].body+5),coop_word(coop_context.players[1].body+8),saved_enemy);
   coop_checkpoint=-1;coop_enemy=saved_enemy;free(saved);free(ready);free(expected);
 }
+static unsigned coop_zero_movement_input(unsigned i) {
+  return i<24?SNES_PAD_RIGHT:i<42?SNES_PAD_RIGHT|SNES_PAD_A:
+      i<58?SNES_PAD_RIGHT|SNES_PAD_A|SNES_PAD_B:i<82?SNES_PAD_LEFT|SNES_PAD_B:
+      i<106?SNES_PAD_LEFT|SNES_PAD_Y:i<142?SNES_PAD_RIGHT|SNES_PAD_B:
+      i<156?SNES_PAD_RIGHT|SNES_PAD_Y:i<196?SNES_PAD_LEFT|SNES_PAD_A:
+      SNES_PAD_RIGHT|((i%30)<15?SNES_PAD_B:0);
+}
 static void coop_zero_movement_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"original Zero movement fixture allocates");
@@ -4997,11 +5005,7 @@ static void coop_zero_movement_check(unsigned zero) {
   unsigned start_y=coop_word(initial+8),min_y=start_y,air=0,dash=0,invalid=0;
   uint8_t gaps[32]={0};
   for(unsigned i=0;i<240;++i) {
-    unsigned input=i<24?SNES_PAD_RIGHT:i<42?SNES_PAD_RIGHT|SNES_PAD_A:
-        i<58?SNES_PAD_RIGHT|SNES_PAD_A|SNES_PAD_B:i<82?SNES_PAD_LEFT|SNES_PAD_B:
-        i<106?SNES_PAD_LEFT|SNES_PAD_Y:i<142?SNES_PAD_RIGHT|SNES_PAD_B:
-        i<156?SNES_PAD_RIGHT|SNES_PAD_Y:i<196?SNES_PAD_LEFT|SNES_PAD_A:
-        SNES_PAD_RIGHT|((i%30)<15?SNES_PAD_B:0);
+    unsigned input=coop_zero_movement_input(i);
     g_ram[X2_COOP_BODY+0x28]=128;coop_context.players[1].body[0x28]=128;
     frame(input<<(zero*12));
     const X2CoopPlayer *p=&coop_context.players[zero];
@@ -5545,7 +5549,8 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_PLATFORM_JOIN_PROBE"))check(coop_platform_join_seen==15,"both seats and rosters refuse moving-support joins with real static-ground admission controls");
       if(getenv("MMX2_PLATFORM_DROP_PROBE"))check(coop_platform_drop_seen==3,"both rosters retain same-frame native first-drop carry for both actual riders");
       if(getenv("MMX2_ZERO_AUDIO_PROBE")) {
-        if(getenv("MMX2_ZERO_AUDIO_OVERLAP"))check(coop_zero_audio_overlap_seen==3,"both rosters qualify actual overlapping charge/release/cancel cue, pan and native voice ownership");
+        if(getenv("MMX2_ZERO_AUDIO_MOVEMENT"))check(coop_zero_audio_movement_seen==3,"both rosters qualify actual original-positive movement cue phases, owners, source pans and native SPC delivery");
+        else if(getenv("MMX2_ZERO_AUDIO_OVERLAP"))check(coop_zero_audio_overlap_seen==3,"both rosters qualify actual overlapping charge/release/cancel cue, pan and native voice ownership");
         else check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       }
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
