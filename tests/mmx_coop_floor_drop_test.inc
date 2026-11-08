@@ -64,7 +64,8 @@ static void coop_floor_drop_check(unsigned caster,bool stock) {
         if(stock)coop_drop_reference[mode][tick]=sample;
         else if(tick>=COOP_DROP_FORM+2) {
           const CoopDropSample *ref=&coop_drop_reference[mode][tick];
-          if(sample.y!=ref->y || sample.ground!=ref->ground) {
+          if(sample.y!=ref->y || sample.ground!=ref->ground || sample.frac!=ref->frac ||
+              sample.vy!=ref->vy || sample.acceleration!=ref->acceleration) {
             if(!mismatches[seat])printf("Native floor-drop first difference: roster=%u mode=%u seat=%u tick=%u y=%u/%u ground=%u/%u vy=%04x/%04x frac=%u/%u action=%02x/%02x flags=%02x/%02x acceleration=%04x/%04x waterline=%04x/%04x physics=%02x/%02x effect=%02x/%02x\n",roster,mode,seat,tick+1,sample.y,ref->y,sample.ground,ref->ground,sample.vy,ref->vy,sample.frac,ref->frac,sample.action,ref->action,b[0x2b],b[0x2c],sample.acceleration,ref->acceleration,sample.waterline,ref->waterline,sample.physics,ref->physics,sample.effect,ref->effect);
             ++mismatches[seat];
           }
