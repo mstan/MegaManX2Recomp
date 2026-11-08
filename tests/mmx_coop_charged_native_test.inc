@@ -44,10 +44,40 @@ static void coop_charged_native_inventory(unsigned weapon) {
 static unsigned coop_charged_native_frame(unsigned input,unsigned weapon) {
   if(!weapon){frame(input);return 1;}
   unsigned prior=coop_item_probe_slot,world=coop_world_updates,hardware=0;
+  /* The earned machine can still be inside its original intro pipeline.
+   * Preserve this helper's exact one-world/16-hardware-call gate; diagnose
+   * a rejected original prerequisite before considering any setup change. */
+  bool machine_diagnostic=getenv("MMX2_MACHINE_RIDER_PROBE")!=NULL;
+  static const unsigned words[]={0x00d0,0x00d2,0x09d9,0x09da,0x09dd,0x09e0,0x09cc,
+      0x1e5d,0x1e60,0x1e66,0x1e68,0x1e6e,0x1e70,0x1f18,0x1f24,0x1f26,0x1f28,0x1f2b,0x1f35,0x0040,0x1e58};
+  uint16_t before[sizeof(words)/sizeof(words[0])]={0},parent_before[8]={0};
+  unsigned parent=0,routing_before=0,resume_before=0,d_before=0,s_before=0;uint64_t master_before=0;
+  if(machine_diagnostic) {
+    for(unsigned i=0;i<sizeof(words)/sizeof(words[0]);++i)before[i]=(uint16_t)coop_word(g_ram+words[i]);
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x61 && !g_ram[d+11]){parent=d;break;}
+    if(parent) {parent_before[0]=(uint16_t)coop_word(g_ram+parent);parent_before[1]=(uint16_t)coop_word(g_ram+parent+2);
+      parent_before[2]=(uint16_t)coop_word(g_ram+parent+5);parent_before[3]=(uint16_t)coop_word(g_ram+parent+8);
+      parent_before[4]=(uint16_t)coop_word(g_ram+parent+0x20);parent_before[5]=(uint16_t)coop_word(g_ram+parent+0x35);parent_before[6]=g_ram[0x1f53];}
+    routing_before=X2CoopControllerRoutingEnabled();resume_before=interp_bridge_lle_resume_pc();
+    d_before=g_cpu.D;s_before=g_cpu.S;master_before=g_cpu.master_cycles;
+  }
   coop_item_probe_slot=~0u;
   do {frame(input);++hardware;}while(coop_world_updates==world && hardware<16);
   coop_item_probe_slot=prior;
-  if(coop_world_updates!=world+1)check(false,"charged special samples one real native world update");
+  if(coop_world_updates!=world+1) {
+    if(machine_diagnostic) {
+      printf("Native machine world-step rejection: delta=%u world=%u/%u hardware=%u pad=%03x slot=%04x routing=%u/%u attached=%u resume=%06x/%06x D=%04x/%04x S=%04x/%04x master=%llu/%llu\n",
+          coop_world_updates-world,world,coop_world_updates,hardware,input,prior,routing_before,X2CoopControllerRoutingEnabled(),X2CoopRuntimeAttached(),
+          resume_before,interp_bridge_lle_resume_pc(),d_before,g_cpu.D,s_before,g_cpu.S,(unsigned long long)master_before,(unsigned long long)g_cpu.master_cycles);
+      printf("Native machine world-step before/after words:");
+      for(unsigned i=0;i<sizeof(words)/sizeof(words[0]);++i)printf(" %04x:%04x/%04x",words[i],before[i],coop_word(g_ram+words[i]));putchar('\n');
+      if(parent)printf("Native machine world-step parent: slot=%04x live=%04x/%04x mode=%04x/%04x xy=%u,%u/%u,%u box=%04x/%04x timer35=%04x/%04x cannons=%u/%u\n",
+          parent,parent_before[0],coop_word(g_ram+parent),parent_before[1],coop_word(g_ram+parent+2),parent_before[2],parent_before[3],
+          coop_word(g_ram+parent+5),coop_word(g_ram+parent+8),parent_before[4],coop_word(g_ram+parent+0x20),parent_before[5],coop_word(g_ram+parent+0x35),parent_before[6],g_ram[0x1f53]);
+      fflush(stdout);
+    }
+    check(false,"charged special samples one real native world update");
+  }
   return hardware;
 }
 static void coop_charged_native_select(unsigned weapon,unsigned seat,bool stock) {
