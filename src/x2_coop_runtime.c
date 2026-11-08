@@ -53,6 +53,7 @@ static bool has_hud;
 static int hidden_pilot=-1;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static bool auxiliary_address(unsigned d) {return d>=X2_COOP_AUX && d<X2_COOP_AUX+X2_COOP_AUX_BYTES && !((d-X2_COOP_AUX)%32);}
+static bool effect_address(unsigned d) {return d>=0x1818 && d<0x1d18 && !((d-0x1818)%32);}
 static void death_orb_queue(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   if((pc&0x7fffff)==0x7e2073) {
@@ -1010,6 +1011,39 @@ static void auxiliary_queue_owner(CpuState *cpu,uint32_t pc) {
     g_ram[0x701+i*64+cpu->X]|=128;return;
   }
 }
+static void dash_effect_owner(CpuState *cpu,uint32_t pc) {
+  if(!running())return;
+  unsigned at=pc&0x7fffff,d=cpu->D;
+  if(at==0x08c243) {
+    /* Original C240 has just assigned class0B. Its unused parent bytes
+     * retain the creator in ordinary WRAM, as in X1's actual dash repair. */
+    unsigned effect=cpu->X;
+    if(d==X2_COOP_BODY && effect_address(effect) && g_ram[effect] && g_ram[effect+10]==0x0b) {
+      g_ram[effect+12]=(uint8_t)(context->current+1);g_ram[effect+13]=0xd5;
+    }
+    return;
+  }
+  if(at==0x00f712) {
+    if(!effect_address(d) || g_ram[d+10]!=0x0b || g_ram[d+13]!=0xd5 ||
+        !g_ram[d+12] || g_ram[d+12]>2)return;
+    if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass || solid.pass || item.active || context->current!=context->anchor)abort();
+    unsigned owner=g_ram[d+12]-1;
+    if(context->players[owner].status!=X2_COOP_ALIVE || context->players[owner].transport.phase ||
+        (life.scene && owner!=context->anchor)) {
+      memset(g_ram+d,0,4);g_ram[d+14]=g_ram[d+15]=0;
+      /* F712 is the outer JSR trampoline: return through its native RTS,
+       * never through the inner updater's RTL with the wrong guest stack. */
+      interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xf716);return;
+    }
+    objects.entry=X2CoopRegistersCapture(cpu);objects.pc=0xf712;
+    objects.pass=(uint8_t)(owner==context->anchor?1:2);
+    if(!select_player(owner))abort();return;
+  }
+  if(at==0x00f716 && objects.pass && objects.pc==0xf712) {
+    if(cpu->S!=objects.entry.s || cpu->D!=objects.entry.d)abort();
+    if(!select_player(context->anchor))abort();objects.pass=0;
+  }
+}
 static void terrain_boundary(CpuState *cpu,uint32_t pc) {
   if(!running())return;
   if((pc&65535)==0xc31d) {
@@ -1284,6 +1318,9 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   for(unsigned i=0;i<6;++i)if(!interp_bridge_add_pre_opcode_hook(auxiliary_tails[i],auxiliary_queue_owner))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd42a,draw_boundary) ||
       !interp_bridge_add_pre_opcode_hook(0xd49b,draw_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x08c243,dash_effect_owner) ||
+      !interp_bridge_add_pre_opcode_hook(0xf712,dash_effect_owner) ||
+      !interp_bridge_add_pre_opcode_hook(0xf716,dash_effect_owner))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd0a8,zero_projectile) ||
      !interp_bridge_add_pre_opcode_hook(0x08d7b1,zero_projectile) ||
      !interp_bridge_add_pre_opcode_hook(0x08dad7,zero_projectile) ||
@@ -1730,7 +1767,8 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(c->pass && c->entry.d!=X2_COOP_BODY)return false;
   if(t->pass && t->entry.d!=X2_COOP_BODY)return false;
   if(o->pass && o->pc!=0xcf80 && o->pc!=0xd0a0 && o->pc!=0xd0c2 &&
-      o->pc!=0xd107 && o->pc!=0xd124)return false;
+      o->pc!=0xd107 && o->pc!=0xd124 && o->pc!=0xf712)return false;
+  if(o->pass && o->pc==0xf712 && !effect_address(o->entry.d))return false;
   if(hit->pass && hit->pc!=0xd752 && hit->pc!=0xd79a && !(hit->pass==3 && hit->pc==0x930b) &&
       !(hit->pass>=4 && hit->pc==0x990e))return false;
   if(hit->pass>=4 && (hit->entry.d || hit->pc!=0x990e))return false;
