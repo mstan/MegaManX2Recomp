@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 203 passed, 81 open**
-(39 acceptance items awaiting known repairs; 42 partial/unverified).
+(40 acceptance items awaiting known repairs; 41 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -36,16 +36,24 @@ No complete campaign acceptance or release-ready package is claimed.
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 4 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 18 | 15 | 12 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 1 | 5 |
-| OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 0 | 8 |
+| OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 1 | 7 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 5 | 4 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 14 | 2 | 1 | 1 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **203** | **81** | **39** | **42** |
+| **Total** | **284** | **203** | **81** | **40** | **41** |
 
 ## Next implementation/evaluation queue
+
+E150 moves OBJ-004 U->I: actual native floor removal89 releases both players,
+but P2 falls faster and lands at102 versus original/P1 at106 in both rosters.
+P1 matches all194 compared post-formation updates per original drop/input trace; P2 differs in all three.
+HP/reserves/lives and11 exercised canonical rollback checks pass. Keep the
+seat-dependent drop/landing defect for deferred repair; no new PASS or inferred
+root cause. Current203PASS/40I/41U=81open. Stop unchanged drop repetitions;
+remaining distinct object carry/slab and input fidelity stay required after repair.
 
 E149 closes WPN-016 with actual native Spin Wheel block destruction in both
 rosters. Solo co-op matches original; simultaneous casts retain one source-
@@ -305,7 +313,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **OBJ-001** (PASS) Checked type2C support carries both/either/sole riders by native delta and leaves non-riders stationary. Evidence/gap: E02; seeded descriptor, not authored placement. X1: G014,G018.
 - [x] **OBJ-002** (PASS) Spawned intro item3 claws block both/either sole seat through native side contact and one world update. Evidence/gap: E02; authored side-contact checkpoint. X1: G002,G021.
 - [ ] **OBJ-003** (U) An actual intro claw supports/carries each top rider, proving in-range contact and motion rather than map-floor height. Evidence/gap: Earlier height-only probe was not accepted. X1: G014,G015,G016.
-- [ ] **OBJ-004** (U) Actual collapsing/slab/drop frames carry both riders on the same tick without native task/return corruption. Evidence/gap: E147 qualifies native type2C/subtype0 vertical-cycle reversal: both rosters each have175 actual top-contact samples, first downward tick145 and8 downward steps with both rider/actor displacements1/1/1, one support/world update per tick, injured HP5/9/lives2 and first-drop/active-drop canonical rollback. Full Windows fresh/reset/plugin/resume passes. Descriptor/initial support-height positions bypass placement; no motion/contact/phase result is supplied. This ordinary supported reversal does not exercise the distinct one-frame slab/collapse transition, its native drop/landing flags or landing-frame input eligibility. Those remain U; preserve original landing rules. Stop unchanged vertical-cycle/counter variants. X1: G001,G020.
+- [ ] **OBJ-004** (I) Actual collapsing/slab/drop frames carry both riders on the same tick without native task/return corruption. Evidence/gap: E150 Windows sourcebec847e uses actual Wheel floor removal at89 after one formation placement at60; no later position/velocity/ground/action results are supplied. Both rosters retain28 genuinely supported samples, the same floor-loss89/first-down93, but P2 velocity first differs92, whole Y94 and neutral landing102 versus original/P1 at106. P1 matches all194 compared post-formation Y/ground samples in each of3 neutral/landing-frame/post-landing input cases; P2 differs38/163/40 samples regardless character. All18 HP/reserve/life decisions and6 actual-removal/5 actual-landing canonical rollbacks pass. Final strict both-roster gate fails; no full resume-tail pass or exact gravity root cause claimed. Defer seat-dependent drop/landing repair. E147 retains qualified actual type2C first-downward carry, one support/world update and both riders; the distinct object-specific slab/collapse/native input fidelity remains required after repair. Stop unchanged cycle/counter/floor-drop repetitions. X1: G001,G020.
 - [x] **OBJ-005** (PASS) Distinct support/contact handlers affected by co-op accept either player's natural landing, including any late-class handler that uses different routing. Evidence: E95 qualifies generic08:CC7F/CD2E with actual airborne landing/carry. E118 qualifies distinct late class45/05:87AF in the authored stage8 arena: two original X controls and both co-op seats/rosters Jump naturally54px and land after38 native world updates. Actual05:87C8 response has0 bad Y results/support04, shared floor progresses throughout, lives2 remain and four co-op landing rollback checks pass. Current Windows fresh/reset/plugin tail passes. No support/result flag or position is supplied during flight. Claw-top, collapsing, custom elevator, standable-boss and friendly-projectile contracts retain their separate rows. X1: G015,G019.
 - [ ] **OBJ-006** (U) Custom elevators keep independent boarding/rider latches. Evidence/gap: Authored caller qualification remains. X1: G014,G019.
 - [x] **OBJ-007** (PASS) Carry reaches each actual rider before camera reads and never moves a non-rider. Evidence: E95 actual native type2C construction, airborne landing and motion; both/either rider with nearby non-rider and either sole survivor through real withdrawal, both rosters.320 native camera samples show the same-frame final rider positions and exact living-party/native camera target, zero late carries/mismatches; riders move8px, non-riders0. All10 actual rollback checks and common fresh/reset/plugin tails pass. Seeded native descriptor covers the affected generic carry path; distinct claw/elevator/vehicle handlers retain their own rows. X1: G017,G018.
@@ -767,3 +775,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E144 rejected setup:** VIS-018 stays U. Reached X-first edge pictures have0 out-of-opacity changes and0 native-center differences once approved boss HUD movement is excluded, but west-gutter visibility remains inconclusive. No Zero-first/completed-withdrawal/full wrapping verdict; unused probe retired to accepted E143 source. Counts202PASS/38I/44U=82open unchanged.
 
 - **E145:** WPN-006 U->I from reused E72 actual charged expiry failure in both rosters (original/P1=181 native updates; P2-only/P2-first still held1200). Same WPN-007 underlying owner defect; no new root cause, native rerun, pass or weakened fidelity gate. Revalidated retained logs/results and unchanged production/pins.202PASS/39I/43U=82open.
+
+- **E150:** OBJ-004 U->I: real floor-removal/drop sourcebec847e/QA78fdc28371d6500567061afa009e25e671c9a595c3991fe2cc41a33724a0fafe builds0 and runs1 at the final strict both-roster check. Native/P1 landing106, P2 landing102 regardless character; first whole-Y difference94. Three actual input lanes per roster, HP/reserves/lives and11 exercised rollbacks retain exact results. No new PASS, full-tail claim or runtime fix;203PASS/40I/41U=81open. Distinct slab/carry acceptance remains required with repair.

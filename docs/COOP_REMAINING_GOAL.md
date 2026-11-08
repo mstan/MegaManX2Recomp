@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:203PASS,39I and42U (81open).
+The current active ledger is284 co-op criteria:203PASS,40I and41U (81open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the39-item repair phase. E123
+remaining independent co-op U checks before the40-item repair phase. E123
 qualifies NET-019 actual final-Zero peer rollback for either entrant in either
 roster: native scene-owned, released/arrival and post-return states are actually
 restored, confirmed and convergent without lost corrections. Stop unchanged
@@ -757,3 +757,18 @@ source supports the next distinct drop/landing check with naturally moving
 bodies and original input/phase prerequisites. No new fixture inventory or
 general harness. Current203PASS/39I/42U=81open; retain deferred repairs and
 final controls/owner/package/release gates.
+
+
+## E150 current checkpoint
+
+OBJ-004 U->I: actual native Wheel floor removal89 releases both naturally moving
+players, but P2 falls faster and lands102 versus original/P1 at106 in either
+roster. First whole-Y difference94; P1 matches all194 compared post-formation
+Y/ground updates per original drop/input trace. All HP/reserves/lives and11 exercised canonical rollback
+checks pass; the final strict both-roster gate fails. Defer this demonstrated
+seat-dependent defect, preserve distinct object-specific slab/carry/input
+acceptance for repair, and stop unchanged drop or support-counter reruns.
+Sourcebec847e/frozenSHA78fdc28371d6500567061afa009e25e671c9a595c3991fe2cc41a33724a0fafe
+and floor-drop-{build,server} jobs/results/logs retain the reproduction.
+Current203PASS/40I/41U=81open; no production repair or full-tail pass. Continue
+other independent U before repairs and dependent release gates.

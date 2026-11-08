@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,203 passes,81 open** (39 acceptance items awaiting known repairs and42
+items,203 passes,81 open** (40 acceptance items awaiting known repairs and41
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -7760,3 +7760,50 @@ results/logs and accepted frozen QA remain. Both obsolete frozen trials are remo
 on each host; current qualified QA and owned SERVER runtime/ROM fixtures remain
 for ongoing Windows qualification.
 Current284active=203PASS/39I/42U=81open,64 historical OUT; no release readiness.
+
+
+## E150: P2 lands early after actual native floor removal
+
+Windows SERVER sourcebec847e, frozen mmx_floor_drop_bec847e.exe SHA256
+78fdc28371d6500567061afa009e25e671c9a595c3991fe2cc41a33724a0fafe,
+build-coop-checks/floor-drop-build-result.json0 and floor-drop-server-result.json1.
+The native log reaches both rosters and all18 body decisions, then fails only
+the final strict drop/landing equality check. One initial common marker is
+present; the second completion/resume tail is not reached and is not claimed.
+Production9929f22/X2RS19/X2CC10 and dependency pins are unchanged.
+
+Reuse E149's actual intact class64 records and real original Wheel Fire. One
+formation teleport at update60 places original X or both co-op bodies at the
+clear upper landing1384,895. Bodies are already grounded, full native standing
+geometry is clear, and28 natural support samples precede actual cell removal89.
+After preparation only injury/protection prerequisites are maintained: no
+position, velocity, action, collision, ground, landing or eligibility result is
+assigned. Native destruction changes the exact descriptor0001->0002 once and
+clears the corresponding floor cell.
+
+Both roster assignments lose support89 and first move down93. P1 matches all194 compared
+post-formation Y/ground updates of each256-update neutral, original-landing-frame Jump
+and following-frame Jump trial. P2's downward velocity first differs92; its
+first whole-Y difference is94, and its neutral landing is102 versus original/P1
+106. The same seat-dependent difference remains when X and Zero exchange seats.
+P2 differs38/163/40 samples in the three trials for each roster. Timed input
+results also diverge; no generic rule that original landing-frame Jump must be
+accepted or ignored is imposed. The original following-frame Jump has its
+actual positive velocity control. Exact gravity/caller cause remains unassigned.
+
+Every body retains injured HP5/9, all other reserves and lives2; only the X
+caster spends one native Wheel unit. All6 actual-first-removal and5 exercised
+actual-landing canonical rollback checks pass. Rollback success does not resolve
+the gameplay timing defect. OBJ-004 moves U->I with no new PASS:284 active=
+203PASS/40I/41U=81open,64 historical OUT. Retain E147's accepted moving-support
+first-downward carry; distinct object-specific slab/collapse carry, flags and
+full native input fidelity still require repair qualification. Defer the new
+seat-dependent drop/landing defect with other I items and stop unchanged drop
+repetitions. Bounded read-only focus review accepts this defect disposition
+without inferring a precise gravity cause or the remaining slab/carry pass.
+No runtime repair is included in this checkpoint.
+
+The source, frozen diagnostic executable, exact jobs/logs/results and existing
+SERVER support folder are retained for the deferred repair. Disposable runner
+profiles are automatically removed; owner ROMs, native saves/settings and
+delivery folders are untouched.
