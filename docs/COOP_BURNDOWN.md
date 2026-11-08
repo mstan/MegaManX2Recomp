@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,202 passes,82 open** (38 acceptance items awaiting known repairs and44
+items,202 passes,82 open** (39 acceptance items awaiting known repairs and43
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -7577,3 +7577,29 @@ unused OAM rows224..255 must not reappear after camera reprojection, while a
 genuine sprite crossing255 needs unwrapping before projection. Current unified
 clipping pictures do not qualify that independent-view contract. Preserve it
 with the deferred camera work; no renderer replacement or new general harness.
+
+
+## E145: Charged Crystal fidelity already has a demonstrated timing gap
+
+WPN-006 moves U->I. Its charged timing contract is contradicted by E72's
+retained actual original/P1 expiry181 versus P2-only/P2-first remaining held
+through1200 native world updates in both rosters. Re-read original raw
+crystal-orders-roster{0,1}-windows.log and result.json (both expected1):
+activated P2 effect stays1F2B/1F4F=1/2, ended0,1199 held samples, failure
+mask14. Original/P1 controls end181/179 held samples. Sourceb9ca90a and
+QA3dc00f7640e19c74e2490b540bf1099a089e6e9015af97f5ef1ca6053dcc3348
+remain the exact retained identities. Production/build definitions/framework
+pins have no diff from that evidence. No new native run is necessary.
+
+This criterion shares WPN-007's already-known time-effect owner defect; it
+does not add another underlying bug, a pass or a runtime fix. Charged damage,
+geometry, art/palette, cancellation and full native fidelity remain required
+and unqualified for the final repair pass. Stop unchanged Crystal expiry
+reruns rather than creating another oracle for a known counterexample.
+
+The bounded focus review also rejects treating class3E's01:CB70 priority30
+write as proof of a global broadcast requirement: it immediately calls native
+08:DCDD in a captured-body/script context. No new priority test or applicability
+claim follows. Preserve VIS-016's original scope and earlier stop rules.
+Current284active=202PASS/39I/43U=82open,64 historical OUT. Continue independent
+U before deferred repairs and dependent final controls/package/release gates.

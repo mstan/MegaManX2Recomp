@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 202 passed, 82 open**
-(38 acceptance items awaiting known repairs; 44 partial/unverified).
+(39 acceptance items awaiting known repairs; 43 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -34,7 +34,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 5 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 4 | 3 |
-| WPN: Native X2 weapons and special effects | 33 | 17 | 16 | 11 | 5 |
+| WPN: Native X2 weapons and special effects | 33 | 17 | 16 | 12 | 4 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 1 | 5 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 0 | 8 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 5 | 4 |
@@ -43,9 +43,15 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **202** | **82** | **38** | **44** |
+| **Total** | **284** | **202** | **82** | **39** | **43** |
 
 ## Next implementation/evaluation queue
+
+E145 moves WPN-006 U->I using the retained E72 native charged-timing failure.
+It shares WPN-007's known P2 time-effect owner defect; no new root cause, pass
+or runtime fix. Preserve remaining fidelity checks for repair qualification.
+Current202PASS/39I/43U=82open. Continue independent U; stop unchanged Crystal
+expiry, retired clipping controls and unsupported priority-broadcast assumptions.
 
 E143 completes DMG-011 head-only enemy contact for both seats/rosters; retain
 its distinct spike/crush checks as U. E144 retires the inconclusive boss-edge
@@ -57,7 +63,7 @@ story-Zero actor/scene despite crossing its trigger. Original native, co-op P1
 native and21:9 P2 controls complete the rescued scene and Sigma handoff. Defer
 the native P2 admission/entry repair and stop unchanged reruns. E141 weather
 remains U after a clear-weather prerequisite; stop passive waits/save searches.
-Current202PASS/38I/44U=82open; continue independent U before repairs/final gates.
+E142 checkpoint202PASS/38I/44U=82open; E145 above supersedes its I/U split.
 
 E135 moves ZER-028 U->I: genuine prepared saber starts for one sample during
 Zero's own native door script, both rosters, with1 tagged object/1 slash and
@@ -220,7 +226,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **WPN-003** (I) Hit, immune, reflected and blocked shots preserve the native first-contact opportunity. Evidence: E100 native damage/zero-damage immunity and scan priority/retry controls pass. Actual Crystal80 blocking/deflection has native phase4/shot30 and matching96-world projectile models/rollback, but partner hits lose the native caller result: A00/V1 becomes A00/V0 at08:DB78 after ownership restoration,4 events per roster. Original and primary-owner controls retain V1; there are0 forbidden retries. contact_boundary pass2 mistakes true A0 deflection for a miss and restores the primary miss flags. Fix and validate in the final implementation phase; no visible block-animation outcome is claimed here. X1: G007.
 - [x] **WPN-004** (PASS) Native shot-pool saturation, retirement and reallocation preserve the other player's attacks. Evidence: E73 real repeated fire reaches the original three-shot ceiling for either owner in both rosters. The counterpart still fires; native offscreen cleanup clears only the selected pool/counter, reallocation preserves the counterpart, and both pools stay empty after final retirement. Actual rollback and fresh/reset/plugin tails pass. No live flags/counters/allocation outcomes supplied. X1: G004,G033.
 - [x] **WPN-005** (PASS) Crystal Hunter: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
-- [ ] **WPN-006** (U) Crystal Hunter: charged timing, damage, geometry, art/palette and cancellation match native. Evidence/gap: Charged/auxiliary fidelity remains; the shared time-effect ownership failure is tracked in WPN-007. X1: G008,G031,G032.
+- [ ] **WPN-006** (I) Crystal Hunter: charged timing, damage, geometry, art/palette and cancellation match native. Evidence/gap: E145 reuses E72 actual charged timing: original/P1 expire181 native world updates, but P2-only/P2-first remain held1200 in both rosters. This already contradicts charged timing and shares the existing WPN-007 owner defect; no additional root cause or pass is counted. Charged damage/geometry/art/palette/cancellation and full fidelity remain unqualified and required after repair. Stop unchanged Crystal expiry reruns. X1: G008,G031,G032.
 - [ ] **WPN-007** (I) Charged Crystal Hunter must release its shared native time effect for either caster without a permanent world hold. Evidence: E72 actual native selection/full charge, matched original/P1 expiry181 frames and179 held frames; P2-only and P2-first remain frozen at1200 updates in both rosters. Global hold/effect fields stay1/2; actual energy debits and active-effect rollback are witnessed. This is one confirmed co-op defect, deferred to the implementation phase; runtime unchanged. X1: G008,G011,G023.
 - [x] **WPN-008** (PASS) Bubble Splash: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
 - [ ] **WPN-009** (I) Bubble Splash: charged timing, damage, geometry, art/palette and cancellation match native. Evidence: E113 both X seats match all9 slots/24 native lifecycle, position, velocity, descriptor and geometry fields for96 world updates and paired reserve debit, but charged pictures differ in12 frames per roster. P1 first mismatch at65 is one overlap pixel, original RGB206/115/239 versus private49/156/140. P2 first-frame charge-particle loss is already VIS-014. This color/order discrepancy is deferred; full damage/cancellation fidelity is not claimed. X1: G008,G031,G032.
@@ -735,3 +741,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E143 partial:** DMG-011 head-only enemy contact is qualified in both seats/rosters, without closing distinct spikes/crush. Actual native X misses8 head-band opportunities; native imported-shape Zero takes2 damage on1 opportunity; co-op matches, separated peer HP/lives and four canonical rollbacks pass. head-contact-band build/result0 and two common markers/full fresh/reset/plugin tails. Current202PASS/38I/44U=82open unchanged.
 
 - **E144 rejected setup:** VIS-018 stays U. Reached X-first edge pictures have0 out-of-opacity changes and0 native-center differences once approved boss HUD movement is excluded, but west-gutter visibility remains inconclusive. No Zero-first/completed-withdrawal/full wrapping verdict; unused probe retired to accepted E143 source. Counts202PASS/38I/44U=82open unchanged.
+
+- **E145:** WPN-006 U->I from reused E72 actual charged expiry failure in both rosters (original/P1=181 native updates; P2-only/P2-first still held1200). Same WPN-007 underlying owner defect; no new root cause, native rerun, pass or weakened fidelity gate. Revalidated retained logs/results and unchanged production/pins.202PASS/39I/43U=82open.

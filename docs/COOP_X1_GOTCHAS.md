@@ -345,3 +345,10 @@ outside Zero opacity and preserved native world pixels after approved HUD
 movement, but the west-gutter witness remains inconclusive. Stop this candidate
 and retire its probe. X1 source8e88f96 specifically fixes hidden-Y reprojection
 and genuine top-edge unwrapping; retain that independent-view acceptance.
+
+
+E145 moves G008/G031/G032's WPN-006 to I on E72's retained charged timing
+counterexample, sharing WPN-007's P2 owner hold. This is one underlying defect
+and no pass; full charged fidelity remains for repair. Class3E's priority write
+and immediate captured-body/script call do not prove a global broadcast rule.
+Current202PASS/39I/43U=82open.

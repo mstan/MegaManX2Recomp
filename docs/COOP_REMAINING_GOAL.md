@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:202PASS,38I and44U (82open).
+The current active ledger is284 co-op criteria:202PASS,39I and43U (82open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the38-item repair phase. E123
+remaining independent co-op U checks before the39-item repair phase. E123
 qualifies NET-019 actual final-Zero peer rollback for either entrant in either
 roster: native scene-owned, released/arrival and post-return states are actually
 restored, confirmed and convergent without lost corrections. Stop unchanged
@@ -697,3 +697,14 @@ retired to accepted E143 test source, raw evidence retained. Keep X1 hidden-Y
 reprojection acceptance explicit for independent cameras. Continue a different
 independent native mechanism; do not extend this rendering setup.
 Current202PASS/38I/44U=82open.
+
+
+## E145 current checkpoint
+
+WPN-006 is a deferred I using E72's already measured charged expiry failure:
+original/P1 end181 native updates; P2 stays held1200 in both rosters. This
+shares WPN-007, adds no new root cause/pass and retains all remaining charged
+fidelity requirements for repair qualification. Stop unchanged expiry runs.
+Do not infer a global priority broadcast from class3E's captured-body/script
+write. Continue independent U with202PASS/39I/43U=82open; all repair and final
+controller/owner/package/release gates remain intact.
