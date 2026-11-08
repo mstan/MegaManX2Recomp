@@ -36,11 +36,15 @@ static void coop_zero_chr(CpuState *cpu,uint32_t pc) {
   }
 }
 static unsigned coop_word(const uint8_t *p) { return p[0]|(unsigned)p[1]<<8; }
+static bool coop_spike_observing;
+static unsigned coop_spike_queries[2];
 static void coop_terrain_query(CpuState *cpu,uint32_t pc) {
   (void)pc;
   if(!X2CoopControllerRoutingEnabled())return;
   int type=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
                              (int)coop_word(g_ram),(int)coop_word(g_ram+2));
+  if(coop_spike_observing && type==0x3f && coop_word(g_ram+0x2c)==X2_COOP_BODY)
+    ++coop_spike_queries[X2CoopRuntimeAttached()?coop_context.current:0];
   /* Native scripted beam-out can query negative world Y through uint16.
    * Safe enrollment deliberately rejects those out-of-map coordinates;
    * equivalence with the original lookup is required inside the map. */
@@ -2358,6 +2362,7 @@ static void coop_upgrade_lock_probe(bool tank) {
 }
 #include "mmx_coop_capsule_fallen_test.inc"
 #include "mmx_coop_join_clearance_test.inc"
+#include "mmx_coop_spike_contact_test.inc"
 static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
   const char *selected_stage=getenv("MMX2_CAPSULE_STAGE");
@@ -2449,6 +2454,10 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
+    if(getenv("MMX2_SPIKE_CONTACT_PROBE")) {
+      check(stage==6,"spike comparison reuses the existing native head-capsule checkpoint");coop_spike_contact_check();
+      check(RtlLoadSnapshotFromMemory(saved,n),"spike comparison restores the original co-op scene");free(saved);return;
+    }
     if(getenv("MMX2_WHEEL_BLOCK_PROBE")) {
       check(body_capsule,"Wheel column comparison uses actual native body-area controllers");coop_wheel_terrain_check();
       check(RtlLoadSnapshotFromMemory(saved,n),"Wheel column comparison restores the original co-op scene");free(saved);return;
@@ -5260,6 +5269,7 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_SPIKE_CONTACT_PROBE"))check(coop_spike_seen==15 && !coop_spike_bad,"both characters and seats retain actual native spike geometry, victim isolation and resources");
       if(getenv("MMX2_WHEEL_DROP_PROBE"))check(coop_drop_seen==63 && !coop_drop_bad,"both rosters retain native floor-loss/drop/landing and landing-frame input timing for both players");
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
