@@ -8880,3 +8880,49 @@ engine91301ef3 and shared pins remain unchanged. Retain the supplemental title,
 three isolated candidate engine trees, known build outputs/EXEs and exact jobs
 for ongoing decisions; cleanup follows qualification, not during healthy work.
 Current224PASS/24I/36U=60open;284active/64OUT. No human-ready package or release.
+
+
+## E171: Original Zero audio closes; native cadence subset preserves continuations
+
+Native26/source6bc22c6b5eb977b490a8b462ef6104a84215f8e3, engine91301ef3,
+mmx_repair_batch26_6bc22c6.exe SHA256
+6e85fb3b8da2977204da7850ce583b6159679c84f98943a32030b01a8598a298,
+qualifies movement, original-ready/two-beam/idle/saber, and full compound audio:
+all three jobs0/two markers/full fresh-reset-plugin-resume tails. Both rosters
+retain actual08/09/0A caller/queue/SPC delivery, real airborne/dash/ground-contact
+controls and noncentered Zero pans. Source6dda1c7/integrated6bc22c6 restores
+periodic pending-beam/saber07 on actual09CC phase without new state or clocks.
+Native X pending-shot controls precede Zero's real201-frame/two-beam/idle/saber
+checks. Actual X3 AB61/AB64 consumes shots/saber before AB67 callsAF13; saber
+clears8F/B7 readiness before the07 test. All16 compound cases again retain
+160/160 voice states and complete original-driver PCM (85441/85442 stereo
+frames), with actual private phase/pan/priority and release/cancel ownership.
+Reuse the independently matched original waveforms including E17007.
+Baseline, full18-cut continuation, render-purity, independent-native and the
+body-CHR-affected Buster follow-up all finish0/two markers/full tails.
+ZER-012 moves I->PASS. Current225PASS/23I/36U=59open;284active/64OUT.
+
+Native26 now retains all dash lifetimes:9 updates/8 visible samples in every
+creator/facing/roster. The old test sees no guest draws after intentional private
+D42A suppression, so it still fails models/pixels (mask0f); no whole VIS-010 pass
+is inferred. Test4915ad9/integrated889ceb7 observes the actual DMA-visible native
+list at existing7E2073 instead, retaining the independent original OAM oracle
+and real PPU compositor. Native27/source889ceb73ca3bd456bb4eb38986a31f557dc7774e
+builds0/frozenSHA374d9203186b4f71cb8c2057fba228bd54775f95ac6d1ee6b13d6edc0d282432;
+its dash and corrected original/co-op arms-pan/history gates are queued.
+
+Isolated timing2/dab4480/engine48fb6d73/frozenSHA55afbbb54fd350cb9b9b74ca4cc10ea7481f4235200ed40fe6761719a6f067aa
+finishes baseline, all18 finite cuts and matched claw0/two markers/full tails.
+Both rosters improve native world progress from original/co-op/original57/54/57
+to57/57/57 over64 actual hardware frames after32 warm-up frames. Full canonical,
+picture and prefix-plus-resumed PCM futures and malformed-clock prewrite
+rejection remain exact. Inclusive instrumented host wall is not a throughput
+win. Strict body capsule still reproduces654 rather than765, with its correct
+131-command hash/grant/endpoint; it is a separate remaining REL-012 defect.
+The coherent isolated title622409bf049efb4fcd0ed330d1ce7f5ef5edad0f includes
+current dash/audio repairs plus source-backed capsule-X native Cx4/OAM draw
+retention, without duplicate private planes or clock/timer normalization.
+Supported regeneration/build0; frozen timing3SHA256
+60b9996f45ba8d1b183cab8e614d5da4be3a02837c0a020b68d1ccbe38395b0e
+awaits its unchanged strict765 decision. Active engine/shared pins remain913;
+no human-ready package, shared merge, or release is claimed.

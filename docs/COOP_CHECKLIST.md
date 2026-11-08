@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 224 passed, 60 open**
-(24 acceptance items awaiting known repairs; 36 partial/unverified).
+**284 co-op acceptance items: 225 passed, 59 open**
+(23 acceptance items awaiting known repairs; 36 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -33,7 +33,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | LIF: Enrollment, withdrawal and restart | 17 | 16 | 1 | 0 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 13 | 5 | 3 | 2 |
-| ZER: Original X3 Zero combat and animations | 28 | 24 | 4 | 1 | 3 |
+| ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 0 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 24 | 9 | 6 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 14 | 6 | 0 | 6 |
@@ -43,7 +43,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 21 | 9 | 8 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **224** | **60** | **24** | **36** |
+| **Total** | **284** | **225** | **59** | **23** | **36** |
 
 ## Next implementation/evaluation queue
 
@@ -51,7 +51,9 @@ E164 qualifies WPN-010 native Bubble creator ownership and OBJ-004 carry/drop
 behavior. E166 qualifies NAT-013/NET-009 actual native suspension and exact
 save/load/rollback futures. E169 qualifies VIS-011 charged-beam fidelity in
 both facings and both X seats. E170 qualifies WPN-009 charged Bubble damage,
-presentation and actual active-effect switch refusal. Current224PASS/24I/36U=60open. E163 qualifies WPN-032 native Giga
+presentation and actual active-effect switch refusal. E171 qualifies ZER-012
+original audio, including ready07 and both-roster movement/spatial delivery.
+Current225PASS/23I/36U=59open. E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
 E156-E162 retain the other measured closures in
@@ -67,8 +69,10 @@ E167 native18 compound audio finishes0/two markers/full tails: all16 cases
 retain exact160-frame voice/PCM, real switch eligibility/cancellation and private
 charge ownership. Remaining movement/spatial audio stays ZER-012. Native17 door
 reaches admission but rejects equal-origin setup before adoption qualification.
-Native15 matched claw cadence remains57/54/57 over64; actual pass clock
-attribution is next. Bubble's corrected allocation/retirement oracle is accepted.
+The active913 engine retains the measured claw57/54/57. E171 isolated48 timing
+qualifies57/57/57 and full18 exact continuation futures, while strict body-capsule
+654-versus765 remains open. No active/shared-engine promotion is claimed.
+Bubble's corrected allocation/retirement oracle is accepted.
 
 E165 qualifies the repaired native256 P2 final-Zero entry subset in both rosters:
 actual class68 admission by240 frames, camera3584/272 and genuine counterpart
@@ -203,7 +207,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **ZER-009** (PASS) Use original air body/blade art and recover native landing deterministically. Evidence/gap: E03,E04 X1: G030.
 - [x] **ZER-010** (PASS) Keep held charge through eligible native jump/landing recovery. Evidence/gap: E60 Windows actual held thresholds21/81/141/201, both Zero seats/rosters:35 airborne updates,50px rise, natural landing40, continuous charge retention, original8/18 first-beam release, HP/lives/both players and ascent/landing rollback pass. X1: G030.
 - [ ] **ZER-011** (U) Dash through a real low passage without forcing an invalid standing shape. Evidence/gap: Earlier stage1 corridor searches were rejected prerequisites. E137 supplies solid-obstruction join refusal, with usable roof clearance still unqualified (E148); E139 still cannot establish a native dash from its prepared original source: native grounded idle (ground04) yields ordinary run04/02 under24 Left+A samples. Both E139 attempts stop before entrance/Zero comparison. E140 reuses verified Right+A and genuinely establishes original dash14/01/B045, then one entrance bypass at1384/943 yields only1px native movement, idle by tick5 and no exit in80 samples. It stops before Zero comparison. No co-op verdict or retained stopped-slide proof. E148 requires original-X/dash clearance before Zero, but all sampled heads read native solid34; both attempts stop in the original control. No Zero comparison or gameplay defect follows. Stop1384,943 for all slide/standing-gate variants; actual low-clearance traversal remains required. X1: G029.
-- [ ] **ZER-012** (I) Original charge/beam/saber/movement sounds have correct owner, phase and spatial position. Evidence: E104 actual saber has no attack sound in either roster. Real44-frame tagged slash/19 offensive frames/retirement produces0 guest sound requests and0 CPU/SPC port traffic; each56-frame/29904-sample non-silent PCM matches its idle control byte-for-byte. Native charge2 and beam1 requests are written/applied/read at the real charge/8/10-frame beam phases, so this is not disabled audio. Source start_slash/active tagged-projectile path emits no SFX. Defer the missing saber request and retain broader original waveform/ownership/spatial/movement fidelity requirements; no full audio pass. E159 qualifies the repaired individual original charge/beam/saber delivery at actual CPU/SPC/PCM phases, including native7D, beam05 and saber7E; E104's missing-saber request is resolved. Combined audio ownership/native-priority and remaining movement/spatial fidelity stay pending; E167 native18 qualifies all16 full160-frame original-driver voice/PCM overlap cases across rosters/orders/release/cancellation, actual native projectile-retirement eligibility and one successful weapon switch, partner cue/pan/no-stop ownership and final/simultaneous release. Movement and remaining spatial fidelity stay open; no whole-row pass. X1: G034,G082.
+- [x] **ZER-012** (PASS) Original charge/beam/saber/movement sounds have correct owner, phase and spatial position. E159/E167 and E171 native26/source6bc22c6/engine91301ef3 qualify charge7D, beam05, saber7E, actual08 jump/09 ground-contact/0A dash and periodic ready07 in both rosters. Actual native callers, queue writes and SPC reads retain owner/pan; independent original-X3/imported-X2 SPC comparisons retain exact waveforms. The source-correct ready07 uses native09CC phase after beam issue and stops on saber consumption; original pending-shot and actual two-beam/idle/saber controls pass. All16 compound charge/order/release/cancellation cases retain160/160 original-driver voice states and exact complete PCM, private partner cue/pan/no-stop ownership and actual native switch eligibility. All three audio jobs finish0/two markers/full fresh/reset/plugin/resume tails; affected baseline/18-cut continuation/render-purity/independent-view regressions pass. E104's missing saber and later missing readiness cue are repaired. X1: G034,G082.
 - [x] **ZER-013** (PASS) Identify native player sequence79 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E34 explicitly adapts original Zero30 forward burst, following X1 Hadouken presentation precedent. Native X2 events/timing and imported X3 records remain original. Both seats/facings/OSes pass original pose pixels and actual composed rollback. X1: G029,G030,G035.
 - [x] **ZER-014** (PASS) Identify native player sequence7A and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E34 explicitly adapts original Zero34 recovery, following X1 Hadouken presentation precedent. Native X2 events/timing and imported X3 records remain original. Both seats/facings/OSes pass original pose pixels and actual composed rollback. X1: G029,G030,G035.
 - [x] **ZER-015** (PASS) Identify native player sequence7B and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E30 identifies the native bike graph (intro request08:A8E1). Its original X2 animation drives the bike; the existing vehicle presenter uses original imported Zero idle helmet/shoulders because X3 has no authored bike graph. Both OSes pass523 native rider references,523 Zero rider/150 original jump samples, restored OAM, actual composed rollback and identical691-frame native arrival. E15 plus current both-seat/roster Chaser regressions retain original pilot pixels with zero alignment error. The strict generic graph map remains121; this explicit vehicle path is handled without inventing an unrelated graph alias. X1: G029,G030,G035.
