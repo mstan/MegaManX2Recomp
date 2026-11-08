@@ -41,13 +41,15 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
   unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
   const char *requested=getenv("MMX2_CHARGED_CONTACT_WEAPON");
   unsigned weapon=requested?(unsigned)atoi(requested):14,family=15+weapon/2;
-  check(weapon==8 || weapon==12 || weapon==14,"charged hostile contact reuses only native Wheel, Chain or Mine");
+  check(weapon==8 || weapon==10 || weapon==12 || weapon==14,"charged hostile contact reuses only native Wheel, Slicer, Chain or Mine");
   bool damage_only=weapon!=14;
   if(damage_only)check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_charged_contact_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_charged_contact_observe),
       "charged damage reuses actual native world entry and completed return boundaries");
-  /* WPN-015/021 retain their already qualified art/control jobs. Reuse this
-   * single real hostile-contact lane; keep Mine's full existing scope. */
+  /* WPN-015/018/021 retain their already qualified art/control jobs. Slicer's
+   * native class14 has its B9F1 box and active flight at tick16; the existing
+   * Cocoon row16/class14 response is01. Reuse this one hostile-contact lane,
+   * keeping Mine's full existing scope. */
   for(unsigned contact=damage_only?1:0;contact<(damage_only?2u:3u);++contact)for(unsigned lane=0;lane<2;++lane) {
     bool stock=!lane;
     check(RtlLoadSnapshotFromMemory(ready,n),"charged Mine restores the actual initialized hostile and original RNG");
@@ -74,7 +76,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     printf("Charged special functional hold: weapon=%u roster=%u stock=%u contact=%u updates=%u charge=%u/%u\n",weapon,coop_context.players[0].character,stock,contact,updates,body[0x57],body[0x58]);
     check(coop_charged_native_ready(body,weapon),"real held Fire reaches native charged special readiness");
     if(damage_only)check(!body[0x35] && !body[0x7d] && !coop_mine_sample(caster,stock).mask,
-        "native Wheel/Chain normal cast retires before the charged damage-only release");
+        "native normal cast retires before the charged damage-only release");
     X2CoopContextCapture(&coop_context,g_ram);
     uint8_t other_energy[X2_COOP_ENERGY_BYTES];
     if(!stock)memcpy(other_energy,coop_context.players[caster^1].energy,sizeof(other_energy));
