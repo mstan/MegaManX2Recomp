@@ -2392,6 +2392,8 @@ static void coop_capsule_probe(void) {
   const char *fallen=getenv("MMX2_CAPSULE_FALLEN_PROBE");
   bool fallen_zero=cooperative && fallen && !strcmp(fallen,"zero");
   bool capsule_firelock=getenv("MMX2_ZERO_CAPSULE_LOCK")!=NULL;
+  const char *interrupt=getenv("MMX2_CAPSULE_INTERRUPT_PROBE");
+  bool interrupt_movie=interrupt && !strcmp(interrupt,"movie");
   if(capsule_firelock)check(cooperative && body_capsule && !fallen && !absent_x && !getenv("MMX2_CAPSULE_INTERRUPT_PROBE"),"capsule fire-lock reuses only the qualified healthy body-capsule sequence");
   uint8_t fallen_energy[X2_COOP_ENERGY_BYTES]={0};unsigned fallen_lives=0;
   if(fallen)check(cooperative && arms && (!strcmp(fallen,"x") || fallen_zero),"fallen capsule check reuses the qualified arm-room pit and names a native role");
@@ -2606,9 +2608,15 @@ capsule_x_contact: ;
     }
     if(fallen_zero && (coop_context.players[zero].status!=X2_COOP_FALLEN || (coop_hurt_body(zero)[0x27]&127) || coop_context.players[x].status!=X2_COOP_ALIVE || coop_context.anchor!=x || g_ram[0x1fb3]!=fallen_lives))
       check(false,"every actual capsule dialogue/movie/release frame retains the fallen counterpart, living X owner and team lives");
-    if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE") && !movie && coop_hurt_body(x)[2]==0x1e && !(g_ram[grant_address]&grant)) {
+    bool movie_interrupt_ready=false;
+    if(interrupt_movie && g_ram[0x1f63] && capsule_demo_calls)
+      for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x4d &&
+          g_ram[d+1]==2 && g_ram[d+2]==8 && g_ram[d+3]==14)movie_interrupt_ready=true;
+    if(interrupt && (interrupt_movie?movie_interrupt_ready:(!movie && coop_hurt_body(x)[2]==0x1e && !(g_ram[grant_address]&grant)))) {
       check(cooperative && arms,"fatal script check reuses the established native arm capsule");
-      coop_capsule_interrupt_check(x,zero,grant_address);
+      if(interrupt_movie)check(!(before&grant) && (g_ram[grant_address]&grant) && capsule_grant_calls,
+          "real original grant precedes recorded phase8/14 fatality and is retained as the pre-fatal baseline");
+      coop_capsule_interrupt_check(x,zero,grant_address,interrupt_movie,native_mapping);
       check(RtlLoadSnapshotFromMemory(saved,n),"capsule fatal-interruption check restores source gameplay");free(saved);return;
     }
     if(secret && movie && body[2]==0x42)++shoryuken_updates;
@@ -2633,7 +2641,8 @@ capsule_x_contact: ;
             d,g_ram[d+10],g_ram[d+11],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8));
     }
   }
-  if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(false,"native early capsule dialogue interruption prerequisite was actually reached");
+  if(interrupt)check(false,interrupt_movie?"native recorded capsule phase8/14 interruption prerequisite was actually reached":
+      "native early capsule dialogue interruption prerequisite was actually reached");
   printf("capsule disposition: coop=%u X=%u upgrades=%02x->%02x movie=%u remaining=%02x effects=%u grants=%u\n",
       cooperative,x,before,g_ram[grant_address],movie,g_ram[0x1f63],capsule_effect_calls,capsule_grant_calls);
   check((g_ram[grant_address]&grant) && !(before&grant) && movie && !g_ram[0x1f63],
