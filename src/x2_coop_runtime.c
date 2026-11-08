@@ -510,7 +510,7 @@ static void pickup_boundary(CpuState *cpu,uint32_t pc) {
     if(!pickup_slot(d))abort();
     if(item.active || context->current!=context->anchor)abort();
     unsigned slot=(d-0x1518)/48;
-    if(!g_ram[d] || !g_ram[d+1] || !pickup_kind(d))item.owner[slot]=0;
+    if(!g_ram[d] || !g_ram[d+1] || !pickup_kind(d) || item.owner[slot]>2)item.owner[slot]=0;
     item.active=1;item.slot=(uint16_t)d;item.s=cpu->S;
     if(item.owner[slot]) {
       unsigned owner=item.owner[slot]-1;
@@ -1913,6 +1913,13 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   for(unsigned i=0;i<16;++i)if(owners[i]>2 && (owners[i]<128 || owners[i]>131))return false;
   if(small_platform && (!(owners[(slot-0x1518)/48]&128) ||
       (pickup.pc==0xcc7f && pickup.pass==3)))return false;
+  if(small_platform && pickup.pc==0xcd2e) {
+    unsigned mask=owners[(slot-0x1518)/48]&3;
+    unsigned rider=pickup.pass>=2?s->anchor^1:s->anchor;
+    if(!(mask&(1u<<rider)) || (pickup.pass==2 && !(mask&(1u<<s->anchor))) ||
+        (pickup.pass==3 && (mask&(1u<<s->anchor))))return false;
+  }
+  if(active && (owners[(slot-0x1518)/48]&128) && pickup.pass && !small_platform)return false;
   memcpy(ride,p,LARGE_ACTORS);p+=LARGE_ACTORS;
   l->deaths=*p++;l->wipe_lives=*p++;memcpy(l->death_flags,p,7);p+=7;
   if(l->deaths>3 || (!l->wipe && l->wipe_lives) || (l->deaths&(1u<<s->anchor)))return false;
