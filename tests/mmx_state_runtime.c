@@ -1412,6 +1412,7 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_armor_visual_test.inc"
 #include "mmx_coop_overlap_visual_test.inc"
 #include "mmx_coop_render_replay_test.inc"
+#include "mmx_coop_independent_view_test.inc"
 #include "mmx_coop_rewind_ui_test.inc"
 #include "mmx_coop_lifecycle_guard_test.inc"
 static void coop_zero_combat_check(unsigned zero) {
@@ -4959,6 +4960,7 @@ static void coop_native_check(unsigned roster) {
     bool pool_focus=getenv("MMX2_POOL_PRESSURE_PROBE")!=NULL;
     bool overlap_visual_focus=getenv("MMX2_OVERLAP_VISUAL_PROBE")!=NULL;
     bool render_replay_focus=getenv("MMX2_RENDER_REPLAY_PROBE")!=NULL;
+    bool independent_focus=getenv("MMX2_INDEPENDENT_VIEW_PROBE")!=NULL;
     bool dash_art_focus=getenv("MMX2_DASH_ART_PROBE")!=NULL;
     bool stage_reset_focus=getenv("MMX2_STAGE_RESET_PROBE")!=NULL;
     bool retry_scan_focus=getenv("MMX2_RETRY_SCAN_PROBE")!=NULL;
@@ -4978,7 +4980,7 @@ static void coop_native_check(unsigned roster) {
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
     bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
     bool intro_finish_focus=getenv("MMX2_INTRO_FINISH_PROBE")!=NULL;
-    bool focused=silk_focus || intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=independent_focus || silk_focus || intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -5040,6 +5042,7 @@ static void coop_native_check(unsigned roster) {
     if(dash_art_focus)coop_dash_art_check();
     if(overlap_visual_focus)coop_overlap_visual_check();
     if(render_replay_focus)coop_render_replay_check();
+    if(independent_focus)coop_independent_native_check();
     if(rewind_focus)coop_rewind_ui_check();
     if(bubble_focus && !getenv("MMX2_BUBBLE_BOSS_PROBE"))coop_bubble_owner_check(0);
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
@@ -5351,6 +5354,7 @@ int main(int argc,char **argv) {
         printf("Co-op rewind visible-history failure mask: %02x\n",coop_rewind_ui_fail);
         check(!coop_rewind_ui_fail,"co-op rewind renders every retained history entry at its oldest selection");
       }
+      if(getenv("MMX2_INDEPENDENT_VIEW_PROBE"))check(coop_view_native_seen==3 && !coop_view_native_bad,"both actual independent X seats retain source pictures, native separation and rollback without presentation writes");
       if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE")) {
         printf("Bubble simultaneous held-input failure mask: %02x\n",coop_bubble_precharge_fail);
         check(!coop_bubble_precharge_fail,"two held Bubble charges retain the matched native reserve and shot history in both rosters");
