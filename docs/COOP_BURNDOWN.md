@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,205 passes,79 open** (40 acceptance items awaiting known repairs and39
+items,207 passes,77 open** (38 acceptance items awaiting known repairs and39
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -8073,3 +8073,39 @@ native saves, owner settings, delivery directories and visible windows are
 unchanged. Retain the ongoing known QA runtime/evidence and isolated source
 worktrees until repairs and human handoff no longer need them. No release or
 human-validation readiness is claimed.
+
+## E156: Qualify native first-contact results and charged Crystal expiry
+
+Windows source172671876ad090704ff84a0e78775f5a9f9bb8fa combines the repair
+batch with isolated engine490654327c6b5ba4fd88c4c85c948102cc9f9950; shared
+pins remain unchanged. FormatsX2RS22/X2CC11, context2790 bytes, core14123,
+complete runtime318473. Build-result child0; frozen
+`mmx_repair_batch1_1726718.exe` SHA256
+7507e5261ea8df3011f3e47b2ca49c5cf352d27ba9b5b220d4de0af7c3856347.
+Source profile83af22af32071008506e123a4a043f088f66d000a6b47decaae3a57e9529cde8;
+loaded asset identity5670ff4020763a3e6464d3fda02b5522df2286e1843a3be77a29f472a0b3c160.
+The new isolated catalog explicitly supplies online-cameras; adjacent build
+packaging is still stale and cannot establish package acceptance.
+
+SERVER's existing muted/disposable baseline finishes child0/two common
+markers, including both-roster native mechanics, canonical save/rollback,
+fresh-process replay, repeated reset and launcher/plugin gates. The same
+frozen binary then finishes four affected jobs child0/two markers each:
+`batch1-first-contact-caller-{reflect,boss}-result.json` and
+`batch1-crystal-orders-roster{0,1}-windows-result.json`.
+
+WPN-003 passes: original/P1/P2 actual Crystal80 lanes retain four deflections
+each, native A00/V1 and matching96-update shot histories, with no bad returns
+or forbidden retries in either roster. The affected boss lanes retain real
+damage, zero-response immunity and original scan opportunity, also no bad
+returns/retries. Reuse E100's native controls; only D7D4 now denotes a miss.
+
+WPN-007 passes: original and either single caster expire181 native updates,
+179 held samples, in both rosters. Both actual dual-cast orders activate both
+requests and finish183 hardware/182 world updates with179 held samples.
+All ten lanes end shared gates0/0; active and expired canonical rollback and
+fresh/reset/plugin/resume tails pass. The native frozen-shot updater now runs
+for either owned pool. WPN-006 retains broader charged damage/art/cancellation;
+the other integrated repairs and independent views earn no pass from these
+results. Current207PASS/38I/39U=77open;64OUT unchanged. Keep qualification
+serial and use the existing affected gates. No human-ready or release claim.
