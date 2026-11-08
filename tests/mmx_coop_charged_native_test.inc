@@ -8,6 +8,10 @@ static uint8_t coop_native_charged_all[COOP_NATIVE_SHOT_FRAMES][9][64];
  * actual main/child tile bases. Retain only that bounded first-diff source. */
 static uint8_t coop_native_followup_tiles[COOP_NATIVE_SHOT_FRAMES][16*32];
 static uint16_t coop_native_followup_colors[COOP_NATIVE_SHOT_FRAMES][16];
+/* The retained first group54/03 failure is tick41. Keep its actual native
+ * submitted primitives, independently of current-body model equality. */
+static uint16_t coop_native_followup_oam[256];
+static uint8_t coop_native_followup_high[32];
 static unsigned coop_native_charged_missing,coop_native_charged_x,coop_native_charged_y;
 static unsigned coop_native_charged_cost;
 static unsigned coop_native_charged_cancel_weapon;
@@ -78,6 +82,29 @@ static void coop_charged_followup_source(unsigned tick,unsigned seat) {
     ++colors;
   }
   printf("Native charged first follow-up resource decision: roster=%u seat=%u tick=%u referenced_tile_bytes_different=%u palette_entries_different=%u\n",coop_context.players[0].character,seat,tick,different,colors);
+  if(tick!=41)return;
+  for(unsigned o=0;o<128;++o){
+    unsigned xy=coop_native_followup_oam[o*2],ta=coop_native_followup_oam[o*2+1],tile=ta&255;
+    if(((ta>>9)&7)!=3 || !((tile>=0x30 && tile<=0x37) || (tile>=0x40 && tile<=0x47)))continue;
+    unsigned hi=coop_native_followup_high[o/4]>>(o%4*2),side=hi&2?16:8;
+    int x=(int)((xy&255)|((hi&1)<<8)),y=xy>>8;if(x>=256)x-=512;if(y>=240)y-=256;
+    if(y+(int)side<=0 || y>=224)continue;
+    printf("Native follow-up submitted OAM: slot=%u xy=%d,%d side=%u tile=%02x attributes=%02x\n",o,x,y,side,tile,ta>>8);
+  }
+  const X2CoopContext *visible=X2CoopRuntimeVisibleContext();
+  for(unsigned slot=0;slot<9;++slot){
+    const uint8_t *before=coop_native_charged_all[tick][slot],*after=visible->players[seat].shots+slot*64;
+    if((!before[0] || before[10]!=0x1d) && (!after[0] || after[10]!=0x1d))continue;
+    printf("Native follow-up visible descriptor: slot=%u original=%u/%02x/%02x/%02x/%02x/%u,%u marker=%04x visible=%u/%02x/%02x/%02x/%02x/%u,%u marker=%04x\n",
+        slot,before[0],before[14],before[0x16],before[0x17],before[0x18],coop_word(before+5),coop_word(before+8),
+        coop_word(before+0x3e),after[0],after[14],after[0x16],after[0x17],after[0x18],coop_word(after+5),coop_word(after+8),coop_word(after+0x3e));
+  }
+  for(size_t i=0;i<g_ppu->extraObjectCount;++i){
+    const PpuExtraObject *o=&g_ppu->extraObjects[i];
+    if(o->oamSlot<108+seat*9 || o->oamSlot>=117+seat*9)continue;
+    unsigned opaque=0;for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x)opaque+=(o->pixels[y*o->stride+x]&32768)!=0;
+    printf("Native follow-up private primitive: oam=%u xy=%d,%d bounds=%u,%u priority=%u opaque=%u\n",o->oamSlot,o->x,o->y,o->width,o->height,o->priority,opaque);
+  }
 }
 static void coop_charged_native_aux_sample(int seat) {
   const uint8_t *body=seat<0 || (unsigned)seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
@@ -192,6 +219,7 @@ static void coop_charged_native_reference(void) {
     if(weapon==6 && tick<64)input=SNES_PAD_Y;
     if(weapon && tick==16 && getenv("MMX2_CHARGED_NATIVE_CANCEL"))input=SNES_PAD_R;
     coop_charged_native_frame(input,weapon);unsigned opaque=coop_charged_grid(coop_native_charged_pixels[tick],bx,by,-1,12);frames+=opaque!=0;if(opaque>peak)peak=opaque;
+    if(!weapon && tick==41){memcpy(coop_native_followup_oam,g_ppu->oam,sizeof(coop_native_followup_oam));memcpy(coop_native_followup_high,g_ppu->highOam,sizeof(coop_native_followup_high));}
     if(!weapon){for(unsigned i=0;i<sizeof(coop_native_followup_tiles[0]);++i){unsigned offset=i<8*32?0x30*32+i:0x40*32+i-8*32;coop_native_followup_tiles[tick][i]=(uint8_t)(g_ppu->vram[0x6000+offset/2]>>((i&1)*8));}
       memcpy(coop_native_followup_colors[tick],g_ppu->cgram+176,sizeof(coop_native_followup_colors[0]));}
     if(weapon && tick==17 && getenv("MMX2_CHARGED_NATIVE_CANCEL")) {
