@@ -44,10 +44,13 @@ static void coop_armor_native_arrival(unsigned x) {
   printf("Native earned armor arrival prerequisite: roster=%u X=%u earned=%02x elapsed=%u poses=%02x facing=%u stage=%u body=%02x/%02x/%02x cursor=%04x\n",coop_context.players[0].character,x,earned,elapsed,native_mask,native_face,g_ram[0x1fad],g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],coop_word(g_ram+X2_COOP_BODY+0x14));
   check(native_mask==31 && g_ram[0x1fd0]==earned,"actual stage-loader arrival supplies all five original earned formation poses without changing the grant");
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original arrival restores the co-op attachment");
-  unsigned facings=0;
+  unsigned facings=0,source_facings=0;
   for(unsigned direction=0;direction<2;++direction) {
     check(RtlLoadSnapshotFromMemory(saved,n) && X2Display_SetFixedAspect("native"),"co-op armor arrival restores its actual acquired native source");
-    coop_charged_native_frame((direction?SNES_PAD_RIGHT:SNES_PAD_LEFT)<<(x*12),8);
+    /* place_player copies its surviving anchor's native body/flags, including
+     * facing. Turn that actual source with input; the withdrawing X's prior
+     * facing is deliberately replaced by the safe return initialization. */
+    coop_charged_native_frame((direction?SNES_PAD_RIGHT:SNES_PAD_LEFT)<<((x^1)*12),8);
     for(unsigned i=0;i<8;++i)coop_charged_native_frame(0,8);
     uint8_t hp[2],energy[2][X2_COOP_ENERGY_BYTES],lives=g_ram[0x1fb3];
     for(unsigned seat=0;seat<2;++seat) {hp[seat]=coop_hurt_body(seat)[0x27]&127;memcpy(energy[seat],seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,sizeof(energy[seat]));}
@@ -55,13 +58,17 @@ static void coop_armor_native_arrival(unsigned x) {
     check(coop_context.players[x].status==X2_COOP_ABSENT,"actual Select withdrawal prepares the earned armor arrival");
     unsigned wait=0;for(;wait<180 && coop_context.players[x].transport.phase;++wait)frame(0);
     check(wait<180,"actual earned armor departure finishes before rejoin");
+    check(coop_context.anchor==(x^1),"earned armor return uses its actual surviving anchor");
+    unsigned source_face=coop_hurt_body(x^1)[0x11]&64;source_facings|=1u<<(source_face>>6);
     frame(0);frame(SNES_PAD_SELECT<<(x*12));frame(0);
     check(coop_context.players[x].status==X2_COOP_ALIVE && coop_context.players[x].transport.phase==4,"actual safe Select starts the earned armor arrival");
+    check((coop_hurt_body(x)[0x11]&64)==source_face,"actual safe return inherits its survivor's native facing");
     unsigned mask=0,changed=0,replayed=0,samples=0;
     for(wait=0;wait<180 && coop_context.players[x].transport.phase;++wait) {
       frame(0);const X2CoopPlayer *p=&X2CoopRuntimeVisibleContext()->players[x];
       if(p->transport.phase!=5 || p->transport.tick<2)continue;
       unsigned pose=0x44-p->transport.tick;if(pose<0x3e || pose>0x42)continue;
+      check((p->body[0x11]&64)==source_face,"earned armor formation retains the actual return source facing");
       size_t bytes=X2CoopRuntimeStateSize();uint8_t *state=malloc(bytes);
       check(state && X2CoopRuntimeStateSave(state,bytes)==bytes,"formation reads the existing NMI-latched camera state");
       int bx=(int)coop_word(p->body+5)-(int)coop_word(state+bytes-6),by=(int)coop_word(p->body+8)-(int)coop_word(state+bytes-4);free(state);
@@ -100,7 +107,7 @@ static void coop_armor_native_arrival(unsigned x) {
       check((body[0x27]&127)==hp[seat] && !memcmp(meters,energy[seat],sizeof(energy[seat])),"earned arrival preserves both private HP and energy reserves");
     }
   }
-  check(facings==3,"actual opposing inputs qualify both earned-armor arrival facings");
+  check(source_facings==3 && facings==3,"actual opposing survivor inputs qualify both earned-armor arrival facings");
   check(RtlLoadSnapshotFromMemory(saved,n) && X2Display_SetFixedAspect(aspect) && g_ws_extra==extra && g_ws_active==active && X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==width,"earned armor arrival restores the original acquired source and presentation");free(saved);
 }
 /* Head bit01 selects main-body group18 at08:C339. The other three bits
