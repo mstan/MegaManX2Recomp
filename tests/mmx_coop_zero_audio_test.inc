@@ -73,6 +73,14 @@ static unsigned coop_zero_audio_pan(unsigned seat) {
   int dx=(int)coop_word(coop_hurt_body(seat)+5)-((int)coop_word(g_ram+0x1e5d)+128);
   int pan=dx>=0?dx/2:-((-dx+1)/2);if(pan>127)pan=127;if(pan< -127)pan=-127;return(uint8_t)pan;
 }
+static bool coop_zero_audio_charging(unsigned seat) {
+  const uint8_t *b=coop_hurt_body(seat);
+  if(coop_context.players[seat].character==X2_COOP_ZERO && !b[0x33])
+    return coop_context.players[seat].zero_combat.charge>=21 && (b[0x87]&64);
+  /* Original X's02 cue enters native58=04 at57=14. Its own clock/phase,
+   * rather than Zero's imported87:40 presenter flag, identifies the hold. */
+  return b[0x57]>=20 && b[0x58]>=4 && b[0x58]<=10 && !(b[0x58]&1);
+}
 static void coop_zero_audio_overlap(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"charge overlap snapshot allocates");
   /* Actual weapon-cycle cancellation needs one owned special weapon. Keep
@@ -109,8 +117,12 @@ static void coop_zero_audio_overlap(unsigned zero) {
     for(unsigned tick=0;tick<32;++tick)coop_zero_audio_frame(&t,both,zero);
     char label[96];snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-start",order,stop,cancel);
     coop_zero_audio_finish(&t,zero,label,false);
+    printf("Actual overlap native charge ownership: roster=%u order=%u flags=%02x/%02x clocks=%u/%u phases=%u/%u Zero_charge=%u cues02=%u/7D=%u\n",
+        coop_context.players[0].character,order,coop_hurt_body(0)[0x87],coop_hurt_body(1)[0x87],
+        coop_hurt_body(0)[0x57],coop_hurt_body(1)[0x57],coop_hurt_body(0)[0x58],coop_hurt_body(1)[0x58],
+        coop_context.players[zero].zero_combat.charge,t.commands[2],t.commands[0x7d]);
     check(t.commands[2]==1 && t.commands[0x7d]==1 &&
-        (coop_hurt_body(0)[0x87]&64) && (coop_hurt_body(1)[0x87]&64),
+        coop_zero_audio_charging(0) && coop_zero_audio_charging(1),
         "both actual charging inputs emit their original cues and retain private native charge ownership");
     unsigned command=remain==zero?0x7d:2,pan=coop_zero_audio_pan(remain),low,high;CoopChargeVoice reference;
     coop_zero_charge_reference(command,pan,&reference,&low,&high);
@@ -118,13 +130,13 @@ static void coop_zero_audio_overlap(unsigned zero) {
     for(unsigned tick=0;tick<96;++tick) {
       unsigned input=held;if(cancel && !tick)input|=(SNES_PAD_Y|SNES_PAD_R)<<(stop*12);
       coop_zero_audio_frame(&t,input,zero);
-      if(tick==3)check(!(coop_hurt_body(stop)[0x87]&64) &&
+      if(tick==3)check(!coop_zero_audio_charging(stop) &&
           (!cancel || coop_hurt_body(stop)[0x33]),"actual release or native weapon-cycle clears only the tested charge");
       if(tick>=48) {
         CoopChargeVoice voice=coop_zero_charge_voice();audible+=voice.gain && voice.source==reference.source;
         correct+=voice.gain && voice.source==reference.source && voice.left==reference.left && voice.right==reference.right && voice.pitch>=low && voice.pitch<=high;
       }
-      retained=retained && (coop_hurt_body(remain)[0x87]&64);
+      retained=retained && coop_zero_audio_charging(remain);
     }
     snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-remain",order,stop,cancel);coop_zero_audio_finish(&t,zero,label,true);
     printf("Actual charge overlap: roster=%u order=%u stopped=%u cancel=%u remain=%u cue=%02x pan=%02x requests=%u SPC_reads=%u stop3=%u native_voice=%u/%u reference=%02x/%d:%d pitch=%u..%u\n",
@@ -135,7 +147,7 @@ static void coop_zero_audio_overlap(unsigned zero) {
     if(!order && !stop && !cancel)coop_combat_replay("actual surviving charge and native audio ownership retain canonical rollback");
     coop_zero_audio_begin(&t);for(unsigned tick=0;tick<48;++tick)coop_zero_audio_frame(&t,0,zero);
     snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-last-release",order,stop,cancel);coop_zero_audio_finish(&t,zero,label,true);
-    check(t.commands[3] && !(coop_hurt_body(remain)[0x87]&64),"last actual release retains the original stop03 and clears native charging");
+    check(t.commands[3] && !coop_zero_audio_charging(remain),"last actual release retains the original stop03 and clears native charging");
   }
   /* Both mapped Fire inputs release in one world update: no partner cue may
    * be synthesized from an earlier controller pass's stale body flag. */
@@ -144,7 +156,7 @@ static void coop_zero_audio_overlap(unsigned zero) {
   coop_zero_audio_begin(&t);for(unsigned tick=0;tick<48;++tick)coop_zero_audio_frame(&t,0,zero);
   coop_zero_audio_finish(&t,zero,"overlap-simultaneous-release",true);
   check(t.commands[3] && !t.commands[2] && !t.commands[0x7d] &&
-      !(coop_hurt_body(0)[0x87]&64) && !(coop_hurt_body(1)[0x87]&64),
+      !coop_zero_audio_charging(0) && !coop_zero_audio_charging(1),
       "simultaneous real release sends native stop without restarting either original charge cue");
   coop_zero_audio_overlap_seen|=1u<<coop_context.players[0].character;free(saved);
 }

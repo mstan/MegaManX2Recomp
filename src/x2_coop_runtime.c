@@ -1294,9 +1294,16 @@ static bool native_lock_controller(const uint8_t *body) {
 static bool partner_charge_request(unsigned *command,unsigned *pan) {
   const X2CoopPlayer *p=&context->players[context->current^1];
   unsigned actions=X2CoopActions(p->input,g_ram+0xffc0);
+  bool imported=p->character==X2_COOP_ZERO && !p->body[0x33];
+  /* Original BC26..BC58 emits02 at clock14 and enters phase04, then
+   * phases06/08/0A. It does not set87:40; that flag belongs to the imported
+   * Zero charge presenter. Special weapons retain the original X2 charge. */
+  unsigned phase=p->body[0x58];
+  bool charging=imported?p->zero_combat.charge>=21 && (p->body[0x87]&64):
+      p->body[0x57]>=20 && phase>=4 && phase<=10 && !(phase&1);
   if(p->status!=X2_COOP_ALIVE || p->transport.phase || !(p->body[0x27]&127) ||
-      !(p->body[0x87]&64) || !(actions&0x4000) || (actions&~p->previous_actions&0x30))return false;
-  *command=p->character==X2_COOP_ZERO?X2_ZERO_AUDIO_CHARGE:2;
+      !charging || !(actions&0x4000) || (actions&~p->previous_actions&0x30))return false;
+  *command=imported?X2_ZERO_AUDIO_CHARGE:2;
   int dx=(int)word(p->body+5)-((int)word(g_ram+0x1e5d)+128);
   int position=dx>=0?dx/2:-((-dx+1)/2);if(position>127)position=127;if(position< -127)position=-127;
   *pan=(uint8_t)position;return true;
