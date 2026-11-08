@@ -324,6 +324,20 @@ static void camera_target(CpuState *cpu,uint32_t pc) {
   unsigned axis=(pc&65535)==0xdec0 || (pc&65535)==0xdecb?8:5;
   int a=(int)word(g_ram+X2_COOP_BODY+axis),b=(int)word(context->players[context->anchor^1].body+axis);
   unsigned value=(unsigned)(a+(b-a)/2)&65535;
+  /* Final Zero's record is streamed before its actor can test the native
+   * $29:BA71 entrant threshold. A midpoint can leave that record beyond the
+   * original camera+$100 frontier even after P2 reaches $0E40. Follow the
+   * actual entrant here until the original allocation/entry callback takes
+   * ownership. Keep the normal camera speed, limits and record timing; no
+   * actor or script result is supplied. Anchor wins simultaneous crossings. */
+  if(g_ram[0x1fad]==5 && g_ram[0x1fae]==4 && word(g_ram+0x1e60)<=0x110) {
+    const uint8_t *owner=g_ram+X2_COOP_BODY;
+    const uint8_t *other=context->players[context->anchor^1].body;
+    if(word(owner+8)<0x200 && word(other+8)<0x200) {
+      if(word(owner+5)>=0xe40)value=word(owner+axis);
+      else if(word(other+5)>=0xe40)value=word(other+axis);
+    }
+  }
   cpu->A=(uint16_t)value;cpu->_flag_Z=value==0;cpu->_flag_N=(value&32768)!=0;cpu_mirrors_to_p(cpu);
 }
 static void story_zero_boundary(CpuState *cpu,uint32_t pc) {
