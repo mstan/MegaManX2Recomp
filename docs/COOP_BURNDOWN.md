@@ -9116,3 +9116,65 @@ New10 finite cuts and prepared gameplay candidates are running, not accepted.
 Supplemental timing remains isolated pending these affected continuations.
 Active913/shared pins remain unchanged. No human-ready package, owner handoff
 or release is claimed.
+
+
+## E176: Qualify corrected C3 timing and creator simulation views
+
+Timing7/sourcecf269f952eaad34cbdee5fce670dd5cd1a785c85/engine4237fa37,
+frozenSHA202b9aa556c85e6a7f0e5e606aa27240fae1ab01b77f60b60256137d80b71191,
+finishes Burner finite, independent effects, independent capture and Slicer
+damage/both-facing active-R jobs0/two markers/full fresh-reset-plugin-resume
+tails. Timing6's unchanged production/routing sources retain the E175 baseline,
+22 earlier finite cuts, audio/render/view/cadence/capsule/Giga/crusher passes.
+Feature integrationeca5940 adopts this qualified C3 profile; use external engine
+G:/Temp/Codex/mmx2-coop-supplemental-aot-engine at4237fa3790816d498d1759a7dc73c016c3b155de.
+No shared engine/net pin or PR is merged. X2LL+5/88 andRBRS10 identify this
+72-byte CPU profile; current-build state/rollback remains exact. Native saves
+and owner settings are untouched; old snapshots have no compatibility promise.
+
+E103's ten explicit cuts all reach pending on the first attempt in both rosters.
+Real held-Fire lane8/right/tick32 supplies each living owner's native auxiliary
+and normal0E flame pools. C31D passes1/2 return08:C31F/S0131; D107 passes1/2
+return00:D109/S0134; D0A0 pass2 returns00:D0A2/S0134. All retain the complete
+eight-frame canonical/composed-picture/prefix-plus-resumed PCM future, ordinary
+save/load+rollback, saved input, one-time frame completion and invalid-state
+prewrite rejection. Total32 qualified cuts across the corrected profile. This
+replaces accidental natural-frame reachability for these identities, without
+clock normalization or weaker future checks. Source/ABI/state fields remain
+authentic. REL-012 retains staged desktop pacing/current-profile LAN work.
+
+NET-029 passes: both rosters/both replay branches show X30 live native00 samples,
+24 creator-only visibility samples and30 tagged native DMA submissions; Zero
+24/20/23. Actual separated views make the wrong-display case positive. All
+24-step shot/aux bytes, full canonical future, both pictures/history, private
+HP/reserves/lives match despite alternating displayed seat/extra rendering.
+The unchanged D813/D834/D859 policy uses the explicit projected/serialized/D5
+creator via common ForPlayer, with no weapon/local-seat simulation branch.
+PrepareFrame alone reads local presentation seat for drawing. E169 native
+Buster/aux, E172 direct dash tags/retirement, E173 Wheel and E102 Burner supply
+retained ownership/lifetime coverage for those shared/direct paths; no redundant
+family matrix is needed. Unowned-world rectangle unions remain NET-021.
+Current231PASS/17I/36U=53open;284active/64OUT unchanged.
+
+Independent capture's actual living construction/captured eligibility/caller
+restoration subset passes: roster0 caller1/victim0 and roster1 caller1/victim1.
+Original victim controls, actual tag/pin/release, private resources and rollback
+remain intact. NET-027 still needs actual fallen-target eligibility; unified
+fallen ownership evidence alone does not qualify its independent selector.
+Slicer retains full E175 damage/model/picture/switch/retirement fidelity on C3.
+
+Three other original prerequisites reject, without co-op verdicts or passes.
+Corrected AF22 selection genuinely hits visible record29:D646 at643/880,
+flagFA16/slot0D58, HP8->5 with normal shot10D8/camera436/760, but no-Fire native
+departure does not retire its living actor outside all actual rectangles. Stop
+that full living-cull candidate; no coordinate/clock/route variants. Collected
+DBEF SubTank leaves its original rectangle after55 Right updates, but cannot
+return with320 Left after cameraY drops512->760; earned40/tank80/stream01/pool0
+remain correct. Stop that return-route candidate. Held-charge withdrawal rejects
+its original quiet auxiliary/pool/full-viewport prerequisite before held-Fire
+or co-op comparison; its conjuncts have no separate measured verdict.
+No new product defect or whole-world/auxiliary pass follows.
+
+The next gate uses regenerated current main/engine4237 builds and the existing
+qualified setups; preserve individual unverified clauses and later owner/package
+checks. No human-ready package, owner playtest or release is claimed.
