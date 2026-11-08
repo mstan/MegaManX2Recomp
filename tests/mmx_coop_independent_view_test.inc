@@ -8,6 +8,51 @@ typedef struct CoopNativeViewPicture {int x,y;unsigned chr,palette;uint32_t pixe
 static CoopNativeViewPicture coop_view_original[COOP_VIEW_SAMPLES];
 static unsigned coop_view_native_seen,coop_view_native_bad;
 static unsigned coop_view_effects_seen;
+static bool coop_view_resource_span;
+static CoopNativeViewPicture coop_view_resource_still[COOP_VIEW_SAMPLES];
+static void coop_view_resource_palette(unsigned phase) {
+  static const unsigned source[2][3]={{0xcf80,0xcfa0,0xcfe0},{0xd600,0xd560,0xd5e0}};
+  static const unsigned destination[3]={16,32,64};
+  bool equal=phase<2 && g_ram[0x1f1a]==phase && !g_ram[0xa1];
+  const uint8_t *rom=g_snes->cart->rom;
+  for(unsigned group=0;equal && group<3;++group)for(unsigned i=0;i<16;++i) {
+    unsigned a=5u*32768u+(source[phase][group]&32767u)+i*2;
+    equal&=(g_ppu->cgram[destination[group]+i]&32767)==(coop_word(rom+a)&32767);
+  }
+  printf("Native resource palette: roster=%u expected=%u actual=%u pending=%u native48=%u\n",coop_context.players[0].character,phase,g_ram[0x1f1a],g_ram[0xa1],equal);
+  check(equal,"actual native palette upload matches all48 authored source colors after its NMI completion");
+}
+static void coop_view_resource_prepare(void) {
+  /* Unmodified native06:A4C5+$1CE is the original stage1 checkpoint east
+   * of29:D7D3. Its authored1808..3312/256..256 bounds avoid skipping the
+   * actual preceding EF86/EF9C shaft unlocks. No camera/phase/VRAM/stream
+   * result or terrain field is supplied. */
+  check(g_ram[0x1fad]==1,"resource span reuses only the actual stage1 map");
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
+  g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=1;
+  check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"resource span selects its unmodified original checkpoint");
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  unsigned tick=0;
+  for(;tick<3000;++tick) {
+    frame(0);
+    if(coop_checkpoint<0 && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
+        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE &&
+        !coop_context.players[0].transport.phase && !coop_context.players[1].transport.phase &&
+        coop_hurt_body(0)[2]<0x1c && coop_hurt_body(1)[2]<0x1c && !g_ram[0xa1])break;
+  }
+  for(unsigned settle=0;settle<8;++settle)frame(0);
+  int floor[2];for(unsigned seat=0;seat<2;++seat)floor[seat]=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+      coop_word(coop_hurt_body(seat)+5),coop_word(coop_hurt_body(seat)+8)+16);
+  printf("Native resource checkpoint: ticks=%u body=%u,%u/%u,%u camera=%u,%u palette=%u ground=%02x/%02x\n",tick,
+      coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8),
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1f1a],
+      coop_hurt_body(0)[0x2b],coop_hurt_body(1)[0x2b]);
+  check(tick<3000 && g_ram[0x1fb4]==1 && coop_word(coop_hurt_body(0)+5)>2304 &&
+      (coop_hurt_body(0)[0x2b]&4) && (coop_hurt_body(1)[0x2b]&4) &&
+      floor[0]>0 && floor[0]<0x3e && floor[1]>0 && floor[1]<0x3e,
+      "actual native checkpoint supplies living grounded bodies east of the authored palette boundary");
+  coop_view_resource_palette(1);
+}
 static void coop_view_native_step(unsigned input,bool stock) {
   if(stock){g_ram[X2_COOP_BODY+0x28]=128;frame(input);return;}
   for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
@@ -17,7 +62,7 @@ static void coop_view_native_step(unsigned input,bool stock) {
   check(coop_world_updates==world+1,"independent gate advances one actual native world update");
 }
 static unsigned coop_view_native_input(unsigned tick) {
-  return SNES_PAD_RIGHT|((tick%48)<16?SNES_PAD_B:0)|((tick%24)<2?SNES_PAD_Y:0);
+  return (coop_view_resource_span?SNES_PAD_LEFT:SNES_PAD_RIGHT)|((tick%48)<16?SNES_PAD_B:0)|((tick%24)<2?SNES_PAD_Y:0);
 }
 static void coop_view_native_picture(CoopNativeViewPicture *out,int seat) {
   uint8_t enabled[2],windowed[2],math=g_ppu->cgadsub,select=g_ppu->cgwsel;
@@ -110,6 +155,12 @@ static void coop_independent_native_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*before=malloc(cap),*after=malloc(cap);
   check(source && before && after,"native independent gate buffers allocate");
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native independent gate retains its untouched stage1 source");
+  coop_view_resource_span=getenv("MMX2_RESOURCE_SPAN_PROBE")!=NULL;
+  uint8_t *entry=NULL;size_t entry_n=0;
+  if(coop_view_resource_span) {
+    entry=malloc(cap);check(entry!=NULL,"resource span keeps its caller's original source");memcpy(entry,source,n);entry_n=n;
+    coop_view_resource_prepare();n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual original upper-room checkpoint saves");
+  }
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1,other=x^1,origin=coop_word(coop_hurt_body(x)+5),reference_move=0,reference_pan=0;
   int prior_renderer=snesrecomp_desktop_new_renderer();snesrecomp_desktop_set_new_renderer(1);
   check(X2Display_SetFixedAspect("native"),"native independent gate fixes the agreed geometry");
@@ -120,10 +171,25 @@ static void coop_independent_native_check(void) {
     if(!(tick%COOP_VIEW_STEP))coop_view_native_picture(&coop_view_original[tick/COOP_VIEW_STEP],-1);
     if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP)coop_view_native_step(coop_view_native_input(tick),true);
   }
-  reference_move=coop_word(g_ram+X2_COOP_BODY+5)-origin;
-  reference_pan=(unsigned)(coop_view_original[COOP_VIEW_SAMPLES-1].x-coop_view_original[0].x);
+  reference_move=coop_view_resource_span?origin-coop_word(g_ram+X2_COOP_BODY+5):coop_word(g_ram+X2_COOP_BODY+5)-origin;
+  reference_pan=(unsigned)(coop_view_resource_span?coop_view_original[0].x-coop_view_original[COOP_VIEW_SAMPLES-1].x:coop_view_original[COOP_VIEW_SAMPLES-1].x-coop_view_original[0].x);
   printf("Native independent original prerequisite: roster=%u Xseat=%u move=%u pan=%u source=%d,%d..%d,%d phases=%u/%u..%u/%u\n",coop_context.players[0].character,x,reference_move,reference_pan,coop_view_original[0].x,coop_view_original[0].y,coop_view_original[5].x,coop_view_original[5].y,coop_view_original[0].chr,coop_view_original[0].palette,coop_view_original[5].chr,coop_view_original[5].palette);
   check(reference_move>=192 && reference_pan>=64 && reference_pan<4096,"genuine original inputs traverse native terrain and move its camera before candidate decisions");
+  if(coop_view_resource_span) {
+    check(coop_view_original[0].palette==1 && coop_view_original[COOP_VIEW_SAMPLES-1].palette==0 &&
+        coop_word(g_ram+X2_COOP_BODY+5)<2304,"actual original Left input crosses29:D7D3 and changes native palette1 to0");
+    coop_view_resource_palette(0);
+    check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(source,n) &&
+        X2CoopContextSelect(&coop_context,g_ram,x),"stationary resource control restores the identical native source");
+    coop_context.anchor=(uint8_t)x;
+    check(X2CoopRuntimeDetach(),"stationary east-span control uses original single-player simulation");
+    X2CoopViewsConfigure(false);X2Display_SetPresentationSeat(-1);coop_view_native_step(0,true);
+    for(unsigned tick=0;tick<=(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP;++tick) {
+      if(!(tick%COOP_VIEW_STEP))coop_view_native_picture(&coop_view_resource_still[tick/COOP_VIEW_STEP],-1);
+      if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP)coop_view_native_step(0,true);
+    }
+    coop_view_resource_palette(1);
+  }
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"independent original positive restores co-op attachment");
   check(RtlLoadSnapshotFromMemory(source,n),"independent candidate restores exactly the original input source");
   X2CoopViewsConfigure(true);X2Display_SetPresentationSeat((int)x);coop_view_native_step(0,false);
@@ -133,17 +199,34 @@ static void coop_independent_native_check(void) {
     int vx[2],vy[2];for(unsigned seat=0;seat<2;++seat)check(X2CoopRuntimePresentationView(seat,&vx[seat],&vy[seat]),"both native independent seats have actual view histories");
     unsigned distance=(unsigned)abs(vx[0]-vx[1]);if(distance>split)split=distance;
     if(!(tick%COOP_VIEW_STEP)) {
-      CoopNativeViewPicture candidate;const CoopNativeViewPicture *reference=&coop_view_original[tick/COOP_VIEW_STEP];
+      CoopNativeViewPicture candidate,still;const CoopNativeViewPicture *reference=&coop_view_original[tick/COOP_VIEW_STEP];
       size_t bn=RtlNetplaySnapshotToMemory(before,cap);check(bn,"native display-seat source snapshots");
-      coop_view_native_picture(&candidate,(int)x);X2Display_SetPresentationSeat((int)other);X2DrawPpuFrame();X2Display_SetPresentationSeat((int)x);
+      coop_view_native_picture(&candidate,(int)x);
+      if(coop_view_resource_span)coop_view_native_picture(&still,(int)other);
+      else {X2Display_SetPresentationSeat((int)other);X2DrawPpuFrame();}
+      X2Display_SetPresentationSeat((int)x);
       size_t an=RtlNetplaySnapshotToMemory(after,cap);check(an,"native display-seat result snapshots");
       same(before,RtlNetplaySnapshotHashedBytes(bn),after,RtlNetplaySnapshotHashedBytes(an),"rendering either actual seat never writes native simulation state");
       unsigned sample=0,bad=0,visible=0;
       for(int row=48;row<192;++row)for(int col=32;col<224;++col) {
         int rx=candidate.x+col-reference->x,ry=candidate.y+row-reference->y;
         if(rx<32 || rx>=224 || ry<48 || ry>=192)continue;
+        if(coop_view_resource_span && ((candidate.x+col>=2304)?1u:0u)!=reference->palette)continue;
         uint32_t a=candidate.pixels[row*256+col]&0xffffff,b=reference->pixels[ry*256+rx]&0xffffff;
         ++sample;bad+=a!=b;visible+=b!=0;
+      }
+      if(coop_view_resource_span) {
+        const CoopNativeViewPicture *east=&coop_view_resource_still[tick/COOP_VIEW_STEP];
+        unsigned east_samples=0,east_bad=0;
+        for(int row=48;row<192;++row)for(int col=32;col<224;++col) {
+          int rx=still.x+col-east->x,ry=still.y+row-east->y;
+          if(rx<32 || rx>=224 || ry<48 || ry>=192 || still.x+col<2304)continue;
+          ++east_samples;east_bad+=(still.pixels[row*256+col]&0xffffff)!=(east->pixels[ry*256+rx]&0xffffff);
+        }
+        printf("Native east resource span: roster=%u tick=%u source=%d,%d actual=%d,%d global_palette=%u expected_palette=%u compared=%u different=%u\n",
+            coop_context.players[0].character,tick,east->x,east->y,still.x,still.y,g_ram[0x1f1a],east->palette,east_samples,east_bad);
+        check(east->palette==1 && east_samples>=4096 && !east_bad,
+            "stationary independent east span retains original phase1 source pixels while the remote player crosses to phase0");
       }
       phases|=1u<<(reference->chr&15);phases|=1u<<(16+(reference->palette&15));compared+=sample;differences+=bad;opaque+=visible;
       printf("Native independent source sample: roster=%u Xseat=%u tick=%u source=%d,%d/%d,%d camera=%d,%d/%d,%d split=%u phases=%u/%u native_live=%u/%u compared=%u nonblack=%u different=%u\n",coop_context.players[0].character,x,tick,reference->x,reference->y,candidate.x,candidate.y,vx[0],vy[0],vx[1],vy[1],split,reference->chr,reference->palette,candidate.chr,candidate.palette,sample,visible,bad);
@@ -153,13 +236,20 @@ static void coop_independent_native_check(void) {
     }
     if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP)coop_view_native_step(coop_view_native_input(tick)<<(x*12),false);
   }
+  if(coop_view_resource_span) {
+    check(coop_word(coop_hurt_body(x)+5)<2304 && coop_word(coop_hurt_body(other)+5)>2304 &&
+        (phases&(1u<<16)) && (phases&(1u<<17)),"both actual independent bodies retain opposite source spans after the genuine native palette transition");
+    coop_view_native_replay(x,COOP_VIEW_SAMPLES*COOP_VIEW_STEP);
+  }
   unsigned drift=(unsigned)abs((int)coop_word(coop_hurt_body(other)+5)-(int)stationary);
   printf("Native independent view decision: roster=%u Xseat=%u split=%u stationary_drift=%u compared=%u nonblack=%u different=%u phase_mask=%08x failures=%x\n",coop_context.players[0].character,x,split,drift,compared,opaque,differences,phases,coop_view_native_bad);
   if(split<64 || drift>8 || compared<4096*COOP_VIEW_SAMPLES || opaque<4096)coop_view_native_bad|=4u<<(coop_context.players[0].character*3);
   coop_view_native_seen|=1u<<coop_context.players[0].character;
   X2Display_SetPresentationSeat(-1);X2CoopViewsConfigure(false);snesrecomp_desktop_set_new_renderer(prior_renderer);
   check(X2Display_SetFixedAspect(NULL),"independent gate restores adaptive default presentation");
-  check(RtlLoadSnapshotFromMemory(source,n),"independent gate restores its untouched native source");PreparePpuFrame();free(source);free(before);free(after);
+  check(RtlLoadSnapshotFromMemory(source,n),"independent gate restores its untouched native source");
+  if(entry){check(RtlLoadSnapshotFromMemory(entry,entry_n),"resource span restores its caller's original stage source");free(entry);}
+  coop_view_resource_span=false;PreparePpuFrame();free(source);free(before);free(after);
 }
 
 /* NET021/025/026/028, CAM008: one actual visible native retry-scan hostile
