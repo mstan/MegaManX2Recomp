@@ -32,6 +32,21 @@ static bool coop_charged_burner_approach(void) {
   }
   return false;
 }
+static bool coop_charged_silk_approach(void) {
+  unsigned caster=coop_charged_contact.caster,pieces=0,flight=0;bool stock=coop_charged_contact.stock!=0;
+  for(unsigned i=0;i<9;++i) {
+    const uint8_t *a=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
+    if(!a[0] || a[10]!=0x20 || a[0x38]!=2)continue;++pieces;
+    /* Actual A413 release selects04. A247's native first update clears30,
+     * initializes real flight and debits the native reserve. A held collector
+     * or an uninitialized descriptor is not a damage prerequisite. */
+    flight+=a[1]==2 && a[2]==4 && a[3]==1 && !a[0x30] && coop_word(a+0x20)!=0;
+  }
+  if(pieces!=8 || !flight)return false;
+  printf("Native charged Silk contact prerequisite: roster=%u stock=%u caster=%u world=%u material=%u native_pieces=%u flight=%u target=%04x\n",
+      coop_context.players[0].character,stock,caster,coop_charged_contact.complete,g_ram[0x1f1b],pieces,flight,coop_charged_contact.enemy);
+  coop_hit_place(coop_charged_contact.enemy,stock,true);return true;
+}
 static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;if(!coop_charged_contact.active || coop_charged_contact.complete>=COOP_CHARGED_CONTACT_TICKS)return;
   if((pc&0x7fffff)==0x00ce73) {
@@ -40,7 +55,9 @@ static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
     /* Chain's original control has only12 live completions. Its A6CE..A72F
      * constructor already clears30 and installs the real BA17 box before2;
      * Cocoon row16/class15 is native damage01. Tick16 was after retirement. */
-    if(coop_charged_contact.weapon==16) {
+    if(coop_charged_contact.weapon==6) {
+      if(!coop_charged_contact.approached && coop_charged_silk_approach())coop_charged_contact.approached=1;
+    } else if(coop_charged_contact.weapon==16) {
       /* Unlike the free-flying families, B11B keeps this aura only while its
        * creator really has action5C/5E. Ground/wall/reverse termination can
        * precede tick16. Use the first real active native aura, not an assumed
@@ -70,8 +87,8 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
   CoopMineSample expected[TICKS];uint8_t hp_expected[TICKS][2],counter_expected[TICKS][2];
   unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
   const char *requested=getenv("MMX2_CHARGED_CONTACT_WEAPON");
-  unsigned weapon=requested?(unsigned)atoi(requested):14,family=15+weapon/2;
-  check(weapon==8 || weapon==10 || weapon==12 || weapon==14 || weapon==16,"charged hostile contact reuses only native Wheel, Slicer, Chain, Mine or Burner");
+  unsigned weapon=requested?(unsigned)atoi(requested):14,family=weapon==6?0x20:15+weapon/2;
+  check(weapon==6 || weapon==8 || weapon==10 || weapon==12 || weapon==14 || weapon==16,"charged hostile contact reuses only native Silk, Wheel, Slicer, Chain, Mine or Burner");
   bool damage_only=weapon!=14;
   if(damage_only)check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_charged_contact_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_charged_contact_observe),
@@ -84,6 +101,9 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     bool stock=!lane;
     check(RtlLoadSnapshotFromMemory(ready,n),"charged Mine restores the actual initialized hostile and original RNG");
     coop_mine_prepare();coop_charged_native_armor();
+    /* Same material2 room prerequisite as E126/E162. Native B990/A1B7 must
+     * choose class20 and initialize every collector; no actor is supplied. */
+    if(weapon==6)g_ram[0x1f1b]=2;
     if(damage_only) {
       unsigned anchor=coop_context.anchor;
       check(X2CoopContextSelect(&coop_context,g_ram,caster),"charged contact projects its actual X inventory");
@@ -98,14 +118,14 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     unsigned shift=stock?0:caster*12;
     uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
     unsigned updates=0;
-    while(updates<600 && (!coop_charged_native_ready(body,weapon) || (damage_only && (body[0x35] || body[0x7d])))) {
+    while(updates<600 && (!coop_charged_native_ready(body,weapon) || (damage_only && weapon!=6 && (body[0x35] || body[0x7d])))) {
       for(unsigned seat=0;seat<(stock?1u:2u);++seat)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
       coop_charged_native_frame(SNES_PAD_Y<<shift,weapon);++updates;
       body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
     }
     printf("Charged special functional hold: weapon=%u roster=%u stock=%u contact=%u updates=%u charge=%u/%u\n",weapon,coop_context.players[0].character,stock,contact,updates,body[0x57],body[0x58]);
     check(coop_charged_native_ready(body,weapon),"real held Fire reaches native charged special readiness");
-    if(damage_only)check(!body[0x35] && !body[0x7d] && !coop_mine_sample(caster,stock).mask,
+    if(damage_only && weapon!=6)check(!body[0x35] && !body[0x7d] && !coop_mine_sample(caster,stock).mask,
         "native normal cast retires before the charged damage-only release");
     X2CoopContextCapture(&coop_context,g_ram);
     uint8_t other_energy[X2_COOP_ENERGY_BYTES];
@@ -127,7 +147,10 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
           coop_place(body,coop_word(g_ram+enemy+5),coop_word(g_ram+enemy+8)+14);
           memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);body[0x28]=0;
         }
-        if(!damage_only && contact==1 && tick==16)coop_hit_frame(enemy,0,stock,true);else frame(0);
+        /* E126/E162 hold the real8C/08 Silk collector for64 additional
+         * completed worlds, then release the gathered attack. */
+        unsigned input=weapon==6 && tick<64?SNES_PAD_Y<<shift:0;
+        if(!damage_only && contact==1 && tick==16)coop_hit_frame(enemy,0,stock,true);else frame(input);
         ++hardware;
       }while((damage_only?coop_charged_contact.complete<=tick:coop_world_updates==world) && hardware<16);
       coop_item_probe_slot=prior;
@@ -165,6 +188,8 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
         "charged damage retains every one of its512 actual consecutive native world completions");
     if(weapon==16)check(coop_charged_contact.approached,
         "original charged Burner contact approach finds its genuine active native aura before any damage verdict");
+    if(weapon==6)check(coop_charged_contact.approached,
+        "original charged Silk genuinely releases eight native material2 pieces into offensive flight before contact");
     printf("Charged special functional decision: weapon=%u family=%02x roster=%u stock=%u caster=%u contact=%u live=%u charged=%u retired=%u HP=%u/%u mismatch=%u replayed=%u\n",weapon,family,coop_context.players[0].character,stock,caster,contact,live,charged,retired,initial,min_hp,mismatch,replayed);
     /* 08:E5E6 retires on native visibility loss; a contact-positioned Mine
      * may remain in this bounded arena. Require natural free-flight retirement
