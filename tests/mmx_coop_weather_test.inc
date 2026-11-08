@@ -45,6 +45,7 @@ static void coop_weather_prepare(bool stock) {
   }
   printf("Native weather region approach: roster=%u stock=%u calls=%u reference=%u,%u camera=%u,%u controller=%04x state=%u/%u\n",
       coop_context.players[0].character,stock,approach,1648,reference_y,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_weather_slot,g_ram[coop_weather_slot+2],g_ram[coop_weather_slot+3]);fflush(stdout);
+  coop_native_idle_state("weather-approach",approach,stock);
   check(approach<128,"actual native camera reaches the source-defined weather region without supplied camera state");
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
     uint16_t px,py;unsigned character=stock?X2_COOP_X:coop_context.players[seat].character;
@@ -119,8 +120,12 @@ static void coop_weather_check(void) {
   int dw=g_last_drawable_width,dh=g_last_drawable_height;unsigned lives=g_ram[0x1fb3];
   check(X2Display_SetFixedAspect(NULL),"actual weather check uses adaptive offline view");g_last_drawable_width=1600;g_last_drawable_height=720;
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);check(source!=NULL,"weather source allocates");
-  for(unsigned tick=0;tick<180 && coop_context.players[1].status!=X2_COOP_ALIVE;++tick)coop_weather_frame(0,false);
-  check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,"actual original stage naturally enrolls both characters before weather controls");
+  /* ALIVE alone includes the primary action22 arrival. Do not detach and
+   * pin that unfinished body at its beam Y; first observe both ordinary
+   * idle/grounded controllers and their released native input guards. */
+  unsigned ready=0;for(;ready<180 && !coop_native_idle_ready();++ready)coop_weather_frame(0,false);
+  coop_native_idle_state("weather-source",ready,false);
+  check(ready<180 && coop_native_idle_ready(),"actual original stage naturally releases both grounded controllers before weather controls");
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual clear-weather entry source saves");
   for(unsigned lane=0;lane<2;++lane) {
     bool stock=!lane;check(RtlLoadSnapshotFromMemory(source,n),"authored weather lane restores identical original stage2 entry");

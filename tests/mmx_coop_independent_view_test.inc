@@ -10,6 +10,27 @@ static unsigned coop_view_native_seen,coop_view_native_bad;
 static unsigned coop_view_effects_seen;
 static bool coop_view_resource_span;
 static CoopNativeViewPicture coop_view_resource_still[COOP_VIEW_SAMPLES];
+static bool coop_native_idle_ready(void) {
+  if(g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b] || g_ram[0x1f63])return false;
+  for(unsigned seat=0;seat<2;++seat) {
+    const X2CoopPlayer *p=&coop_context.players[seat];const uint8_t *b=coop_hurt_body(seat);
+    if(p->status!=X2_COOP_ALIVE || p->transport.phase || b[1]!=2 || b[2] ||
+        !(b[0x27]&127) || b[0x6e] || b[0xa3] || !((b[0x2b]|b[0x2c])&4))return false;
+  }
+  return true;
+}
+static void coop_native_idle_state(const char *name,unsigned ticks,bool stock) {
+  printf("Native control readiness: name=%s ticks=%u stock=%u current=%u anchor=%u scene=%u/%u locks=%02x/%02x/%02x camera=%u,%u current_limits=%u/%u/%u/%u target_limits=%u/%u/%u/%u\n",
+      name,ticks,stock,coop_context.current,coop_context.anchor,g_ram[0xd1],g_ram[0xd2],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c),
+      coop_word(g_ram+0x1e6e),coop_word(g_ram+0x1e70),coop_word(g_ram+0x1e78),coop_word(g_ram+0x1e7e));
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    const X2CoopPlayer *p=&coop_context.players[seat];const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+    printf("Native control body: name=%s seat=%u status=%d phase=%d mode=%02x/%02x/%02x HP=%u ground=%02x/%02x forced=%02x/%02x xy=%u,%u\n",
+        name,seat,stock?-1:(int)p->status,stock?-1:(int)p->transport.phase,b[1],b[2],b[3],b[0x27]&127,b[0x2b],b[0x2c],b[0x6e],b[0xa3],coop_word(b+5),coop_word(b+8));
+  }
+  fflush(stdout);
+}
 static void coop_view_resource_palette(unsigned phase) {
   static const unsigned source[2][3]={{0xcf80,0xcfa0,0xcfe0},{0xd600,0xd560,0xd5e0}};
   static const unsigned destination[3]={16,32,64};
@@ -35,19 +56,21 @@ static void coop_view_resource_prepare(void) {
   unsigned tick=0;
   for(;tick<3000;++tick) {
     frame(0);
-    if(coop_checkpoint<0 && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
-        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE &&
-        !coop_context.players[0].transport.phase && !coop_context.players[1].transport.phase &&
-        coop_hurt_body(0)[2]<0x1c && coop_hurt_body(1)[2]<0x1c && !g_ram[0xa1])break;
+    /* Native stage_player_ready permits action22. ALIVE can therefore
+     * precede the primary arrival and the second body's initialization.
+     * Wait for both actual idle/grounded controllers, as the qualified
+     * full-armor setup does, before freezing a resource-control source. */
+    if(coop_checkpoint<0 && coop_native_idle_ready() && !g_ram[0xa1])break;
   }
   for(unsigned settle=0;settle<8;++settle)frame(0);
+  coop_native_idle_state("resource-source",tick,false);
   int floor[2];for(unsigned seat=0;seat<2;++seat)floor[seat]=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
       coop_word(coop_hurt_body(seat)+5),coop_word(coop_hurt_body(seat)+8)+16);
   printf("Native resource checkpoint: ticks=%u body=%u,%u/%u,%u camera=%u,%u palette=%u ground=%02x/%02x\n",tick,
       coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8),
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1f1a],
       coop_hurt_body(0)[0x2b],coop_hurt_body(1)[0x2b]);
-  check(tick<3000 && g_ram[0x1fb4]==1 && coop_word(coop_hurt_body(0)+5)>2304 &&
+  check(tick<3000 && coop_native_idle_ready() && g_ram[0x1fb4]==1 && coop_word(coop_hurt_body(0)+5)>2304 &&
       (coop_hurt_body(0)[0x2b]&4) && (coop_hurt_body(1)[0x2b]&4) &&
       floor[0]>0 && floor[0]<0x3e && floor[1]>0 && floor[1]<0x3e,
       "actual native checkpoint supplies living grounded bodies east of the authored palette boundary");
