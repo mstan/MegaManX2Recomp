@@ -19,12 +19,14 @@ static void coop_wheel_float(unsigned caster,bool stock) {
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x28]=128;
   }
 }
+#include "mmx_coop_floor_drop_test.inc"
 static void coop_wheel_terrain_check(void) {
   const size_t cap=2u*944u*944u;uint8_t *source=malloc(cap);
   check(source!=NULL,"Wheel terrain source allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual native body-room terrain saves");
   unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
   uint8_t initial[COOP_WHEEL_CELLS],native_final[COOP_WHEEL_CELLS];unsigned native_cost=0;
   for(unsigned lane=0;lane<4;++lane) {
+    if(getenv("MMX2_WHEEL_DROP_PROBE") && lane!=1 && lane!=2)continue;
     bool stock=lane<2;check(RtlLoadSnapshotFromMemory(source,n),"Wheel terrain lanes restore unmodified native content");
     unsigned anchor=coop_context.anchor;
     check(X2CoopContextSelect(&coop_context,g_ram,caster),"Wheel setup projects X's own native inventory");
@@ -86,6 +88,11 @@ static void coop_wheel_terrain_check(void) {
       check(block_map[i]<COOP_WHEEL_CELLS,"actual block cell lies inside the measured native column");
       for(unsigned prior=0;prior<i;++prior)check(block_cells[i]!=block_cells[prior],"native breakable records identify distinct world cells");
       printf("Native Wheel actual block: stock=%u roster=%u lane=%u slot=%04x xy=%u,%u HP=%u box=%04x\n",stock,coop_context.players[0].character,lane,d,coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,coop_word(g_ram+d+0x20));
+    }
+    if(getenv("MMX2_WHEEL_DROP_PROBE")) {
+      coop_floor_drop_check(caster,stock);
+      if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native original floor-drop control restores co-op attachment");
+      continue;
     }
     uint8_t start[COOP_WHEEL_CELLS],after[COOP_WHEEL_CELLS];coop_wheel_map(start);
     if(!lane) {
