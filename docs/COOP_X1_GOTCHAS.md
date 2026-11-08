@@ -406,3 +406,14 @@ lives2,8 canonical rollbacks and full Windows tails pass. E143 head-only
 contact is reused; distinct native crush alone keeps DMG-011 U. No whole-row
 PASS/count change or new defect. Stop unchanged spike/head-only and further
 checkpoint/query-counter variants.
+
+
+E152 qualifies generic grounded underside crush for the geometry/victim-
+isolation contract in either seat/roster, with independent original X/Zero
+rectangles, resources/lives and8 actual rollbacks/full Windows tails. It also
+exposes a distinct native active-block lateral fatal check outside the paired
+helper: original/P1 die at the same real mask03, while P2 remainsHP5/ALIVE
+through8 pinch updates in both rosters. This keeps DMG-011 open as I, despite
+accepted head/spike/underside components. No whole-row PASS or runtime repair.
+Preserve the related source-only05:93B5 force lead; stop unchanged underside/
+pinch/placement/fatal-writer work. Current203PASS/41I/40U=81open.

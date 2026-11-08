@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:203PASS,40I and41U (81open).
+The current active ledger is284 co-op criteria:203PASS,41I and40U (81open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the40-item repair phase. E123
+remaining independent co-op U checks before the41-item repair phase. E123
 qualifies NET-019 actual final-Zero peer rollback for either entrant in either
 roster: native scene-owned, released/arrival and post-return states are actually
 restored, confirmed and convergent without lost corrections. Stop unchanged
@@ -787,3 +787,22 @@ Head-only contact already passes. Only distinct native crush remains in
 DMG-011; do not rerun spike/head-only or expand checkpoint/coordinate/query
 searches. No whole-row PASS/count change:203PASS/40I/41U=81open. Continue
 other independent U before deferred repairs and dependent final gates.
+
+
+## E152 current checkpoint
+
+DMG-011 U->I. Generic underside crush qualifies in both characters/seats/
+rosters against native original geometry, with resources/lives,8 rollbacks and
+full Windows tails (source1866817/SHAc20f3a157802ab17ed539631a913b18033dc2345f46220dbcbe2945debbb1f77).
+The distinct original active-block lateral check fails for P2: native mode2/2,
+real side flags mask03 and eligible contact all occur, but P2 remainsHP5/ALIVE
+through8 pinch updates in both rosters; original/P1 die immediately. Source
+fcc245a/SHAa06285517cadf420b78b58674312fb31e17efd57c3ced93574c8e81dae933b5f,
+crush-pinch-active-build0/server1 at the final both-roster gate,8 exercised
+rollbacks pass, no complete lateral tail/resource acceptance. Retain exact
+constructor/position/activation bypasses in COOP_BURNDOWN. Preserve accepted
+head/spike/underside evidence, defer the lateral repair and stop unchanged
+crush/placement/fatal-writer variants. Related05:93B5 is source-only under
+remaining personal-force work; no extra defect/non-applicability inferred.
+Current203PASS/41I/40U=81open; no new PASS or production repair. Continue
+other independent U before accumulated repairs and dependent final gates.

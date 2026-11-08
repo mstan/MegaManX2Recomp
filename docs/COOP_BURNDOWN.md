@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,203 passes,81 open** (40 acceptance items awaiting known repairs and41
+items,203 passes,81 open** (41 acceptance items awaiting known repairs and40
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -7863,3 +7863,72 @@ Keep their small raw jobs/logs/results and the final qualified executable for
 reuse. Existing SERVER runtime/private ROM fixtures remain for the active goal;
 disposable runner profiles auto-clean. Owner ROMs, native saves/settings and
 delivery folders are unchanged.
+
+
+## E152: Generic underside crush passes; P2 misses the separate lateral fatal check
+
+DMG-011 U->I, with no whole-row PASS or production fix. Active284=203PASS/
+41I/40U=81open;64 historical OUT. Reuse E143 head-only/E151 spike evidence.
+Production9929f22, X2RS19/X2CC10 and dependency pins remain unchanged.
+
+Windows SERVER source1866817, frozen mmx_crush_underside_1866817.exe SHA256
+c20f3a157802ab17ed539631a913b18033dc2345f46220dbcbe2945debbb1f77.
+crush-underside-build-result.json0/server-result.json0 retain24 native body
+decisions,8 co-op canonical rollbacks, two common completion markers and full
+fresh/reset/plugin/resume tails. Native class39's constructor supplies the
+actual D164 solid rectangle; the native helper permits crush for this actor.
+Class2C was rejected by source before testing:07:DCAA/DCAC writes2C:80 before
+each contact, deliberately suppressing the generic fatal branch. No suppression
+flag is cleared to manufacture a positive.
+
+Actual48-update Left prepares grounded positions128,943 and64,943. Full body
+clearance and non-hazard static ground are checked. The native solid helper
+selects a vertical response only for overlap<8; each detached original X/
+imported Zero rectangle independently supplies a2px head overlap. Co-op reuses
+those original heights (actorY904/X,896/Zero), not its own calibrated result.
+Original08:CCFE/CD0B supplies genuine grounded underside fatal damage at body
+Y943. Either co-op victim alone falls, while the separated peer staysALIVE/
+HP9, both personal reserves and lives2 remain exact. Original controls and
+co-op both take5HP; the separated controls remain unhurt. Descriptor and
+position/previous-position/protection assists bypass placement/approach only.
+No collision, ground, phase, hit or death result is supplied.
+
+The separate class39 caller at2A:C8BF/C8C3..C8D4 checks actual combined lateral
+flags only when its native phase is active. It reads absolute0A03/0A04 after
+the paired helper has restored the world body. Windows sourcefcc245a, frozen
+mmx_crush_pinch_active_fcc245a.exe SHA256
+a06285517cadf420b78b58674312fb31e17efd57c3ced93574c8e81dae933b5f,
+crush-pinch-active-build-result.json0/server-result.json1 reaches all24 body
+decisions, then fails only the final strict both-roster gate. There is one
+initial common marker, not the second completion/resume tail. All8 exercised
+canonical rollbacks pass; logged team lives remain2. Full lateral resource/
+lifecycle/fidelity acceptance remains required with repair.
+
+Two actual original constructors supply the solids. An explicit formation/
+camera position bypass crosses the native06:D16E player-X threshold; original
+C8EC/CA2A naturally reaches mode2/2 in1 update. The players return and genuinely
+regain non-hazard ground and ordinary unlocked gameplay before contact.
+Native side geometry derives10px overlap from the original rectangles; both
+real side contacts at CCD7 yield the low mask03. No activation, collision or
+fatal-result flag is assigned. All separated/non-pinched controls take0 damage;
+some receive one-sided native pushing, which is not a pinch. Original X/Zero
+and co-opP1 reachHP0 on the first update with2 side contacts/1 pinch; co-opP1
+becomes FALLEN.
+P2 retainsHP5/ALIVE after8 native pinch updates,16 real side contacts and8
+mask03 observations, in both character assignments under P1 world ownership.
+The underside fatal path is never taken. The recorded low predicate bits agree
+even though native high flags differ after death. This is a lateral fatal-
+ownership defect, independent of geometry misses or the accepted underside
+response. Defer repair and stop unchanged pinch/underside/placement/fatal-writer
+work. Related05:93B5 remains source-only, not another measured defect/pass.
+
+Rejected setup sources/raw jobs/logs/results remain: e193c75 and9492bcf build0/
+run1 stop at the obstructed fixed240,943 footprint before any native crush;
+658ba5e build0/run1 reaches legitimate ground but its deep overlap correctly
+chooses a side push, not underside crush.62b3d10 is build0 only; source shows
+that the lateral predicate requires a real active phase. The three obsolete
+frozen binaries are removed locally/SERVER with identity/containment/reparse/
+running guards. Keep the qualified underside and failing lateral executables,
+small raw evidence and the existing owned SERVER runtime/private ROM fixtures
+for repair. Disposable profiles auto-clean; owner ROMs/native saves/settings
+and delivery folders are unchanged.

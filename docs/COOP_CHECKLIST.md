@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 203 passed, 81 open**
-(40 acceptance items awaiting known repairs; 41 partial/unverified).
+(41 acceptance items awaiting known repairs; 40 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -35,7 +35,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 5 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 4 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 18 | 15 | 12 | 3 |
-| DMG: Contact, capture, damage and death | 17 | 11 | 6 | 1 | 5 |
+| DMG: Contact, capture, damage and death | 17 | 11 | 6 | 2 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 1 | 7 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 5 | 4 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 14 | 2 | 1 | 1 |
@@ -43,9 +43,19 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **203** | **81** | **40** | **41** |
+| **Total** | **284** | **203** | **81** | **41** | **40** |
 
 ## Next implementation/evaluation queue
+
+E152 moves DMG-011 U->I. Generic native underside crush now matches original
+X/Zero geometry in both seats/rosters, with victim isolation, reserves/lives,
+8 canonical rollbacks and full Windows tails. A separate active-block lateral
+pinch kills original/P1 immediately but leaves P2 at HP5 through8 genuine
+pinch updates in both rosters. Real side-contact flags reach the same native
+mask03; the direct caller tests only the projected world body. Preserve the
+accepted head/spike/underside components and defer the demonstrated lateral
+repair. Current203PASS/41I/40U=81open; no new PASS or production fix. Stop
+unchanged crush/placement/fatal-writer variants and continue other independent U.
 
 E151 qualifies DMG-011 native spike contact for both characters/seats/rosters
 against detached original X and imported Zero geometry controls. Real class3F
@@ -166,7 +176,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **NAT-011** (PASS) Capture/restore both contexts transactionally with stable seat/character identity. Evidence/gap: E02 X1: G001,G071.
 - [x] **NAT-012** (PASS) Checked native enemy/body contact restores its caller and preserves successful results. Evidence/gap: E02 X1: G006,G016.
 - [ ] **NAT-013** (U) Save/load and rollback can interrupt every suspended native controller/object/contact continuation. Evidence/gap: E103 actual heavy Burner charge supplies5 distinct real terrain/owned-object continuation identities per roster, native pass1/2 at C31D/D107/D0A0. State validation, current-build save/load and8-frame canonical future/rollback replay all pass. Controller/contact/draw/solid/item continuations remain unobserved. E77 ordinary/height-map prerequisites are rejected; do not repeat them or expand encounter searches. X1: G001,G071.
-- [ ] **NAT-014** (U) Native AI/environment helpers apply personal forces without replaying shared AI/timers/allocators. Evidence/gap: E33 adds original class45 height-map support05:87AF for both players while its shared floor actor/height-map generation runs once; actual stage8 return, boss fight/result and rollback pass both rosters/OSes. Other personal forces/mechanisms remain. X1: G002,G011,G064.
+- [ ] **NAT-014** (U) Native AI/environment helpers apply personal forces without replaying shared AI/timers/allocators. Evidence/gap: E33 adds original class45 height-map support05:87AF for both players while its shared floor actor/height-map generation runs once; actual stage8 return, boss fight/result and rollback pass both rosters/OSes. Other personal forces/mechanisms remain. E152 tracks the demonstrated class39 lateral-crush omission under DMG-011; related05:93B5 is a source-only force lead, without an additional native verdict. X1: G002,G011,G064.
 - [x] **NAT-015** (PASS) Exclude one-shot story/upgrade actors from inappropriate generic contact retries. Evidence: E106 reuses E16-E19/E39 actual class4D capsule contacts/grants/demos and E08/E57-E62 final-Zero/native story roles. Capsule allocation/contact selects eligible X before the generic retry path; the final-Zero coordinate/scene boundary is separate and accepts either living entrant without duplicating the story actor. These handlers remain unchanged. Death/interruption and actual Hunter awards retain SCN-016/STY-009..012. X1: G058,G059.
 
 ### LIF — Enrollment, withdrawal and restart
@@ -308,7 +318,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **DMG-008** (PASS) A survivor keeps damaging bosses across teammate death without permanent player-dead immunity. Evidence/gap: E53/E54 qualify all eight normal-boss encounter setups on Windows/Linux: either actual native hostile-contact victim, both rosters,0/10/100-frame attack delays, native survivor projectile damage, unchanged lives/private inventory/ownership and actual death/result rollback. Seven parents and class34 X-first supply native parent contact. Class34 Zero-first phase also omits parent contact in detached stock (zero actual calls, HP1 after240 frames); E31's initialized native grenade supplies the actual death while that boss stays active. Its source contact is witnessed and survivor shots reduce32 to31 HP. Parent-contact behavior in that phase, ordinary hurt behavior and full boss patterns/routes remain separately unverified. X1: G048,G079.
 - [x] **DMG-009** (PASS) Either actual pit fatality follows the native level-bottom zone while its survivor continues. Evidence/gap: E22 original and either co-op victim reach fatal HP0 at update44/Y800; both rosters/OSes preserve survivor movement/lives, reject Select revival and match actual rollback. Death sounds/orbs remain DMG-010. X1: G051,G052.
 - [x] **DMG-010** (PASS) Sequential/overlapping pit deaths retain both sounds/orbs and spend one retry life. Evidence/gap: E23 both first victims, delays0/10/100, both rosters/OSes: each emits one native sound/all48 orbs, one life spent, both regain control after native retry, overlapping-state rollback matches. Death-body art and emitter colors remain LIF-013/VIS-013. X1: G052.
-- [ ] **DMG-011** (U) Spikes/crush/head-only contact use actual character collision geometry in either seat. Evidence/gap: E143 head-only native-enemy subset passes both seats/rosters: original X and co-op X miss8 actual collision opportunities inside the extra-head band; imported-shape native Zero and co-op Zero each take the same2 damage at1 true head-only opportunity. Actual separated teammate HP/team lives and four canonical rollbacks pass, with full Windows fresh/reset/plugin tails. Position/HP/protection assists isolate geometry; no collision/hurt result supplied. E151 adds native class3F spike contact at6744,4704: detached original X/imported Zero geometry and either co-op seat match HP5->0 at body6744,4689 after5 native updates; clear-height controls take0. Actual native terrain return supplies fatal damage7F before body projection. Only the co-op victim becomes FALLEN; peer HP9, both personal reserves/lives2,8 canonical rollbacks and full Windows fresh/reset/plugin/resume pass. Position/HP/initial-velocity assists prepare approach only; no hazard tile/damage/death result is supplied. Distinct native crush alone remains U; no full-row pass. Stop unchanged spike/head-only/checkpoint-search reruns. X1: G035,G051.
+- [ ] **DMG-011** (I) Spikes/crush/head-only contact use actual character collision geometry in either seat. Evidence/gap: E143 head-only native-enemy subset passes both seats/rosters: original X and co-op X miss8 actual collision opportunities inside the extra-head band; imported-shape native Zero and co-op Zero each take the same2 damage at1 true head-only opportunity. Actual separated teammate HP/team lives and four canonical rollbacks pass, with full Windows fresh/reset/plugin tails. Position/HP/protection assists isolate geometry; no collision/hurt result supplied. E151 adds native class3F spike contact at6744,4704: detached original X/imported Zero geometry and either co-op seat match HP5->0 at body6744,4689 after5 native updates; clear-height controls take0. Actual native terrain return supplies fatal damage7F before body projection. Only the co-op victim becomes FALLEN; peer HP9, both personal reserves/lives2,8 canonical rollbacks and full Windows fresh/reset/plugin/resume pass. Position/HP/initial-velocity assists prepare approach only; no hazard tile/damage/death result is supplied. E152 qualifies actual generic underside crush: real native class39 construction, ground reached by48 native Left updates, and shallow overlap derived independently from original X/Zero rectangles. Both co-op seats match original fatal entry atY943, only the victim falls, reserves/lives2 and8 canonical rollbacks/full Windows tails pass. Distinct active-block lateral pinch is a demonstrated deferred gap: actual native activation reaches mode2/2, both real side contacts yield low mask03; original/P1 lose5HP immediately, but P2 retainsHP5/ALIVE after8 real pinch updates/16 side contacts in each roster. No underside fatal path fires in those cases. The final strict lateral gate fails after both rosters;8 exercised rollbacks pass, but no full lateral tail/resource acceptance is claimed. Preserve all component evidence and remaining lateral fidelity for repair. No full-row pass. Stop unchanged head/spike/crush/placement/fatal-writer reruns. X1: G035,G051.
 - [ ] **DMG-012** (U) Ground shock/stun affects each eligible grounded body and releases both on the native countdown. Evidence/gap: Authored X2 stun remains. X1: G013.
 - [ ] **DMG-013** (U) Native wind obeys each body's facing/height and advances the source timer once. Evidence/gap: Authored X2 force remains. X1: G002,G011.
 - [ ] **DMG-014** (U) Water/current/vortex/conveyor forces affect eligible bodies without replaying world updates. Evidence/gap: Native force and arrival/in-play flags remain. X1: G011,G012.
@@ -788,3 +798,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E150:** OBJ-004 U->I: real floor-removal/drop sourcebec847e/QA78fdc28371d6500567061afa009e25e671c9a595c3991fe2cc41a33724a0fafe builds0 and runs1 at the final strict both-roster check. Native/P1 landing106, P2 landing102 regardless character; first whole-Y difference94. Three actual input lanes per roster, HP/reserves/lives and11 exercised rollbacks retain exact results. No new PASS, full-tail claim or runtime fix;203PASS/40I/41U=81open. Distinct slab/carry acceptance remains required with repair.
 
 - **E151 partial:** DMG-011 native spikes pass in both characters/seats/rosters at actual3F cell6744,4704. Original X/imported Zero and co-op match HP5->0 at6744,4689 after5 native updates; all clear-height controls remain unhurt. Actual fatal7F, victim isolation, reserves/lives2,8 canonical rollbacks and two common markers/full Windows tails pass. Source784d24d/QAb573862640972bac3b7ad7a7b057dcf44a92abc4a3c581bd0a75658f70cc0324; spike-damage-{build,server}-result0. Only distinct native crush remains in DMG-011;203PASS/40I/41U=81open unchanged.
+
+- **E152:** DMG-011 U->I. Native generic underside source1866817/SHAc20f3a157802ab17ed539631a913b18033dc2345f46220dbcbe2945debbb1f77 build0/run0 qualifies both native shapes/seats/rosters, resources/lives,8 rollbacks and full Windows tails. Native lateral sourcefcc245a/SHAa06285517cadf420b78b58674312fb31e17efd57c3ced93574c8e81dae933b5f build0/run1 reaches all24 cases and then fails the final strict gate: original/P1 die immediately; P2 remainsHP5/ALIVE through8 actual pinch updates in both rosters. No new PASS/runtime fix;203PASS/41I/40U=81open.
