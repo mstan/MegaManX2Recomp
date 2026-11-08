@@ -3712,7 +3712,9 @@ static void coop_platform_drop_check(unsigned d) {
   printf("Native drop decision: roster=%u supported=%u drops=%u total_dy=%u modes=%04x lives=%u/%u\n",coop_context.players[0].character,supported,drops,total,modes,g_ram[0x1fb3],lives);
   coop_platform_drop_seen|=1u<<coop_context.players[0].character;coop_item_probe_slot=previous;
 }
+#include "mmx_coop_crush_contact_test.inc"
 static void coop_platform_check(void) {
+  if(getenv("MMX2_CRUSH_CONTACT_PROBE")) {coop_crush_contact_check();return;}
   bool timing=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
   bool join_check=getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL;
   bool drop=getenv("MMX2_PLATFORM_DROP_PROBE")!=NULL;
@@ -4961,7 +4963,7 @@ static void coop_native_check(unsigned roster) {
     bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
     bool charged_pair_focus=getenv("MMX2_CHARGED_PAIR_PROBE")!=NULL;
     bool charged_native_focus=getenv("MMX2_CHARGED_NATIVE_PROBE")!=NULL;
-    bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL || getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL || getenv("MMX2_PLATFORM_DROP_PROBE")!=NULL;
+    bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL || getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL || getenv("MMX2_PLATFORM_DROP_PROBE")!=NULL || getenv("MMX2_CRUSH_CONTACT_PROBE")!=NULL;
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
     bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
     bool intro_finish_focus=getenv("MMX2_INTRO_FINISH_PROBE")!=NULL;
@@ -5275,6 +5277,7 @@ int main(int argc,char **argv) {
     MmxReplayShutdown();
     if(getenv("MMX2_COOP_CONTROLLER_CHECK")) {
       coop_native_check(X2_COOP_X);coop_native_check(X2_COOP_ZERO);
+      if(getenv("MMX2_CRUSH_CONTACT_PROBE"))check(coop_crush_seen==15 && !coop_crush_bad,"both characters and seats retain actual native crush geometry, victim isolation and resources");
       if(getenv("MMX2_SPIKE_CONTACT_PROBE"))check(coop_spike_seen==15 && !coop_spike_bad,"both characters and seats retain actual native spike geometry, victim isolation and resources");
       if(getenv("MMX2_WHEEL_DROP_PROBE"))check(coop_drop_seen==63 && !coop_drop_bad,"both rosters retain native floor-loss/drop/landing and landing-frame input timing for both players");
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
