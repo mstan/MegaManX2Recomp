@@ -33,6 +33,46 @@ static void coop_roof_step(unsigned caster,bool stock,unsigned input) {
   for(unsigned seat=0;seat<(stock?1u:2u);++seat)coop_roof_body(seat,stock)[0x28]=128;
   frame(input<<((stock?0:caster)*12));
 }
+static void coop_roof_admission_state(unsigned caster,bool stock,unsigned step,unsigned wanted) {
+  const uint8_t *b=coop_roof_body(caster,stock);
+  printf("Native roof viewport admission: roster=%u caster=%u stock=%u step=%u wantedY=%u xy=%u,%u HP=%u action=%02x/%02x ground=%02x camera=%u,%u limits=%u/%u/%u/%u targets=%u/%u/%u/%u native_fatal_Y=%u floor=%02x\n",
+      coop_context.players[0].character,caster,stock,step,wanted,coop_word(b+5),coop_word(b+8),b[0x27]&127,b[2],b[3],b[0x2b],
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c),
+      coop_word(g_ram+0x1e6e),coop_word(g_ram+0x1e70),coop_word(g_ram+0x1e78),coop_word(g_ram+0x1e7e),coop_word(g_ram+0x1e6c)+256,coop_roof_tile(1456,1200));
+}
+static void coop_roof_admit(unsigned caster,bool stock) {
+  unsigned y=coop_word(coop_roof_body(caster,stock)+8),step=0;
+  coop_roof_admission_state(caster,stock,step,y);
+  for(;step<180;++step) {
+    /* Native00:E0CF..E0F7 kills at current Ymax+256, even if a lower native
+     * target has not yet reached that current limit. Let the original camera
+     * and its authored bounds follow position-only sixteen-pixel waypoints.
+     * Supply no camera, limit, action, velocity, support or HP result. */
+    unsigned safe=coop_word(g_ram+0x1e6c)+240,next=y+16;
+    check(safe>=y,"native camera admission never crosses its actual fatal lower boundary");
+    if(next>1183)next=1183;if(next>safe)next=safe;
+    bool advanced=next!=y;y=next;
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+      uint8_t *b=coop_roof_body(stock?caster:seat,stock);coop_place(b,1456,y);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+    }
+    frame(0);const uint8_t *body=coop_roof_body(caster,stock);
+    bool healthy=(body[0x27]&127)!=0 && body[2]!=0x0c;
+    if(!stock)healthy&=coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE;
+    if(advanced || !healthy || step==179)coop_roof_admission_state(caster,stock,step+1,y);
+    check(healthy,"position-only viewport admission preserves actual living native controllers");
+    bool idle=true;
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+      const uint8_t *b=coop_roof_body(stock?caster:seat,stock);
+      idle&=b[1]==2 && !b[2] && (b[0x2b]&4) && coop_word(b+5)==1456 && coop_word(b+8)==1183;
+    }
+    unsigned cy=coop_word(g_ram+0x1e60);
+    if(y==1183 && idle && cy<=1157 && cy+224>=1200 &&
+        !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63])break;
+  }
+  coop_roof_admission_state(caster,stock,step,y);
+  check(step<180,"the original camera and actual healthy grounded entry admit the same authored roof before dash input");
+}
 static void coop_low_roof_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*entered=malloc(cap);
   check(source && entered,"single authored roof comparison allocates its ordinary snapshots");
@@ -59,15 +99,21 @@ static void coop_low_roof_check(void) {
     check(!coop_hurt_body(0)[0x33] && !coop_hurt_body(1)[0x33],"roof input source retains E172's native buster selection");
     for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26])
       coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
-    /* E172's exact six preparation frames and twelve-frame dash-input
-     * budget. The approach starts only at a genuinely observed native14;
-     * no action, support, velocity, shape or timer is supplied. */
-    for(unsigned tick=0;tick<6;++tick)coop_roof_step(caster,false,tick<4?SNES_PAD_LEFT:0);
-    check(!(coop_hurt_body(caster)[0x69]&64),"real E172 preparation turns the actual roof entrant left");
     if(stock) {
       check(X2CoopContextSelect(&coop_context,g_ram,caster),"original roof control projects native X");coop_context.anchor=(uint8_t)caster;
       check(X2CoopRuntimeDetach(),"roof prerequisite runs the detached original controller");X2CoopControllerSetRoutingEnabled(true);
     } else check(original_traversed,"original native X qualifies the corridor before either co-op character");
+    uint8_t hp[2]={0},energy[2][X2_COOP_ENERGY_BYTES]={{0}};unsigned lives=g_ram[0x1fb3];
+    for(unsigned seat=stock?caster:0;seat<(stock?caster+1:2);++seat) {
+      hp[seat]=coop_roof_body(seat,stock)[0x27]&127;
+      memcpy(energy[seat],stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
+    }
+    coop_roof_admit(caster,stock);coop_roof_resources(caster,stock,hp,energy,lives);
+    /* E172's exact six preparation frames and twelve-frame dash-input
+     * budget now run at the genuinely camera-admitted, standing-clear entry.
+     * Observe native14 before entering the roof; no dash result is supplied. */
+    for(unsigned tick=0;tick<6;++tick)coop_roof_step(caster,stock,tick<4?SNES_PAD_LEFT:0);
+    check(!(coop_roof_body(caster,stock)[0x69]&64),"real E172 preparation turns the actual roof entrant left");
     unsigned acquired=0;
     for(;acquired<12;++acquired) {
       coop_roof_step(caster,stock,SNES_PAD_A|SNES_PAD_LEFT);const uint8_t *b=coop_roof_body(caster,stock);
@@ -77,15 +123,8 @@ static void coop_low_roof_check(void) {
     printf("Native roof actual dash prerequisite: roster=%u caster=%u stock=%u input_frames=%u action=%02x/%02x box=%04x ground=%02x facing=%02x VX=%04x xy=%u,%u\n",
         roster,caster,stock,acquired+1,body[2],body[3],coop_word(body+0x20),body[0x2b],body[0x69],coop_word(body+0x1a),coop_word(body+5),coop_word(body+8));
     check(acquired<12,"the exact E172 real dash input supplies native14/B045 before the roof approach");
-    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
-      uint8_t *b=coop_roof_body(stock?caster:seat,stock);coop_place(b,1456,1183);
-      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
-    }
-    uint8_t hp[2]={0},energy[2][X2_COOP_ENERGY_BYTES]={{0}};unsigned lives=g_ram[0x1fb3];
-    for(unsigned seat=stock?caster:0;seat<(stock?caster+1:2);++seat) {
-      hp[seat]=coop_roof_body(seat,stock)[0x27]&127;
-      memcpy(energy[seat],stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
-    }
+    check(coop_word(body+5)>=1446 && coop_word(body+8)==1183,
+        "genuine fresh native14 is observed in clear space before the authored roof edge");
     unsigned approach=0;
     for(;approach<32;++approach) {
       coop_roof_step(caster,stock,SNES_PAD_A|SNES_PAD_LEFT);body=coop_roof_body(caster,stock);
