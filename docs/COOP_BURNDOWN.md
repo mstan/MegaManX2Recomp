@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,203 passes,81 open** (41 acceptance items awaiting known repairs and40
+items,203 passes,81 open** (42 acceptance items awaiting known repairs and39
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -7932,3 +7932,54 @@ running guards. Keep the qualified underside and failing lateral executables,
 small raw evidence and the existing owned SERVER runtime/private ROM fixtures
 for repair. Disposable profiles auto-clean; owner ROMs/native saves/settings
 and delivery folders are unchanged.
+
+## E153: Native small-pool custom lift omits the second rider
+
+Windows SERVER qualification source3dbfe27 uses production9929f22 unchanged,
+X2RS19/X2CC10, pinned engine05786e50/UI0546fbcb/net01b83e11/rbengine2a03e736.
+TRACE OFF/REVERSE OFF build lift-reference-build-result.json exits0. Frozen
+build-coop-title/mmx_lift_3dbfe27.exe SHA256
+2ac0d1294aadedc0e6af65a890a194be9d093ebbb540b28545918f302bf9a41d;
+lift-reference-server-job.json preserves the SHA guard, dummy output devices,
+private ROM/catalog/runtime paths and disposable fresh/resume wrapper.
+Actual server child exits1 at the strict final both-roster acceptance gate.
+One initial common state marker and eight exercised canonical rollback checks
+pass; no full co-op fresh/reset/plugin/resume tails or separate resource pass
+is inferred from this failing run.
+
+The native small-item dispatcher constructs item12 at1518 from an ordinary
+seeded descriptor160,892. Original init supplies Y980, box06:E6BA, mode2/0,
+native graphics cache values00/00 and active proximity checks. This evidence
+qualifies collision/boarding/carry behavior, not independent visual fidelity.
+A one-time rider approach160/164,871 and non-rider64,943 bypass location and
+approach; initial velocity/protection/inventory prepare the test. No boarding,
+phase/timer, support/collision, travel, carry, damage or success result is set.
+Original X and independently imported-Zero geometry controls both genuinely
+board, enter phase2, wait the native delay and start phase4 at update12. Four
+initial1px steps produce matching rider movement before the map floor below
+can interfere. Each original control is repeated in both roster source scenes.
+
+Co-op quiet mask0 remains native phase0 with no movement. P1-only mask1
+matches original: first motion12, four steps, top contacts1 and carry4.
+P2-only mask2 remains phase0 through40 actual native updates, zero genuine
+top contacts/carry/motion. Both-rider mask3 starts at12 but contacts remain1
+and only P1 receives the four carry steps. The failure follows P2 in both
+character assignments. Every completed item update is observed at the existing
+00:CFB0 route, and actual support at existing08:CCE7; the world updates once.
+Eight co-op outcome snapshots replay their canonical future. No owner source
+ROM, native save, settings, delivery folder or visible window is changed.
+
+OBJ-006 moves U->I:284 active=203PASS+42I+39U=81open. This is a confirmed
+ownership omission, not criterion completion or a completed production fix.
+Small-pool item17 remains a distinct unqualified custom-platform subcase.
+Stop unchanged lift placement/carry runs; repair the small-item path first.
+
+The preliminary ffd874e build also exits0 (frozen SHA256
+9f089b951da6dfdae6ead5e65564a3cdc5ea8f9d9c7be077fc30ad7cbc2cd803).
+Its lift-server-result.json exits1 after the genuine original-X positive,
+because the next detached reference selected the other character without
+updating its reference anchor. Test-only3dbfe27 corrects that ownership
+prerequisite and a printf argument; this was not a product failure.
+Retain final diagnostic binary, exact jobs/logs/results and existing owned
+SERVER runtime for repair. The preliminary binary is disposable once its
+exact source/hash/raw evidence are retained and ownership/running guards pass.

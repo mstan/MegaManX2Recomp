@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 203 passed, 81 open**
-(41 acceptance items awaiting known repairs; 40 partial/unverified).
+(42 acceptance items awaiting known repairs; 39 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -36,16 +36,27 @@ No complete campaign acceptance or release-ready package is claimed.
 | ZER: Original X3 Zero combat and animations | 28 | 21 | 7 | 4 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 18 | 15 | 12 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 2 | 4 |
-| OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 1 | 7 |
+| OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 2 | 6 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 5 | 4 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 14 | 2 | 1 | 1 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **203** | **81** | **41** | **40** |
+| **Total** | **284** | **203** | **81** | **42** | **39** |
 
 ## Next implementation/evaluation queue
+
+E153 moves OBJ-006 U->I. Original X and imported-Zero geometry controls
+genuinely board native small-pool item12, wait its native delay and receive
+four initial carry steps. P1 matches in both rosters; P2-only never boards
+or starts the lift, and both-rider cases carry only P1. Quiet controls stay
+inactive. Eight actual canonical rollback checks pass; the final strict
+both-roster gate fails, so no full fresh/reset/plugin/resume-tail or resource
+acceptance follows. Source3dbfe27, TRACE OFF/REVERSE OFF, lift-reference
+build-result0/server-result1. Production9929f22/X2RS19/X2CC10 is unchanged.
+Current203PASS/42I/39U=81open. Stop unchanged lift placement/carry reruns;
+repair the omitted small-item ownership path before qualification.
 
 E152 moves DMG-011 U->I. Generic native underside crush now matches original
 X/Zero geometry in both seats/rosters, with victim isolation, reserves/lives,
@@ -334,7 +345,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **OBJ-003** (U) An actual intro claw supports/carries each top rider, proving in-range contact and motion rather than map-floor height. Evidence/gap: Earlier height-only probe was not accepted. X1: G014,G015,G016.
 - [ ] **OBJ-004** (I) Actual collapsing/slab/drop frames carry both riders on the same tick without native task/return corruption. Evidence/gap: E150 Windows sourcebec847e uses actual Wheel floor removal at89 after one formation placement at60; no later position/velocity/ground/action results are supplied. Both rosters retain28 genuinely supported samples, the same floor-loss89/first-down93, but P2 velocity first differs92, whole Y94 and neutral landing102 versus original/P1 at106. P1 matches all194 compared post-formation Y/ground samples in each of3 neutral/landing-frame/post-landing input cases; P2 differs38/163/40 samples regardless character. All18 HP/reserve/life decisions and6 actual-removal/5 actual-landing canonical rollbacks pass. Final strict both-roster gate fails; no full resume-tail pass or exact gravity root cause claimed. Defer seat-dependent drop/landing repair. E147 retains qualified actual type2C first-downward carry, one support/world update and both riders; the distinct object-specific slab/collapse/native input fidelity remains required after repair. Stop unchanged cycle/counter/floor-drop repetitions. X1: G001,G020.
 - [x] **OBJ-005** (PASS) Distinct support/contact handlers affected by co-op accept either player's natural landing, including any late-class handler that uses different routing. Evidence: E95 qualifies generic08:CC7F/CD2E with actual airborne landing/carry. E118 qualifies distinct late class45/05:87AF in the authored stage8 arena: two original X controls and both co-op seats/rosters Jump naturally54px and land after38 native world updates. Actual05:87C8 response has0 bad Y results/support04, shared floor progresses throughout, lives2 remain and four co-op landing rollback checks pass. Current Windows fresh/reset/plugin tail passes. No support/result flag or position is supplied during flight. Claw-top, collapsing, custom elevator, standable-boss and friendly-projectile contracts retain their separate rows. X1: G015,G019.
-- [ ] **OBJ-006** (U) Custom elevators keep independent boarding/rider latches. Evidence/gap: Authored caller qualification remains. X1: G014,G019.
+- [ ] **OBJ-006** (I) Custom elevators keep independent boarding/rider latches. Evidence/gap: E153 original X/imported-Zero geometry controls genuinely board small-pool item12 and receive four native carry steps after its delay; P1 matches both rosters, P2-only never boards or starts it, and both-rider cases carry only P1. Quiet controls stay inactive. Eight canonical rollbacks pass; final strict gate fails, without full-tail/resource acceptance. Native descriptor/initial approach/protection are assisted, never boarding/phase/carry results. Distinct item17 remains unqualified; no blanket custom-platform pass. X1: G014,G019.
 - [x] **OBJ-007** (PASS) Carry reaches each actual rider before camera reads and never moves a non-rider. Evidence: E95 actual native type2C construction, airborne landing and motion; both/either rider with nearby non-rider and either sole survivor through real withdrawal, both rosters.320 native camera samples show the same-frame final rider positions and exact living-party/native camera target, zero late carries/mismatches; riders move8px, non-riders0. All10 actual rollback checks and common fresh/reset/plugin tails pass. Seeded native descriptor covers the affected generic carry path; distinct claw/elevator/vehicle handlers retain their own rows. X1: G017,G018.
 - [ ] **OBJ-008** (U) Applicable standable X2 boss/enemy bodies support and carry actual riders. Evidence/gap: Resolve/test actual X2 callers. X1: G014,G019.
 - [x] **OBJ-009** (PASS) Distinct solid-object collision handlers affected by co-op stop either player at native boundaries; representative objects cover shared handlers. Evidence: E96 maps generic08:CC7F/CD2E to E02/E95 native platform landing/carry, late class45 helper05:87AF to unchanged E33/E36 height-map support, and item-solid01:D822 to current Windows six authored moving-claw cases. Both seats/rosters and either sole survivor stop at native gap16/17px; withdrawn seats receive0 contacts, and original object dispatch equals world updates56..60 over64 host frames. Actual rollback/common tails pass. This uses representative affected handlers; distinct claw-top/carry, elevators, vehicles and friendly-projectile support keep their own open contracts. X1: G021.
