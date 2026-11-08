@@ -73,7 +73,7 @@ static unsigned coop_hit_bullets(bool stock) {
   }
   return count;
 }
-static void coop_hit_frame(unsigned enemy,unsigned input,bool stock,bool aim) {
+static void coop_hit_place(unsigned enemy,bool stock,bool aim) {
   const uint8_t *e=g_ram+enemy;unsigned box=coop_word(e+0x20);
   const uint8_t *eb=g_snes->cart->rom+0x30000+(box&32767);
   int ex=(int)coop_word(e+5)+(e[0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]);
@@ -90,7 +90,9 @@ static void coop_hit_frame(unsigned enemy,unsigned input,bool stock,bool aim) {
       } else coop_place(b,coop_word(e+5)-128,coop_word(e+8));
     }
   }
-  frame(input);
+}
+static void coop_hit_frame(unsigned enemy,unsigned input,bool stock,bool aim) {
+  coop_hit_place(enemy,stock,aim);frame(input);
 }
 static void coop_shared_hit_check(const void *ready,size_t n,unsigned enemy) {
   uint8_t expected[96][4],shot_expected[96][2][12];unsigned reference_damage=0;
