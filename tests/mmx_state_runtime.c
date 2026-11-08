@@ -4763,6 +4763,13 @@ static void coop_boss_check(bool rematch) {
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
   if(getenv("MMX2_WEATHER_CHECK")) {check(!rematch && stage==2 && !checkpoint,"weather check reuses the original stage2 entry loader");coop_weather_check();goto restore_source;}
+  if(machine) {
+    check(!rematch && stage==10 && checkpoint==1 && boss_kind==0x61,
+        "machine-only early setup selects its authored original checkpoint");
+    unsigned native_machine=coop_machine_checkpoint_prepare();
+    size_t mn=RtlSaveSnapshotToMemory(ready,cap);check(mn,"actual living authored-platform source saves before generic boss approach");
+    coop_machine_rider_check(ready,mn,native_machine);goto restore_source;
+  }
   if(!rematch) {coop_door_entry_check(boss_kind);if(getenv("MMX2_SCRIPT_REJOIN_PROBE") || getenv("MMX2_ZERO_DOOR_LOCK") || getenv("MMX2_INDEPENDENT_DOOR_PROBE"))goto restore_source;}
   unsigned door_seeded=0,door_returned=0,door_seat=0;
   for(unsigned i=0;i<840;++i) {
@@ -4822,13 +4829,6 @@ static void coop_boss_check(bool rematch) {
   /* Some original intros have several physical bounces before filling the
    * health bar. Wait for native battle mode/full HP, never seed those fields.
    * Already-ready encounters retain their established840-frame setup. */
-  if(machine) {
-    check(!rematch && stage==10 && checkpoint==1 && boss_kind==0x61 && boss && X2CoopRuntimeActive() &&
-        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
-        "earned machine check reuses the actual fortress loader and both enrolled players");
-    size_t mn=RtlSaveSnapshotToMemory(ready,cap);check(mn,"original pre-defeat machine source saves");
-    coop_machine_rider_check(ready,mn,boss);goto restore_source;
-  }
   unsigned intro=0;
   for(;boss && g_ram[boss] && intro<1800 && (g_ram[boss+1]!=2 || (g_ram[boss+0x27]&127)!=32);++intro) {
     for(unsigned player=0;player<2;++player)if(coop_context.players[player].status==X2_COOP_ALIVE) {

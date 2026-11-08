@@ -9,6 +9,110 @@ static unsigned coop_machine_slot,coop_machine_active,coop_machine_stock;
 static unsigned coop_machine_top[2],coop_machine_aligned[2],coop_machine_carry[2],coop_machine_moved[2],coop_machine_bad;
 static unsigned coop_machine_pending[2],coop_machine_expected[2][2],coop_machine_top_pending[2];
 static unsigned coop_machine_seen,coop_machine_updates,coop_machine_last_world,coop_machine_duplicate;
+static unsigned coop_machine_platform(unsigned subtype) {
+  for(unsigned d=0x1518;d<0x1818;d+=48)if(g_ram[d] && g_ram[d+10]==0x17 && g_ram[d+11]==subtype &&
+      ((!g_ram[d+1] && g_ram[d+2]==2) || g_ram[d+1]==2) && coop_word(g_ram+d+0x20)==0xe714)return d;
+  return 0;
+}
+static int coop_machine_platform_top(unsigned d) {
+  unsigned box=coop_word(g_ram+d+0x20);const uint8_t *b=g_snes->cart->rom+6u*32768u+(box&32767);
+  return (int)coop_word(g_ram+d+8)+(g_ram[d+0x11]&128?-(int8_t)b[1]:(int8_t)b[1])-b[3];
+}
+static void coop_machine_above_platform(uint8_t *body,unsigned d,int dx) {
+  /* Verified X and imported Zero normal collision feet are bodyY+13.
+   * Only current/previous positions bypass approach; native gravity,
+   * contact/carry, action, HP, support, camera and results stay untouched. */
+  coop_place(body,(unsigned)((int)coop_word(g_ram+d+5)+dx),(unsigned)(coop_machine_platform_top(d)-19));
+  memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
+}
+static bool coop_machine_live(bool stock) {
+  if(g_ram[0xd0]!=2 || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b])return false;
+  if(!stock && !X2CoopRuntimeActive())return false;
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+    if(b[1]!=2 || b[2]>=0x0a || !(b[0x27]&127) || (!stock &&
+        (coop_context.players[seat].status!=X2_COOP_ALIVE || coop_context.players[seat].transport.phase)))return false;
+  }
+  return true;
+}
+static unsigned coop_machine_cannons(unsigned machine) {
+  unsigned mask=0;for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x61 && g_ram[d+11]==2 &&
+      coop_word(g_ram+d+0x34)==machine && g_ram[d+0x36]<8 && !(g_ram[d+0x36]&1) &&
+      g_ram[d+1]==2 && (g_ram[d+0x27]&127)==32)mask|=1u<<(g_ram[d+0x36]/2);
+  return mask;
+}
+static unsigned coop_machine_checkpoint_prepare(void) {
+  /* Dispatch immediately after the original checkpoint loader, before the
+   * generic boss fixture's240 Right calls can walk into this platform room.
+   * The original parent creates its four real item17 supports. Actual top
+   * contact in02:E187/E19A then writes both camera targets0A80 atE19E..E1A6.
+   * Never synthesize that pan, an actor, a living status or a room floor. */
+  unsigned machine=0,platform=0,tick=0,held=0;
+  for(;tick<600;++tick) {
+    if(g_ram[X2_COOP_BODY+1]==2 && g_ram[X2_COOP_BODY+2]==0x0c)break;
+    machine=0;
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x61 && !g_ram[d+11]){machine=d;break;}
+    /* The first authored support remains behind the machine's advancing
+     * left edge. Later supports can be destroyed by02:E1AB..E1C5 as the
+     * cannons fall; do not strand the prerequisite on that moving edge. */
+    platform=coop_machine_platform(0);
+    bool prepared=machine && platform && coop_machine_cannons(machine)==15 &&
+        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE;
+    if(prepared) {
+      /* Position-only hold is an explicit approach/initialization bypass,
+       * not evidence of standing. Let the native camera/limits finish before
+       * releasing the body above the actual currently visible platform. */
+      unsigned x=coop_word(g_ram+platform+5),cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
+      int top=coop_machine_platform_top(platform);
+      bool approached=held!=0;
+      for(unsigned seat=0;seat<2;++seat) {
+        const uint8_t *b=coop_hurt_body(seat);
+        approached=approached && abs((int)coop_word(b+5)-(int)x)<=20 && abs((int)coop_word(b+8)+13-top)<=32;
+      }
+      if(approached && coop_machine_live(false) && x>=cx+12 && x+12<cx+256 && top-44>=(int)cy && top<(int)cy+224 &&
+          !X2CoopRuntimeController()->pass)break;
+      for(unsigned seat=0;seat<2;++seat)coop_machine_above_platform(coop_hurt_body(seat),platform,seat?-4:4);
+      ++held;
+    }
+    frame(0);
+  }
+  printf("Native machine early checkpoint: roster=%u calls=%u held=%u stage=%u variant=%u checkpoint=%u mode=%02x/%02x/%02x/%02x body=%02x/%02x/%02x HP=%u machine=%04x platform=%04x cannons=%x camera=%u,%u resume=%06x\n",
+      coop_context.players[0].character,tick,held,g_ram[0x1fad],g_ram[0x1fae],g_ram[0x1fb4],g_ram[0xd0],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],
+      g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],g_ram[X2_COOP_BODY+0x27]&127,machine,platform,machine?coop_machine_cannons(machine):0,
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),interp_bridge_lle_resume_pc());fflush(stdout);
+  check(tick<600 && machine && platform && coop_machine_cannons(machine)==15 && coop_machine_live(false),
+      "actual early checkpoint supplies living native controllers and initialized authored machine/platform/cannons before any flat approach");
+  /* Release all position assistance. Real gravity and the actual platform
+   * must establish support before an original cannon or ledge decision. */
+  for(unsigned i=0;i<16;++i) {
+    check(coop_machine_live(false),"released platform setup remains actual live native4/4 gameplay");
+    coop_charged_native_frame(0,8);
+  }
+  for(unsigned seat=0;seat<2;++seat) {
+    const uint8_t *b=coop_hurt_body(seat);
+    check(coop_machine_live(false) && ((b[0x2b]|b[0x2c])&4) &&
+        abs((int)coop_word(b+8)+13-coop_machine_platform_top(platform))<=2 &&
+        abs((int)coop_word(b+5)-(int)coop_word(g_ram+platform+5))<=20,
+        "released native gravity/contact actually supports each living body on the authored platform");
+  }
+  return machine;
+}
+static void coop_machine_aim(unsigned gun,bool stock) {
+  /* The existing hit helper also moves players beside its target. That is
+   * unsuitable above this room's hazards: retain actual supported bodies
+   * and align only already-emitted projectiles with the real native boxes. */
+  const uint8_t *e=g_ram+gun,*rom=g_snes->cart->rom,*eb=rom+0x30000+(coop_word(e+0x20)&32767);
+  int ex=(int)coop_word(e+5)+(e[0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]),ey=(int)coop_word(e+8)+(int8_t)eb[1];
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    (stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
+    for(unsigned i=0;i<9;++i) {
+      uint8_t *b=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(seat,X2_COOP_SHOTS+i*64);
+      if(!b[0] || !coop_word(b+0x20))continue;
+      const uint8_t *sb=rom+0x30000+(coop_word(b+0x20)&32767);
+      coop_place(b,(unsigned)(ex-(b[0x11]&64?-(int8_t)sb[0]:(int8_t)sb[0])),(unsigned)(ey-(int8_t)sb[1]));
+    }
+  }
+}
 static void coop_machine_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_machine_active || cpu->D!=coop_machine_slot)return;
   unsigned seat=coop_machine_stock?0:coop_context.current;
@@ -46,12 +150,14 @@ static void coop_machine_observe(CpuState *cpu,uint32_t pc) {
 static void coop_machine_earn_ledge(bool stock,unsigned machine) {
   unsigned shooter=coop_context.players[0].character==X2_COOP_X?0:1;
   unsigned approach=0;
-  /* Source phase6 has a real240-update countdown after camera reaches0A80.
-   * Move toward that right boundary, then allow its native intro to finish.
-   * This does not yet select DB5F: four real cannon defeats are required. */
+  check(coop_machine_live(stock),"original machine starts from an actually living normal native stage/controller");
+  /* Genuine native platform contact supplies the0A80 pan. Remain on that
+   * actual support while the original phase6 countdown finishes; no flat
+   * Right path, position hold or health/controller result is supplied here. */
   for(;approach<512 && g_ram[machine+1]!=2;++approach) {
     for(unsigned s=0;s<(stock?1u:2u);++s)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(s))[0x28]=128;
-    coop_charged_native_frame(SNES_PAD_RIGHT|(stock?0:SNES_PAD_RIGHT<<12),8);
+    check(coop_machine_live(stock),"native intro retains actual living gameplay after position assistance is released");
+    coop_charged_native_frame(0,8);
   }
   printf("Native machine intro prerequisite: roster=%u stock=%u updates=%u mode=%u/%u camera=%u,%u count=%u box=%04x\n",
       coop_context.players[0].character,stock,approach,g_ram[machine+1],g_ram[machine+2],
@@ -73,7 +179,7 @@ static void coop_machine_earn_ledge(bool stock,unsigned machine) {
       /* Reuse the accepted actual-projectile alignment; supply no actor,
        * projectile, immunity, death, count or parent phase/result. */
       unsigned pad=tick%12==0?SNES_PAD_Y:0;
-      coop_hit_place(gun,stock,true);
+      coop_machine_aim(gun,stock);
       coop_charged_native_frame(pad<<((stock?0:shooter)*12),8);
       if(g_ram[gun] && g_ram[gun+10]==0x61 && g_ram[gun+11]==2)
         killed+=old==1 && !(g_ram[gun+0x27]&127);
@@ -136,11 +242,14 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
         coop_place(b,mx+(seat?4:-4),(unsigned)(top-19));memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
         memset(b+0x1a,0,4);b[4]=b[7]=0;
       } else {
-        uint16_t px,py;
-        check(X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
-            coop_context.players[seat].character,(int)coop_word(g_ram+0x1e5d)+24,383,&px,&py) && abs((int)px-(int)mx)>=80,
-            "native terrain supplies a separated clear non-rider floor");
-        coop_place(b,px,py);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
+        unsigned support=coop_machine_platform(0);
+        /* After all cannon defeats the parent supplies CD94=3. The original
+         * item17 starts vertical travel only for2 (02:E1D8..E205), so this
+         * authored support stays stationary without any supplied phase. */
+        check(support && g_ram[support+1]==2 && !g_ram[support+2] && g_ram[0x1cd94]==3 &&
+            abs((int)coop_word(g_ram+support+5)-(int)mx)>=80,
+            "native cannon aftermath supplies a genuinely stationary separated non-rider platform");
+        coop_machine_above_platform(b,support,seat?-4:4);memset(b+0x1a,0,4);
       }
       start_body[seat][0]=coop_word(b+5);start_body[seat][1]=coop_word(b+8);
     }
@@ -155,7 +264,7 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
     }
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
       const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
-      if(!(mask&(1u<<seat)))check((b[0x2b]&4) && !b[2],"actual neutral control settles the non-rider on clear static terrain");
+      if(!(mask&(1u<<seat)))check(((b[0x2b]|b[0x2c])&4) && !b[2],"actual neutral control settles the non-rider on its stationary authored support");
       start_body[seat][0]=coop_word(b+5);start_body[seat][1]=coop_word(b+8);
     }
     coop_machine_slot=machine;coop_machine_stock=stock;coop_machine_active=1;coop_item_probe_slot=machine;
