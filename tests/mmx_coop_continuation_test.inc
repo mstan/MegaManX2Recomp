@@ -38,10 +38,13 @@ static void coop_continuation_sample(uint8_t *state,size_t rs,unsigned tick,unsi
 static unsigned coop_suspend_target,coop_suspend_pass,coop_suspend_seen[2],coop_suspend_armed;
 static unsigned coop_suspend_hits,coop_suspend_rejected;
 static uint8_t *coop_suspend_state;static size_t coop_suspend_size;
-static const uint32_t coop_suspend_pcs[]={0x089430,0x08d752,0x00d42a,0x08cc7f,0x08cc7f};
+static const uint32_t coop_suspend_pcs[]={0x089430,0x08d752,0x00d42a,0x08cc7f,0x08cc7f,0x0593b5};
 static unsigned coop_suspend_flag(unsigned target,const uint8_t *state) {
   const uint8_t *p=state+8+X2CoopContextSize();
   if(!target)return p[24];
+  if(target==5) {
+    p+=26+4*27;return coop_word(p+24)==0x93b5?p[26]:0;
+  }
   if(target<4)return p[26+(target+1)*27+26];
   p+=26+5*27+12;return p[31]?p[26]:0;
 }
@@ -76,12 +79,19 @@ static bool coop_suspend_pcm_same(const char *golden,const char *prefix,const ch
   }
   equal=equal && fgetc(a)==EOF && !ferror(a);fclose(a);return equal;
 }
-static void coop_native_suspend_check(void) {
+static void coop_native_suspend_source_check(bool prepared_slab) {
   const size_t cap=2u*1024u*1024u;
   uint8_t *source=malloc(cap),*ready=malloc(cap),*start=malloc(cap),*pending=malloc(cap),*expected=malloc(cap),*actual=malloc(cap);
   coop_suspend_size=X2CoopRuntimeStateSize();coop_suspend_state=malloc(coop_suspend_size);
   check(source && ready && start && pending && expected && actual && coop_suspend_state,"finite native continuation buffers allocate");
   size_t sn=RtlRollbackSaveToMemory(source,cap);check(sn,"finite native continuation preserves its original source");
+  size_t rn;
+  if(prepared_slab) {
+    /* The existing class51 gate already reached this constructor, downward
+     * phase and real contact placement, after detached original positives.
+     * Do not replace that source with the generic encounter prerequisite. */
+    rn=RtlRollbackSaveToMemory(ready,cap);check(rn,"finite class51 source saves its actual prepared native actors");
+  } else {
   /* Reuse E02/E87's real stage1 enemy approach; do not supply a contact.
    * Existing qualified class39/item12 constructors provide the two distinct
    * support descriptors. Their actual native results remain unsupplied. */
@@ -101,14 +111,15 @@ static void coop_native_suspend_check(void) {
   frame(0);
   check(coop_word(g_ram+solid+0x20)==0xd164 && coop_word(g_ram+item_slot+0x20)==0xe6ba,
       "actual native constructors supply the qualified solid and small-platform rectangles");
-  size_t rn=RtlRollbackSaveToMemory(ready,cap);check(rn,"finite native source saves after real initialization");
-  for(unsigned target=0;target<5;++target) {
+  rn=RtlRollbackSaveToMemory(ready,cap);check(rn,"finite native source saves after real initialization");
+  }
+  for(unsigned target=prepared_slab?5:0;target<(prepared_slab?6u:5u);++target) {
     check(interp_bridge_add_pre_opcode_hook(coop_suspend_pcs[target],coop_suspend_observe),"finite native observer follows the existing ownership callback");
     for(unsigned pass=1;pass<=(target==2?1u:2u);++pass) {
       check(RtlRollbackLoadFromMemory(ready,rn),"finite native case restores the same actual initialized source");
       coop_suspend_target=target;coop_suspend_pass=target==2?0:pass;coop_suspend_armed=1;
       coop_suspend_hits=coop_suspend_rejected=0;
-      size_t bn=0;unsigned attempts=0,frame_before=0,input=SNES_PAD_Y|(SNES_PAD_RIGHT<<12)|(1u<<30);
+      size_t bn=0;unsigned attempts=0,frame_before=0,input=(prepared_slab?0:SNES_PAD_Y|(SNES_PAD_RIGHT<<12))|(1u<<30);
       AudioTraceStats audio;uint64_t prefix_start=0;
       for(;attempts<8 && !X2NativeFramePending(NULL);++attempts) {
         bn=RtlRollbackSaveToMemory(start,cap);check(bn,"uninterrupted comparison saves the actual next-frame source");
@@ -210,3 +221,4 @@ static void coop_native_suspend_check(void) {
   check(RtlRollbackLoadFromMemory(source,sn),"finite native continuation restores untouched source gameplay");
   free(source);free(ready);free(start);free(pending);free(expected);free(actual);free(coop_suspend_state);coop_suspend_state=NULL;
 }
+static void coop_native_suspend_check(void) {coop_native_suspend_source_check(false);}

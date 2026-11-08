@@ -8967,3 +8967,47 @@ grant and endpoint. Stop further work-skipping tuning after the two unsuccessful
 upload/draw hypotheses. The next decision uses the same current binary's original
 body-capsule control to verify the retained765 baseline before more code changes;
 the strict criterion is unchanged. No human-ready package or release is claimed.
+
+
+## E173: Charged Wheel qualifies; class51 exposes a separate P2 pinch omission
+
+Native28/sourcef4a0dd81db7707d2b586150f4e3f5e31f3a5b90c, engine91301ef3,
+frozenSHAbc7604ab20d741c21095a59b90eafc410dff8076a037f20d420fd2c50e856290,
+finishes fair Wheel contact and both-facing active-R jobs0/two markers/full tails.
+A single existing contact assist at nativeCE73 and all512 completed-world CF4E
+samples retain exact9-slot/24-field models, targetHP/mode, owner counters and
+reserve, original then both X seats. All have HP32->31, live83/charged253 and
+zero mismatches; private counterpart isolation and active24/late384 rollback pass.
+The earlier hardware-frame geometry retries and partial-update sample were a
+test bias, not a selected product regression. Active R retains original8->8
+refusal, both-facing96/96 models/pictures and exact0400 debit. Combined with
+accepted linked-primitive art, this closes WPN-015.
+
+The one native class51 candidate reaches genuine phase6/step2 after42 updates.
+Detached original X/imported-Zero contact controls invoke actual05:93B5 and kill
+HP5; separated controls do not. Co-op P1 matches in both rosters. P2 instead
+retains HP5/ALIVE through8 actual side-mask03 pinch contacts, while both native
+source controllers update once. This source-specific RTS predicate is not
+covered by class39's existing2A:C8C3 tail. DMG-011 reopens PASS->I for that gap;
+accepted class39, head-only and spike coverage is retained. No phase/force/
+collision/damage/death result was supplied. Source repaird466ed5 reuses the
+predicate/projection/return policy and admits its current-build continuation,
+without replaying AI/timers/allocators or adding state fields. Four new finite
+cuts reuse the existing full8-frame canonical/picture/PCM oracle (ab728bb);
+actual class51/class39/baseline/finite qualification is pending. Net counts
+remain228PASS/20I/36U=56open;284active/64OUT.
+
+Current timing3 original body control again observes765 with the exact131 hash,
+grant04 and native endpoint; its old interior effect counter then rejects.
+Generalized genuine effect/award observation is prepared independently of pan.
+Source analysis separates523 native capsule prelude calls and131 actual recorded
+countdown callbacks: co-op654 lacks the original Giga's111 paused calls. The
+9430 exclusivity guard treated native29:9503's capsule1F4F reservation as a
+competing player and blocked its scripted Giga. Source037c9c3/integrated4390c57
+permits only the live anchored X capsule movie with real1F63, preserving ordinary
+exclusivity; no timer/clock/result padding. Native29 builds0/frozenSHA256
+61b6fdc067a12cb14f32df20011e773b60cd8e92a83e8c45caceec3112ee29e5;
+its unchanged765/131/hash/grant/endpoint gate is running. Rejected physical-draw
+candidateba4a530 is reverted in the isolated integration; native upload policy
+is retained. Coherent timing4/d032a86/engine48 is building, not adopted. Shared
+pins and active engine913 remain; no human-ready package or release is claimed.

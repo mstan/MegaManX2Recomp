@@ -2489,6 +2489,7 @@ static void coop_capsule_probe(void) {
   const char *interrupt=getenv("MMX2_CAPSULE_INTERRUPT_PROBE");
   bool interrupt_movie=interrupt && !strcmp(interrupt,"movie");
   bool pan_probe=getenv("MMX2_CAPSULE_PAN_PROBE")!=NULL;
+  bool effect_probe=pan_probe || (!cooperative && !secret);
   if(pan_probe)check(arms && !fallen && !interrupt && !capsule_firelock && !absent_x,
       "stationary pan comparison uses the intact actual arms-capsule sequence");
   if(capsule_firelock)check(cooperative && body_capsule && !fallen && !absent_x && !getenv("MMX2_CAPSULE_INTERRUPT_PROBE"),"capsule fire-lock reuses only the qualified healthy body-capsule sequence");
@@ -2505,10 +2506,10 @@ static void coop_capsule_probe(void) {
   if(cooperative && arms && getenv("MMX2_ARMOR_PIT_PROBE"))g_ram[0x1fd0]|=6;
   /* As in the existing detached pit reference, retain original guest code
    * while routing its compiled boundaries through the same observer. */
-  if((secret || body_capsule || pan_probe) && !cooperative)X2CoopControllerSetRoutingEnabled(true);
+  if(!cooperative)X2CoopControllerSetRoutingEnabled(true);
   if(pan_probe)check(interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_capsule_pan_observe),
       "original capsule pan observes the actual completed native world update");
-  if(pan_probe)check(interp_bridge_add_pre_opcode_hook(0x08c690,coop_capsule_effect_observe) &&
+  if(effect_probe)check(interp_bridge_add_pre_opcode_hook(0x08c690,coop_capsule_effect_observe) &&
       interp_bridge_add_pre_opcode_hook(0x08c673,coop_capsule_effect_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00d859,coop_capsule_effect_observe),"capsule effect observation reuses actual animation and draw gateways");
   memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
@@ -2551,7 +2552,7 @@ static void coop_capsule_probe(void) {
   for(;elapsed<3000;++elapsed) {frame(0);if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && coop_checkpoint<0)break;}
   if(stage==7)memcpy(checkpoint,original_checkpoint,sizeof(original_checkpoint));
   check(elapsed<3000 && g_ram[0x1fb4]==checkpoint_index,"original capsule probe reaches the positioned native checkpoint");
-  if(pan_probe)check(X2CoopControllerRoutingEnabled(),"native capsule loader preserves actual observer routing");
+  if(effect_probe)check(X2CoopControllerRoutingEnabled(),"native capsule loader preserves actual observer routing");
   uint8_t *body=g_ram+X2_COOP_BODY;
   /* Native class4D chooses the original position/index from06:D6F1/D721.
    * Preserve actual arrival, physics and capsule contact. */
@@ -2695,6 +2696,8 @@ capsule_x_contact: ;
    * contact, movie and release; neither origin nor targets are supplied. */
   if(pan_probe) {
     memset(&capsule_pan,0,sizeof(capsule_pan));capsule_pan.active=true;capsule_pan.cooperative=cooperative;
+  }
+  if(effect_probe) {
     memset(&capsule_native_effect,0,sizeof(capsule_native_effect));capsule_native_effect.active=true;
   }
   for(unsigned tick=0;tick<3000;++tick) {
@@ -2832,9 +2835,9 @@ capsule_x_contact: ;
         (z[0x27]&127)==5 && energy==7,"capsule keeps X ownership and returns its living partner with personal inventory");
     }
   } else if(!secret)check(capsule_effect_calls && capsule_grant_calls,"detached original calls its actual native armor effect and grant");
-  if(pan_probe) {
-    check(capsule_native_effect.started && capsule_native_effect.awarded,
+  if(effect_probe)check(capsule_native_effect.started && capsule_native_effect.awarded,
         "same real native armor effect initializes its graph and performs the actual unearned-to-earned award");
+  if(pan_probe) {
     printf("Native capsule pan prerequisite: updates=%u stationary=%u positive=%u/%u negative=%u/%u target_changes=%u final_camera=%u,%u final_limits=%u/%u/%u/%u final_targets=%u/%u/%u/%u\n",
         capsule_pan.updates,capsule_pan.stationary,capsule_pan.positive[0],capsule_pan.positive[1],capsule_pan.negative[0],capsule_pan.negative[1],capsule_pan.target_changes,
         capsule_pan.last.camera[0],capsule_pan.last.camera[1],capsule_pan.last.limits[0],capsule_pan.last.limits[1],capsule_pan.last.limits[2],capsule_pan.last.limits[3],
@@ -2855,7 +2858,7 @@ capsule_x_contact: ;
   if(pan_probe && cooperative) {X2CoopViewsConfigure(prior_independent);check(X2Display_SetFixedAspect(prior_aspect),"capsule pan restores its caller's camera policy");}
   check((cooperative || X2CoopRuntimeAttach(&coop_context,coop_zero_assets)) && RtlLoadSnapshotFromMemory(saved,n),
       "original capsule-location probe restores the co-op scene");free(saved);
-  if(pan_probe)X2CoopControllerSetRoutingEnabled(routing);
+  if(effect_probe)X2CoopControllerSetRoutingEnabled(routing);
 }
 static void coop_chaser_tether_check(unsigned seat,const void *mounted,size_t n) {
   const size_t cap=2u*1024u*1024u;uint8_t *after=malloc(cap);
@@ -5622,6 +5625,8 @@ int main(int argc,char **argv) {
           "both rosters retain original item17 initial horizontal support/carry; later parent-controlled phases remain unverified":
           "both rosters retain genuine custom-lift boarding, isolated carry and resources");
       if(getenv("MMX2_CRUSH_CONTACT_PROBE"))check(coop_crush_seen==15 && !coop_crush_bad,"both characters and seats retain actual native crush geometry, victim isolation and resources");
+      if(getenv("MMX2_CRUSH_CLASS51_SUSPEND"))check((coop_suspend_seen[0]&3072)==3072 && (coop_suspend_seen[1]&3072)==3072,
+          "both rosters retain exact current-build native class51 RTS futures through both real predicate passes");
       if(getenv("MMX2_SPIKE_CONTACT_PROBE"))check(coop_spike_seen==15 && !coop_spike_bad,"both characters and seats retain actual native spike geometry, victim isolation and resources");
       if(getenv("MMX2_JOIN_HAZARD_PROBE")) {
         unsigned kind=!strcmp(getenv("MMX2_JOIN_HAZARD_PROBE"),"oneway");

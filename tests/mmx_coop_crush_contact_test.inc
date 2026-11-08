@@ -14,17 +14,15 @@ static void coop_crush_observe(CpuState *cpu,uint32_t pc) {
     check(!coop_crush_actor_updates[actor] || coop_crush_actor_world[actor]!=world,
         "each class51 source controller reaches its native world tail once per actual world update");
     ++coop_crush_actor_updates[actor];coop_crush_actor_world[actor]=world;
-    if(!(g_ram[X2_COOP_BODY+0x27]&127) && g_ram[X2_COOP_BODY+0xa3]==0x8c) {
-      /* At this real tail the indexed JSR has returned. With no top rider,
-       * its consumed inner JSL frame is still exactly93C9/05 atS-4..S-2.
-       * Only the selected phase06's93B5 path supplies this fatal result;
-       * the native class51 prefix suppresses generic underside crushing. */
-      check(cpu->S>=4 && (g_ram[cpu->D+0x2c]&128) && !(g_ram[cpu->D+0x2c]&1) &&
-          g_ram[cpu->D+2]==6 && g_ram[cpu->D+3]==2 &&
-          coop_word(g_ram+cpu->S-4)==0x93c9 && (g_ram[cpu->S-2]&127)==5,
-          "actual class51 fatal tail retains its genuine05:93C6 JSL return and native downward phase");
-      ++coop_crush_caller[seat];coop_crush_y[seat]=coop_word(g_ram+X2_COOP_BODY+8);
-    }
+  } else if((pc&0x7fffff)==0x0593c6) {
+    /* The repaired production predicate now runs natively for each seat.
+     * Observe the actual JSL before the exit can settle death/change anchor;
+     * the existing independent HP/lifecycle verdict still requires its hit. */
+    check(coop_crush_class51 && (cpu->A&255)==0x7f && g_ram[0x9fe]==0x7f &&
+        ((g_ram[X2_COOP_BODY+0x2b]|g_ram[X2_COOP_BODY+0x2c])&3)==3 &&
+        (g_ram[cpu->D+0x2c]&128) && g_ram[cpu->D+2]==6 && g_ram[cpu->D+3]==2,
+        "actual class51 native93B5 predicate reaches its real93C6 fatal JSL for the projected victim");
+    ++coop_crush_caller[seat];coop_crush_y[seat]=coop_word(g_ram+X2_COOP_BODY+8);
   } else if((pc&65535)==0xccfe)++coop_crush_under[seat];
   else if((pc&65535)==0xccd7) {
     ++coop_crush_side[seat];
@@ -41,8 +39,9 @@ static void coop_crush_contact_check(void) {
   bool pinch=getenv("MMX2_CRUSH_PINCH_PROBE")!=NULL;
   coop_crush_class51=getenv("MMX2_CRUSH_CLASS51_PROBE")!=NULL;
   check(!coop_crush_class51 || pinch,"class51 reuses only the existing lateral-pinch gate");
-  if(coop_crush_class51)check(interp_bridge_add_pre_opcode_hook(0x00d834,coop_crush_observe),
-      "class51 observes its existing routed native world tail without changing execution routing");
+  if(coop_crush_class51)check(interp_bridge_add_pre_opcode_hook(0x00d834,coop_crush_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x0593c6,coop_crush_observe),
+      "class51 observes its world tail and the production-routed real native fatal caller");
   check(interp_bridge_add_pre_opcode_hook(0x08ccfe,coop_crush_observe) && interp_bridge_add_pre_opcode_hook(0x08cd0b,coop_crush_observe),"crush observes two boundaries inside the already routed native solid helper");
   if(pinch)check(interp_bridge_add_pre_opcode_hook(0x08ccd7,coop_crush_observe),"lateral pinch observes actual native side flags at the existing routed helper");
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*ready=malloc(cap);
@@ -160,6 +159,8 @@ static void coop_crush_contact_check(void) {
       check(tile==0x13 || (tile>=0x34 && tile<=0x3d),"native crush floor is a real non-hazard static support");
       uint8_t reserves[2][X2_COOP_ENERGY_BYTES];
       if(!stock) {X2CoopContextCapture(&coop_context,g_ram);for(unsigned p=0;p<2;++p)memcpy(reserves[p],coop_context.players[p].energy,X2_COOP_ENERGY_BYTES);}
+      if(coop_crush_class51 && getenv("MMX2_CRUSH_CLASS51_SUSPEND") && !stock && contact && seat==1)
+        coop_native_suspend_source_check(true);
       memset(coop_crush_under,0,sizeof(coop_crush_under));memset(coop_crush_fatal,0,sizeof(coop_crush_fatal));memset(coop_crush_side,0,sizeof(coop_crush_side));memset(coop_crush_pinch,0,sizeof(coop_crush_pinch));memset(coop_crush_y,0,sizeof(coop_crush_y));coop_crush_slot=d;coop_crush_other_slot=twin;
       memset(coop_crush_caller,0,sizeof(coop_crush_caller));memset(coop_crush_actor_updates,0,sizeof(coop_crush_actor_updates));
       unsigned tick=0;
