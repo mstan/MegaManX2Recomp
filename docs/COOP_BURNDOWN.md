@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,203 passes,81 open** (42 acceptance items awaiting known repairs and39
+items,205 passes,79 open** (40 acceptance items awaiting known repairs and39
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -7983,3 +7983,43 @@ prerequisite and a printf argument; this was not a product failure.
 Retain final diagnostic binary, exact jobs/logs/results and existing owned
 SERVER runtime for repair. The preliminary binary is disposable once its
 exact source/hash/raw evidence are retained and ownership/running guards pass.
+
+## E154: Native bike7C/7D are exact already-qualified graph tails
+
+Native X2 group0 directory2F:A222 contains7B offset013B,7C013E and7D0141.
+The exact original11-byte sequence is08 00 68 08 00 6A 08 80 69 FD FF.
+Thus7C begins at7B's second native8-tick record, and7D at its final native
+record and loop. They introduce no different native pose, palette, duration,
+loop handler, sprite geometry or original-X3 presentation path. This identifies
+the actual data relationship; absence of immediate7C/7D callers is not the
+basis for acceptance, and no unsupported generic X3 graph alias is added.
+
+The current Windows component executable built frombaf2499 checks the verified
+original X2 ROM identity, exact root/offsets/full record bytes and deliberate
+absence of generic7B/7C/7D aliases. pilot-tail-build-result.json and
+pilot-tail-map-result.json both exit0. Component binary SHA256
+2539a28a926886337103bd3c19fe81c81c0795ecf5d8ae014eb3e126aa330251.
+The original X3 asset payload and importer are unchanged; existing verified
+zero-reference.bin is reused without another ROM/cache inventory or extraction.
+
+Actual X2 gameplay acceptance is reused from E30 and E37, whose relevant
+native renderer/presenter paths have no behavioral change. E30 executes all
+three7B native records68/6A/69 and verifies523 native/Zero rider samples,
+original source pixels/facing/helmet alignment,691-update original/co-op
+choreography, composed OAM restoration and actual8-update rollback in both
+rosters. E30/E15's both-seat native Chaser controls and E37's native pilot
+ground/jump/fire art retain both pilot roles and original-Zero presentation.
+The renderer selects this helmet crop by native pose/group, not by which
+of these three directory pointers started the byte-identical tail. Direct7C/
+7D requests are not newly observed; this is an exact same-handler/data
+subsequence disposition using already-measured X2 behavior, not source-only
+similarity to X1, a new graph guess or a new gameplay matrix.
+
+ZER-016 and ZER-017 move I->PASS. Current284active=205PASS+40I+39U=79open;
+64 historical OUT unchanged. Generic mapping stays127/133 because native
+vehicle presentation is deliberately separate. Original audio, low passages,
+other implementation gaps and human/release acceptance remain open. Production
+behavior/pins/formats are unchanged at9929f22/X2RS19/X2CC10; the runtime change
+inbaf2499 is explanatory comment only. No ROM/save/settings/delivery changes,
+owner-facing game launch or source-derived output is committed. Stop searching
+for another full-body graph or guessed alias for these identified tails.
