@@ -1,10 +1,84 @@
 /* RES-009: original authored collectibles and their native allocated slots. */
-typedef struct AcquiredTankReference {uint8_t upgrades,tanks[4];unsigned new_slot;} AcquiredTankReference;
+typedef struct AcquiredTankReference {uint8_t upgrades,tanks[4];unsigned new_slot,visit_flag;uint8_t visit_values[3];} AcquiredTankReference;
+static unsigned coop_subtank_visit_seen;
+static unsigned coop_subtank_visit_inside(bool stock) {
+  unsigned inside=0;
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    X2CoopView v=stock?(X2CoopView){coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),0}:
+        X2CoopViewsForPlayer(g_ram,&coop_context,seat,false);
+    /* DBEF is a kind0 scripted record: retain its actual native-size
+     * activation rectangle, not the hostile retry record's extra margins. */
+    if(2168>=v.x && 2168<v.x+256 && 575>=v.y-32 && 575<v.y+256)inside|=1u<<seat;
+  }
+  return inside;
+}
+static unsigned coop_subtank_visit_pool(unsigned flag) {
+  unsigned count=0;
+  for(unsigned d=0x1518;d<0x1818;d+=48)
+    count+=g_ram[d] && g_ram[d+10]==5 && g_ram[d+11]==0x40 && coop_word(g_ram+d+12)==flag;
+  return count;
+}
+static void coop_subtank_collected_visits(bool stock,unsigned collector,AcquiredTankReference *reference) {
+  unsigned flag=reference->visit_flag,lives=g_ram[0x1fb3],hp[2]={0};uint8_t energy[2][X2_COOP_ENERGY_BYTES]={{0}};
+  check(flag>=0xfa00 && flag<=0xfffb && coop_word(g_ram+flag+3)==0xdbef && reference->new_slot<4,
+      "collected visit retains the actual DBEF native record and genuinely earned tank slot");
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+    hp[seat]=body[0x27]&127;
+    const uint8_t *e=stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+    memcpy(energy[seat],e,sizeof(energy[seat]));
+  }
+  unsigned one_view=0;
+  for(unsigned phase=0;phase<3;++phase) {
+    unsigned ticks=0;
+    if(phase==0 && !stock) {
+      for(;ticks<320;++ticks) {
+        unsigned inside=coop_subtank_visit_inside(false);
+        if(inside==(1u<<(collector^1))) {one_view=1;break;}
+        coop_view_native_step(SNES_PAD_RIGHT<<(collector*12),false);
+      }
+    } else if(phase) {
+      for(;ticks<320;++ticks) {
+        unsigned inside=coop_subtank_visit_inside(stock);
+        if(phase==1?!inside:inside==(stock?1u:3u))break;
+        unsigned pad=phase==1?SNES_PAD_RIGHT:SNES_PAD_LEFT;
+        coop_view_native_step(stock?pad:pad|(pad<<12),stock);
+      }
+    }
+    printf("Native collected SubTank visit: stock=%u roster=%u collector=%u phase=%u ticks=%u inside=%u stream=%04x/%02x owned=%02x tank=%02x pool=%u views=%u,%u\n",
+        stock,coop_context.players[0].character,collector,phase,ticks,coop_subtank_visit_inside(stock),flag,g_ram[flag],g_ram[0x1fd0],
+        g_ram[0x1fb6+reference->new_slot],coop_subtank_visit_pool(flag),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+    check(ticks<320,"ordinary native movement reaches the collected-item visit boundary before any independent flag decision");
+    if(stock)reference->visit_values[phase]=g_ram[flag];
+    for(unsigned wait=0;wait<120;++wait) {
+      if(g_ram[flag]!=reference->visit_values[phase] || g_ram[0x1fd0]!=reference->upgrades ||
+          memcmp(g_ram+0x1fb6,reference->tanks,4) || coop_subtank_visit_pool(flag) || g_ram[0x1fb3]!=lives)
+        check(false,"collected SubTank keeps the original complete record flag, actual native80 ownership and finite pool absence");
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+        const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+        const uint8_t *e=stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+        if((body[0x27]&127)!=hp[seat] || memcmp(e,energy[seat],sizeof(energy[seat])) ||
+            (!stock && coop_context.players[seat].status!=X2_COOP_ALIVE))check(false,"collected-item visits preserve each actual living body and all private weapon reserves");
+      }
+      coop_view_native_step(0,stock);
+    }
+    if(!stock) {
+      check(X2CoopViewsSeen(flag)==(phase!=1),"actual independent visit history rearms only outside both collected-item rectangles");
+      coop_combat_replay("real collected-item boundary, native ownership and independent visit history survive rollback");
+    }
+  }
+  if(!stock) {
+    check(one_view,"actual collected-item departure separately exercises one occupied view before both leave");
+    coop_subtank_visit_seen|=1u<<(coop_context.players[0].character*2+collector);
+  }
+}
 static AcquiredTankReference coop_subtank_original_reference(unsigned item,unsigned x,unsigned y) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"actual SubTank reference allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);
   check(n && X2CoopRuntimeDetach(),"actual SubTank uses detached original grant reference");
   uint8_t before=g_ram[0x1fd0],before_tanks[4],flag=g_ram[item+11]&240,energy[X2_COOP_ENERGY_BYTES];
+  bool visits=getenv("MMX2_SUBTANK_INDEPENDENT_PROBE")!=NULL;
+  unsigned visit_flag=visits?coop_word(g_ram+item+12):0;
   memcpy(before_tanks,g_ram+0x1fb6,4);memcpy(energy,g_ram+X2_COOP_ENERGY,sizeof(energy));
   check(flag && !(flag&(flag-1)) && !(before&flag),"original authored tank starts without its own collected flag");
   unsigned lives=g_ram[0x1fb3];g_ram[X2_COOP_BODY+0x27]=(uint8_t)(128|g_ram[0x1fd1]);g_ram[X2_COOP_BODY+0x28]=128;
@@ -21,6 +95,7 @@ static AcquiredTankReference coop_subtank_original_reference(unsigned item,unsig
   check(!g_ram[item] && !g_ram[0x1f2b] && result.upgrades==(before|flag) && added==1 && g_ram[0x1fb3]==lives,
       "original authored SubTank grants its own collected flag and one empty tank");
   check(!memcmp(energy,g_ram+X2_COOP_ENERGY,sizeof(energy)),"original SubTank grant preserves native weapon inventory");
+  if(visits) {result.visit_flag=visit_flag;coop_subtank_collected_visits(true,0,&result);}
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(saved,n),
       "original SubTank comparison restores genuinely uncollected co-op room");free(saved);return result;
 }

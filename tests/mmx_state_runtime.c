@@ -88,6 +88,7 @@ static void coop_item_update_observe(CpuState *cpu,uint32_t pc) {
   else if(cpu->D==coop_item_probe_slot)++coop_item_updates;
 }
 static void coop_combat_replay(const char *name);
+static void coop_view_native_step(unsigned input,bool stock);
 static void coop_special_art_sample(unsigned seat,unsigned stats[5],bool uppercut);
 static void coop_shoryuken_check(const void *ready,size_t n);
 static void coop_giga_target_check(const void *ready,size_t n,unsigned target);
@@ -2274,6 +2275,8 @@ static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
 #include "mmx_coop_subtank_acquired_test.inc"
 static void coop_upgrade_lock_probe(bool tank) {
   bool acquired_tank=tank && getenv("MMX2_SUBTANK_EARNED_PROBE");
+  bool independent_tank=getenv("MMX2_SUBTANK_INDEPENDENT_PROBE")!=NULL;
+  bool prior_independent=X2CoopViewsIndependent();const char *prior_aspect=X2Display_GetFixedAspect();
   /* Original stage1 events29:D69A (heart0B/sub1 at1008/597) and
    * 29:DBEF (subtank05/sub40 at2168/575, stage2). Reuse the
    * supported checkpoint positioning prerequisite, leaving the event,
@@ -2286,6 +2289,8 @@ static void coop_upgrade_lock_probe(bool tank) {
   static const unsigned sites[][4]={{2,2168,575,0x40},{3,1912,1378,0x80},{4,56,2098,0x20},{5,3274,182,0x10}};
   unsigned site=acquired_tank && getenv("MMX2_SUBTANK_SITE")?(unsigned)atoi(getenv("MMX2_SUBTANK_SITE")):0;
   check(site<4,"actual tank fixture selects an authored original site");
+  if(independent_tank)check(acquired_tank && !site && X2Display_SetFixedAspect("native"),
+      "independent collected-item check reuses only the original-positive stage2 DBEF SubTank source");
   unsigned stage=tank?sites[site][0]:1,pickup_x=tank?sites[site][1]:1008,pickup_y=tank?sites[site][2]:597;
   unsigned tank_flag=sites[site][3],arrival_x=pickup_x<128?pickup_x+96:pickup_x-80,camera_x=pickup_x<160?0:pickup_x-160;
   /* Site3's measured terrain has a solid left wall and clear floor to the
@@ -2389,6 +2394,7 @@ static void coop_upgrade_lock_probe(bool tank) {
   for(int dead=3;dead>=0;--dead) {
     if((getenv("MMX2_HEART_HUD_PROBE") || acquired_tank) && dead<2)continue;
     check(RtlLoadSnapshotFromMemory(ready,rn),"each heart-lock victim restores original uncollected event");
+    if(independent_tank)X2CoopViewsConfigure(true);
     unsigned live=dead<2?dead^1:(unsigned)dead-2,lives=g_ram[0x1fb3],maximum=g_ram[0x1fd1],reserve=g_ram[0x1fb6];
     uint16_t inventory[2][X2_COOP_ENERGY_BYTES/2];
     if(acquired_tank) {
@@ -2456,9 +2462,11 @@ static void coop_upgrade_lock_probe(bool tank) {
         for(unsigned w=0;w<X2_COOP_ENERGY_BYTES/2;++w)check((coop_word(e+w*2)&0x3fff)==inventory[seat][w],
             "actual SubTank grant retains all9 personal meters and fractions");
       }
+      if(independent_tank)coop_subtank_collected_visits(false,live,&tank_reference);
       coop_acquired_subtank_menu_check(&tank_reference);
     }
   }
+  if(independent_tank) {X2CoopViewsConfigure(prior_independent);check(X2Display_SetFixedAspect(prior_aspect),"collected-item check restores its caller's independent/aspect policy");}
   check(RtlLoadSnapshotFromMemory(saved,n),"heart qualification restores original scene and native inventory");free(saved);free(ready);
 }
 #include "mmx_coop_capsule_fallen_test.inc"
@@ -5636,6 +5644,8 @@ int main(int argc,char **argv) {
       }
       if(getenv("MMX2_WHEEL_DROP_PROBE"))check(coop_drop_seen==63 && !coop_drop_bad,"both rosters retain native floor-loss/drop/landing and landing-frame input timing for both players");
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
+      if(getenv("MMX2_SUBTANK_INDEPENDENT_PROBE"))check(coop_subtank_visit_seen==15,
+          "both actual SubTank collectors and rosters preserve native collected flags through independent view visits");
       if(getenv("MMX2_CAPSULE_PAN_PROBE") && getenv("MMX2_CAPSULE_COOP"))check(capsule_pan_seen==3,
           "both roster assignments qualify actual independent native capsule pans and release");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
