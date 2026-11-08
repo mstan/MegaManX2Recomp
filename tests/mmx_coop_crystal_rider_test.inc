@@ -5,18 +5,39 @@ static int coop_crystal_original_top;
 static bool coop_crystal_fire_diagnostic,coop_crystal_fire_stock;
 static unsigned coop_crystal_fire_caster,coop_crystal_fire_entries,coop_crystal_fire_allocations;
 static bool coop_crystal_approach_protection,coop_crystal_recovered_controller;
+static unsigned coop_crystal_ready_action=~0u;
+static void coop_crystal_fire_path(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(!coop_crystal_approach_protection || cpu->D!=X2_COOP_BODY ||
+      (!coop_crystal_fire_stock && coop_context.current!=coop_crystal_fire_caster))return;
+  const uint8_t *b=g_ram+X2_COOP_BODY;unsigned action=b[2];
+  /* 9631 is the actual native action dispatch, after5E's support fold.
+   * Idle96D1 checks ground BEFORE Fire and otherwise returns throughBA25.
+   * Initialized fall98CD and landing999B check Fire before their terrain/
+   * landing transitions. Observe a real eligible path, never set its action. */
+  if(b[1]==2 && b[3]==2 && (b[0x27]&127) &&
+      !(coop_word(b+0x36)&0x4000) && !(coop_word(b+0x3a)&0x4000) &&
+      ((action==0 && (b[0x5e]&4)) || action==8 || action==0x0a))coop_crystal_ready_action=action;
+}
 static void coop_crystal_approach_guard(CpuState *cpu,uint32_t pc) {
   if(!coop_crystal_approach_protection || cpu->D!=X2_COOP_BODY)return;
   /* As in the qualified LAN approach, native D752 tests88/8A, not28.
    * Clear only the approach bit before943C folds88 into the Fire/input
    * guards, and rearm it after actual controller work. Native hurt/recovery
-   * and inputs still run; this bracket owns no host-only pending state. */
-  if((pc&65535)==0x9430)g_ram[X2_COOP_BODY+0x88]&=127;
+   * and inputs still run; protection is carried by the native body. */
+  if((pc&65535)==0x9430) {
+    if(coop_crystal_fire_stock || coop_context.current==coop_crystal_fire_caster) {
+      coop_crystal_ready_action=~0u;coop_crystal_recovered_controller=false;
+    }
+    g_ram[X2_COOP_BODY+0x88]&=127;
+  }
   else {
     const uint8_t *b=g_ram+X2_COOP_BODY;
-    if((coop_crystal_fire_stock || coop_context.current==coop_crystal_fire_caster) &&
-        b[1]==2 && b[2]<=0x0a && !(b[2]&1) && b[3]==2 && (b[0x27]&127) &&
-        !(coop_word(b+0x36)&0x4000) && !(coop_word(b+0x3a)&0x4000))coop_crystal_recovered_controller=true;
+    if(coop_crystal_fire_stock || coop_context.current==coop_crystal_fire_caster)
+      coop_crystal_recovered_controller=coop_crystal_ready_action!=~0u && b[1]==2 &&
+          b[2]==coop_crystal_ready_action && b[3]==2 && (b[0x27]&127) &&
+          !(coop_word(b+0x36)&0x4000) && !(coop_word(b+0x3a)&0x4000) &&
+          (b[2]!=0 || ((b[0x2b]|b[0x2c])&4));
     g_ram[X2_COOP_BODY+0x88]|=128;
   }
 }
@@ -53,7 +74,8 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
   check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe),"real Crystal support result observation registers");
   check(interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_approach_guard) &&
-      interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_approach_guard),"Crystal approach protection leaves native controller, Fire and recovery work unblocked");
+      interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_approach_guard) &&
+      interp_bridge_add_pre_opcode_hook(0x089631,coop_crystal_fire_path),"Crystal approach observes the actual native Fire path without blocking controller or recovery work");
   bool diagnostic=getenv("MMX2_CRYSTAL_FIRE_DIAGNOSTIC")!=NULL;
   if(diagnostic)check(interp_bridge_add_pre_opcode_hook(0x08b79a,coop_crystal_fire_observe) &&
       interp_bridge_add_pre_opcode_hook(0x08b6e7,coop_crystal_fire_observe) &&
@@ -101,9 +123,10 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     }
     /* Action0E dispatches to99CD/9A1A: hurt consumes the incoming native
      * edge without a Fire call. Wait only for actual recovery into an
-     * initialized ordinary motion, with Y released. Recovered action0A at
-     *999B..99A7 requires a fresh3B/40 edge before callingB6E7. */
-    coop_crystal_fire_stock=stock;coop_crystal_fire_caster=caster;coop_crystal_recovered_controller=false;
+     * initialized Fire path, with Y released, which remains in that path
+     * through controller completion. Idle additionally needs actual post-
+     * terrain support, so its next input cannot be spent onBA25's fall. */
+    coop_crystal_fire_stock=stock;coop_crystal_fire_caster=caster;coop_crystal_recovered_controller=false;coop_crystal_ready_action=~0u;
     uint8_t recovery_hp[2];uint16_t recovery_energy[2][9];unsigned recovery_lives=g_ram[0x1fb3],recovery=0;
     for(unsigned seat=0;seat<2;++seat) {
       recovery_hp[seat]=coop_hurt_body(seat)[0x27]&127;
@@ -114,12 +137,12 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     do {
       coop_hit_frame(enemy,0,stock,false);++recovery;
       const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
-      recovered=coop_crystal_recovered_controller && b[1]==2 && b[2]<=0x0a && !(b[2]&1) && b[3]==2 && (b[0x27]&127) &&
+      recovered=coop_crystal_recovered_controller && b[1]==2 && b[2]==coop_crystal_ready_action && b[3]==2 && (b[0x27]&127) &&
           !(coop_word(b+0x36)&0x4000) && !(coop_word(b+0x3a)&0x4000);
     } while(!recovered && recovery<160);
-    printf("Native Crystal recovered Fire source: roster=%u stock=%u caster=%u neutral_frames=%u action=%02x/%02x/%02x held=%04x edge=%04x\n",
+    printf("Native Crystal recovered Fire source: roster=%u stock=%u caster=%u neutral_frames=%u action=%02x/%02x/%02x held=%04x edge=%04x fire_path=%02x support5E=%02x support_now=%02x\n",
         coop_context.players[0].character,stock,caster,recovery,coop_hurt_body(caster)[1],coop_hurt_body(caster)[2],coop_hurt_body(caster)[3],
-        coop_word(coop_hurt_body(caster)+0x36),coop_word(coop_hurt_body(caster)+0x3a));
+        coop_word(coop_hurt_body(caster)+0x36),coop_word(coop_hurt_body(caster)+0x3a),coop_crystal_ready_action,coop_hurt_body(caster)[0x5e],coop_hurt_body(caster)[0x2b]|coop_hurt_body(caster)[0x2c]);
     check(recovered,"Crystal Fire begins after actual native hurt recovery and neutral input, without supplied action or health");
     for(unsigned seat=0;seat<2;++seat) {
       bool unchanged=(coop_hurt_body(seat)[0x27]&127)==recovery_hp[seat];
