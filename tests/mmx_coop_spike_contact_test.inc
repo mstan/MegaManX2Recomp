@@ -14,17 +14,18 @@ static void coop_spike_contact_check(void) {
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n,"native loaded spike scene saves");
   unsigned wanted=0x3f,sx=0,sy=0,best=~0u,origin_x=coop_word(g_ram+X2_COOP_BODY+5),origin_y=coop_word(g_ram+X2_COOP_BODY+8);
   unsigned left=coop_word(g_ram+0x1e66),right=coop_word(g_ram+0x1e68)+256;
-  unsigned top=coop_word(g_ram+0x1e6a),bottom=coop_word(g_ram+0x1e6c)+224;
+  unsigned top=coop_word(g_ram+0x1e6a),bottom=coop_word(g_ram+0x1e6c)+224,cells=0;
   if(right>8192)right=8192;if(bottom>8192)bottom=8192;
   /* One bounded loaded-stage search, never a whole-game content inventory. */
   for(unsigned y=(top+63)&~15u;y+16<bottom;y+=16)for(unsigned x=(left+31)&~15u;x+48<right;x+=16) {
     unsigned px=x+8;
-    if(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,px,y)!=(int)wanted ||
-        !coop_spike_clear(px,y-29) || !coop_spike_clear(px+32,y-48))continue;
+    if(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,px,y)!=(int)wanted)continue;
+    ++cells;
+    if(!coop_spike_clear(px,y-29) || !coop_spike_clear(px+32,y-48))continue;
     unsigned distance=(unsigned)(abs((int)px-(int)origin_x)+abs((int)y-(int)origin_y));
     if(distance<best) {best=distance;sx=px;sy=y;}
   }
-  printf("Native spike prerequisite: roster=%u class=%02x xy=%u,%u loaded_bounds=%u..%u/%u..%u distance=%u\n",coop_context.players[0].character,wanted,sx,sy,left,right,top,bottom,best);
+  printf("Native spike prerequisite: roster=%u class=%02x xy=%u,%u loaded_bounds=%u..%u/%u..%u cells=%u distance=%u\n",coop_context.players[0].character,wanted,sx,sy,left,right,top,bottom,cells,best);
   check(sx && sy,"existing loaded native scene contains one actual spike cell with clear body approaches");
   for(unsigned seat=0;seat<2;++seat) {
     unsigned damage[3][2]={{0}},queries[3][2]={{0}},ys[3][2]={{0}};

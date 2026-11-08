@@ -2455,7 +2455,7 @@ static void coop_capsule_probe(void) {
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
     if(getenv("MMX2_SPIKE_CONTACT_PROBE")) {
-      check(stage==6,"spike comparison reuses the existing native head-capsule checkpoint");coop_spike_contact_check();
+      check(stage==7,"spike comparison reuses the existing native leg-capsule checkpoint");coop_spike_contact_check();
       check(RtlLoadSnapshotFromMemory(saved,n),"spike comparison restores the original co-op scene");free(saved);return;
     }
     if(getenv("MMX2_WHEEL_BLOCK_PROBE")) {
