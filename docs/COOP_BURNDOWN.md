@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,209 passes,75 open** (36 acceptance items awaiting known repairs and39
+items,213 passes,71 open** (33 acceptance items awaiting known repairs and38
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -8180,3 +8180,67 @@ heal defect but does not claim the untested phase8/14 mapping path.
 
 Current209PASS/36I/39U=75open;64OUT unchanged. Other source repairs,
 independent-camera implementation, package and human/release gates remain.
+
+
+## E159: Qualify custom rider latches, Chaser return and independent presentation/agreement
+
+Native Windows source151f1ffe3c54178c10e0a2bcba14f3a981a43239, isolated
+engine490654327c6b5ba4fd88c4c85c948102cc9f9950, X2RS22/X2CC11. Frozen
+`mmx_repair_batch3_151f1ff.exe` SHA256
+e66916e7432835e5e280b5204b30bbecb52d403315b4bcedd2f9b28e7fe43089;
+source qualification9c5c6703bedaf35908465eaf7fdef0a4ff348b5d03650f1637363db333352222,
+loaded assets5670ff4020763a3e6464d3fda02b5522df2286e1843a3be77a29f472a0b3c160.
+`batch3-{item17,chaser-return,independent-native,bubble-precharge,zero-audio}-result.json`
+each finishes child0/two completion markers/full fresh-reset-plugin-resume tails.
+
+LIF-008 passes. Actual P1 withdrawal90/arrival28 completes beside the native
+P2 Chaser in both rosters: real floor823,5519, chassis793,5523, unshifted safe
+return819,5520, original owner1/pilot/lives2 retained. All16 native pilot
+samples ignore P1 input; P2 Right reaches748 versus braked722. Actual arrival/
+control rollback passes. Keep existing Rabbit/script-owner evidence.
+
+OBJ-006 passes using E157 vertical12 plus actual horizontal17. Both original
+character geometries and P1/P2/both/neither cases match:17 moves8 steps and
+carries each true rider7 after boarding, no non-rider carry;12 retains four
+vertical steps after its original delay. Native calls, resources/lives, eight
+rollbacks and full tails pass per gate. Later17 mode2 uses the same boxE714,
+2C80, native CC7F atE187 and CD2E atE19A; its motion helpers change only the
+platform's own state. The adapter selects by item kind/native helper, not
+caller/phase. This exact shared ownership path supports representative
+latch acceptance; later parent motion itself was not played, and its separate
+E19E camera writes/story transitions receive no pass.
+
+NET-022 passes. Genuine original inputs move X467/466px with native pan462/
+468. Independent views separate458/471px, stationary peer drift0; six BG1
+source samples per roster compare164448/164880 pixels, all nonblack, zero
+differences (CHR/palette phase0/0 only). Drawing either seat preserves exact
+canonical state;24-update alternate-view/extra-redraw replay preserves the
+full canonical future and both pictures. Actual history survives load/re-enable.
+BG2/transitions/authored pans/diagonal native admission/visit/pool gates remain.
+
+NET-020 passes. Existing actual local-Windows peer jobs
+`batch3-plan-{x,zero}-{agree,refuse}` finish child0; refusals are tick0/finished0
+and preserve offline options/resources. `batch3-net-independent-match` finishes
+child0, both peers600 frames with agreed boot/profile and no offline autosave.
+`batch3-net-camera-refusal` rejects independent/unified before0 on both.
+`batch3-net-profile-refusal-v2` finishes0: source151f1ff versus0079a7f
+(SHAde4eaf29f0b2148057194ca61647f2897b397c4d7cfe2a5f3c9912fcab3433e6)
+loads distinct actual qualificationsd0c45c72/8df8c90d and stops both at
+simulations0 without boot/profile agreement. One peer may receive BYE after
+the other rejects; v1's requirement for identical reason strings was a test
+ordering error. Corrected9c80fc8 requires differing actual loaded identities,
+at least one explicit execution-profile refusal and no simulation/agreement
+on either peer. These same-host tests do not imply LAN/WAN/gameplay acceptance.
+
+Partial findings earn no further passes. Bubble precharge now verifies native
+shared RNG births, timers/retirement and private masks with oracle_bad0, strict
+0240 reserves and rollback; full charged orbit/contact stays open. Original
+Zero charge/beam/saber delivery passes actual CPU/SPC/PCM phases; overlap
+setup incorrectly placed shared inventory bits into private meters and aborted
+before charging, corrected in52830b1, with no product-overlap verdict. Spike
+join setup fails before real withdrawal, not a hazardous-join verdict. Floor
+motion/landing now matches both seats; raw acceleration-only differences need
+matched native consumption-phase measurement. Capture trace proves correct
+construction tag2 but tag0 during pin: the child-to-parent forced96 handoff
+was discarded before the pin bit appeared; eb8ecd4 retains that binding,
+pending native qualification. Current213PASS/33I/38U=71open;64OUT unchanged.
