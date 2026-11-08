@@ -38,6 +38,8 @@ const X2CoopContext *X2CoopRuntimeVisibleContext(void);
 bool X2CoopRuntimePresentationView(unsigned seat,int *x,int *y);
 typedef struct X2CoopWorldDraw {uint8_t address[2],body[32],owner;} X2CoopWorldDraw;
 typedef struct X2CoopWorldDrawList {uint8_t count;X2CoopWorldDraw actors[128];} X2CoopWorldDrawList;
+/* True for actual submitted shots/linked parts whose CHR belongs to a seat. */
+bool X2CoopRuntimePrivateDraw(const X2CoopWorldDraw *draw);
 const X2CoopWorldDrawList *X2CoopRuntimeVisibleWorld(void);
 const X2ShotArt *X2CoopRuntimeVisibleShotArt(unsigned seat);
 /* Current-build snapshot suffix, including suspended native passes. An active

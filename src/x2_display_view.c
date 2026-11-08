@@ -209,6 +209,7 @@ static void world_objects(const Ppu *p){
   unsigned used=0;
   for(unsigned i=0;i<world->count && used<WORLD_PIECES;++i){
     const X2CoopWorldDraw *draw=&world->actors[i];const uint8_t *b=draw->body;
+    if(X2CoopRuntimePrivateDraw(draw))continue; /* Already uses its creator's private plane. */
     if(!b[0] || !b[0xe])continue;
     unsigned table,a,n,owner=draw->owner?draw->owner-1:2,address=word(draw->address);
     if(address==X2_COOP_BODY && owner<2 && context->players[owner].character==X2_COOP_ZERO)continue;

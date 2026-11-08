@@ -138,9 +138,9 @@ static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned 
     /* Native charge particles share the beam palette. Preserve their real
      * OAM output on both sides instead of misclassifying them as shot pixels. */
     coop_charged_grid(out,bx,by,-1,palettes);
-    PpuExtraObject shots[9];size_t count=0;
+    PpuExtraObject shots[128];size_t count=0;
     for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
-      const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot>=108+seat*9 && o->oamSlot<117+seat*9){check(count<9,"native charged private planes stay bounded");shots[count++]=*o;}
+      const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot>=108+seat*9 && o->oamSlot<117+seat*9){check(count<128,"native charged private submissions stay within the finite native draw list");shots[count++]=*o;}
     }
     unsigned first=PPU_objPriority(g_ppu)?(g_ppu->oamaddl&254):0;
     for(unsigned gy=0;gy<128;++gy) {

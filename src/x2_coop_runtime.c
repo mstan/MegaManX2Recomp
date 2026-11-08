@@ -64,13 +64,27 @@ enum { DEATH_ORBS=40 };
 static uint8_t queued_orbs[DEATH_ORBS][32],completed_orbs[DEATH_ORBS][32],visible_orbs[DEATH_ORBS][32];
 static uint16_t queued_orb_camera[2],completed_orb_camera[2],visible_orb_camera[2];
 static uint16_t orb_pixels[DEATH_ORBS][16*16];
-static uint16_t shot_pixels[2][9][256*256];
-static PpuExtraObject frame_objects[20+DEATH_ORBS];
+/* The native late draw list is bounded at128 descriptors. Auxiliary weapon
+ * parts occupy their own actual submissions, independently of nine shots. */
+static uint16_t shot_pixels[128][256*256];
+static PpuExtraObject frame_objects[131+DEATH_ORBS];
 static uint16_t hud_pixels[64*96];
 static bool has_hud;
 static int hidden_pilot=-1;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static bool auxiliary_address(unsigned d) {return d>=X2_COOP_AUX && d<X2_COOP_AUX+X2_COOP_AUX_BYTES && !((d-X2_COOP_AUX)%32);}
+static bool weapon_auxiliary(unsigned d,const uint8_t *body) {
+  if(d<0xb48 || d>=0xcc8 || (d-0xb48)%32)return false;
+  /* Native auxiliary dispatch F9EA:03->01849D (Chain47),05->018539
+   * (Buster54 history),07->018589 (Wheel46). Other auxiliary resources,
+   * including armor, charge particles and debris, retain native VRAM. */
+  return (body[10]==3 && body[0x16]==0x47) ||
+      (body[10]==5 && body[0x16]==0x54) || (body[10]==7 && body[0x16]==0x46);
+}
+bool X2CoopRuntimePrivateDraw(const X2CoopWorldDraw *draw) {
+  unsigned d=draw->address[0]|(unsigned)draw->address[1]<<8;
+  return draw->owner && (shot_address(d) || weapon_auxiliary(d,draw->body));
+}
 static bool effect_address(unsigned d) {return d>=0x1818 && d<0x1d18 && !((d-0x1818)%32);}
 static void death_orb_queue(CpuState *cpu,uint32_t pc) {
   if(!context)return;
@@ -404,9 +418,10 @@ static void view_actor_boundary(CpuState *cpu,uint32_t pc) {
   if(!select_player(seat))abort();context->anchor=(uint8_t)seat;
 }
 static void view_capture_boundary(CpuState *cpu,uint32_t pc) {
-  if(!context || !X2CoopViewsIndependent())return;
+  if(!context)return;
   unsigned at=pc&0x7fffff;
   if(at==0x00daff) {
+    if(!X2CoopViewsIndependent())return;
     if(!effect_address(cpu->X))return;
     unsigned owner=0;
     if(cpu->D==X2_COOP_BODY || shot_address(cpu->D) || auxiliary_address(cpu->D))owner=context->current+1;
@@ -416,9 +431,10 @@ static void view_capture_boundary(CpuState *cpu,uint32_t pc) {
   if(at==0x00d291){memset(&world_queued,0,sizeof(world_queued));return;}
   if(at==0x00d2aa){world_completed=world_queued;return;}
   if(at==0x7e2073){world_visible=world_completed;return;}
+  if(!X2CoopViewsIndependent())return;
   if(at!=0x00d42a || world_queued.count>=128)return;
   unsigned d=(cpu->D+cpu->X)&65535;
-  if(d>0x1fe0 || !g_ram[d] || !g_ram[d+0xe] || shot_address(d))return;
+  if(d>0x1fe0 || !g_ram[d] || !g_ram[d+0xe] || shot_address(d) || weapon_auxiliary(d,g_ram+d))return;
   if(auxiliary_address(d) && (context->players[context->current].status!=X2_COOP_ALIVE ||
       context->players[context->current].transport.phase))return;
   X2CoopWorldDraw *entry=&world_queued.actors[world_queued.count++];
@@ -1444,14 +1460,13 @@ static void chr(CpuState *cpu,uint32_t pc) {
   interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc9b6);
 }
 static void shot_queue(CpuState *cpu,uint32_t pc) {
-  (void)pc;
-  /* The original visibility test and $0E remain authoritative. Its late
-   * pointer queue cannot distinguish projected seats; private planes can. */
-  if(running() && shot_address(cpu->D))
+  /* Native shots retain actual successful pointer-queue admission and order.
+   * Imported saber geometry has its separate Zero presenter. */
+  if(running() && shot_address(cpu->D) && X2ZeroCombatOwns(g_ram,cpu->D))
     interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd8af);
 }
 static void auxiliary_queue_owner(CpuState *cpu,uint32_t pc) {
-  if(!running() || !auxiliary_address(cpu->D) || !context->current)return;
+  if(!running() || (!auxiliary_address(cpu->D) && !shot_address(cpu->D)) || !context->current)return;
   /* Each retail queue has32 two-byte pointers. Actor addresses use only
    * low WRAM; retain P2 in their unused high bit after the original STA.
    * This changes no native return register or flag, and WRAM snapshots
@@ -1611,9 +1626,9 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
   unsigned x=context->players[0].character==X2_COOP_X?0:1;
   if(at==0xd42a && !running() && !draw.pass) {
     unsigned pointer=(cpu->D+cpu->X)&65535;
-    if(auxiliary_address(pointer&32767)) {
+    if(auxiliary_address(pointer&32767) || shot_address(pointer&32767)) {
       cpu->X&=32767;
-      if((pointer>>15)!=context->anchor)
+      if(shot_address(pointer&32767) || (pointer>>15)!=context->anchor)
         interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xd49b);
       return;
     }
@@ -1627,7 +1642,7 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
   }
   if(at==0xd42a) {
     unsigned pointer=(cpu->D+cpu->X)&65535,actor=pointer&32767;
-    if(!auxiliary_address(actor) || (draw.pass && draw.pc==0xd3f9))return;
+    if((!auxiliary_address(actor) && !shot_address(actor)) || (draw.pass && draw.pc==0xd3f9))return;
     unsigned owner=pointer>>15;
     cpu->X&=32767;
     if(draw.pass || context->current!=context->anchor || controller.pass || terrain.pass || objects.pass || contact.pass || solid.pass)abort();
@@ -1635,8 +1650,23 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
         (life.scene && owner!=context->anchor)) {
       interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xd49b);return;
     }
+    /* Native D42A is the actual late descriptor submission. In particular,
+     * auxiliary05 reads Buster's real history at018539 and queues additional
+     * pieces; one final shot-body image cannot represent those primitives.
+     * Borrow its real owner, retain this exact descriptor in the existing
+     * canonical queued/completed/DMA-visible list, then suppress stale guest
+     * weapon CHR. No actor, history, culling or source update is replayed. */
+    if(!select_player(owner))abort();
+    if(shot_address(actor) || weapon_auxiliary(actor,g_ram+actor)) {
+      if(world_queued.count<128) {
+        X2CoopWorldDraw *entry=&world_queued.actors[world_queued.count++];
+        putword(entry->address,actor);memcpy(entry->body,g_ram+actor,32);entry->owner=(uint8_t)(owner+1);
+      }
+      if(!select_player(context->anchor))abort();
+      interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xd49b);return;
+    }
     draw.entry=X2CoopRegistersCapture(cpu);draw.pc=0xd42a;draw.pass=(uint8_t)(owner+1);
-    if(!select_player(owner))abort();return;
+    return;
   }
   if(at==0xd3f9) {
     /* The three armor objects are drawn directly, before the native body.
@@ -2058,29 +2088,13 @@ static size_t prepare_hud(size_t count) {
   }
   return count;
 }
-static unsigned shot_queue_rank(const uint8_t *shot) {
-  /* D88F puts queue10 first, followed by0,2,4,6,8 around the body.
-   * Charged Bubble's native script changes12 while orbit pieces overlap. */
-  unsigned queue=shot[0x12]&128?10:shot[0x12];
-  return queue==10?0:queue/2+1;
-}
-static unsigned shot_draw_rank(const X2CoopPlayer *p,unsigned slot) {
-  const uint8_t *shot=p->shots+slot*64;unsigned rank=0,queue=shot_queue_rank(shot);
-  for(unsigned i=0;i<9;++i) {
-    const uint8_t *other=p->shots+i*64;
-    if(!other[0] || !other[0x0e] || word(other+0x3e)==0x5a53)continue;
-    unsigned q=shot_queue_rank(other);
-    if(q<queue || (q==queue && i<slot))++rank;
-  }
-  return rank;
-}
 void X2CoopRuntimePrepareFrame(void) {
   hidden_pilot=-1;
   if(!context || !g_ppu)return;
   draw_camera[0]=visible_camera[0];draw_camera[1]=visible_camera[1];
-  int seat=X2Display_PresentationSeat();
-  if(seat>=0 && seat<2 && X2CoopViewsIndependent() && running() && !life.scene && !life.menu_owner) {
-    draw_camera[0]=visible_views[seat][0];draw_camera[1]=visible_views[seat][1];
+  int seat=X2Display_PresentationSeat(),vx,vy;bool independent_camera=false;
+  if(seat>=0 && seat<2 && X2CoopRuntimePresentationView((unsigned)seat,&vx,&vy)) {
+    draw_camera[0]=(uint16_t)vx;draw_camera[1]=(uint16_t)vy;independent_camera=true;
   }
   has_hud=false;
   if(!running() || life.menu_owner) {
@@ -2111,22 +2125,27 @@ void X2CoopRuntimePrepareFrame(void) {
     frame_objects[count++]=transport_object;
   }
   count=prepare_death_orbs(count);
+  unsigned private_count=0;
   for(unsigned seat=0;seat<2;++seat)if(visible.players[seat].status==X2_COOP_ALIVE) {
     uint16_t colors[256];memcpy(colors,g_ppu->cgram,sizeof(colors));
     unsigned weapon=visible.players[seat].body[0x33];if(weapon>16 || (weapon&1))weapon=0;
     if(!X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x40+weapon,48,colors))abort();
-    for(unsigned i=0;i<9;++i) {
-      const uint8_t *b=visible.players[seat].shots+i*64;
-      if(!b[0] || !b[0x0e] || word(b+0x3e)==0x5a53)continue;
+    for(unsigned i=0;i<world_visible.count;++i) {
+      const X2CoopWorldDraw *entry=&world_visible.actors[i];const uint8_t *b=entry->body;
+      /* Admission already happened in the real native pointer queue. D42A
+       * itself does not re-test live/visibility, even on a retirement frame. */
+      if(entry->owner!=seat+1 || !X2CoopRuntimePrivateDraw(entry))continue;
       X2ShotImage image;
       if(!X2ShotArtRender(&visible_art[seat][0],g_snes->cart->rom,g_snes->cart->romImageSize,b,
-          colors,shot_pixels[seat][i],&image) || !image.width || !image.height)continue;
+          colors,shot_pixels[private_count],&image) || !image.width || !image.height)continue;
+      const uint16_t *camera=independent_camera?draw_camera:visible_orb_camera;
       frame_objects[count++]=(PpuExtraObject){
-        .x=(int)word(b+5)-(int)draw_camera[0]+image.x,
-        .y=(int)word(b+8)-(int)draw_camera[1]+image.y,
+        .x=(int)word(b+5)-(int)camera[0]+image.x,
+        .y=(int)word(b+8)-(int)camera[1]+image.y,
         .width=(uint16_t)image.width,.height=(uint16_t)image.height,.stride=256,
-        .priority=(b[0x11]>>4)&3,.oamSlot=(uint8_t)(108+seat*9+shot_draw_rank(&visible.players[seat],i)),.order=1,
-        .pixels=shot_pixels[seat][i]+(image.y+128)*256+image.x+128};
+        .priority=(b[0x11]>>4)&3,.oamSlot=(uint8_t)(108+seat*9),.order=i+1,
+        .pixels=shot_pixels[private_count]+(image.y+128)*256+image.x+128};
+      ++private_count;
     }
   }
   count=prepare_hud(count);
