@@ -92,7 +92,13 @@ static void coop_armor_native_arrival(unsigned x) {
     printf("Native earned armor formation decision: roster=%u X=%u direction=%u poses=%02x samples=%u changed=%u rollback=%u\n",coop_context.players[0].character,x,direction,mask,samples,changed,replayed);
     check(wait<180 && mask==31 && !changed && replayed,"actual earned arrival supplies all five native formation poses and completed rollback");
     check(g_ram[0x1fd0]==earned && g_ram[0x1fb3]==lives,"earned armor arrival preserves the actual grant and shared lives");
-    for(unsigned seat=0;seat<2;++seat)check(coop_hurt_body(seat)[0x27]==hp[seat] && !memcmp(seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,energy[seat],sizeof(energy[seat])),"earned arrival preserves both private HP and energy reserves");
+    for(unsigned seat=0;seat<2;++seat) {
+      const uint8_t *body=coop_hurt_body(seat),*meters=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+      printf("Native earned armor arrival resources: roster=%u X=%u direction=%u seat=%u HP=%u/%u energy_equal=%u status=%u action=%02x/%02x xy=%u,%u\n",
+          coop_context.players[0].character,x,direction,seat,hp[seat],body[0x27],!memcmp(meters,energy[seat],sizeof(energy[seat])),
+          coop_context.players[seat].status,body[2],body[3],coop_word(body+5),coop_word(body+8));
+      check(body[0x27]==hp[seat] && !memcmp(meters,energy[seat],sizeof(energy[seat])),"earned arrival preserves both private HP and energy reserves");
+    }
   }
   check(facings==3,"actual opposing inputs qualify both earned-armor arrival facings");
   check(RtlLoadSnapshotFromMemory(saved,n) && X2Display_SetFixedAspect(aspect) && g_ws_extra==extra && g_ws_active==active && X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==width,"earned armor arrival restores the original acquired source and presentation");free(saved);
