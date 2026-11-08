@@ -24,6 +24,7 @@ static void coop_lift_check(void) {
     if(stock) {
       unsigned seat=coop_context.players[0].character==(lane?X2_COOP_ZERO:X2_COOP_X)?0:1;
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"custom lift original reference selects its actual character");
+      coop_context.anchor=(uint8_t)seat;
       check(X2CoopRuntimeDetach(),"custom lift reference runs original single-player controller");
       check(X2ZeroGeometryInit(&shape,g_snes->cart->rom,g_snes->cart->romImageSize) &&
           X2ZeroGeometrySelect(&shape,lane==1),"custom lift original reference uses X or imported Zero geometry");
@@ -68,7 +69,7 @@ static void coop_lift_check(void) {
       }
       if(tick<3 || dy)printf("Native lift frame: roster=%u lane=%u tick=%u phase=%u actor_y=%u dy=%d bodies=%u/%u contacts=%u carried=%u/%u\n",coop_context.players[0].character,lane,tick,g_ram[d+2],coop_word(g_ram+d+8),dy,coop_word(g_ram+X2_COOP_BODY+8),stock?0:coop_word(coop_hurt_body(coop_context.current^1)+8),coop_lift_contacts,carried[0],carried[1]);
     }
-    printf("Native lift decision: roster=%u lane=%u mask=%u first=%u motion=%u contacts=%u carried=%u/%u phase=%u\n",coop_context.players[0].character,lane,mask,first,motion,contacts,carried[0],carried[1]);fflush(stdout);
+    printf("Native lift decision: roster=%u lane=%u mask=%u first=%u motion=%u contacts=%u carried=%u/%u phase=%u\n",coop_context.players[0].character,lane,mask,first,motion,contacts,carried[0],carried[1],g_ram[d+2]);fflush(stdout);
     coop_lift_slot=0;
     if(stock) {
       check(motion>=4 && contacts && carried[0]==motion,
