@@ -30,11 +30,15 @@ static void coop_weather_prepare(bool stock) {
   }
   check(coop_weather_slot,"original stage2 actually allocates the authored DAE5 weather controller");
   unsigned reference_y=coop_word(coop_weather_body(0,stock)+8),approach=0;
+  enum {WEATHER_CAMERA_APPROACH=256};
   check(reference_y<1024,"the original checkpoint is below the authored weather region's height limit");
   /* Camera/stream traversal is an approach bypass. Hold only actual body
    * positions until native camera follow exposes the one selected region.
    * No camera/limit/queue/controller/PPU/weather result is assigned. */
-  for(;approach<128;++approach) {
+  /* The exact trace advances eight camera pixels per call: the entry at
+   * X16 needs about178 calls to expose this region. The former128-call
+   * setup stopped at X1040 despite a valid2304 limit. */
+  for(;approach<WEATHER_CAMERA_APPROACH;++approach) {
     unsigned camera=coop_word(g_ram+0x1e5d);
     if(camera<=1604 && camera+256>1692)break;
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
@@ -46,7 +50,7 @@ static void coop_weather_prepare(bool stock) {
   printf("Native weather region approach: roster=%u stock=%u calls=%u reference=%u,%u camera=%u,%u controller=%04x state=%u/%u\n",
       coop_context.players[0].character,stock,approach,1648,reference_y,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_weather_slot,g_ram[coop_weather_slot+2],g_ram[coop_weather_slot+3]);fflush(stdout);
   coop_native_idle_state("weather-approach",approach,stock);
-  check(approach<128,"actual native camera reaches the source-defined weather region without supplied camera state");
+  check(approach<WEATHER_CAMERA_APPROACH,"actual native camera reaches the source-defined weather region without supplied camera state");
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
     uint16_t px,py;unsigned character=stock?X2_COOP_X:coop_context.players[seat].character;
     bool floor=X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,character,1648,reference_y,&px,&py);
