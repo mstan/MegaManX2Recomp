@@ -32,6 +32,34 @@ static unsigned coop_dash_rom(unsigned a,unsigned n) {
 }
 static unsigned coop_dash_pixels(uint16_t *pixels,unsigned sx,unsigned sy) {
   memset(pixels,0,COOP_DASH_PIXELS*sizeof(*pixels));if(!coop_dash_displayed.valid)return 0;
+  if(X2CoopRuntimeActive()) {
+    /* The original lane below reads real OAM/VRAM/CGRAM. Co-op binds that
+     * same actual flame submission to its creator's private native CHR;
+     * exercise the real PPU compositor instead of expecting stale guest OAM. */
+    const X2CoopWorldDrawList *list=X2CoopRuntimeVisibleWorld();
+    PpuExtraObject flames[128];size_t count=0;unsigned creator=coop_dash_other^1;
+    for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
+      const PpuExtraObject *o=&g_ppu->extraObjects[i];
+      if(X2CoopRuntimePrivateObjectOwner(o)!=(int)creator)continue;
+      unsigned submission=(o->order>>1)-1;
+      check(list && submission<list->count,"private flame retains its actual native submission identity");
+      const X2CoopWorldDraw *entry=&list->actors[submission];unsigned d=coop_word(entry->address);
+      if(d<0x1818 || d>=0x1d18 || (d-0x1818)%32 || entry->body[10]!=0x0b)continue;
+      check(count<128,"actual flame submissions retain the finite native draw bound");flames[count++]=*o;
+    }
+    unsigned first=PPU_objPriority(g_ppu)?(g_ppu->oamaddl&254)>>1:0,opaque=0;
+    int left=(int)sx-coop_dash_displayed.camera[0]-64,top=(int)sy-coop_dash_displayed.camera[1]-32;
+    for(unsigned gy=0;gy<64;++gy) {
+      uint16_t depth[128]={0};uint64_t order[128];memset(order,255,sizeof(order));
+      PpuComposeExtraObjects(flames,count,top+(int)gy,left,128,first,depth,pixels+gy*128,order);
+      for(unsigned gx=0;gx<128;++gx) {
+        int x=left+(int)gx,y=top+(int)gy;
+        if(x<0 || x>=256 || y<0 || y>=224)pixels[gy*128+gx]=0;
+        opaque+=(pixels[gy*128+gx]&32768)!=0;
+      }
+    }
+    return opaque;
+  }
   const uint8_t *b=coop_dash_displayed.body;bool used[128]={0};
   unsigned t=coop_dash_rom(0x0d8000+b[0x16]*3,3),a=coop_dash_rom(t+(b[0x17]&127)*3,3),n=coop_dash_rom(a,1);
   if(b[0x16]!=0x60 || n>64 || PPU_objSize(g_ppu)!=0)check(false,"actual flame uses its original group60 and8/16 OBJ layout");

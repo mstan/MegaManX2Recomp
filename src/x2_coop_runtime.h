@@ -38,7 +38,7 @@ const X2CoopContext *X2CoopRuntimeVisibleContext(void);
 bool X2CoopRuntimePresentationView(unsigned seat,int *x,int *y);
 typedef struct X2CoopWorldDraw {uint8_t address[2],body[32],owner;} X2CoopWorldDraw;
 typedef struct X2CoopWorldDrawList {uint8_t count;X2CoopWorldDraw actors[128];} X2CoopWorldDrawList;
-/* True for actual submitted shots/linked parts whose CHR belongs to a seat. */
+/* True for submitted shots, linked parts and dash flames using a seat's CHR. */
 bool X2CoopRuntimePrivateDraw(const X2CoopWorldDraw *draw);
 /* Private planes share slot108. order=(one-based native submission<<1)|seat:
  * the native index decides global ties; its low bit identifies the creator.

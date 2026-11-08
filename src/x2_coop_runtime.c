@@ -73,6 +73,11 @@ static bool has_hud;
 static int hidden_pilot=-1;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static bool auxiliary_address(unsigned d) {return d>=X2_COOP_AUX && d<X2_COOP_AUX+X2_COOP_AUX_BYTES && !((d-X2_COOP_AUX)%32);}
+static bool effect_address(unsigned d) {return d>=0x1818 && d<0x1d18 && !((d-0x1818)%32);}
+static bool private_dash(unsigned d,const uint8_t *body) {
+  return effect_address(d) && body[10]==0x0b && body[13]==0xd5 &&
+      body[12]>=1 && body[12]<=2 && body[0x16]==0x60;
+}
 static bool weapon_auxiliary(unsigned d,const uint8_t *body) {
   if(d<0xb48 || d>=0xcc8 || (d-0xb48)%32)return false;
   /* Native auxiliary dispatch F9EA:03->01849D (Chain47),05->018539
@@ -83,13 +88,12 @@ static bool weapon_auxiliary(unsigned d,const uint8_t *body) {
 }
 bool X2CoopRuntimePrivateDraw(const X2CoopWorldDraw *draw) {
   unsigned d=draw->address[0]|(unsigned)draw->address[1]<<8;
-  return draw->owner && (shot_address(d) || weapon_auxiliary(d,draw->body));
+  return draw->owner && (shot_address(d) || weapon_auxiliary(d,draw->body) || private_dash(d,draw->body));
 }
 int X2CoopRuntimePrivateObjectOwner(const PpuExtraObject *object) {
   if(!object || object->oamSlot!=108 || object->order<2 || object->order>257)return -1;
   return (int)(object->order&1);
 }
-static bool effect_address(unsigned d) {return d>=0x1818 && d<0x1d18 && !((d-0x1818)%32);}
 static void death_orb_queue(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   if((pc&0x7fffff)==0x7e2073) {
@@ -438,7 +442,7 @@ static void view_capture_boundary(CpuState *cpu,uint32_t pc) {
   if(!X2CoopViewsIndependent())return;
   if(at!=0x00d42a || world_queued.count>=128)return;
   unsigned d=(cpu->D+cpu->X)&65535;
-  if(d>0x1fe0 || !g_ram[d] || !g_ram[d+0xe] || shot_address(d) || weapon_auxiliary(d,g_ram+d))return;
+  if(d>0x1fe0 || !g_ram[d] || !g_ram[d+0xe] || shot_address(d) || weapon_auxiliary(d,g_ram+d) || private_dash(d,g_ram+d))return;
   if(auxiliary_address(d) && (context->players[context->current].status!=X2_COOP_ALIVE ||
       context->players[context->current].transport.phase))return;
   X2CoopWorldDraw *entry=&world_queued.actors[world_queued.count++];
@@ -1435,6 +1439,14 @@ static void animation(CpuState *cpu,uint32_t pc) {
 }
 static void chr(CpuState *cpu,uint32_t pc) {
   (void)pc;
+  if(running() && cpu->D==X2_COOP_BODY && (g_ram[X2_COOP_BODY+0x17]&128)) {
+    /* Native class0B/group60 inherits the actual dash body's low CHR tiles.
+     * Keep its real startup/steady partial DMA in the existing creator atlas,
+     * before Zero's body upload is diverted or the other body replaces VRAM.
+     * The imported X3 body remains in its original separate presenter. */
+    if(!X2ShotArtUpload(&shot_art[context->current][0],g_snes->cart->rom,
+        g_snes->cart->romImageSize,g_ram,g_ram+X2_COOP_BODY))abort();
+  }
   if(running() && shot_address(cpu->D) && !X2ZeroCombatOwns(g_ram,cpu->D)) {
     uint8_t *b=g_ram+cpu->D;
     if((b[0x17]&128) && !X2ShotArtUpload(&shot_art[context->current][0],
@@ -1646,8 +1658,9 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
   }
   if(at==0xd42a) {
     unsigned pointer=(cpu->D+cpu->X)&65535,actor=pointer&32767;
-    if((!auxiliary_address(actor) && !shot_address(actor)) || (draw.pass && draw.pc==0xd3f9))return;
-    unsigned owner=pointer>>15;
+    bool dash=private_dash(actor,g_ram+actor);
+    if((!auxiliary_address(actor) && !shot_address(actor) && !dash) || (draw.pass && draw.pc==0xd3f9))return;
+    unsigned owner=dash?g_ram[actor+12]-1:pointer>>15;
     cpu->X&=32767;
     if(draw.pass || context->current!=context->anchor || controller.pass || terrain.pass || objects.pass || contact.pass || solid.pass)abort();
     if(context->players[owner].status!=X2_COOP_ALIVE || context->players[owner].transport.phase ||
@@ -1661,7 +1674,7 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
      * canonical queued/completed/DMA-visible list, then suppress stale guest
      * weapon CHR. No actor, history, culling or source update is replayed. */
     if(!select_player(owner))abort();
-    if(shot_address(actor) || weapon_auxiliary(actor,g_ram+actor)) {
+    if(shot_address(actor) || weapon_auxiliary(actor,g_ram+actor) || dash) {
       if(world_queued.count<128) {
         X2CoopWorldDraw *entry=&world_queued.actors[world_queued.count++];
         putword(entry->address,actor);memcpy(entry->body,g_ram+actor,32);entry->owner=(uint8_t)(owner+1);
