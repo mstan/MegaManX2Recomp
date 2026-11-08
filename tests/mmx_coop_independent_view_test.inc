@@ -7,6 +7,7 @@ enum { COOP_VIEW_SAMPLES=6,COOP_VIEW_STEP=64 };
 typedef struct CoopNativeViewPicture {int x,y;unsigned chr,palette;uint32_t pixels[256*224];} CoopNativeViewPicture;
 static CoopNativeViewPicture coop_view_original[COOP_VIEW_SAMPLES];
 static unsigned coop_view_native_seen,coop_view_native_bad;
+static unsigned coop_view_effects_seen;
 static void coop_view_native_step(unsigned input,bool stock) {
   if(stock){g_ram[X2_COOP_BODY+0x28]=128;frame(input);return;}
   for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
@@ -41,16 +42,60 @@ static void coop_view_native_replay(unsigned caster,unsigned tick) {
   check(source && expected && actual,"independent native replay buffers allocate");
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"separated native views save their actual history");
   uint8_t history[X2_COOP_VIEW_STATE_BYTES];X2CoopViewsSave(history);
+  bool effects=getenv("MMX2_INDEPENDENT_EFFECTS_PROBE")!=NULL;
+  uint8_t native_effects[24][2][X2_COOP_SHOT_BYTES+X2_COOP_AUX_BYTES],hp[2],reserves[2][X2_COOP_ENERGY_BYTES];
+  unsigned lives=g_ram[0x1fb3];
+  for(unsigned seat=0;seat<2;++seat) {
+    const uint8_t *energy=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+    hp[seat]=coop_hurt_body(seat)[0x27]&127;memcpy(reserves[seat],energy,sizeof(reserves[seat]));
+    if(effects)check(!coop_hurt_body(seat)[0x33],"separated effects prerequisite retains both native free Busters");
+  }
   uint64_t pictures[2]={0},en=0;
   for(unsigned branch=0;branch<2;++branch) {
     check(RtlLoadSnapshotFromMemory(source,n),"separated native view history restores");
     if(branch)X2CoopViewsConfigure(true);
     uint8_t restored[X2_COOP_VIEW_STATE_BYTES];X2CoopViewsSave(restored);
     check(!memcmp(history,restored,sizeof(history)),"enabling a restored view preserves actual native pan/bounds/visit history");
+    unsigned live[2]={0},exclusive[2]={0},submitted[2]={0};
     for(unsigned step=0;step<24;++step) {
       X2Display_SetPresentationSeat(branch?(int)(step&1):(int)caster);
-      coop_view_native_step(coop_view_native_input(tick+step)<<(caster*12),false);
+      unsigned input=coop_view_native_input(tick+step)<<(caster*12);
+      if(effects && step<2)input|=SNES_PAD_Y<<((caster^1)*12);
+      coop_view_native_step(input,false);
       if(branch)for(unsigned draw=0;draw<2;++draw){X2Display_SetPresentationSeat((int)draw);X2DrawPpuFrame();}
+      if(effects) {
+        for(unsigned seat=0;seat<2;++seat) {
+          uint8_t owned[X2_COOP_SHOT_BYTES+X2_COOP_AUX_BYTES];
+          for(unsigned slot=0;slot<9;++slot) {
+            const uint8_t *p=coop_hurt_owned_shot(seat,X2_COOP_SHOTS+slot*64);memcpy(owned+slot*64,p,64);
+            /* E02/E128's actual normal Fire pellet is native class00. */
+            if(!p[0] || p[10])continue;
+            ++live[seat];X2CoopView own=X2CoopViewsForPlayer(g_ram,&coop_context,seat,false),other=X2CoopViewsForPlayer(g_ram,&coop_context,seat^1,false);
+            int x=coop_word(p+5),y=coop_word(p+8);
+            exclusive[seat]+=(x>=own.x && x<own.x+256 && y>=own.y && y<own.y+224) &&
+                !(x>=other.x && x<other.x+256 && y>=other.y && y<other.y+224);
+          }
+          const uint8_t *aux=seat==coop_context.current?g_ram+X2_COOP_AUX:coop_context.players[seat].auxiliaries;
+          memcpy(owned+X2_COOP_SHOT_BYTES,aux,X2_COOP_AUX_BYTES);
+          if(!branch)memcpy(native_effects[step][seat],owned,sizeof(owned));
+          else same(native_effects[step][seat],sizeof(owned),owned,sizeof(owned),"every actual native shot and auxiliary lifetime/phase is independent of displayed seat and redraw count");
+        }
+        const X2CoopWorldDrawList *world=X2CoopRuntimeVisibleWorld();
+        for(unsigned i=0;i<world->count;++i) {
+          const X2CoopWorldDraw *q=&world->actors[i];unsigned d=coop_word(q->address);
+          if(d<X2_COOP_SHOTS || d>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES || (d-X2_COOP_SHOTS)%64 || !q->body[0] || q->body[10])continue;
+          check(q->owner>=1 && q->owner<=2,"actual native visible Buster submission retains a valid creator tag");++submitted[q->owner-1];
+        }
+      }
+    }
+    if(effects) {
+      for(unsigned seat=0;seat<2;++seat) {
+        const uint8_t *energy=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+        printf("Separated native owned effects: roster=%u branch=%u owner=%u live=%u creator_only=%u native_submissions=%u\n",coop_context.players[0].character,branch,seat,live[seat],exclusive[seat],submitted[seat]);
+        check(live[seat] && exclusive[seat] && submitted[seat],"both actual Fire inputs positively produce live owner-bound native effects in their distinct simulation views");
+        check((coop_hurt_body(seat)[0x27]&127)==hp[seat] && !memcmp(energy,reserves[seat],sizeof(reserves[seat])),"separated native free Fire preserves both personal HP and weapon reserves");
+      }
+      check(g_ram[0x1fb3]==lives,"separated native effects preserve team lives");
     }
     if(!branch){en=RtlNetplaySnapshotToMemory(expected,cap);check(en,"native independent expected future saves");}
     else{size_t an=RtlNetplaySnapshotToMemory(actual,cap);check(an,"native independent redrawn future saves");
@@ -58,6 +103,7 @@ static void coop_view_native_replay(unsigned caster,unsigned tick) {
     for(unsigned seat=0;seat<2;++seat){X2Display_SetPresentationSeat((int)seat);X2DrawPpuFrame();uint64_t hash=coop_render_picture_hash();
       if(!branch)pictures[seat]=hash;else check(pictures[seat]==hash,"restored independent views reproduce both actual native pictures");}
   }
+  if(effects)coop_view_effects_seen|=1u<<coop_context.players[0].character;
   check(RtlLoadSnapshotFromMemory(source,n),"native view replay returns to its separated source");free(source);free(expected);free(actual);
 }
 static void coop_independent_native_check(void) {

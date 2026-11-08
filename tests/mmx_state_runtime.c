@@ -5705,6 +5705,8 @@ int main(int argc,char **argv) {
         check(!coop_rewind_ui_fail,"co-op rewind renders every retained history entry at its oldest selection");
       }
       if(getenv("MMX2_INDEPENDENT_VIEW_PROBE"))check(coop_view_native_seen==3 && !coop_view_native_bad,"both actual independent X seats retain source pictures, native separation and rollback without presentation writes");
+      if(getenv("MMX2_INDEPENDENT_EFFECTS_PROBE"))check(coop_view_effects_seen==3,
+          "both rosters retain both native creators' effects through actual separated-view canonical and picture replay");
       if(getenv("MMX2_INDEPENDENT_VISIT_PROBE"))check(coop_visit_seen==3,"both independent X seats retain the one native record's allocation, culling, visits and reentry");
       if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE")) {
         printf("Bubble simultaneous held-input failure mask: %02x\n",coop_bubble_precharge_fail);
