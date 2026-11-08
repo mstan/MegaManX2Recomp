@@ -8691,3 +8691,80 @@ The existing original arms-capsule target install/restore is the next bounded
 native stationary-pan lead, prepared only; an actual same-axis bidirectional
 stationary original positive must precede a co-op comparison. Current222PASS/
 26I/36U=62open; no human-ready package, shared merge or release is claimed.
+
+## E168: Actual linked weapon primitives render; bounded timing/camera decisions
+
+The missing Buster extensions are real native auxiliary05 actors, allocated
+at2A:C4AB..C4DF and positioned from actual7F history by01:8539. Chain auxiliary03/
+group47 and Wheel auxiliary07/group46 have the same private-CHR omission.
+Production repair5917af7, integrated71cea6c, retains their actual lateD42A
+submissions in the existing queued/completed/DMA-visible128-record list and
+uses the creator atlas. Native02/04/06/armor/charge/debris resources retain
+their existing paths. No extra histories/core-size fields or guessed offsets
+were added. Pixel scratch is bounded128 canvases/16MiB BSS; runtime cost and
+resource acceptance still require their separate gates.
+
+Native20 source72b3800b565b4dfc816b4b82289dc2b6544f840b, engine91301ef3,
+frozen mmx_repair_batch20_72b3800.exe SHA256
+d5af50c4efbc513e36bdb218b912dfc4d8bad722686bfb4ac884b2909947e7f2,
+finishes the first Buster follow-up facing0 gate0/two markers/full tails:
+both X seats have96/96 equal native models and zero different pictures.
+This is a causal repair result, not yet whole VIS-011 acceptance.
+
+Follow-up0ec868a/integrated918131e corrects global private submission order:
+the actual native list index precedes the creator bit in a shared slot108
+order value. The title-only decoder retains reliable creator identity; tests
+verify it against captured native descriptors. Source34e970a supplies component
+machine counters; the real PPU/legacy/shadow compositor component passes both
+overlap directions. Earlier standalone link attempts lacked actual engine
+dependencies; the final existing fixture links real PPU/legacy/shadow and passes,
+without a replacement compositor or weakened pixel assertion.
+
+Frozen native21 source34e970aa3b7e40aedfdc7e408b5da7e4c65e321f,
+SHA2565e99d1371330f51f45e04bdee6eaeecbdb0eef5609367489fb38afecabd7bdd4,
+sources8183bd107ed167913ca4bc0545a3f629ab14842b400aaee14d2df5c68702cd57,
+qualification6412a793, same assets/runtime/core/context/execution formats,
+passes full baseline0/two markers/full tails. Buster follow-up facing64 and
+valid facing0 Wheel/Chain each finish0 with both X seats'96 native models
+equal and zero different pictures. Pending beam-kind/facing and affected
+state/rendering regressions retain their independent gates. An initially
+duplicated Buster-facing job set the presence-based FACE option to0, which
+still selects64; its actual evidence is facing64, not another direction.
+Queued opposite-facing jobs now omit FACE, and a separate actual facing0
+follow-up is scheduled. No direction credit is inferred from filenames.
+
+Wheel facing64 rejects before co-op: original clock200 still has normalclass0A
+in retirement mode8/2, only6 visible samples, rather than charged13. Native
+08:B837..B856 requires its original35/7D locks clear. Test-only readiness021e46e
+is prepared to wait for actual retirement inside the existing600-update hold
+bound, retaining charged-family/cost/model/pixel checks. No co-op defect or
+changed coordinates are inferred from that original prerequisite failure.
+
+Native19 sourcee01438f/frozenSHA256
+6e0759a6083c7f06db8553981e5a47d68a5ddbd96aa5729e9795cd779ed87a94
+retains actual pass-clock attribution: each co-op64-frame window has about
+3.109M secondary elapsed master clocks out of22.877M; controller1.002M,
+terrain1.076M, owned0.293M, contact0.023M and item0.715M, with no overlap or
+carried intervals. Interrupt time is explicitly inclusive. Original lanes
+have zero secondary clocks and repeat57 world entries; co-op remains54.
+Instrumented host wall is not speed evidence. Existing bridge/SA1 facilities
+do not provide the needed synthetic CpuState timing contract; refunds would
+break real hardware/finite deadlines. Isolated engine issuebeads-8wg.2.204
+will evaluate separate monotonic executed-work/hardware accounting. That is
+an unaccepted runtime candidate; active engine91301ef3 and shared pins remain.
+The separate765 body-capsule gate is ready on current code: existing775e80e
+retains actual native projectile-upload work and postdates the654 observation.
+
+The body-Y-only door prerequisite still pins both origins5888/0 and current/
+target interval5888..5888, with no Left step. It is rejected;9b0296e removes
+that unsuccessful ROM-arrival experiment. Stop cp2 body-height/Left variants.
+Original arm-capsule observation does supply stationary pans of both signs:
+at native update17, body1456/687 stays fixed while camera1289/514->1287/512;
+at1110 the same body stays fixed while1280/512->1282/514. Real grant00->02,
+movie814 and endpoint1439/687 pass, then old effect/grant call counters remain0
+and fail their assertion before the new summary. This is a bounded positive
+pan observation, not a full original-gate pass; fix the observer mismatch
+before whole camera qualification. Native22/source2b0b38c is built/frozen
+SHA25611d751e07892a4656b9064971c05a7e8d107e2f5b9a6e13dff5fb393f4e287c8
+with the smallest real movement-audio gate; native qualification is queued.
+Current222PASS/26I/36U=62open. No human-ready, shared merge or release claim.
