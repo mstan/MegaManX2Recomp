@@ -4381,6 +4381,7 @@ static uint64_t coop_original_password_pixels;
 #include "mmx_coop_zero_capture_lock_test.inc"
 #include "mmx_coop_height_landing_test.inc"
 #include "mmx_coop_height_return_test.inc"
+#include "mmx_coop_machine_rider_test.inc"
 static void coop_boss_check(bool rematch) {
   if(!getenv("MMX2_BOSS_CHECK"))return;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ready=malloc(cap),*expected=malloc(cap);
@@ -4409,12 +4410,14 @@ static void coop_boss_check(bool rematch) {
    * the junkyard; stage2's third checkpoint is the next normal-room candidate.
    * Its actual class23 encounter and original reward must qualify below. */
   unsigned checkpoint=rematch?rematch_checkpoint:2,stage=rematch?12:2,boss_kind=rematch?rematch_kind:0x23;
+  bool machine=getenv("MMX2_MACHINE_RIDER_PROBE")!=NULL;
   const char *encounter=getenv("MMX2_STAGE_BOSS");
   if(!rematch && encounter)check(sscanf(encounter,"%u,%u,%x",&stage,&checkpoint,&boss_kind)==3 &&
-      stage>=1 && stage<=8 && checkpoint<10 && boss_kind<=255,"native stage/checkpoint/boss fixture is bounded");
+      ((stage>=1 && stage<=8) || (machine && stage==10 && checkpoint==1 && boss_kind==0x61)) &&
+      checkpoint<10 && boss_kind<=255,"native stage/checkpoint/boss fixture is bounded");
   /* Stage12 is fortress variant3. A room checkpoint is not a fortress
    * variant: value5 incorrectly selects native player action44 at08:950E. */
-  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=rematch?3:0;
+  g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=rematch?3:machine?1:0;
   g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original checkpoint prerequisite hook registers");
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
@@ -4475,6 +4478,13 @@ static void coop_boss_check(bool rematch) {
     /* Native level parents use subtype0; class38's subtype2 child also has
      * HP, so selecting the last live class match would test the wrong actor. */
     if(g_ram[d+10]==boss_kind && !g_ram[d+11])boss=d;
+  }
+  if(machine) {
+    check(!rematch && boss && g_ram[boss+1]==2 && X2CoopRuntimeActive() &&
+        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "machine rider reaches the genuine living fortress controller with both players");
+    size_t mn=RtlSaveSnapshotToMemory(ready,cap);check(mn,"native machine source saves");
+    coop_machine_rider_check(ready,mn,boss);goto restore_source;
   }
   /* Some original intros have several physical bounces before filling the
    * health bar. Wait for native battle mode/full HP, never seed those fields.
@@ -5286,6 +5296,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_CAPTURE_CHILD_PROBE"))check(!coop_capture_child_missing,"actual native capture child retains its eligible victim and release through partner approach in both rosters");
+      if(getenv("MMX2_MACHINE_RIDER_PROBE"))check(!coop_machine_bad,"actual Serges machine supports either or both riders and ignores separated non-riders in both rosters");
       if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");
       if(getenv("MMX2_ZERO_CAPSULE_LOCK"))check(!coop_zero_capsule_lock_bad,"actual capsule recorded input blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_CAPTURE_LOCK"))check(coop_zero_capture_lock_seen==3 && !coop_zero_capture_lock_bad,"actual native capture blocks Zero's real buster and saber requests in both rosters");
