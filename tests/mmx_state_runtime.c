@@ -3648,31 +3648,32 @@ static void coop_platform_camera_observe(CpuState *cpu,uint32_t pc) {
   }
 }
 static unsigned coop_platform_join_seen;
-static unsigned coop_platform_drop_slot,coop_platform_drop_contacts,coop_platform_drop_seen;
+static unsigned coop_platform_drop_slot,coop_platform_drop_contacts,coop_platform_drop_updates,coop_platform_drop_seen;
 static void coop_platform_drop_observe(CpuState *cpu,uint32_t pc) {
-  (void)pc;
-  if(coop_platform_drop_slot && cpu->D==coop_platform_drop_slot)
-    coop_platform_drop_contacts|=1u<<coop_context.current;
+  if(!coop_platform_drop_slot || cpu->D!=coop_platform_drop_slot)return;
+  if((pc&65535)==0xdc95)++coop_platform_drop_updates;
+  else coop_platform_drop_contacts|=1u<<coop_context.current;
 }
 static void coop_platform_drop_check(unsigned d) {
-  unsigned previous=coop_item_probe_slot,lives=g_ram[0x1fb3],supported=0,drops=0,total=0;
+  unsigned previous=coop_item_probe_slot,lives=g_ram[0x1fb3],supported=0,drops=0,total=0,modes=0,last_mode=~0u,last_contact=0;
   coop_item_probe_slot=d;
-  for(unsigned tick=0;tick<24;++tick) {
-    unsigned old_y=coop_word(g_ram+d+8),old_body[2],world=coop_world_updates,items=coop_item_updates;
+  for(unsigned tick=0;tick<1200 && drops<8;++tick) {
+    unsigned old_y=coop_word(g_ram+d+8),old_body[2],world=coop_world_updates;
     for(unsigned seat=0;seat<2;++seat) {
       uint8_t *body=coop_hurt_body(seat);old_body[seat]=coop_word(body+8);body[0x28]=128;
     }
-    coop_platform_drop_contacts=0;coop_platform_drop_slot=d;frame(0);coop_platform_drop_slot=0;
-    unsigned updates=coop_world_updates-world,actor_updates=coop_item_updates-items;
+    coop_platform_drop_contacts=coop_platform_drop_updates=0;coop_platform_drop_slot=d;frame(0);coop_platform_drop_slot=0;
+    unsigned updates=coop_world_updates-world,actor_updates=coop_platform_drop_updates;
     int dy=(int)coop_word(g_ram+d+8)-(int)old_y,body_dy[2];
     for(unsigned seat=0;seat<2;++seat)body_dy[seat]=(int)coop_word(coop_hurt_body(seat)+8)-(int)old_body[seat];
-    printf("Native drop frame: roster=%u tick=%u updates=%u/%u mode=%u/%u actor_y=%u dy=%d bodies=%u/%u body_dy=%d/%d contacts=%u supported=%u velocity=%u lives=%u/%u\n",
+    if(dy>0 || g_ram[d+2]!=last_mode || tick<3 || !(tick%128))printf("Native drop frame: roster=%u tick=%u updates=%u/%u mode=%u/%u actor_y=%u dy=%d bodies=%u/%u body_dy=%d/%d contacts=%u supported=%u velocity=%u lives=%u/%u\n",
         coop_context.players[0].character,tick,updates,actor_updates,g_ram[d+2],g_ram[d+3],coop_word(g_ram+d+8),dy,
         coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+8),body_dy[0],body_dy[1],coop_platform_drop_contacts,supported,coop_word(g_ram+d+0x1c),g_ram[0x1fb3],lives);
     check(g_ram[d] && updates<=1 && actor_updates==updates,"native drop actor updates once per original world tick");
+    check(g_ram[d+2]<16,"native vertical platform retains its actual bounded controller mode");modes|=1u<<g_ram[d+2];last_mode=g_ram[d+2];
     if(coop_platform_drop_contacts==3)++supported;
     if(dy>0) {
-      check(supported>1 && coop_platform_drop_contacts==3 && body_dy[0]==dy && body_dy[1]==dy,
+      check(supported>1 && last_contact==3 && coop_platform_drop_contacts==3 && body_dy[0]==dy && body_dy[1]==dy,
           "both genuine native top riders receive the first and later drop displacement on the same frame");
       for(unsigned seat=0;seat<2;++seat)check(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
           coop_word(coop_hurt_body(seat)+5),coop_word(coop_hurt_body(seat)+8)+13)==0,"native drop riders have no supporting map-floor tile");
@@ -3680,20 +3681,22 @@ static void coop_platform_drop_check(unsigned d) {
       if(!drops)coop_combat_replay("actual first native platform drop preserves both riders and canonical rollback");
       ++drops;
     }
+    last_contact=coop_platform_drop_contacts;
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE &&
         (coop_hurt_body(0)[0x27]&127)==5 && (coop_hurt_body(1)[0x27]&127)==9 && g_ram[0x1fb3]==lives,
         "actual native falling support retains both injured riders and team lives");
   }
-  check(drops>=2 && total>1,"original gravity supplies actual first and subsequent integer platform drops");
+  check(drops>=2 && total>1 && (modes&0x15)==0x15,"original vertical cycle naturally reaches first and subsequent drops after rise, hold and reversal");
   coop_combat_replay("active native platform drop retains canonical future after actual rollback");
-  printf("Native drop decision: roster=%u supported=%u drops=%u total_dy=%u lives=%u/%u\n",coop_context.players[0].character,supported,drops,total,g_ram[0x1fb3],lives);
+  printf("Native drop decision: roster=%u supported=%u drops=%u total_dy=%u modes=%04x lives=%u/%u\n",coop_context.players[0].character,supported,drops,total,modes,g_ram[0x1fb3],lives);
   coop_platform_drop_seen|=1u<<coop_context.players[0].character;coop_item_probe_slot=previous;
 }
 static void coop_platform_check(void) {
   bool timing=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
   bool join_check=getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL;
   bool drop=getenv("MMX2_PLATFORM_DROP_PROBE")!=NULL;
-  if(drop)check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_platform_drop_observe),"native drop observes actual original top-contact decisions");
+  if(drop)check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_platform_drop_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x07dc95,coop_platform_drop_observe),"native drop observes actual original top contacts and actor updates");
   if(timing)check(interp_bridge_add_pre_opcode_hook(0x00dea1,coop_platform_camera_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00deac,coop_platform_camera_observe),"platform observes actual native horizontal camera reads");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
