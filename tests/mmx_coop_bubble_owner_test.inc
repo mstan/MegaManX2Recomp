@@ -80,7 +80,9 @@ static void coop_bubble_charged_object(CpuState *cpu,unsigned seat) {
     unsigned energy=coop_word(g_ram+X2_COOP_ENERGY+2)&0x3fff;
     unsigned expected=coop_bubble_trace.energy>births*32?coop_bubble_trace.energy-births*32:0;
     if(births>1 || energy!=expected)coop_bubble_trace.bad|=1024;
-    if((a[1]==4 && b[0]) || (!a[1] && (b[1]!=2 || b[0x37])) ||
+    /* Native01:9F35 clears the count, then falls through9F70 into the
+     * actual first allocation before returning. Include that real birth. */
+    if((a[1]==4 && b[0]) || (!a[1] && (b[1]!=2 || b[0x37]!=births)) ||
         (a[1]==2 && b[0] && b[0x37]!=(uint8_t)(a[0x37]+births)))coop_bubble_trace.bad|=1024;
     if(b[0] && (coop_word(b+5)!=coop_word(g_ram+X2_COOP_BODY+5) ||
         coop_word(b+8)!=coop_word(g_ram+X2_COOP_BODY+8)))coop_bubble_trace.bad|=4096;
