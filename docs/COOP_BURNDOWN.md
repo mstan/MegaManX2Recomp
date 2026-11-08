@@ -8521,3 +8521,61 @@ owner settings/saves and shared dependency pins remain separate. No extra
 entry/width matrix or protocol shim was introduced.
 Current220PASS/28I/36U=64open;284active/64OUT unchanged. Human/package/controller/
 WAN and later release gates remain; no human-ready or release claim.
+
+## E165: Repaired native-width P2 final-Zero admission
+
+The isolated regular Windows TRACE ON/REVERSE OFF candidate is title
+24a7af97ec80758498b48c73be9fa17bec033fa5, engine
+d8ad394e8954b1feba74f80d179e484451aa61e4, frozen
+mmx_cam_trace_24a7af9.exe SHA256
+7c10153d613dccc4b6f11e9d755d9a04e9ef39de5894ddd77382672963351cc4.
+cam-trace-native-{x,zero}-p2-result.json each records child0; each run's own
+result.json records passed=true. The actual native256 picture, real story
+class68 allocation and counterpart parking qualify the previously failing
+admission subset in both rosters. By240 requested Right frames, camera is
+3584/272, control58, both players remain ALIVE/HP16, P1 is genuinely parked
+and P2 is the unparked entrant at3642/447. Existing E142 original/P1/native
+and448-wide controls are reused; fight/aftermath and the broader distinct
+fortress/width contract are not newly claimed by an entry-only run.
+
+The guard repair5f1112b removes the impossible pre-entry cameraY<=272
+requirement: the actual native pre-entry camera is280, and original admission
+29:BA71..88 sets272 only after its real threshold. Stage/variant, living-body
+height, shared-camera ownership and actual entrant threshold remain. Assisted
+checkpoint approach and earlier collection eligibility are declared; no actor,
+admission, parking, control or camera-result flag is supplied. Physically staged
+current catalog manifest is2212 bytes/SHA256
+7d0034ef1a45d9634d6554d2993b3213f57a6ca8231bd88938d0dcc243666483.
+All unattended audio/video is dummy; no owner-facing window or profile changed.
+
+Continuation repair d8e5c89f was integrated into the active engine as91301ef3;
+title enablement f86648d integrated asf1be86d. It retains up to16 pointer-free
+actual generated caller/block tuples inside the existing1024-byte interpreter
+residue, RBRS9, preserving original variants/after-call labels and return ABI.
+No clocks/APU/Cx4 are normalized. Regeneration is required; relinking old C
+cannot qualify the repair. Initial generation setup failures exposed the absent
+pinned Diz dependency and isolated Python/analyzer paths. The dependency is
+now exactlyc16f01134f29e4a61b41a3d8ddf5121b556cbdc7. The reused analyzer's
+source stamp matches current Rust sources exactly:
+03e1938ea65e6245c180fcbcd738f8b166ccce2840f170effef3caac96782d47;
+binary SHA25620f6f955a3622c987e95d3a4d58ef40c211cd5ece2daebf1e716357f02e4f5ec.
+Supported regeneration and single-worker Windows build finish0 at source
+2e7f5c69f83d95a7d77e05f1c34962a8e07b0cad/engine
+91301ef37a0f097f2b280cceb54cf14ab277cb06. Frozen native15
+mmx_repair_batch15_2e7f5c6.exe has SHA256
+6bbd1e3a8ddce1386483fe29fc4c853fb6666b301ad1201adb8bce6af3285669;
+full native qualification is pending. Keep the ordinary full160-frame native
+audio replay and matched REL-012 cadence decision next; no more isolated audio
+oracles, exhausted placement sweeps or claw C translation variants.
+
+The additional claw-top source lead is rejected before a new fixture/run:
+native top core requires|DX|<=10, whereas the old sample was14px off-center;
+the retained uppermost segment additionally fails native0E viewport eligibility.
+The initialized regular item3 path callsCD2E before horizontal motion, so that
+path has zero support delta at that point. This does not prove global absence
+or erase OBJ-003; no nonzero native carry positive was demonstrated and no new
+height/visibility/phase result is supplied. Camera-transfer production already
+contains the X1 origin/previous/current-limit/target-limit adapter; the next
+bounded check extends the existing actual native door gate instead of adding
+duplicate camera machinery. Current220PASS/28I/36U=64open; no human-ready build,
+shared merge, release or criterion-wide camera pass is claimed.
