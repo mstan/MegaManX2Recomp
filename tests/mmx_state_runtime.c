@@ -5299,7 +5299,10 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_HEAD_CONTACT_PROBE"))check(coop_head_seen==3,"both rosters qualify actual native head-only contact geometry");
       if(getenv("MMX2_PLATFORM_JOIN_PROBE"))check(coop_platform_join_seen==15,"both seats and rosters refuse moving-support joins with real static-ground admission controls");
       if(getenv("MMX2_PLATFORM_DROP_PROBE"))check(coop_platform_drop_seen==3,"both rosters retain same-frame native first-drop carry for both actual riders");
-      if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
+      if(getenv("MMX2_ZERO_AUDIO_PROBE")) {
+        if(getenv("MMX2_ZERO_AUDIO_OVERLAP"))check(coop_zero_audio_overlap_seen==3,"both rosters qualify actual overlapping charge/release/cancel cue, pan and native voice ownership");
+        else check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
+      }
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
       if(getenv("MMX2_MINE_OWNER_PROBE")) {check(!coop_mine_owner_bad,"native Mine creator input and lifecycle match controls in both rosters");check(coop_mine_terrain_positive==3,"original and co-op Mines genuinely reach native terrain response");}

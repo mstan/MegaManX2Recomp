@@ -1,9 +1,11 @@
 /* ZER-012: actual attack input, guest sound queue and existing APU trace. */
+#include "x2_zero_audio.h"
+#include "snes/apu.h"
 typedef struct CoopZeroAudioTrace {
-  unsigned commands[256],frames;
+  unsigned commands[256],arguments[256],spc_commands[256],applied_commands[256],frames;
   uint64_t ports,samples;
 } CoopZeroAudioTrace;
-static unsigned coop_zero_audio_missing;
+static unsigned coop_zero_audio_missing,coop_zero_audio_overlap_seen;
 static void coop_zero_audio_begin(CoopZeroAudioTrace *t) {
   memset(t,0,sizeof(*t));AudioTraceStats s;audio_trace_get_stats(&s);t->samples=s.produced;
   audio_trace_copy_port_events(0,0,NULL,NULL,&t->ports);
@@ -12,7 +14,7 @@ static void coop_zero_audio_frame(CoopZeroAudioTrace *t,unsigned input,unsigned 
   for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
   unsigned before=g_ram[0x9d3]&30;frame(input);unsigned after=g_ram[0x9d3]&30;
   for(unsigned i=before;i!=after;i=(i+2)&30) {
-    unsigned command=g_ram[0x9a2+i],argument=g_ram[0x9a3+i];++t->commands[command];
+    unsigned command=g_ram[0x9a2+i],argument=g_ram[0x9a3+i];++t->commands[command];t->arguments[command]=argument;
     printf("Zero native sound request: roster=%u owner=%u frame=%u command=%02x argument=%02x slash=%u\n",coop_context.players[0].character,zero,t->frames,command,argument,coop_context.players[zero].zero_combat.slash);
   }
   ++t->frames;
@@ -31,6 +33,8 @@ static unsigned coop_zero_audio_finish(CoopZeroAudioTrace *t,unsigned zero,const
   for(unsigned i=0;i<count;++i) {
     AudioTracePortEvent *e=&events[i];fprintf(f,"%llu,%u,%u,%u,%u\n",(unsigned long long)(e->sample_idx-t->samples),e->frame,e->type,e->port,e->val);
     writes+=e->type==AUDIO_TRACE_EV_CPU_PORT_WRITE;applies+=e->type==AUDIO_TRACE_EV_CPU_PORT_APPLY;reads+=e->type==AUDIO_TRACE_EV_SPC_PORT_READ;
+    if(e->type==AUDIO_TRACE_EV_SPC_PORT_READ && !e->port)++t->spc_commands[e->val];
+    if(e->type==AUDIO_TRACE_EV_CPU_PORT_APPLY && !e->port)++t->applied_commands[e->val];
   }
   fclose(f);free(events);
   if(capture) {
@@ -41,9 +45,99 @@ static unsigned coop_zero_audio_finish(CoopZeroAudioTrace *t,unsigned zero,const
   check(end.produced>t->samples,"actual native SPC/DSP emulation advances while output is muted");
   return commands;
 }
+typedef struct CoopChargeVoice {unsigned source,gain,pitch;int left,right;} CoopChargeVoice;
+static CoopChargeVoice coop_zero_charge_voice(void) {
+  RtlApuLock();const DspChannel *v=&g_snes->apu->dsp->channel[0];
+  CoopChargeVoice out={v->srcn,v->gain,v->pitch,v->volumeL,v->volumeR};RtlApuUnlock();return out;
+}
+static void coop_zero_charge_reference(unsigned command,unsigned pan,CoopChargeVoice *out,unsigned *low,unsigned *high) {
+  /* The reference owns a separate original APU. Keep its diagnostic timer
+   * ticks out of the running game's global clock; all real game SPC/DSP
+   * state stays untouched. Trace recording begins after this interval. */
+  extern uint64_t g_apu_timer0_total_ticks;RtlApuLock();uint64_t ticks=g_apu_timer0_total_ticks;
+  Apu *a=apu_init();check(a && X2ZeroAudioPrepareOriginal(a,g_snes->cart->rom,g_snes->cart->romImageSize) &&
+      X2ZeroAudioInstall(a,X2ZeroAssetsSoundData(coop_zero_assets)),"overlap reference reuses original IPL/driver/BRR and exact imported cue");
+  apu_writePortNow(a,1,(uint8_t)pan);apu_writePortNow(a,0,(uint8_t)command);dsp_trimSamples(a->dsp,0);
+  *low=~0u;*high=0;int16_t sample[2];bool produced=true;
+  for(unsigned i=0;i<64080;++i) {
+    while(a->dsp->sampleWrite==a->dsp->sampleRead)apu_runCycles(a,32);
+    if(dsp_getSamples(a->dsp,sample,1)!=1) {produced=false;break;}
+    if(i>=16020) {unsigned pitch=a->dsp->channel[0].pitch;if(pitch<*low)*low=pitch;if(pitch>*high)*high=pitch;}
+  }
+  check(produced,"original charge reference produces its full actual native sample interval");
+  const DspChannel *v=&a->dsp->channel[0];*out=(CoopChargeVoice){v->srcn,v->gain,v->pitch,v->volumeL,v->volumeR};
+  check(out->gain && out->source==0x16,"original charge reference identifies its actual active native DSP voice");
+  apu_free(a);g_apu_timer0_total_ticks=ticks;RtlApuUnlock();
+}
+static unsigned coop_zero_audio_pan(unsigned seat) {
+  int dx=(int)coop_word(coop_hurt_body(seat)+5)-((int)coop_word(g_ram+0x1e5d)+128);
+  int pan=dx>=0?dx/2:-((-dx+1)/2);if(pan>127)pan=127;if(pan< -127)pan=-127;return(uint8_t)pan;
+}
+static void coop_zero_audio_overlap(unsigned zero) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"charge overlap snapshot allocates");
+  /* Actual weapon-cycle cancellation needs one owned special weapon. Keep
+   * this inventory prerequisite inside the disposable restored fixture. */
+  g_ram[X2_COOP_ENERGY]=0;g_ram[X2_COOP_ENERGY+1]=0xdc;
+  for(unsigned p=0;p<2;++p) {coop_context.players[p].energy[0]=0;coop_context.players[p].energy[1]=0xdc;}
+  for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26])coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
+  for(unsigned tick=0;tick<4;++tick)frame(0);
+  check(!coop_hurt_body(0)[0x33] && !coop_hurt_body(1)[0x33] &&
+      abs((int)coop_word(coop_hurt_body(0)+5)-(int)coop_word(coop_hurt_body(1)+5))>=16,
+      "overlap source has actual busters and distinct existing native positions");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"original separated charge source saves");
+  for(unsigned order=0;order<2;++order)for(unsigned stop=0;stop<2;++stop)for(unsigned cancel=0;cancel<2;++cancel) {
+    check(RtlLoadSnapshotFromMemory(saved,n),"overlap case restores exact native bodies and sound driver");
+    unsigned remain=stop^1,both=SNES_PAD_Y|(SNES_PAD_Y<<12),held=SNES_PAD_Y<<(remain*12);
+    CoopZeroAudioTrace t;coop_zero_audio_begin(&t);
+    for(unsigned tick=0;tick<32;++tick)coop_zero_audio_frame(&t,SNES_PAD_Y<<(order*12),zero);
+    for(unsigned tick=0;tick<32;++tick)coop_zero_audio_frame(&t,both,zero);
+    char label[96];snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-start",order,stop,cancel);
+    coop_zero_audio_finish(&t,zero,label,false);
+    check(t.commands[2]==1 && t.commands[0x7d]==1 &&
+        (coop_hurt_body(0)[0x87]&64) && (coop_hurt_body(1)[0x87]&64),
+        "both actual charging inputs emit their original cues and retain private native charge ownership");
+    unsigned command=remain==zero?0x7d:2,pan=coop_zero_audio_pan(remain),low,high;CoopChargeVoice reference;
+    coop_zero_charge_reference(command,pan,&reference,&low,&high);
+    coop_zero_audio_begin(&t);unsigned audible=0,correct=0;bool retained=true;
+    for(unsigned tick=0;tick<96;++tick) {
+      unsigned input=held;if(cancel && !tick)input|=(SNES_PAD_Y|SNES_PAD_R)<<(stop*12);
+      coop_zero_audio_frame(&t,input,zero);
+      if(tick==3)check(!(coop_hurt_body(stop)[0x87]&64) &&
+          (!cancel || coop_hurt_body(stop)[0x33]),"actual release or native weapon-cycle clears only the tested charge");
+      if(tick>=48) {
+        CoopChargeVoice voice=coop_zero_charge_voice();audible+=voice.gain && voice.source==reference.source;
+        correct+=voice.gain && voice.source==reference.source && voice.left==reference.left && voice.right==reference.right && voice.pitch>=low && voice.pitch<=high;
+      }
+      retained=retained && (coop_hurt_body(remain)[0x87]&64);
+    }
+    snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-remain",order,stop,cancel);coop_zero_audio_finish(&t,zero,label,true);
+    printf("Actual charge overlap: roster=%u order=%u stopped=%u cancel=%u remain=%u cue=%02x pan=%02x requests=%u SPC_reads=%u stop3=%u native_voice=%u/%u reference=%02x/%d:%d pitch=%u..%u\n",
+        coop_context.players[0].character,order,stop,cancel,remain,command,pan,t.commands[command],t.spc_commands[command],t.commands[3],audible,correct,reference.source,reference.left,reference.right,low,high);
+    check(retained && t.commands[command] && t.arguments[command]==pan && t.applied_commands[command] &&
+        (remain!=order || t.spc_commands[command]) && !t.commands[3] && correct>=40,
+        "one player's stop transfers the correct original cue/source pan through the native SPC and leaves the held partner audible at original native pitch/volume");
+    if(!order && !stop && !cancel)coop_combat_replay("actual surviving charge and native audio ownership retain canonical rollback");
+    coop_zero_audio_begin(&t);for(unsigned tick=0;tick<48;++tick)coop_zero_audio_frame(&t,0,zero);
+    snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-last-release",order,stop,cancel);coop_zero_audio_finish(&t,zero,label,true);
+    check(t.commands[3] && !(coop_hurt_body(remain)[0x87]&64),"last actual release retains the original stop03 and clears native charging");
+  }
+  /* Both mapped Fire inputs release in one world update: no partner cue may
+   * be synthesized from an earlier controller pass's stale body flag. */
+  check(RtlLoadSnapshotFromMemory(saved,n),"simultaneous release restores exact native source");CoopZeroAudioTrace t;coop_zero_audio_begin(&t);
+  for(unsigned tick=0;tick<40;++tick)coop_zero_audio_frame(&t,SNES_PAD_Y|(SNES_PAD_Y<<12),zero);
+  coop_zero_audio_begin(&t);for(unsigned tick=0;tick<48;++tick)coop_zero_audio_frame(&t,0,zero);
+  coop_zero_audio_finish(&t,zero,"overlap-simultaneous-release",true);
+  check(t.commands[3] && !t.commands[2] && !t.commands[0x7d] &&
+      !(coop_hurt_body(0)[0x87]&64) && !(coop_hurt_body(1)[0x87]&64),
+      "simultaneous real release sends native stop without restarting either original charge cue");
+  coop_zero_audio_overlap_seen|=1u<<coop_context.players[0].character;free(saved);
+}
 static void coop_zero_audio_check(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*ready=malloc(cap);
   check(source && ready,"actual Zero audio source buffers allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual Zero audio source saves");
+  if(getenv("MMX2_ZERO_AUDIO_OVERLAP")) {
+    coop_zero_audio_overlap(zero);check(RtlLoadSnapshotFromMemory(source,n),"charge overlap restores its original unmodified gameplay");free(source);free(ready);return;
+  }
   unsigned fire=SNES_PAD_Y<<(zero*12);CoopZeroAudioTrace t;X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
   coop_zero_audio_begin(&t);for(unsigned tick=0;tick<201;++tick)coop_zero_audio_frame(&t,fire,zero);
   coop_zero_audio_finish(&t,zero,"charge",false);check(z->charge==201 && t.commands[0x7d]==1,"real Zero charging produces exactly one original imported X3 sound request");

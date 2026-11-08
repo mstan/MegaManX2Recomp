@@ -1246,10 +1246,36 @@ static bool native_lock_controller(const uint8_t *body) {
    * controller prevents it from ever clearing the lock. */
   return body[0x6e] || body[2]==0x58;
 }
+static bool partner_charge_request(unsigned *command,unsigned *pan) {
+  const X2CoopPlayer *p=&context->players[context->current^1];
+  unsigned actions=X2CoopActions(p->input,g_ram+0xffc0);
+  if(p->status!=X2_COOP_ALIVE || p->transport.phase || !(p->body[0x27]&127) ||
+      !(p->body[0x87]&64) || !(actions&0x4000) || (actions&~p->previous_actions&0x30))return false;
+  *command=p->character==X2_COOP_ZERO?X2_ZERO_AUDIO_CHARGE:2;
+  int dx=(int)word(p->body+5)-((int)word(g_ram+0x1e5d)+128);
+  int position=dx>=0?dx/2:-((-dx+1)/2);if(position>127)position=127;if(position< -127)position=-127;
+  *pan=(uint8_t)position;return true;
+}
+static void transfer_partner_charge(unsigned begin) {
+  unsigned command,pan;if(!partner_charge_request(&command,&pan))return;
+  unsigned end=g_ram[0x9d3]&30;
+  for(unsigned read=begin;read!=end;read=(read+2)&30) {
+    if(g_ram[0x9a2+read]!=3)continue;
+    g_ram[0x9a2+read]=(uint8_t)command;g_ram[0x9a3+read]=(uint8_t)pan;
+  }
+}
 static void zero_sound_position(CpuState *cpu,uint32_t pc) {
   (void)pc;
-  if(!context || !controller.pass || cpu->D!=X2_COOP_BODY ||
-      context->players[context->current].character!=X2_COOP_ZERO)return;
+  if(!context || !controller.pass || cpu->D!=X2_COOP_BODY)return;
+  unsigned command,partner_pan;
+  if((cpu->A&255)==3 && partner_charge_request(&command,&partner_pan)) {
+    /*02/03 and imported7D share the original charge voice. Transfer this
+     * body's stop to the still-held partner's exact cue and source pan;
+     * the original SPC driver retains its own voice priority. Current
+     * mapped input excludes simultaneous release/weapon-cycle requests. */
+    cpu->A=(cpu->A&0xff00)|command;cpu->Y=(uint8_t)partner_pan;return;
+  }
+  if(context->players[context->current].character!=X2_COOP_ZERO)return;
   /* Native movement/death requests use8549's centered entry. Keep their
    * original command and phase, but locate the actual projected Zero using
    * the same signed half-distance as the native851E positioned entry. */
@@ -1316,7 +1342,10 @@ static void boundary(CpuState *cpu,uint32_t pc) {
      * phase changes and all events. Existing serialized animation owns time. */
     if(g_ram[X2_COOP_BODY+2]==0x42 && g_ram[X2_COOP_BODY+3]>=4 && g_ram[X2_COOP_BODY+3]<=8)
       X2ZeroAnimationAdvance(assets,&p->zero_animation);
+    unsigned sound_begin=g_ram[0x9d3]&30;
     X2ZeroCombatBegin(&p->zero_combat,assets,g_ram);
+    /* Zero's original combat queues directly into the same native ring. */
+    transfer_partner_charge(sound_begin);
   }
   if(route)interp_bridge_pre_opcode_redirect((uint32_t)route);
   else if(!controller.pass)settle_deaths();

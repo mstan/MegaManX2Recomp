@@ -66,6 +66,26 @@ static int compare(const uint8_t *x2,const uint8_t *x3,size_t x3size,const uint8
   }
   apu_free(a);apu_free(b);return different || !active;
 }
+static int overlap(const uint8_t *rom,size_t size,const uint8_t *sounds) {
+  for(unsigned order=0;order<2;++order) {
+    Apu *a=apu_init();if(!a || !X2ZeroAudioPrepareOriginal(a,rom,size) || !X2ZeroAudioInstall(a,sounds))return 1;
+    for(unsigned phase=0;phase<3;++phase) {
+      unsigned command=phase==2?3:((phase^order)?0x7d:2);
+      apu_writePortNow(a,1,0);apu_writePortNow(a,0,(uint8_t)command);dsp_trimSamples(a->dsp,0);
+      unsigned late=0;int16_t sample[2];
+      for(unsigned i=0;i<16020;++i) {
+        while(a->dsp->sampleWrite==a->dsp->sampleRead)apu_runCycles(a,32);
+        if(dsp_getSamples(a->dsp,sample,1)!=1)return 1;
+        late+=i>=14996 && (sample[0] || sample[1]);
+      }
+      printf("native charge arbitration: order=%u phase=%u command=%02x late_active=%u voices=",order,phase,command,late);
+      for(unsigned v=0;v<8;++v)printf("%u:%02x/%u/%d/p%u/v%d:%d%s",v,a->dsp->channel[v].srcn,a->dsp->channel[v].gain,a->dsp->channel[v].sampleOut,a->dsp->channel[v].pitch,a->dsp->channel[v].volumeL,a->dsp->channel[v].volumeR,v==7?"\n":",");
+      if((phase<2 && !late) || (phase==2 && late))return 1;
+    }
+    apu_free(a);
+  }
+  return 0;
+}
 int main(int argc,char **argv) {
   if(argc!=4 && argc!=5 && argc!=6)return 2;
   FILE *f=fopen(argv[1],"rb");if(!f)return 2;
@@ -83,6 +103,7 @@ int main(int argc,char **argv) {
     fclose(f);sounds=imported;
   }
   if(argc==6) {
+    if(!strcmp(argv[5],"overlap")) {int result=overlap(rom,(size_t)size,sounds);free(pcm);free(rom);return result;}
     uint8_t *x3=malloc(2u*1024u*1024u);f=fopen(argv[4],"rb");if(!x3 || !f)return 2;
     if(fread(x3,1,2u*1024u*1024u,f)!=2u*1024u*1024u || fgetc(f)!=EOF)return 2;fclose(f);
     int result=compare(rom,x3,2u*1024u*1024u,sounds,command,(unsigned)strtoul(argv[5],NULL,0));
