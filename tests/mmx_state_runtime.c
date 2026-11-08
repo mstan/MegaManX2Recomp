@@ -1417,6 +1417,12 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_overlap_visual_test.inc"
 #include "mmx_coop_render_replay_test.inc"
 #include "mmx_coop_independent_view_test.inc"
+static void coop_crystal_field_picture(uint32_t *pixels) {
+  static CoopNativeViewPicture picture;
+  /* Class10 drives BG1 vertical HDMA; reuse the existing native BG1 renderer
+   * and center crop rather than asking its invisible controller for OBJ art. */
+  coop_view_native_picture(&picture,-1);memcpy(pixels,picture.pixels,COOP_CRYSTAL_FIELD_PIXELS*4);
+}
 #include "mmx_coop_weather_test.inc"
 #include "mmx_coop_rewind_ui_test.inc"
 #include "mmx_coop_lifecycle_guard_test.inc"

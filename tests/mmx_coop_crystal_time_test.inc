@@ -2,13 +2,22 @@
 static unsigned coop_crystal_energy(unsigned seat,bool stock) {
   return coop_word(stock || seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy)&0x3fff;
 }
+#include "mmx_coop_crystal_field_test.inc"
 static void coop_crystal_time_check(const void *ready,size_t n,unsigned enemy) {
   const char *selected=getenv("MMX2_CRYSTAL_TIME_ROSTER");
   if(selected && (unsigned)atoi(selected)!=coop_context.players[0].character)return;
+  bool fidelity=getenv("MMX2_CRYSTAL_FIELD_FIDELITY")!=NULL;
+  const char *source_aspect=X2Display_GetFixedAspect();
+  if(fidelity)check(X2Display_SetFixedAspect("native"),"matched Crystal field raster uses the original native-width view");
+  unsigned x=coop_context.players[0].character==X2_COOP_X?0:1,reference_frames=0;
+  CoopCrystalFieldSample *reference=fidelity?calloc(COOP_CRYSTAL_FIELD_LIMIT,sizeof(*reference)):NULL;
+  if(fidelity)check(reference && interp_bridge_add_pre_opcode_hook(0x08bee5,coop_crystal_field_r_observe),"Crystal fidelity reuses the actual native active-effect shoulder refusal gate");
   unsigned failed=0;
   for(unsigned lane=0;lane<5;++lane) {
+    if(fidelity && lane!=0 && lane!=x+1)continue;
     check(RtlLoadSnapshotFromMemory(ready,n),"Crystal time case restores its real native encounter");
     bool stock=lane==0,dual=lane>=3;unsigned first=lane==2 || lane==4?1:0;
+    if(fidelity){first=x;dual=false;}
     for(unsigned seat=0;seat<2;++seat) {
       check(X2CoopContextSelect(&coop_context,g_ram,seat),"Crystal prerequisites project each native inventory");
       for(unsigned i=0;i<16;i+=2) {g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
@@ -22,15 +31,34 @@ static void coop_crystal_time_check(const void *ready,size_t n,unsigned enemy) {
         "actual native shoulder input selects Crystal Hunter for both players");
     printf("Crystal native selection: roster=%u lane=%u commands=%02x/%02x table=%02x\n",
         coop_context.players[0].character,lane,coop_hurt_body(0)[0x67],coop_hurt_body(1)[0x67],g_snes->cart->rom[0x32f57]);
-    if(stock)check(X2CoopRuntimeDetach(),"Crystal baseline runs the original single-player controller");
-    frame(stock?SNES_PAD_LEFT:SNES_PAD_LEFT|(SNES_PAD_LEFT<<12));frame(0);
-    unsigned held=stock?SNES_PAD_Y:dual?SNES_PAD_Y|(SNES_PAD_Y<<12):SNES_PAD_Y<<(first*12);
+    if(stock && !fidelity)check(X2CoopRuntimeDetach(),"Crystal baseline runs the original single-player controller");
+    frame(stock && !fidelity?SNES_PAD_LEFT:SNES_PAD_LEFT|(SNES_PAD_LEFT<<12));frame(0);
+    unsigned held=stock && !fidelity?SNES_PAD_Y:dual?SNES_PAD_Y|(SNES_PAD_Y<<12):SNES_PAD_Y<<(first*12);
     for(unsigned tick=0;tick<201;++tick) {
-      g_ram[X2_COOP_BODY+0x28]=128;if(!stock)coop_hurt_body(1)[0x28]=128;frame(held);
+      g_ram[X2_COOP_BODY+0x28]=128;if(!stock || fidelity)coop_hurt_body(1)[0x28]=128;frame(held);
     }
-    check((stock?g_ram+X2_COOP_BODY:coop_hurt_body(first))[0x57]>=192,
+    check((stock && !fidelity?g_ram+X2_COOP_BODY:coop_hurt_body(first))[0x57]>=192,
         "actual native held input reaches full charged Crystal readiness");
     if(dual)check(coop_hurt_body(first^1)[0x57]>=192,"both real controllers hold full native Crystal charge");
+    if(fidelity) {
+      /* Both lanes earn the same charge under identical native co-op inputs,
+       * world/RNG and camera. Reuse the charged-art gate's actual grounded
+       * owner location for both bodies; only placement is bypassed. The
+       * original lane then detaches BEFORE any class10 release/allocation. */
+      unsigned bx=coop_word(g_ram+X2_COOP_BODY+5),by=coop_word(g_ram+X2_COOP_BODY+8);
+      for(unsigned seat=0;seat<2;++seat) {
+        uint8_t *b=coop_hurt_body(seat);coop_place(b,bx,by);
+        memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
+      }
+      if(stock) {
+        check(X2CoopContextSelect(&coop_context,g_ram,x),"Crystal original fidelity projects the matching prepared X caster");coop_context.anchor=(uint8_t)x;
+        check(X2CoopRuntimeDetach(),"Crystal field release and complete raster controller use original single-player code");
+        X2CoopControllerSetRoutingEnabled(true);
+      }
+      coop_crystal_field_lane(reference,&reference_frames,first,stock);
+      if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"Crystal original field fidelity restores co-op attachment");
+      continue;
+    }
     unsigned before[2]={coop_crystal_energy(0,stock),stock?0:coop_crystal_energy(1,false)},activated[2]={0},last[2]={before[0],before[1]};
     unsigned max_hold=0,hold_ticks=0,last_hold=0,world_start=0,ended=0,first_tick=0;
     coop_item_probe_slot=~0u;coop_world_updates=0;
@@ -78,4 +106,6 @@ static void coop_crystal_time_check(const void *ready,size_t n,unsigned enemy) {
   check(RtlLoadSnapshotFromMemory(ready,n),"Crystal time comparison restores its unchanged source encounter");
   printf("Crystal failed expiry lanes: roster=%u mask=%02x\n",coop_context.players[0].character,failed);
   check(!failed,"accepted native Crystal casts expire for either owner without a permanent co-op world hold");
+  free(reference);
+  if(fidelity)check(X2Display_SetFixedAspect(source_aspect),"Crystal field fidelity restores its caller's presentation view");
 }
