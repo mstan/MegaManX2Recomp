@@ -9268,3 +9268,93 @@ bit may naturally clear during real withdrawal/return. Other facing/roster,
 returned-body and actual fade windows remain unqualified, so VIS-009 stays I.
 Native36/sourcec14a4ea SHA28edde50cc62457022f8645f8088365ce09fddb0d5aabee7e10c6e0835585b55
 and both failed jobs are retained. No human-ready package or release is claimed.
+
+
+## E178: Experimental physical LAN and native visit history qualify
+
+CAM-013 passes on native38/source d891b07dd3374167521059b26060a4cfe7490838,
+engine4237fa37, frozenSHA5a112f86839650967960d949199efc8b3665ddb4d95c36a1aa6dd6edb76ea433.
+Actual local PC/SERVER independent jobs c3-indep2-{pc,server}-{x,zero} all
+finish child0 with X2 NETPLAY PAIR CHECKS PASSED. Portable common profile0,
+transcriptf13bc168/qualificationb7f01f7d agree before frame0. Source fingerprint
+db6b1303310906cb594542c8e51751d28f83eb1d66bf556f6e783130a2c1829b,
+assets5670ff4020763a3e6464d3fda02b5522df2286e1843a3be77a29f472a0b3c160,
+context2790/runtime318473/CPU72 identify the retained C3 simulation/armor build.
+
+Same actual720 gameplay ticks, charge201, beams1, saber1 and both native menus3
+remain required. X-first distances369/367 at320 have authored views456/760
+and89/760; final X coordinates599/217 and both HP16 agree. Confirmed711/719,
+episodes41/42, replay110/219; separated histories restore70/143 times.
+Zero-first distance483 has views39/760 and520/760; final X167/664 and HP16/16
+agree. Confirmed711/718, episodes42/42, replay107/177; separated histories
+restore61/84 times. All four retain correct local session-seat presentation,
+different local/other pictures, exact before/after rendering canonical/history,
+all18 private meter bytes/lives and restored offline simulation/presentation.
+Both peer roles use110ms guest delay and forced wrong-late20/19. No position,
+camera, actor/result or history seed supplies these outcomes. This is real
+LAN, not WAN or a whole independent-world acceptance claim.
+
+The first native36 independent X-first pair reached distance318 and real
+separated rollback97/221, then rejected final HP14/16. Its body28 protection
+was ineffective for actual X2 contact admission. Native D752 reads body88/8A,
+while943C..9443 folds88 into8A and guards Fire. Testac26935/d891b07 clears88
+at9430 and arms its high bit at94C1 after actual controller/Fire work, before
+94C3 projects the next seat. State remains in the native serialized body and
+is replayed identically; no HP/result reset or weakened resource assertion.
+The corrected measured run above retains full HP/resources. Initial failing
+jobs/logs are kept. No production combat change is inferred from this setup.
+
+NET-025 passes on native39/source532a5691c8e1773815f8ded59f948e23441b1408,
+engine4237fa37, frozenSHA0e36ec3b1fdce6848ce8abea4256ab22cb77c4a6bc88ba19473fe1200a862484.
+Batch39-independent-visits child0/two common markers/full fresh-reset-plugin-
+resume tails retains both original and co-op roster controls. Original real
+normal-Buster hit selects D646/class11/00; actual living leave/reentry, real
+native HP-drop kill, stationary120 without respawn and defeated leave/reentry
+retain the full original flag. Real own-view separation/gap, one finite native
+stream instance, private energy/lives and defeated-history canonical rollback
+all pass. X-first/Zero-first cull295/275, outside returns1/1, bad0/0. Native
+reentry allocates exactly one actual stream record; no visit/result flag is set.
+
+The original AOT DCE9 constructor bypasses a DD95 opcode observer. Corrected
+source7947b66/86a7ae2 observes common successful allocator DAFF's native return
+00:DD54 and real DP14/18 recipe, then corroborates initialized flag/class/sub/
++0C before counting a stream birth. Reallocation resets provenance; unknown
+identity still fails. Unstreamed child29:D232 cannot inherit an old+0C pointer.
+Native38 then demonstrates the remaining Zero-first approach test error:
+canonical anchor0/760 but actual X view443/760, visible real D646 at643/880,
+flagFA16/live01/seen1 and observed correct DD54 birth. Its generic sampler
+used only canonical WRAM camera. Testf8118ca parameterizes that decoder's
+camera input only for this independent visit's approaching seat. Original and
+all other callers keep canonical sampling; exact32..224/32..192 rectangle,
+stream/ROM/class/sub/visibility, route300 and all outcome checks remain intact.
+The fully passing native39 result follows these source-backed corrections.
+Current235PASS/13I/36U=49open;284active/64 historical OUT unchanged.
+
+Native38 batch38-armor-{leg,head} both finish0/two markers/full tails. Genuine
+native awards08/01 supply original stage-loader arrival references; allfive
+poses3E..42, both actual arrival facings/both X seats match original native
+OAM/VRAM/CGRAM pixels/order with zero differences and composed rollback.
+Twelve-frame original/private acquired and returned-body samples match both
+facings; either actual native menu-return window positively changes palette/
+brightness and remains pixel-identical. Private7-bit HP/all18 meter bytes/lives
+and native awards survive all branches. Actual safe return copies the surviving
+anchor's facing; test2dd35db turns that seat rather than the withdrawing X,
+retaining mandatory source/arrival facing masks3. The former health133->5 is
+the legitimate hurt-bit transition with unchanged HP5, now observed separately.
+VIS-009 remains open for the distinct simultaneous auxiliary overlap case.
+Native40/source7251a5c, frozenSHA
+cad1bc1066b11f833dfe404da6f0995b861a9e46d8b4f7fc8bc54a57dab56ea3,
+prepares one full-prior-progress rendering profile after an actual award.
+Only earlier-progression armor bits are prerequisites; actual native C335/
+stage loader must initialize all three parts and the same strict full pixel/
+facing/fade/resource/rollback gate. No all-awards result or full row pass yet.
+
+Native39 machine rider job rejects before intro/support at unchanged strict
+one-world helper:16 physical frames, CE73 delta0, D0/D1=02/04 and D2/D3=00/00,
+body02/0C/06, XY2691/433, native09CCF3 unchanged, camera2563/256 limits2560..2688,
+1F18=1. Parent0/4/timerF0/four cannons stays unchanged while actual CPU/master
+advances. This source is not normal gameplay. No larger clock budget, phase,
+health, camera or success seed is introduced; actual normal/alive original
+readiness must be established before the earned ledge decision. OBJ-008 stays U.
+
+No human-ready package, owner handoff, shared pin merge or release is claimed.
