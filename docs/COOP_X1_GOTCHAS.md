@@ -377,3 +377,12 @@ Corrected native ceiling semantics still yield solid34 at original X, Zero
 and dash heads. Neither Zero nor its standing transition is reached. Stop
 this point; original-Zero slide rules remain unverified without a valid native
 positive. Test bed restored to E147, no new I/pass/count change.
+
+
+E149 closes WPN-016's native Wheel destruction contract for G008/G011/G023:
+actual class64 records, original/solo native match, both simultaneous native
+casts and source-defined once-only cell mutation, reserves/retirement/rollback
+pass both rosters with full Windows tails. It does not qualify projectile rider
+roles or player drop/landing; those separate contracts remain. Reuse the now-
+positive mutation source rather than repeat Wheel or expand content coverage.
+Current203PASS/39I/42U=81open.

@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,202 passes,82 open** (39 acceptance items awaiting known repairs and43
+items,203 passes,81 open** (39 acceptance items awaiting known repairs and42
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -7710,3 +7710,53 @@ owned reusable runtime/private copied ROM fixtures remains on SERVER at
 G:/Temp/Codex/mmx2-coop-qa-server, with owner.json/support-manifest.json for
 ongoing Windows qualification; clean it when no longer needed. No owner ROM,
 save, settings or delivery change; production9929f22 and pins remain unchanged.
+
+
+## E149: Actual native Wheel block destruction qualifies both rosters
+
+WPN-016 U->PASS. Windows SERVER build/run0 for test-only sourcef04dc5b,
+frozen mmx_wheel_clear_f04dc5b.exe SHA256
+4697c75b736fbe1c5d259e57060d04a977c14efe9c9d8109defee39744ecafdb.
+wheel-native-clear-{build,server}-result.json are0; server log has all8 native
+lanes,4 first-mutation/active-child rollback checks, two common completion
+markers and full fresh/reset/plugin/resume tails. Production9929f22,
+X2RS19/X2CC10 and framework pins remain unchanged.
+
+Actual original physics lands X at1384,895 above floor912, with full clear
+standing space.60 native warm-up updates stream10 intact class64/sub1E
+records at1384/1400,Y920..984. Real47-update Left movement and Right/neutral
+input establish1325,895 facing the column. Native Fire creates class0A; its
+first landing is40 at1341,903/B754. No target-bottom landing is required.
+Native quiet leaves every block/cell intact. Original Fire and co-op X-only
+are exact in both roster/X-seat cases: first clear89,6 blocks/cells consumed,
+231 active updates,64 late retired samples, reserve1C00->1B00, lives2.
+
+Both simultaneous native casts emit and debit individually; their Wheels
+remain active185/190 updates then both have64 late retired samples.5 blocks/
+cells are consumed, first clear78, in both rosters. The shared-world paths
+need not clear a superset of one caster's route. A bounded independent focus
+review rejects that inherited monotonic assertion. Preserve exact solo final-
+terrain comparison; qualify the dual result through the actual native response.
+Original02:D218 calls08:CBE5 on fatal contact; CC3C selects the block cell and
+CBF4..CBF9 increments its descriptor once. Every consumed block has precisely
+that +1 and air collision; every intact cell retains its descriptor, with no
+unmatched clears or disappearance-only destruction. Both reserves, shared lives
+and actual rollback at first clear, pre-landing and post-retirement all pass.
+
+Inventory/initial position/protection bypass approach; actual walking, native
+spawn/contact/HP/death/tile mutation/retirement results are not supplied. Body
+position holds after Fire isolate the weapon/camera comparison, so this does
+not qualify OBJ-004's player drop/landing or LIF-002's remaining geometry. Reuse
+this now-positive native destruction source for a separately observed dynamic
+floor check; do not repeat unchanged Wheel destruction for receipts.
+
+Preliminary b26a3b3/3406382dde657b0d74b00c79deee7512117bf2e4d8bcbdbc2fa7e5f22547c934
+build0/run1 establishes legal standing/10 blocks but Fire from the column
+opens0; no co-op comparison.0dcf73b/3509d2a18772ed1a801acea084766371b17dccec514b19948786316d320b1fcd
+build0/run1 obtains original/solo success and dual5 cells, then stops on the
+invalid superset assertion; no product defect.63a7447 is build0 only; final
+f04dc5b also adds the first-clear replay before qualification. Raw source/jobs/
+results/logs and accepted frozen QA remain. Both obsolete frozen trials are removed
+on each host; current qualified QA and owned SERVER runtime/ROM fixtures remain
+for ongoing Windows qualification.
+Current284active=203PASS/39I/42U=81open,64 historical OUT; no release readiness.

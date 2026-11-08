@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:202PASS,39I and43U (82open).
+The current active ledger is284 co-op criteria:203PASS,39I and42U (81open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -744,3 +744,16 @@ Stop further variants of this point and support tooling. Counts202PASS/39I/43U
 remain82open. SERVER's owned about8.9MB runtime/ROM fixture folder is retained
 for ongoing Windows qualification, with ownership/identity metadata; remove it
 when no longer needed. All deferred repairs and dependent final gates remain.
+
+
+## E149 current checkpoint
+
+WPN-016 actual native Wheel block destruction passes both rosters, exact solo
+original comparison and simultaneous casts, per-block native +1/cell-clear
+response, individual reserves/retirement, first-mutation rollback and complete
+Windows tails. Stop unchanged destruction reruns. Position holds mean player
+fall/landing is unqualified; OBJ-004 remains U. The now-positive floor-mutation
+source supports the next distinct drop/landing check with naturally moving
+bodies and original input/phase prerequisites. No new fixture inventory or
+general harness. Current203PASS/39I/42U=81open; retain deferred repairs and
+final controls/owner/package/release gates.
