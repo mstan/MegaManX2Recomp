@@ -187,19 +187,49 @@ static void coop_zero_audio_overlap(unsigned zero) {
      * the imported Zero emitter uses its actual source position. */
     unsigned command=remain==zero?0x7d:2,pan=coop_zero_audio_pan(remain),release_pan=stop==zero?coop_zero_audio_pan(stop):0;
     coop_zero_audio_begin(&t);t.samples=remaining_start;
-    unsigned audible=0;bool retained=true;
+    unsigned audible=0,cancel_tick=96;bool retained=true;
+    if(cancel) {
+      const uint8_t *b=coop_hurt_body(stop);
+      printf("Actual native cycle prerequisite: roster=%u order=%u stopped=%u shots=%u delay=%u script=%u flags=%02x action=%02x locks=%02x/%02x\n",
+          coop_context.players[0].character,order,stop,b[0x35],b[0xab],b[0x6e],b[0x7e],b[2],g_ram[0x1f36],g_ram[0x1f45]);
+    }
     for(unsigned tick=0;tick<96;++tick) {
-      unsigned input=held;if(cancel && !tick)input|=(SNES_PAD_Y|SNES_PAD_R)<<(stop*12);
+      unsigned input=held;
+      if(cancel && cancel_tick==96) {
+        const uint8_t *b=coop_hurt_body(stop);
+        /* Original08:BEDC refuses cycling while this player's initial shot
+         * is live. Keep real Fire held until its native retirement, rather
+         * than treating a rejected single R edge as charge cancellation. */
+        input|=SNES_PAD_Y<<(stop*12);
+        if(tick>=32)check(false,"actual initial shot retires within the bounded native cancellation prerequisite");
+        if(!b[0x35]) {
+          /* Remaining original08:BECC..BEF0 switch guards must be clear;
+           * neither the counter nor the successful weapon is supplied. */
+          check(!b[0xab] && !b[0x6e] && !(b[0x7e]&1) && !g_ram[0x1f36] && !g_ram[0x1f45] &&
+              b[2]!=0x18 && b[2]!=0x42 && !b[0x33] && coop_zero_audio_charging(stop),
+              "actual charging owner is eligible for one original native weapon-cycle request");
+          cancel_tick=tick;input|=SNES_PAD_R<<(stop*12);
+          printf("Actual native cycle request: roster=%u order=%u stopped=%u tick=%u shots=%u held=%04x\n",
+              coop_context.players[0].character,order,stop,tick,b[0x35],input);
+        }
+      }
       coop_zero_audio_frame(&t,input,zero);
       coop_zero_charge_compound_frame(compound,&t,64+tick);
-      if(tick==3)check(!coop_zero_audio_charging(stop) &&
-          (!cancel || coop_hurt_body(stop)[0x33]),"actual release or native weapon-cycle clears only the tested charge");
+      if((!cancel && tick==3) || (cancel && tick==cancel_tick+3)) {
+        printf("Actual native charge cancellation: roster=%u order=%u stopped=%u cancel=%u tick=%u weapon=%u charging=%u/%u\n",
+            coop_context.players[0].character,order,stop,cancel,tick,coop_hurt_body(stop)[0x33],
+            coop_zero_audio_charging(stop),coop_zero_audio_charging(remain));
+        check(!coop_zero_audio_charging(stop) && (!cancel || coop_hurt_body(stop)[0x33]==2) &&
+            (stop!=zero || (!coop_context.players[zero].zero_combat.charge && !(coop_hurt_body(zero)[0x87]&64))),
+            "actual release or native weapon-cycle clears only the tested charge");
+      }
       if(tick>=48) {
         bool active=false;for(unsigned i=0;i<8;++i)active=active || (compound->voices[64+tick][i].gain && compound->voices[64+tick][i].source==0x16);
         audible+=active;
       }
       retained=retained && coop_zero_audio_charging(remain);
     }
+    check(!cancel || cancel_tick<32,"actual native cancellation positively follows the single eligible weapon-cycle request");
     snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-remain",order,stop,cancel);coop_zero_audio_finish(&t,zero,label,true);
     check((!t.commands[1] || t.arguments[1]==release_pan) && (!t.commands[4] || t.arguments[4]==release_pan) &&
         (!t.commands[5] || t.arguments[5]==release_pan),"actual native release shot cues retain the released player's source pan");
