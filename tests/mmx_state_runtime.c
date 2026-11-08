@@ -89,6 +89,7 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy);
 static void coop_rabbit_check(void);
 #include "mmx_coop_interaction_test.inc"
 #include "mmx_coop_hurt_test.inc"
+#include "mmx_coop_head_contact_test.inc"
 #include "mmx_coop_crystal_time_test.inc"
 #include "mmx_coop_shared_hit_test.inc"
 #include "mmx_coop_mine_owner_test.inc"
@@ -119,6 +120,7 @@ static void coop_contact_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"fatal-contact fixture snapshot allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n>0,"real enemy contact setup saves");
+  if(getenv("MMX2_HEAD_CONTACT_PROBE")) {coop_head_contact_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_LIFECYCLE_GUARD_PROBE")) {coop_lifecycle_guard_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_ZERO_STATE_LOCK_PROBE")) {coop_zero_state_locks_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_BUBBLE_OWNER_PROBE")) {coop_bubble_owner_check(coop_enemy);free(ready);return;}
@@ -5173,6 +5175,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_CAPTURE_LOCK"))check(coop_zero_capture_lock_seen==3 && !coop_zero_capture_lock_bad,"actual native capture blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_DOOR_LOCK"))check(coop_zero_door_lock_seen==3 && !coop_zero_door_lock_bad,"actual Zero-owned door scripts block real buster and saber Fire in both rosters");
       if(getenv("MMX2_JOIN_CLEARANCE_PROBE"))check(coop_join_clearance_seen==15 && !coop_join_clearance_bad,"actual hazardous Select joins are refused in both seats and rosters with resources intact");
+      if(getenv("MMX2_HEAD_CONTACT_PROBE"))check(coop_head_seen==3,"both rosters qualify actual native head-only contact geometry");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
