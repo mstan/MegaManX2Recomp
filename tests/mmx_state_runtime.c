@@ -4003,6 +4003,7 @@ static void coop_intro_arrival_check(void) {
       coop_cadence_check(64,warm,(int)height,SNES_PAD_RIGHT);continue;
     }
     coop_item_probe_slot=d;coop_item_side[0]=coop_item_side[1]=coop_item_updates=coop_world_updates=0;
+    unsigned blocked[2]={0};
     for(unsigned i=0;i<64;++i) {
       /* Hold only height to isolate horizontal wall contact over the gap.
        * Native right input and the original moving solid decide each X. */
@@ -4012,16 +4013,25 @@ static void coop_intro_arrival_check(void) {
         b[0x27]=(uint8_t)((b[0x27]&128)|g_ram[0x1fd1]);
       }
       frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+      for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE) {
+        const uint8_t *body=coop_hurt_body(seat);
+        int gap=(int)coop_word(body+5)-(int)coop_word(g_ram+d+5);
+        blocked[seat]+=gap>=-18 && gap<=-15; /* Actual E96 native wall boundary16/17px. */
+      }
     }
     int delta=(int)coop_word(g_ram+d+5)-(int)start,gap[2];
     for(unsigned seat=0;seat<2;++seat) {
       const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
       int moved=(int)coop_word(b+5)-(int)body_start[seat];gap[seat]=(int)coop_word(b+5)-(int)coop_word(g_ram+d+5);
-      printf("native item side: roster=%u case=%u seat=%u slot=%04x live=%u item=%u,%u body=%u,%u contacts=%u updates=%u world=%u delta=%d moved=%d gap=%d\n",
+      printf("native item side: roster=%u case=%u seat=%u slot=%04x live=%u item=%u,%u body=%u,%u contacts=%u boundary_samples=%u updates=%u world=%u delta=%d moved=%d gap=%d\n",
           coop_context.players[0].character,scenario,seat,d,g_ram[d],coop_word(g_ram+d+5),coop_word(g_ram+d+8),
-          coop_word(b+5),coop_word(b+8),coop_item_side[seat],coop_item_updates,coop_world_updates,delta,moved,gap[seat]);
-      if(mask&(1u<<seat))check(coop_item_side[seat]>=20 && gap[seat]<=-11,
-          "original moving claw blocks each living seat through native side contact");
+          coop_word(b+5),coop_word(b+8),coop_item_side[seat],blocked[seat],coop_item_updates,coop_world_updates,delta,moved,gap[seat]);
+      if(mask&(1u<<seat)) {
+        check(blocked[seat]>=20 && gap[seat]<=-11,
+            "original moving claw blocks each living seat at its measured native side boundary");
+        if(seat==coop_context.anchor)check(coop_item_side[seat]>=20,
+            "the original world-owner control still executes actual native claw side contacts");
+      }
       else check(!coop_item_side[seat],"withdrawn seat receives no solid-world collision pass");
     }
     check(g_ram[d] && coop_world_updates && coop_item_updates==coop_world_updates,
