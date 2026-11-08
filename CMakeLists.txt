@@ -25,6 +25,7 @@ target_include_directories(MegaManX2SNESRecomp PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/recomp ${SNESRECOMP_RUNNER_INCLUDE_DIRS})
 target_compile_definitions(MegaManX2SNESRecomp PRIVATE
+    SNESRECOMP_SUPPLEMENTAL_TIMING=1
     SMW_DISABLE_LM=1 SYSTEM_VOLUME_MIXER_AVAILABLE=0
     SNESRECOMP_TRACE=$<BOOL:${SNESRECOMP_ENABLE_TRACE}>
     SNESRECOMP_REVERSE_DEBUG=$<BOOL:${SNESRECOMP_REVERSE_DEBUG}>)
@@ -107,6 +108,7 @@ if(TARGET mmx_state_tests)
     list(APPEND _state_sources tests/mmx_state_runtime.c)
     set_property(TARGET mmx_state_tests PROPERTY SOURCES "${_state_sources}")
     target_compile_definitions(mmx_state_tests PRIVATE
+        SNESRECOMP_SUPPLEMENTAL_TIMING=1
         MMX_SHARED_STATE_RUNTIME="${SNESRECOMP_ROOT}/runner/tests/mmx_state_runtime.c")
 endif()
 

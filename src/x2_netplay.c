@@ -27,7 +27,7 @@ static void profile_settled(uint32_t profile,uint32_t transcript) {
    * state sizes. It is fixed before frame0 with the actual CPU/backend offer;
    * equality is an admission requirement, not cross-build qualification. */
   if(profile!=0)abort();
-  fprintf(stderr,"[x2-coop] execution profile=portable-c-v1 transcript=%08x X3=65b03268afac296330e8ff8d60dd0825879e13ed658b37713c034a3bd074f1d7\n",transcript);
+  fprintf(stderr,"[x2-coop] execution profile=portable-c-supplemental-v1 transcript=%08x X3=65b03268afac296330e8ff8d60dd0825879e13ed658b37713c034a3bd074f1d7\n",transcript);
 }
 static uint32_t identity_word(const uint8_t digest[32]) {
   uint32_t value=0;
@@ -36,17 +36,17 @@ static uint32_t identity_word(const uint8_t digest[32]) {
 }
 static int prepare_profile(void) {
   const char *source=X2_NETPLAY_SOURCE_SHA256;
-  uint8_t identity[84]={0},digest[32];
+  uint8_t identity[92]={0},digest[32];
   if(strlen(source)!=64 || !X2CoopSessionAssetIdentity(identity+36))return 0;
-  memcpy(identity,"X2C2",4);
+  memcpy(identity,"X2C3",4);
   for(unsigned i=0;i<32;++i) {
     unsigned high=(unsigned)(source[i*2]<='9'?source[i*2]-'0':source[i*2]-'a'+10);
     unsigned low=(unsigned)(source[i*2+1]<='9'?source[i*2+1]-'0':source[i*2+1]-'a'+10);
     if(high>15 || low>15)return 0;
     identity[4+i]=(uint8_t)(high*16+low);
   }
-  uint64_t sizes[2]={X2CoopContextSize(),X2CoopRuntimeStateSize()};
-  for(unsigned i=0;i<16;++i)identity[68+i]=(uint8_t)(sizes[i/8]>>((i%8)*8));
+  uint64_t sizes[3]={X2CoopContextSize(),X2CoopRuntimeStateSize(),sizeof(CpuState)};
+  for(unsigned i=0;i<24;++i)identity[68+i]=(uint8_t)(sizes[i/8]>>((i%8)*8));
   sha256_compute(identity,sizeof(identity),digest);
   uint32_t qualification=identity_word(digest);
 #if defined(SNESRECOMP_NET_ROLLBACK)
@@ -54,8 +54,8 @@ static int prepare_profile(void) {
 #endif
   fprintf(stderr,"[x2-coop] simulation sources=%s assets=",source);
   for(unsigned i=36;i<68;++i)fprintf(stderr,"%02x",identity[i]);
-  fprintf(stderr," context=%llu runtime=%llu qualification=%08x\n",
-      (unsigned long long)sizes[0],(unsigned long long)sizes[1],qualification);
+  fprintf(stderr," context=%llu runtime=%llu cpu=%llu qualification=%08x\n",
+      (unsigned long long)sizes[0],(unsigned long long)sizes[1],(unsigned long long)sizes[2],qualification);
   uint32_t cpu=(SDL_HasSSE2()?1u:0u)|(SDL_HasAVX2()?2u:0u)|(SDL_HasNEON()?4u:0u);
   uint32_t backend=1,architecture=0;
 #if defined(SNESRECOMP_HAS_GENERATED_CODE) && SNESRECOMP_HAS_GENERATED_CODE

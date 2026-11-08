@@ -125,6 +125,18 @@ static void death_orb_queue(CpuState *cpu,uint32_t pc) {
 }
 static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static bool running(void) {return context && !life.wipe && !life.suspended;}
+#ifdef SNESRECOMP_SUPPLEMENTAL_TIMING
+static bool supplemental_replay(const CpuState *cpu) {
+  (void)cpu;if(!context)return false;
+  /* These flags describe real additional native passes. A borrowed AI,
+   * item owner or draw seat remains the world's sole original work. F712
+   * likewise updates one owner-bound effect once, even when its pass is2. */
+  bool owned=objects.pass==2 && (objects.pc==0xcf80 || objects.pc==0xd0a0 ||
+      objects.pc==0xd0c2 || objects.pc==0xd107 || objects.pc==0xd124);
+  return controller.pass>=2 || terrain.pass==2 || owned || contact.pass==2 ||
+      solid.pass==2 || (item.active && item.contact.pass==2);
+}
+#endif
 /* Stage-clear action1A still draws its native body after gameplay ends.
  * Keep that single actor's original Zero presentation through its actual
  * beam poses; its controller, timing and native result flow remain suspended. */
@@ -1765,6 +1777,9 @@ static void zero_muzzle(CpuState *cpu,uint32_t pc) {
   cpu->_flag_V=(~(base^offset)&(base^result)&32768)!=0;cpu_mirrors_to_p(cpu);
 }
 bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
+#ifdef SNESRECOMP_SUPPLEMENTAL_TIMING
+  cpu_set_supplemental_policy(supplemental_replay);
+#endif
   if(context || !X2CoopContextValid(s) || !a || s->current!=s->anchor ||
       s->players[s->anchor].status!=X2_COOP_ALIVE ||
       !g_snes || !g_snes->cart || !g_ppu)return false;

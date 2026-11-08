@@ -59,7 +59,7 @@ bool X2NativeFramePending(uint32_t *inputs) {
 }
 bool X2NativeSnapshotAllowed(void) {return !s_executing;}
 bool X2NativeRequestSuspend(void) {
-  if(!s_main_bridge || s_suspend_deadline || g_cpu.master_cycles+1>=s_current_end)return false;
+  if(!s_main_bridge || s_suspend_deadline || cpu_hardware_master(&g_cpu)+1>=s_current_end)return false;
   s_suspend_deadline=g_cpu.master_cycles+1;
   interp_bridge_set_native_suspend_deadline(s_suspend_deadline);return true;
 }
@@ -125,9 +125,9 @@ void RunOneFrameOfGame(void) {
     s_lle_host_frames = 0;
   }
 
-  const uint64_t frame_start=resuming?s_pending_start:g_cpu.master_cycles;
+  const uint64_t frame_start=resuming?s_pending_start:cpu_hardware_master(&g_cpu);
   const uint64_t frame_end=resuming?s_pending_end:
-      g_cpu.master_cycles+(uint64_t)kX2MasterClocksPerFrame;
+      cpu_hardware_master(&g_cpu)+(uint64_t)kX2MasterClocksPerFrame;
   s_pending_start=s_pending_end=0;s_current_end=frame_end;s_executing=true;
 
   /* Hardware NMI is gated by NMITIMEN — firing before the game arms it
@@ -144,7 +144,7 @@ void RunOneFrameOfGame(void) {
    * never tiny), and a hit is reported rather than silently throttling. */
   enum { kMaxSlices = 8192 };
   int slices = 0;
-  while (g_cpu.master_cycles < frame_end && slices < kMaxSlices) {
+  while (cpu_hardware_master(&g_cpu) < frame_end && slices < kMaxSlices) {
     slices++;
     interp_bridge_set_master_deadline(frame_end);
     s_main_bridge=true;
@@ -170,7 +170,7 @@ void RunOneFrameOfGame(void) {
      * leading NMI on the next RtlRunFrame wakes it one vblank later. */
     if (interp_bridge_lle_took_wai())
       break;
-    if(s_suspend_deadline && g_cpu.master_cycles>=s_suspend_deadline && g_cpu.master_cycles<frame_end) {
+    if(s_suspend_deadline && g_cpu.master_cycles>=s_suspend_deadline && cpu_hardware_master(&g_cpu)<frame_end) {
       s_pending_start=frame_start;s_pending_end=frame_end;
       s_suspend_deadline=s_current_end=0;s_executing=false;return;
     }
@@ -190,7 +190,7 @@ void RunOneFrameOfGame(void) {
               "[x2_rtl] slice cap hit (%d) at master=%llu — guest advanced "
               "%llu of %u cycles this frame\n",
               slices, (unsigned long long)g_cpu.master_cycles,
-              (unsigned long long)(g_cpu.master_cycles + (uint64_t)kX2MasterClocksPerFrame - frame_end),
+              (unsigned long long)(cpu_hardware_master(&g_cpu) + (uint64_t)kX2MasterClocksPerFrame - frame_end),
               (unsigned)kX2MasterClocksPerFrame);
     }
   }
@@ -202,10 +202,11 @@ void RunOneFrameOfGame(void) {
       (s_lle_host_frames <= 10 || (s_lle_host_frames % 60) == 0)) {
     const uint8 inidisp = g_ppu ? g_ppu->inidisp : 0;
     fprintf(stderr,
-            "[x2_rtl] host_frame=%u resume=$%06X master=%llu slices=%d "
+            "[x2_rtl] host_frame=%u resume=$%06X master=%llu hardware=%llu supplemental=%llu slices=%d "
             "nmiEn=%d irqEn=%d/%d inidisp=$%02X hdmaen=$%02X\n",
             s_lle_host_frames, (unsigned)s_lle_resume_pc,
-            (unsigned long long)g_cpu.master_cycles, slices,
+            (unsigned long long)g_cpu.master_cycles,(unsigned long long)cpu_hardware_master(&g_cpu),
+            (unsigned long long)cpu_supplemental_master(&g_cpu),slices,
             (int)g_snes->nmiEnabled, (int)g_snes->vIrqEnabled,
             (int)g_snes->hIrqEnabled, (unsigned)inidisp,
             (unsigned)g_snesrecomp_last_hdmaen);
@@ -822,20 +823,21 @@ typedef struct X2LleSaveChunk {
   uint32_t ws_extra;
   uint64_t frame_start,frame_end;
   uint32_t frame_inputs,reserved;
+  uint64_t supplemental_master;
 } X2LleSaveChunk;
-_Static_assert(sizeof(X2LleSaveChunk)==80,"X2 finite-frame state layout");
+_Static_assert(sizeof(X2LleSaveChunk)==88,"X2 finite-frame state layout");
 static bool x2_frame_chunk_valid(const X2LleSaveChunk *c) {
-  if(c->reserved || c->resume_pc24>0xffffffu)return false;
+  if(c->reserved || c->resume_pc24>0xffffffu || c->supplemental_master>c->master_cycles)return false;
   if(!c->frame_end)return !c->frame_start && !c->frame_inputs;
   return c->resume_pc24 && c->frame_end>c->frame_start &&
       c->frame_end-c->frame_start==kX2MasterClocksPerFrame &&
-      c->master_cycles>=c->frame_start && c->master_cycles<c->frame_end;
+      c->master_cycles-c->supplemental_master>=c->frame_start && c->master_cycles-c->supplemental_master<c->frame_end;
 }
 
 void X2StateSaveExtra(SaveLoadInfo *sli) {
   X2LleSaveChunk c;
   memset(&c, 0, sizeof(c));
-  c.magic = kX2LleSaveMagic + 4;
+  c.magic = kX2LleSaveMagic + 5;
   c.resume_pc24 = s_lle_resume_pc;
   c.A = g_cpu.A; c.X = g_cpu.X; c.Y = g_cpu.Y; c.S = g_cpu.S; c.D = g_cpu.D;
   c.DB = g_cpu.DB; c.PB = g_cpu.PB; c.P = g_cpu.P;
@@ -846,6 +848,7 @@ void X2StateSaveExtra(SaveLoadInfo *sli) {
   c.flag_I = g_cpu._flag_I; c.flag_D = g_cpu._flag_D;
   c.cycles = g_cpu.cycles;
   c.master_cycles = g_cpu.master_cycles;
+  c.supplemental_master=cpu_supplemental_master(&g_cpu);
   c.host_frames = (uint32_t)s_lle_host_frames;
   /* The next native tick uses this margin for its object spawn windows.
    * Presentation derives the following margin after that simulation tick. */
@@ -865,7 +868,7 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   memset(&c, 0, sizeof(c));
   sli->func(sli, &c, sizeof(c));
   s_execution_loaded = false;
-  if (c.magic != kX2LleSaveMagic + 4 || c.ws_extra > kWsExtraMax || !x2_frame_chunk_valid(&c)) {
+  if (c.magic != kX2LleSaveMagic + 5 || c.ws_extra > kWsExtraMax || !x2_frame_chunk_valid(&c)) {
     fprintf(stderr,
             "[x2_rtl] save extra: bad magic $%08X — ignoring LLE chunk\n",
             (unsigned)c.magic);
@@ -882,6 +885,7 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   g_cpu.host_return_valid = 0;
   g_cpu.cycles = c.cycles;
   g_cpu.master_cycles = c.master_cycles;
+  g_cpu.supplemental_master_cycles=c.supplemental_master;
   g_cpu.ram = g_ram;
   s_lle_resume_pc = c.resume_pc24 & 0xFFFFFFu;
   s_lle_host_frames = c.host_frames;
@@ -935,8 +939,9 @@ bool X2StatePreflight(const void *data,size_t size) {
   if(!guest || wram>guest || guest-wram<0x20000)return false;
   if(!data || size<n+sizeof(X2LleSaveChunk)+guest)return false;
   memcpy(header,data,sizeof(header));memcpy(&chunk,(const uint8_t *)data+guest,sizeof(chunk));
-  if(header[1]!=version || chunk.magic!=kX2LleSaveMagic+4 || chunk.ws_extra>kWsExtraMax || !x2_frame_chunk_valid(&chunk))return false;
+  if(header[1]!=version || chunk.magic!=kX2LleSaveMagic+5 || chunk.ws_extra>kWsExtraMax || !x2_frame_chunk_valid(&chunk))return false;
   if(!RtlExecutionStateValid((const uint8_t *)data+guest+sizeof(chunk),size-guest-sizeof(chunk),(const uint8_t *)data+wram))return false;
+  if(!RtlExecutionStateClocksMatch((const uint8_t *)data+guest+sizeof(chunk),size-guest-sizeof(chunk),chunk.master_cycles,chunk.supplemental_master))return false;
   return X2CoopRuntimeStateValid((const uint8_t *)data+size-n,n);
 }
 static void x2_reset_execution_clock(void) {
