@@ -565,8 +565,10 @@ static void camera_target(CpuState *cpu,uint32_t pc) {
    * original camera+$100 frontier even after P2 reaches $0E40. Follow the
    * actual entrant here until the original allocation/entry callback takes
    * ownership. Keep the normal camera speed, limits and record timing; no
-   * actor or script result is supplied. Anchor wins simultaneous crossings. */
-  if(g_ram[0x1fad]==5 && g_ram[0x1fae]==4 && word(g_ram+0x1e60)<=0x110) {
+   * actor or script result is supplied. Anchor wins simultaneous crossings.
+   * BA79..BA88 installs camera Y limits0110 only after admission; those
+   * resulting limits cannot gate record streaming on the earlier approach. */
+  if(g_ram[0x1fad]==5 && g_ram[0x1fae]==4) {
     const uint8_t *owner=g_ram+X2_COOP_BODY;
     const uint8_t *other=context->players[context->anchor^1].body;
     if(word(owner+8)<0x200 && word(other+8)<0x200) {
