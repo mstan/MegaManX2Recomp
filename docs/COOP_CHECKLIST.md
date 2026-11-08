@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 222 passed, 62 open**
-(26 acceptance items awaiting known repairs; 36 partial/unverified).
+**284 co-op acceptance items: 223 passed, 61 open**
+(25 acceptance items awaiting known repairs; 36 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -32,7 +32,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 14 | 1 | 0 | 1 |
 | LIF: Enrollment, withdrawal and restart | 17 | 16 | 1 | 0 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 12 | 6 | 4 | 2 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 13 | 5 | 3 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 24 | 4 | 1 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 23 | 10 | 7 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
@@ -43,13 +43,14 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 21 | 9 | 8 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **222** | **62** | **26** | **36** |
+| **Total** | **284** | **223** | **61** | **25** | **36** |
 
 ## Next implementation/evaluation queue
 
 E164 qualifies WPN-010 native Bubble creator ownership and OBJ-004 carry/drop
 behavior. E166 qualifies NAT-013/NET-009 actual native suspension and exact
-save/load/rollback futures. Current222PASS/26I/36U=62open. E163 qualifies WPN-032 native Giga
+save/load/rollback futures. E169 qualifies VIS-011 charged-beam fidelity in
+both facings and both X seats. Current223PASS/25I/36U=61open. E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
 E156-E162 retain the other measured closures in
@@ -74,7 +75,14 @@ parking. CAM-010 still requires its distinct fortress/width scope. Use the
 physically staged current catalog and a TRACE-enabled regular target for TCP
 entry checks; the desktop path ignores the fixture catalog environment override.
 
-Continue concrete Buster follow-up/Wheel/Chain primitive repairs, remaining
+E169 completes the native21 beam-kind/facing gates and affected finite-state,
+render-purity and independent-view regressions. All eight Buster jobs retain
+96/96 native models and zero different pictures per roster. Wheel/Chain facing0
+also retain exact pixels; their remaining damage/cancellation scope stays open.
+The current strict body-capsule comparison still reproduces654 rather than765
+updates. Supplemental timing remains an isolated, unaccepted engine candidate.
+
+Continue Wheel/Chain qualification, remaining
 armor/effect/lifecycle fidelity, forces/obstacles and independent view admission,
 pans/history/pool bounds, plus native cadenceREL-012. The failed D637 visit,
 low-roof/force/weather/capture variants named in the evidence stay retired until
@@ -172,7 +180,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **VIS-008** (PASS) All eight personal weapon meters/icons match native pixels after real selection changes. Evidence/gap: E02 X1: G041.
 - [ ] **VIS-009** (I) Native X armor parts retain art, visibility, priority/alignment through arrivals and pause fades. Evidence: E83 genuinely earned native leg armor08 draws in detached original and both X-owned roster scenes (mask4,12 draw calls). Actual90-frame X withdrawal/36-frame return gives Zero world ownership when X is P2: private armor stays initialized/visible mask4, but all native armor draw requests disappear and remain absent after either actual personal menu. Captures confirm missing armored boots. P1 X retains them. Actual return/menu rollback passes. Deferred world-owner armor draw defect; full source pixels/parts/facings/arrival/fade fidelity remains after repair. Later earned-armor native Windows gate art3-earned-armor-windows finishes0/full tails with the repaired P2 native draw visibility. Complete part/facing/arrival/fade pixel fidelity is still pending; no whole-row acceptance follows. X1: G028,G076.
 - [ ] **VIS-010** (I) Dash sparks/flames use original art, follow their creator and survive other-body uploads. Evidence: E82 actual grounded dashes in both rosters: detached original X and P1 retain class0B native flame for9 samples/8 visible, with8 actual P1 draw calls; P2 gets one uninitialized sample, zero visible samples/draw calls. Actual captures confirm missing P2 X flame; active/retirement rollback passes. Native class31 dust still draws. No effect/result flags supplied. P2 flame ownership/lifetime defect deferred; full pixel/facing/weapon-upload/retirement fidelity remains for repair qualification. X1: G031,G034.
-- [ ] **VIS-011** (I) All charged-beam kinds and growth/flight/retirement poses preserve partial DMA/inherited bottom-row tiles. Evidence: E92 original Cx4/OAM/VRAM and the actual private PPU compositor disagree on native X follow-up class1D/group54 in both seats/facings. At update39 P1 has identical native lifecycle/pose/directory and206 wrong pixels (79 missing,45 extra,82 wrong colors);17/27 picture samples differ by direction. Original/P1 ordinary class03 and class01 controls match. Native class1D parent/two-child palette and ordering are independently checked. Defer repair; broader fidelity remains required. X1: G032.
+- [x] **VIS-011** (PASS) All charged-beam kinds and growth/flight/retirement poses preserve partial DMA/inherited bottom-row tiles. E169 native21/source34e970a/engine91301ef3 qualifies actual partial class01, unarmored and armed full class03, and class1D/group54 follow-up in both facings and both X seats: each96-frame native model matches and no composed picture differs. Actual late native shot/linked auxiliary submissions use creator CHR and global native order; independently decoded original Cx4/OAM/live-VRAM supplies the reference. Full baseline, finite continuation, render-purity and independent-view regressions finish0/two markers/full fresh/reset/plugin/resume tails; real PPU overlap component covers both creator orders. E91 retained short-upload/growth coverage and E92's independently checked parent/two-child palette/order are reused. X1: G032.
 - [x] **VIS-012** (PASS) Reused shot slots ignore stale DMA pointers until native animation consumes the new pose request. Evidence/gap: E11; real charged-shot retirement/allocation, both seats/rosters, nine native weapon selections, 12-frame comparison on Windows/Linux. X1: G033.
 - [x] **VIS-013** (PASS) Death circles retain original art and emitter colors while the survivor moves. Evidence/gap: E29 original native OAM/VRAM sprites, exact X1 blue-to-red shading for Zero, unchanged X, native queue camera/lag uploads and white death flash. Both seats/rosters/OSes pass256 frames per case,181 moving-survivor frames per Zero case, full-team overlap and actual rollback; six selected composed frames match across OSes. E23 retains all48 allocations/sounds. X1: G031,G052.
 - [ ] **VIS-014** (I) Auxiliary/impact/dash/retirement effects stay with their creator through lifecycle exits. Evidence: E92 actual native full-charge release loses the P2 X pre-emission effect under Zero world ownership:84 native pixels with arms,50 without, both facings. Original and P1 X controls retain it. Real charge/body/owned auxiliary slot3 state matches, including group06/pose66/visible81 for the arm case. No projectile is emitted at that picture yet; later ordinary beam art matches. Defer this draw/lifetime defect; remaining auxiliary variants still require qualification. X1: G034.

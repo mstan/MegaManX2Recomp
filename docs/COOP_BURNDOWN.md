@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,222 passes,62 open** (26 acceptance items awaiting known repairs and36
+items,223 passes,61 open** (25 acceptance items awaiting known repairs and36
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -8768,3 +8768,48 @@ before whole camera qualification. Native22/source2b0b38c is built/frozen
 SHA25611d751e07892a4656b9064971c05a7e8d107e2f5b9a6e13dff5fb393f4e287c8
 with the smallest real movement-audio gate; native qualification is queued.
 Current222PASS/26I/36U=62open. No human-ready, shared merge or release claim.
+
+
+## E169: Charged-beam fidelity closes after affected native regressions
+
+Native21/source34e970aa3b7e40aedfdc7e408b5da7e4c65e321f and engine91301ef3
+retain the E168 frozen binary/source/profile identities. Eight distinct Buster
+jobs qualify partial charge48, full unarmored, full armed, and actual second
+follow-up, each at actual facing0 and64 in both X seats. Every96-frame case
+has96 equal native models and zero different composed pictures; original
+class01, class03 and class1D/group54 positives precede their comparisons.
+The follow-up contains its real parent/linked auxiliary primitives, native
+palette/partial upload and inherited tiles. Both actual facing jobs are
+identified by their printed facing values, rather than the historical filename.
+The duplicate facing64 run earns no additional coverage.
+
+The full native21 baseline and affected native-suspend, render-purity and
+independent-native jobs all finish0, each with two MMX STATE CHECKS PASSED
+markers and complete fresh/reset/plugin/resume tails. Native suspension retains
+all18 full canonical/picture/PCM futures; independent composition compares
+164448/164880 nonblack pixels with zero differences and zero stationary drift.
+The real PPU overlap component retains both global creator orders. Reuse E91
+short-upload/growth and E92 independently checked parent/two-child palette/order.
+VIS-011 moves I->PASS. WPN-015/021 retain damage/cancellation requirements even
+though their actual facing0 Wheel/Chain picture gates also finish0, each with
+96 equal native models and no picture differences in both X seats.
+
+The current strict body-capsule job still fails its cadence criterion: actual
+131-command hashfe6e323a5b120c3c, grant00->04 and final1551/1183/action00/02
+are correct, but co-op demonstration updates remain654 versus required765.
+The later native projectile-upload repair alone does not resolve that gap.
+Do not repeat this unchanged baseline. Engine52e61524/title dab4480 introduce
+an isolated supplemental-timing candidate with separate monotonic executed-work
+and hardware accounting, preserved original interrupt dispatch and serialized
+clock validation. Source checks are preparation; supported regeneration, build
+and unchanged strict native qualification must precede adoption. Active engine
+91301ef3/shared pins remain unchanged.
+
+Native23/source903957f955bbe5a0662208f89ee32f782bcd3cd3 builds0 and is frozen as
+mmx_repair_batch23_903957f.exe SHA256
+fe43f2a3088010c51805cb6fe56a5d0c4f70dd321dde0ed982054599e60d1d08.
+Its test-only Wheel readiness waits for the original normal projectile's real
+retirement; the expanded dash comparison uses actual OAM/VRAM/CGRAM flame pixels
+and counterpart uploads. Those native jobs and native22 movement audio are
+queued, without acceptance credit. Current223PASS/25I/36U=61open;284active/64OUT.
+No human-ready package, shared merge or release is claimed.
