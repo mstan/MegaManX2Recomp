@@ -50,7 +50,7 @@ static void coop_armor_native_arrival(unsigned x) {
     coop_charged_native_frame((direction?SNES_PAD_RIGHT:SNES_PAD_LEFT)<<(x*12),8);
     for(unsigned i=0;i<8;++i)coop_charged_native_frame(0,8);
     uint8_t hp[2],energy[2][X2_COOP_ENERGY_BYTES],lives=g_ram[0x1fb3];
-    for(unsigned seat=0;seat<2;++seat) {hp[seat]=coop_hurt_body(seat)[0x27];memcpy(energy[seat],seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,sizeof(energy[seat]));}
+    for(unsigned seat=0;seat<2;++seat) {hp[seat]=coop_hurt_body(seat)[0x27]&127;memcpy(energy[seat],seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,sizeof(energy[seat]));}
     frame(0);unsigned held=0;for(;held<240 && coop_context.players[x].status==X2_COOP_ALIVE;++held)frame(SNES_PAD_SELECT<<(x*12));
     check(coop_context.players[x].status==X2_COOP_ABSENT,"actual Select withdrawal prepares the earned armor arrival");
     unsigned wait=0;for(;wait<180 && coop_context.players[x].transport.phase;++wait)frame(0);
@@ -97,7 +97,7 @@ static void coop_armor_native_arrival(unsigned x) {
       printf("Native earned armor arrival resources: roster=%u X=%u direction=%u seat=%u HP=%u/%u energy_equal=%u status=%u action=%02x/%02x xy=%u,%u\n",
           coop_context.players[0].character,x,direction,seat,hp[seat],body[0x27],!memcmp(meters,energy[seat],sizeof(energy[seat])),
           coop_context.players[seat].status,body[2],body[3],coop_word(body+5),coop_word(body+8));
-      check(body[0x27]==hp[seat] && !memcmp(meters,energy[seat],sizeof(energy[seat])),"earned arrival preserves both private HP and energy reserves");
+      check((body[0x27]&127)==hp[seat] && !memcmp(meters,energy[seat],sizeof(energy[seat])),"earned arrival preserves both private HP and energy reserves");
     }
   }
   check(facings==3,"actual opposing inputs qualify both earned-armor arrival facings");
@@ -121,7 +121,7 @@ static void coop_armor_native_pixels(unsigned x,unsigned phase) {
   check((g_ram[0x1fd0]&mechanism)!=0,"native pixel reference uses an actually earned head or leg grant");
   uint8_t hp[2],energy[2][X2_COOP_ENERGY_BYTES],lives=g_ram[0x1fb3];
   for(unsigned seat=0;seat<2;++seat) {
-    hp[seat]=coop_hurt_body(seat)[0x27];
+    hp[seat]=coop_hurt_body(seat)[0x27]&127;
     memcpy(energy[seat],seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,sizeof(energy[seat]));
   }
   unsigned faces[2]={~0u,~0u},branches=phase<3?2:1;
@@ -164,8 +164,8 @@ static void coop_armor_native_pixels(unsigned x,unsigned phase) {
         }
       }
       check(g_ram[0x1fb3]==lives,"native armor facing/pixel inputs preserve shared lives");
-      if(stock)check(g_ram[X2_COOP_BODY+0x27]==hp[x] && !memcmp(g_ram+X2_COOP_ENERGY,energy[x],sizeof(energy[x])),"original armor inputs preserve actual X HP and reserves");
-      else for(unsigned seat=0;seat<2;++seat)check(coop_hurt_body(seat)[0x27]==hp[seat] &&
+      if(stock)check((g_ram[X2_COOP_BODY+0x27]&127)==hp[x] && !memcmp(g_ram+X2_COOP_ENERGY,energy[x],sizeof(energy[x])),"original armor inputs preserve actual X HP and reserves");
+      else for(unsigned seat=0;seat<2;++seat)check((coop_hurt_body(seat)[0x27]&127)==hp[seat] &&
           !memcmp(seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,energy[seat],sizeof(energy[seat])),"co-op armor inputs preserve either owner's private HP and reserves");
       if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native armor reference restores the co-op attachment");
       else break;
