@@ -23,6 +23,17 @@ static uint8_t *at(unsigned a){return cart.rom+((a>>16)&127)*32768+(a&32767);}
 static void put(unsigned a,unsigned value,unsigned bytes){for(unsigned i=0;i<bytes;++i)at(a)[i]=(uint8_t)(value>>(i*8));}
 static void ramword(unsigned a,unsigned v){g_ram[a]=(uint8_t)v;g_ram[a+1]=(uint8_t)(v>>8);}
 int main(void){
+  /* Native private submission order precedes creator identity, even when
+   * the caller enumerates P1 first. Exercise both directions in the actual
+   * compositor; these are presentation components, not native contact data. */
+  const uint16_t red=0x801f,blue=0xfc00;
+  PpuExtraObject planes[2]={
+    {.width=1,.height=1,.stride=1,.priority=2,.oamSlot=108,.order=4,.pixels=&red},
+    {.width=1,.height=1,.stride=1,.priority=2,.oamSlot=108,.order=3,.pixels=&blue}};
+  uint16_t depth[1]={0},color[1]={0};uint64_t order[1]={UINT64_MAX};
+  CHECK(PpuComposeExtraObjects(planes,2,0,0,1,0,depth,color,order) && color[0]==blue);
+  planes[0].order=2;planes[1].order=5;order[0]=UINT64_MAX;
+  CHECK(PpuComposeExtraObjects(planes,2,0,0,1,0,depth,color,order) && color[0]==red);
   static Ppu p;static uint32_t pixels[224][256];static uint8_t guest[0x20000];static uint16_t vram[0x8000],cgram[256],oam[256];
   cart.rom=calloc(1,0x200000);CHECK(cart.rom);cart.romImageSize=0x200000;machine.cart=&cart;
   p.bgmode=1;p.bgXsc[0]=0x50;p.screenEnabled[0]=1;p.inidisp=15;

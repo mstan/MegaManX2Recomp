@@ -101,7 +101,7 @@ static void coop_charged_followup_source(unsigned tick,unsigned seat) {
   }
   for(size_t i=0;i<g_ppu->extraObjectCount;++i){
     const PpuExtraObject *o=&g_ppu->extraObjects[i];
-    if(o->oamSlot<108+seat*9 || o->oamSlot>=117+seat*9)continue;
+    if(X2CoopRuntimePrivateObjectOwner(o)!=(int)seat)continue;
     unsigned opaque=0;for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x)opaque+=(o->pixels[y*o->stride+x]&32768)!=0;
     printf("Native follow-up private primitive: oam=%u xy=%d,%d bounds=%u,%u priority=%u opaque=%u\n",o->oamSlot,o->x,o->y,o->width,o->height,o->priority,opaque);
   }
@@ -140,7 +140,7 @@ static unsigned coop_charged_grid(uint16_t *out,int bx,int by,int seat,unsigned 
     coop_charged_grid(out,bx,by,-1,palettes);
     PpuExtraObject shots[128];size_t count=0;
     for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
-      const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot>=108+seat*9 && o->oamSlot<117+seat*9){check(count<128,"native charged private submissions stay within the finite native draw list");shots[count++]=*o;}
+      const PpuExtraObject *o=&g_ppu->extraObjects[i];if(X2CoopRuntimePrivateObjectOwner(o)==(int)seat){check(count<128,"native charged private submissions stay within the finite native draw list");shots[count++]=*o;}
     }
     unsigned first=PPU_objPriority(g_ppu)?(g_ppu->oamaddl&254):0;
     for(unsigned gy=0;gy<128;++gy) {

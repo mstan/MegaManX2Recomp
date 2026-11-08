@@ -878,7 +878,10 @@ static void coop_shot_check(void) {
   unsigned planes=0,counts[2]={0};const PpuExtraObject *shots[2]={0};
   for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
     const PpuExtraObject *o=&g_ppu->extraObjects[i];if(o->oamSlot==127 || !o->oamSlot)continue;
-    unsigned seat=(o->oamSlot-108)/9;check(seat<2,"private shot belongs to a valid seat");
+    int seat=X2CoopRuntimePrivateObjectOwner(o);check(seat>=0 && seat<2,"private shot has an explicit valid creator");
+    unsigned submission=(o->order>>1)-1;const X2CoopWorldDrawList *world=X2CoopRuntimeVisibleWorld();
+    check(submission<world->count && world->actors[submission].owner==seat+1 &&
+        X2CoopRuntimePrivateDraw(&world->actors[submission]),"private shot order retains its actual globally submitted descriptor and creator");
     ++planes;++counts[seat];shots[seat]=o;unsigned opaque=0;
     for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x)opaque+=(o->pixels[y*o->stride+x]&32768)!=0;
     printf("shot plane: xy=%d,%d size=%u,%u opaque=%u\n",o->x,o->y,o->width,o->height,opaque);
@@ -918,7 +921,7 @@ static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
   uint64_t hash=UINT64_C(1469598103934665603);*opaque=0;
   for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
     const PpuExtraObject *o=&g_ppu->extraObjects[i];
-    if(o->oamSlot<108+seat*9 || o->oamSlot>=117+seat*9)continue;
+    if(X2CoopRuntimePrivateObjectOwner(o)!=(int)seat)continue;
     const unsigned fields[]={(unsigned)o->x,(unsigned)o->y,o->width,o->height,o->priority,o->oamSlot};
     for(unsigned j=0;j<6;++j)hash=(hash^fields[j])*UINT64_C(1099511628211);
     for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x) {
@@ -3139,7 +3142,7 @@ static void coop_chaser_check(void) {
           }
           if(lane==5)for(size_t i=0;i<g_ppu->extraObjectCount;++i) {
             const PpuExtraObject *o=&g_ppu->extraObjects[i];
-            if(o->oamSlot<108+seat*9 || o->oamSlot>=117+seat*9)continue;
+            if(X2CoopRuntimePrivateObjectOwner(o)!=(int)seat)continue;
             for(unsigned y=0;y<o->height;++y)for(unsigned x=0;x<o->width;++x)submitted_fire+=(o->pixels[y*o->stride+x]&32768)!=0;
           }
         }

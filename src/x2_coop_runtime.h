@@ -40,6 +40,11 @@ typedef struct X2CoopWorldDraw {uint8_t address[2],body[32],owner;} X2CoopWorldD
 typedef struct X2CoopWorldDrawList {uint8_t count;X2CoopWorldDraw actors[128];} X2CoopWorldDrawList;
 /* True for actual submitted shots/linked parts whose CHR belongs to a seat. */
 bool X2CoopRuntimePrivateDraw(const X2CoopWorldDraw *draw);
+/* Private planes share slot108. order=(one-based native submission<<1)|seat:
+ * the native index decides global ties; its low bit identifies the creator.
+ * Return -1 for a non-private object or an invalid finite-list encoding. */
+struct PpuExtraObject;
+int X2CoopRuntimePrivateObjectOwner(const struct PpuExtraObject *object);
 const X2CoopWorldDrawList *X2CoopRuntimeVisibleWorld(void);
 const X2ShotArt *X2CoopRuntimeVisibleShotArt(unsigned seat);
 /* Current-build snapshot suffix, including suspended native passes. An active

@@ -85,6 +85,10 @@ bool X2CoopRuntimePrivateDraw(const X2CoopWorldDraw *draw) {
   unsigned d=draw->address[0]|(unsigned)draw->address[1]<<8;
   return draw->owner && (shot_address(d) || weapon_auxiliary(d,draw->body));
 }
+int X2CoopRuntimePrivateObjectOwner(const PpuExtraObject *object) {
+  if(!object || object->oamSlot!=108 || object->order<2 || object->order>257)return -1;
+  return (int)(object->order&1);
+}
 static bool effect_address(unsigned d) {return d>=0x1818 && d<0x1d18 && !((d-0x1818)%32);}
 static void death_orb_queue(CpuState *cpu,uint32_t pc) {
   if(!context)return;
@@ -2143,7 +2147,9 @@ void X2CoopRuntimePrepareFrame(void) {
         .x=(int)word(b+5)-(int)camera[0]+image.x,
         .y=(int)word(b+8)-(int)camera[1]+image.y,
         .width=(uint16_t)image.width,.height=(uint16_t)image.height,.stride=256,
-        .priority=(b[0x11]>>4)&3,.oamSlot=(uint8_t)(108+seat*9),.order=i+1,
+        /* All creators share one compositor slot: native submission index
+         * remains ahead of the creator bit when the PPU compares order. */
+        .priority=(b[0x11]>>4)&3,.oamSlot=108,.order=((i+1)<<1)|seat,
         .pixels=shot_pixels[private_count]+(image.y+128)*256+image.x+128};
       ++private_count;
     }
