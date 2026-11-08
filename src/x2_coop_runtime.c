@@ -1013,11 +1013,11 @@ static void lifecycle(CpuState *cpu,uint32_t pc) {
     if((life.enrolled[seat]!=ENROLL_DONE || (select && life.armed[seat])) &&
         context->players[other].status==X2_COOP_ALIVE) {
       uint16_t x,y;
-      /* Measured native mounted origin misses the adjacent floor in the
-       * ordinary search band. A lower reference retains the normal terrain,
-       * actor and viewport clearance and still requires ground enrollment. */
+      /* Rabbit's raised pilot needs the lower search origin. Native Chaser
+       * kind1 already rides at the floor; +32 starts below that floor. Keep
+       * the same terrain, actor and viewport clearance for both vehicles. */
       bool found=vehicle_pilot(other)?X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
-          p->character,word(g_ram+0xccd),word(g_ram+0xcd0)+32,&x,&y):
+          p->character,word(g_ram+0xccd),word(g_ram+0xcd0)+(g_ram[0xcd2]==0?32:0),&x,&y):
           X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,p->character,&x,&y);
       if(found) {
         bool returning=life.enrolled[seat]==ENROLL_DONE;
