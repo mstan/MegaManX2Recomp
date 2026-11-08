@@ -8637,3 +8637,57 @@ builds0 and is frozen atSHA256
 its actual independent remote-door qualification is pending.
 Current222PASS/26I/36U=62open;284active/64OUT unchanged. No human-ready package,
 shared merge, release or completion of the broader goal is claimed.
+
+## E167: Compound charge audio qualifies; cadence and camera prerequisites remain
+
+Native18 source d1e8b1740f6bdef08e30e847a112b3ab74c1913d,
+engine91301ef37a0f097f2b280cceb54cf14ab277cb06, frozen
+mmx_repair_batch18_d1e8b17.exe SHA256
+abd7fca72eb0be8fa1bbfc51f802842a723c2360f5ebac0206279a0670e58871;
+same E166 production sources/assets/qualification/formats. Build0 and
+batch18-zero-audio-overlap-result.json child0; log has two completion markers
+and full fresh/reset/plugin/resume tails. All16 compound cases qualify both
+rosters, both charge orders, either stopped owner and release/weapon-cycle
+cancellation. Each compares all160 actual eight-voice states and the complete
+64+96-frame PCM interval against the original native SPC/DSP driver at its
+actual timed port writes. Each retains exact PCM, proper owner/pan/cue receipts,
+the held counterpart's charge, no false global03 stop, and final real release.
+Simultaneous release stops both without restarting either cue. Native X's
+original centered requests remain centered; imported Zero and transferred
+held-source requests retain their actual spatial argument.
+
+The former cancellation failure is a rejected native prerequisite, not a
+remaining product defect: original08:BEDC refuses shoulder cycling while that
+body's35 projectile count is nonzero. Native18 observes the initial shot still
+live in the affected case, keeps real Fire held until genuine retirement, and
+issues one real R edge at observed ticks0/3/9. Remaining native switch guards
+are clear; actual weapon02 and cleared native/imported charge follow by+3.
+No counter, weapon, charge, DSP voice or PCM result is supplied. The original
+full160-frame comparison is retained. E159 individual charge/beam/saber phases
+are reused. ZER-012 remains open for remaining movement/spatial fidelity;
+compound audio does not grant its broader whole-row acceptance.
+
+The bounded native15 REL-012 clock diagnostic still fails the strict cadence
+gate: both rosters retain original/co-op/original57/54/57 actual CE73 world
+entries over64 hardware frames after32 warmup. Actual native entry omissions
+shift deterministically. At matching host_frame4440, original/co-op/original
+master clocks are1586780056/1586781546/1586780056, each with5 slices. A1490-clock
+endpoint difference within one hardware frame does not establish cumulative
+frame drift or explain three lost world updates. Verbose diagnostic host wall
+times are not performance acceptance. Reuse actual pass boundaries for the
+smallest clock attribution; no further C-fast claw translation, clock adjustment
+or repeated CE73-only run. The distinct capsule654/765 movie cadence remains
+separate. No cadence improvement or full common-tail pass is claimed.
+
+Camera native16's test option did not reach the intended outer encounter
+dispatch, so its final seen-mask rejection is setup-only. Test dispatch710394c
+fixes that path without a production change. Frozen native17 source710394c,
+SHA2562a1797da70d7615d4ff8434034cfe9907ca03bdd5210f4e3459129a3090623e6,
+then reaches real DFC8/DFEE admission and current1/anchor1, but its actual entrant
+and previous world camera origins are equal. That fails the required distinct-
+origin prerequisite before a camera-transfer verdict. Preserve the all-field
+adoption assertion; no synthetic camera history or blanket CAM-014 pass.
+The existing original arms-capsule target install/restore is the next bounded
+native stationary-pan lead, prepared only; an actual same-axis bidirectional
+stationary original positive must precede a co-op comparison. Current222PASS/
+26I/36U=62open; no human-ready package, shared merge or release is claimed.
