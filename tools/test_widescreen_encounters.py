@@ -31,6 +31,8 @@ def main():
     ap.add_argument('--framework', type=Path,
                     default=Path(__file__).resolve().parents[1] / 'snesrecomp')
     ap.add_argument('--stock', action='store_true')
+    ap.add_argument('--desktop', action='store_true',
+                    help='Enter the desktop host embedded in a state-QA executable')
     ap.add_argument('--encounter', choices=('serges', 'bossrush', 'zero'), default='serges')
     ap.add_argument('--rescued', action='store_true', help='Earlier X-Hunter collection eligibility for the Zero case')
     ap.add_argument('--coop', choices=('x', 'zero'), help='Development co-op roster for the Zero case')
@@ -97,7 +99,7 @@ def main():
                MMX_REPLAY_RECORD='0')
     if args.pure:
         env.update(SNESRECOMP_EXECUTION_MODE='off', SNESRECOMP_LLE_BOUNCE='0')
-    result = {'source_executable': str(exe), 'stock': args.stock,
+    result = {'source_executable': str(exe), 'desktop': args.desktop, 'stock': args.stock,
               'window': args.window, 'pure': args.pure, 'passed': False,
               'encounter': args.encounter, 'coop': args.coop,
               'assists': ['bypass interrupted intro control state',
@@ -109,7 +111,8 @@ def main():
     try:
         with (out / 'run.log').open('wb') as log:
             process = subprocess.Popen(
-                [str(out / exe.name), '--config', str(config), str(rom)],
+                [str(out / exe.name), *(['--desktop'] if args.desktop else []),
+                 '--config', str(config), str(rom)],
                 cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             deadline = time.monotonic() + 90

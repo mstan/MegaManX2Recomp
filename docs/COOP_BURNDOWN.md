@@ -7428,3 +7428,23 @@ Keep E136/E137 negative admission evidence accepted and other LIF-002/Zero
 movement subcontracts open. Clean the fourth rejected/partial frozen binary;
 retain raw jobs/logs/results and the two qualified admission binaries. Counts
 remain202PASS/37I/45U=82open,64 historical OUT; no release readiness.
+
+
+## E141: Clear-weather prerequisite rejected before composition qualification
+
+Sourceacbed55, SHA256
+9627f17ef69a82f2aecb5e44eed36b0b0adefb5abc734725811306b2033c82a8,
+weather-adaptive-build0/result1. The real stage2/checkpoint0 loader reaches
+128/943 but1200 stationary displayed calls yield0 overlay samples and0 BG3
+scroll changes: main13/sub00/math00, scroll0/0. No native weather, pixel, HUD,
+owner-transfer or rollback comparison is reached. This is a rejected setup,
+not a rendering defect or CAM-011 pass. Counts remain202PASS/37I/45U=82open.
+
+Stop passive clear-weather waits and historical-save searches. The bounded
+focus review selects existing final-Zero native/wide entry checks next, with
+fortress paths kept distinct. Remove the unused weather probe and its exact
+inactive frozen binary; retain source, job, build/result and raw log. The
+runtime test source returns to qualifieda83c8e8/E140; production9929f22 and
+framework pins remain unchanged. No owner save/profile or source ROM is
+modified. CAM-011 still requires genuine active native weather before testing
+co-op owner/view changes.

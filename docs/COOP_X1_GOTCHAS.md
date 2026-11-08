@@ -319,3 +319,8 @@ Left+A control only runs and never establishes the required dash. The entrance
 bypass, roof traversal and Zero comparison are not reached. No ZER-025/026
 stopped-slide contract or product defect follows; stop that source/input
 candidate and retain actual low-clearance movement as unverified.
+
+
+E141 leaves G040/CAM-011 U: the original stage2/checkpoint0 remains clear, so
+no weather composition comparison is reached. Stop passive waits and save
+searches; require actual native weather before any co-op view/owner verdict.

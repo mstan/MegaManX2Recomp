@@ -655,3 +655,12 @@ Zero, not a co-op failure or retained-slide qualification. Stop that roof/input
 candidate entirely; unused probe removed and qualifieda83c8e8 source restored.
 Keep the actual pit/low-ceiling admission subsets accepted. Counts remain
 202PASS/37I/45U=82open; continue other independent co-op U checks before repairs.
+
+
+## E141 current checkpoint
+
+The clear stage2/checkpoint0 attempt never activates native weather; CAM-011
+stays U, with no product verdict. Stop stationary waits/save searches and
+retire the unused probe. Next reuse qualified final-Zero input to evaluate
+native/wide script entry and return; distinct fortress paths stay separate.
+Continue independent U before deferred repairs and dependent final gates.
