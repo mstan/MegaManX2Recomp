@@ -47,7 +47,7 @@ static void coop_spike_contact_check(void) {
       }
       memset(coop_spike_queries,0,sizeof(coop_spike_queries));coop_spike_observing=true;
       unsigned tick=0;
-      for(;tick<(contact?4u:1u);++tick) {
+      for(;tick<(contact?32u:1u);++tick) {
         coop_charged_native_frame(0,8);b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
         if((b[0x27]&127)<5)break;
       }
