@@ -206,7 +206,7 @@ static unsigned coop_armor_visual_sample(unsigned x,unsigned phase,bool stock) {
   if(!stock && available && (drawn&available)!=available)coop_armor_visual_missing|=1u<<(coop_context.players[0].character*4+phase-1);
   return available && (drawn&available)==available?available:0;
 }
-static void coop_earned_armor_visual_check(unsigned x) {
+static void coop_earned_armor_visual_case(unsigned x) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"earned native armor comparison allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"genuinely earned native armor source saves");
   check(interp_bridge_add_pre_opcode_hook(0x00d42a,coop_armor_visual_draw),"native armor draw observation registers");
@@ -215,6 +215,8 @@ static void coop_earned_armor_visual_check(unsigned x) {
   check(X2CoopRuntimeDetach(),"earned armor reference uses original single-player drawing");X2CoopControllerSetRoutingEnabled(true);
   unsigned reference=coop_armor_visual_sample(x,0,true);
   check(reference || (getenv("MMX2_ARMOR_NATIVE_PIXELS") && (g_ram[0x1fd0]&1) && g_ram[X2_COOP_BODY+0x16]==0x18),"actual original renderer draws its earned auxiliary armor or native head body group");
+  if(getenv("MMX2_ARMOR_FULL_PROFILE"))check(reference==7,
+      "full prior-progress original control actually draws all three native auxiliary armor parts");
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(saved,n),"original armor reference restores the actual co-op acquisition");
   check(coop_armor_visual_sample(x,1,false)==reference,"native capsule completion retains its earned armor draw requests");
   if(getenv("MMX2_ARMOR_ARRIVAL_PROBE"))coop_armor_native_arrival(x);
@@ -240,4 +242,39 @@ static void coop_earned_armor_visual_check(unsigned x) {
   }
   if(getenv("MMX2_ARMOR_NATIVE_PIXELS"))check((coop_armor_pixels_seen&(15u<<(coop_context.players[0].character*4)))==(15u<<(coop_context.players[0].character*4)),"genuinely earned armor pixels cover acquisition, actual return and either menu fade in this roster");
   check(RtlLoadSnapshotFromMemory(saved,n),"earned armor comparison restores its actual acquisition source");free(saved);
+}
+static void coop_earned_armor_visual_check(unsigned x) {
+  if(!getenv("MMX2_ARMOR_FULL_PROFILE")) {coop_earned_armor_visual_case(x);return;}
+  check(getenv("MMX2_ARMOR_NATIVE_PIXELS") && getenv("MMX2_ARMOR_ARRIVAL_PROBE"),
+      "full prior-progress armor retains the strict original pixel, formation and lifecycle gates");
+  const size_t cap=2u*1024u*1024u;uint8_t *earned=malloc(cap);
+  check(earned!=NULL,"full armor rendering saves the genuinely earned capsule source");
+  size_t n=RtlSaveSnapshotToMemory(earned,cap);check(n,"actual earned armor source saves before the rendering-only profile");
+  unsigned grant=g_ram[0x1fd0];check(grant&15,"full armor rendering starts after a genuine native capsule award");
+  /* Earlier armor is a rendering prerequisite, not an award under test.
+   * Run the actual stage loader with co-op attached: native94CA/C335 supplies
+   * its player and armor before stage readiness/restart_roster. The real
+   * roster and P2 auxiliary constructors then initialize their own bodies.
+   * Never supply auxiliary bytes, art, pose, transport or draw results. */
+  g_ram[0x1fd0]|=15;
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=1;g_ram[0x1fae]=0;
+  g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  unsigned elapsed=0,parts=0;
+  for(;elapsed<3000;++elapsed) {
+    frame(0);const uint8_t *body=coop_hurt_body(x);
+    const uint8_t *aux=x==coop_context.current?g_ram+X2_COOP_AUX:coop_context.players[x].auxiliaries;
+    parts=0;for(unsigned part=0;part<3;++part)
+      if(aux[part*32] && aux[part*32+14] && aux[part*32+0x16]==0x5d+part)parts|=1u<<part;
+    if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && body[1]==2 && !body[2] && body[0x16]==0x18 && parts==7 &&
+        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE &&
+        !coop_context.players[0].transport.phase && !coop_context.players[1].transport.phase)break;
+  }
+  printf("Native full armor rendering prerequisite: roster=%u X=%u actual_grant=%02x prior_progress=%02x elapsed=%u parts=%x body_group=%02x stage=%u\n",
+      coop_context.players[0].character,x,grant,g_ram[0x1fd0],elapsed,parts,coop_hurt_body(x)[0x16],g_ram[0x1fad]);
+  check(elapsed<3000 && (g_ram[0x1fd0]&15)==15 && X2CoopRuntimeActive(),
+      "actual co-op stage loader supplies the full native head and all auxiliary armor before visual qualification");
+  coop_armor_pixels_seen&=~(15u<<(coop_context.players[0].character*4));
+  coop_earned_armor_visual_case(x);
+  check(RtlLoadSnapshotFromMemory(earned,n) && g_ram[0x1fd0]==grant,
+      "full rendering-only armor profile restores the genuinely earned capsule source");free(earned);
 }
