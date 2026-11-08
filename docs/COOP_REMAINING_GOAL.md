@@ -615,3 +615,32 @@ unchanged Zero Fire-lock variants until the script-gate repair phase; keep
 DMG-015 changed-projection escape failure separate. Current202PASS/37I/45U=
 82open,64 historical OUT. Continue remaining independent U, then repairs and
 final controller/owner/package/delivery gates. See the itemized checklist.
+
+
+## E136-E138 current checkpoint
+
+LIF-002 now has qualified actual Select negatives for the authored pit and
+low roof, both seats/rosters, real safe-ground input controls, injured private
+resources/lives and canonical rollback/full fresh/reset/plugin tails. Do not
+repeat these unchanged cases. Other hazards and generic transient/moving
+supports remain U. Damage-floor3E/3F attempts find no qualifying accessible
+target in the arm checkpoint's bounded loaded region; no original contact or
+co-op verdict follows. Stop that search and retire its unused branch.
+The confirmed body-room roof1384/943 is a new source-bound opportunity for
+ZER-011, not a passed dash corridor. Require a genuine original grounded dash,
+one entrance position bypass, then unassisted original traversal before Zero
+qualification. Stop that candidate if original traversal fails; no coordinate
+sweeps or wall-slide claims without an actual stopped slide. Counts remain
+202PASS/37I/45U=82open. Continue independent U before deferred repairs.
+
+
+## E139 current checkpoint
+
+The source-bound low-roof dash attempt does not reach its entrance bypass:
+original Left+A gives ordinary run, even after real grounded idle/released
+input. No Zero comparison or stopped-slide acceptance. Stop that source/input
+candidate; no coordinate sweep, forced dash or claimed product failure. The
+unused probe is removed, and final test/helper source matches qualifieda83c8e8.
+Keep E136/E137 pit/ceiling Select negatives and controls accepted unchanged.
+Current202PASS/37I/45U=82open; continue other independent U before deferred
+repairs and dependent final gates. Exact evidence is in COOP_BURNDOWN E136-E139.

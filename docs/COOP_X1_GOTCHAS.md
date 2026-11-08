@@ -304,3 +304,18 @@ native1F28 doorway walking (both rosters,1 tagged object/1 slash,0 offensive
 geometry). Ordinary buster remains blocked. Preserve menu/death/departure/
 recorded-script/capture subsets, defer the door script-entry gate repair and
 stop unchanged lock reruns. Counts202PASS/37I/45U=82open;64 OUT unchanged.
+
+
+E136/E137 qualify G012/G029's pit and low-clearance admission subsets: real
+withdrawal/Select requests, both seats/rosters, actual safe-ground controls,
+64/64 refusals with no candidate, injured resources/lives and canonical replay.
+LIF-002 stays U for other hazards and generic transient/moving-support cases.
+E138's arm-room damage-floor setups fail before a positive original contact;
+no new gameplay defect or absence-from-X2 conclusion follows. The low roof
+alone is not proof of ZER-011 dash traversal or ZER-025/026 stopped slides.
+
+E139 leaves G029/ZER-011 U: even after real original grounded idle, the prepared
+Left+A control only runs and never establishes the required dash. The entrance
+bypass, roof traversal and Zero comparison are not reached. No ZER-025/026
+stopped-slide contract or product defect follows; stop that source/input
+candidate and retain actual low-clearance movement as unverified.

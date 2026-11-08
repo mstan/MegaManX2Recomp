@@ -7311,3 +7311,91 @@ Task cleanup receipts remove9 rejected/partial frozen executables while keeping
 raw jobs/results/logs and source identities; final script/capture/door evidence
 and normal build outputs remain for the ongoing burndown. Wrapper profiles
 self-clean; no owner saves/settings, source ROMs or delivery folders touched.
+
+
+## E136: Actual Select refuses the authored pit without losing resources
+
+LIF-002 remains U for its other distinct hazards. Windows source7bd73d9,
+frozen mmx_join_clearance_7bd73d9.exe, SHA256
+524e7e999fa0fecb7eb453a3cf6f944e5fdf3cc247677a0d871a84d0d3186ea4,
+join-clearance-build/pit results0, two common markers and full fresh/reset/plugin
+tails. Reuse E23's authored arm-room pit; no new traversal/death qualification.
+Each seat genuinely withdraws, finishes its departure and releases Select.
+From the saved absent state, real Select positively starts a safe native-ground
+arrival, with canonical rollback; restore that same state for the negative.
+
+Sole owner is position-assisted at1392,616 above the original gap; native
+camera reaches1255/1303,536, foot/head class00 and no candidate in any native
+landing offset. Owner position/velocity/protection are held during the64
+requests to isolate eligibility, not to qualify falling/standing. Both seats/
+rosters stay absent64/64 with no transport, no candidate before/after each
+native sample, original survivor/anchor, injured HP5/9, all personal reserves
+and lives2. Actual blocked-state rollback passes. No terrain, roster, action,
+transport or landing result is assigned; stop unchanged pit admission reruns.
+
+## E137: Actual low-ceiling Select refusal qualifies both seats and rosters
+
+Sourcea83c8e8, frozen mmx_join_passage_a83c8e8.exe, SHA256
+5896da7c69be140277708623947b5778e37afaac8b82a564dacbeee58d1dcf15,
+join-passage-build/result0, two common markers and full fresh/reset/plugin
+tails. Original stage1 body-room point1384,943 has floor960/class34 and
+blocking head923/class34. Native camera follows to1256/1287,888 after16
+samples, so refusal is not an offscreen proxy. Every real seat/roster Select
+request stays absent64/64, no before/after candidate, no new transport, same
+injured HP/reserves/lives and actual rollback. Only sole-owner position/velocity/
+protection are held; actual native controllers and shared world continue.
+
+The initial7bd73d9 ceiling run rejects its own unnecessary positive-control
+guard: the natural P2 owner is already in obstructed geometry at1503,1135
+and has no safe return candidate. No gameplay defect follows. Finala83c8e8
+reuses E136's unchanged actual both-seat/roster safe Select controls and tests
+the intended low roof. It does not make that authored source a safe location.
+LIF-002 still requires spikes/other hazards and generic transient/moving-support
+negatives. This geometry alone is not proof of dash traversal ZER-011.
+
+## E138: Damage-floor setup stops before a native positive contact
+
+Sourcebf74177, frozen mmx_join_hazard_bf74177.exe, SHA256
+2ca23874dd19bf302e597b6862984f11f597f7701204578d2f71fe2b80bda23f,
+join-hazard-arrival-build0, join-hazard-{3f,3e} results1 before original contact
+or co-op joins. A bounded read of the already loaded arm checkpoint finds no
+requested damage-floor tile with its required clear40px approach within
+native camera bounds0..1792/512..544. This does not establish absence from X2,
+a hazard-contact pass or a co-op defect. Stop that checkpoint's damage-floor
+search; unused branch/target finder is removed in a31053e. Exact ignored jobs/
+results/logs and source identity retain rejection evidence. The bounded focus
+review directs one original-positive dash traversal check at the actual E137
+roof, with entrance bypass explicit and no more coordinate searches if it fails.
+Counts remain284=202PASS+37I+45U=82open,64 historical OUT. No runtime/pin,
+owner-save/settings/source-ROM/delivery change or release readiness.
+
+
+## E139: Grounded original dash prerequisite is not established in this source
+
+ZER-011 remains U, with no co-op verdict and no actual stopped slide to qualify
+ZER-025/026. Sourcea31053e, frozen mmx_low_passage_a31053e.exe, SHA256
+5333c91670541fe46bd37fe3a8b6fdb90e1d11e417a63283ea7411fbf48a8b6d,
+low-passage-build0/result1 before the single entrance position bypass. The
+prepared original P2-body reference responds to24 Left+A samples with ordinary
+run04/02, position1470/1135, velocityFE88 and normal boxA153 rather than a dash.
+
+Source593176c, frozen mmx_low_passage_grounded_593176c.exe, SHA256
+00553252b8e5a10c7551f0f6d80386fd784e0c91bd987dc723b5f676baae7e6b,
+low-passage-grounded-build0/result1 at the same prerequisite. Neutral input
+first genuinely settles original1503/1135 to idle00/02, ground04, forced00,
+1F24/1F2B/1F63 all00 in1 sample. The subsequent24 Left+A samples still end
+run04/02, ground04, FE88, A153. Thus the missing positive is not resolved by
+waiting for grounded idle; its cause remains unassigned. Neither run reaches
+the entrance bypass, roof traversal or any Zero comparison. This does not
+prove the original cannot traverse that roof, a co-op dash defect, or that
+configuring/teleporting a body into a dash would be valid evidence.
+
+Stop this input/source candidate without coordinate searches or forced dash
+fields. Unused traversal probe removed in703823b; final runtime test and join
+helper source exactly match the qualified a83c8e8 source. E136/E137 actual
+negative join results remain accepted unchanged. Required future dash evidence
+must start from a genuine positive native dash, then actual low-roof movement;
+new preparation alone does not qualify it. Three failed/partial binaries are
+cleaned across E138/E139, with exact source/jobs/logs retained. Qualified pit/
+ceiling binaries and ordinary build output remain for this ongoing task.
+No screenshots, videos, owner profile/save changes or delivery outputs.
