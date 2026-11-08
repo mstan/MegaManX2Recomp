@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 220 passed, 64 open**
-(28 acceptance items awaiting known repairs; 36 partial/unverified).
+**284 co-op acceptance items: 222 passed, 62 open**
+(26 acceptance items awaiting known repairs; 36 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -29,7 +29,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | Area | Total | Passed | Open | Implementation gap | Partial/unverified |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | IMP: X3 import and activation | 12 | 12 | 0 | 0 | 0 |
-| NAT: Native context, input and ownership | 15 | 13 | 2 | 1 | 1 |
+| NAT: Native context, input and ownership | 15 | 14 | 1 | 0 | 1 |
 | LIF: Enrollment, withdrawal and restart | 17 | 16 | 1 | 0 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 12 | 6 | 4 | 2 |
@@ -41,29 +41,31 @@ No complete campaign acceptance or release-ready package is claimed.
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 15 | 1 | 0 | 1 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
-| NET: Current-state, rewind, rollback and online play | 30 | 20 | 10 | 9 | 1 |
+| NET: Current-state, rewind, rollback and online play | 30 | 21 | 9 | 8 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **220** | **64** | **28** | **36** |
+| **Total** | **284** | **222** | **62** | **26** | **36** |
 
 ## Next implementation/evaluation queue
 
 E164 qualifies WPN-010 native Bubble creator ownership and OBJ-004 carry/drop
-behavior. Current220PASS/28I/36U=64open. E163 qualifies WPN-032 native Giga
+behavior. E166 qualifies NAT-013/NET-009 actual native suspension and exact
+save/load/rollback futures. Current222PASS/26I/36U=62open. E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
 E156-E162 retain the other measured closures in
 individual rows and evidence records; historical queue summaries are consolidated
 here rather than repeated ahead of the authoritative acceptance items.
 
-Next coherent candidate: actual generated caller-chain continuation, engine
-91301ef3/titlef1be86d, requires supported regeneration before native qualification.
-Native13 controller passes1/2 retain exact future/picture/PCM; contact now really
-suspends at08:D754 but resumes through discarded compiled callers with four extra
-CPU cycles/twenty master clocks. Preserve the original caller blocks and strict
-canonical/picture/PCM equality; no timing normalization or alternate slow profile.
-Audio's full160-frame original-priority driver/voice/PCM replay remains pending;
-55d2e67/b479650 correct native X's original centered request/shot pan expectations.
-Bubble's corrected allocation/retirement oracle is accepted by E164.
+E166 native15 baseline and full continuation gates finish0/two markers/full
+fresh-reset-plugin-resume tails at source2e7f5c6/engine91301ef3. All18 actual
+controller/contact/draw/solid/item cuts across both rosters retain their complete
+canonical/picture/PCM future, one-time frame completion and invalid-state prewrite
+rejection; E103 terrain/owned-object coverage is reused. No clock normalization.
+Next: compound charge audio passes its first exact160-frame driver/voice/PCM
+comparison, then fails actual weapon-cycle cancellation. Diagnose that concrete
+case, retaining the native-priority reference. The actual independent remote-door
+origin/limits gate is prepared in native16; matched REL-012 cadence follows the
+correctness decisions. Bubble's corrected allocation/retirement oracle is accepted.
 
 E165 qualifies the repaired native256 P2 final-Zero entry subset in both rosters:
 actual class68 admission by240 frames, camera3584/272 and genuine counterpart
@@ -114,7 +116,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **NAT-010** (PASS) Select X/original X3 Zero collision geometry whenever the projected character changes. Evidence/gap: E02 X1: G035.
 - [x] **NAT-011** (PASS) Capture/restore both contexts transactionally with stable seat/character identity. Evidence/gap: E02 X1: G001,G071.
 - [x] **NAT-012** (PASS) Checked native enemy/body contact restores its caller and preserves successful results. Evidence/gap: E02 X1: G006,G016.
-- [ ] **NAT-013** (I) Save/load and rollback can interrupt every suspended native controller/object/contact continuation. E103 qualifies five real terrain/owned-object identities per roster. E161-E164 add actual finite returned controller/contact states, valid native bounds, invalid-deadline prewrite rejection and one-time frame completion. Controller passes1/2 now retain exact canonical future/picture/PCM through ordinary save and rollback. Native13 contact genuinely suspends08:D754/S012A, then resumes four CPU cycles/twenty master clocks later because the actual01:BF1A caller returns to interior compiled blockBF1E. Engine91301ef3/titlef1be86d preserves actual generated caller continuations; supported regeneration/native qualification pending. No timing/APU/Cx4 normalization or blanket acceptance; other contact/draw/solid/item gates remain pending. Rejected E77 workloads stay retired. X1: G001,G071.
+- [x] **NAT-013** (PASS) Save/load and rollback can interrupt every suspended native controller/object/contact continuation. E166 native15/source2e7f5c6/engine91301ef3 qualifies18 real finite cuts in both rosters: controller/contact/large-solid/small-item passes1/2 and the actual owner draw pass. Requested bounds return fully unwound before unfinished-frame publication; real cursor/stack/context validate, malformed pending deadlines/execution records reject before live writes, and each resumed frame completes exactly once with its saved inputs. Ordinary save/load and rollback both retain the entire eight-frame canonical future, composed picture and actual prefix-plus-resumed PCM. E103 five terrain/owned-object identities per roster retain their accepted coverage. Actual generated caller variants/after-call blocks/return ABI are preserved; no clock/APU/Cx4 normalization or alternate slow profile. Baseline/continuation child0, two markers and full fresh/reset/plugin/resume tails. X1: G001,G071.
 - [ ] **NAT-014** (U) Native AI/environment helpers apply personal forces without replaying shared AI/timers/allocators. Evidence/gap: E33 adds original class45 height-map support05:87AF for both players while its shared floor actor/height-map generation runs once; actual stage8 return, boss fight/result and rollback pass both rosters/OSes. Other personal forces/mechanisms remain. E152 tracks the demonstrated class39 lateral-crush omission under DMG-011; related05:93B5 is a source-only force lead, without an additional native verdict. X1: G002,G011,G064.
 - [x] **NAT-015** (PASS) Exclude one-shot story/upgrade actors from inappropriate generic contact retries. Evidence: E106 reuses E16-E19/E39 actual class4D capsule contacts/grants/demos and E08/E57-E62 final-Zero/native story roles. Capsule allocation/contact selects eligible X before the generic retry path; the final-Zero coordinate/scene boundary is separate and accepts either living entrant without duplicating the story actor. These handlers remain unchanged. Death/interruption and actual Hunter awards retain SCN-016/STY-009..012. X1: G058,G059.
 
@@ -448,7 +450,7 @@ These56 generic route/content audits are outside the co-op task. Applicable co-o
 - [x] **NET-006** (PASS) Personal native menus and shared subtank ownership survive checked actual rollback. Evidence/gap: E02 X1: G003,G071.
 - [x] **NET-007** (PASS) Active native refill survives actual rollback with identical collector/resource result. Evidence/gap: E02 X1: G042,G043,G071.
 - [ ] **NET-008** (I) Real co-op rewind UI renders oldest history, selects charge/scene frames and handles confirm/cancel/modal input. Evidence: E78 real two-entry charged history renders0 thumbnails, six-entry native-menu history renders6; both rosters reproduce visibility mask05. Actual event-pump selection/cancel/confirm, oldest canonical restoration,8-frame future and history trimming pass. Shared pre-existing renderer defect is beads-8wg.2.200, deferred to the final fix phase. Full compositor/pad and remaining scene presentation are not claimed. X1: G072.
-- [ ] **NET-009** (I) Current-state capture interrupts all suspended controller/contact/item/platform continuations safely. E103 qualifies five terrain/owned-object identities per roster through exact eight-frame save/load/rollback futures. E161-E164 add genuine finite controller/contact states and safe validation; controller passes1/2 now match full canonical future/picture/PCM. Native13 contact suspends08:D754/S012A but loses actual compiled caller continuation and adds four CPU cycles/twenty master clocks. Engine91301ef3/titlef1be86d preserves real generated caller blocks; regenerate and qualify before acceptance. Keep strict timing, invalid-input prewrite rejection and one-time frame completion. Other contact/draw/solid/item cases remain pending; rejected E77 prerequisites stay retired. X1: G001,G016,G071.
+- [x] **NET-009** (PASS) Current-state capture interrupts all suspended controller/contact/item/platform continuations safely. E166 adds18 actual finite cuts across both rosters to E103 five terrain/owned-object identities per roster. Controller/contact/large-solid/small-item passes1/2 and actual owner draw states return genuinely pending, with valid bound native contexts. Ordinary save/load and rollback exactly retain the complete eight-frame canonical future, composed picture and native PCM prefix plus resumed audio. Invalid pending deadlines/execution records reject before mutation, incoming mid-frame pads do not replace saved inputs, and completion publishes/counts the frame once. Native15 baseline and continuation child0/two markers/full fresh/reset/plugin/resume tails; source2e7f5c6/engine91301ef3 preserves real generated caller blocks/ABI without timing normalization. X1: G001,G016,G071.
 - [x] **NET-010** (PASS) Repeated hardware resets execute actual boot/NMI and reproduce checked canonical state. Evidence/gap: E02 X1: G053,G071.
 - [x] **NET-011** (PASS) A fresh process imports its configured X3 source before restoring/replaying the checked active co-op save. Evidence/gap: E02 X1: G071,G073.
 - [x] **NET-012** (PASS) Windows X-first peers finish720 ticks with original combat/both menus, matching HP/position and forced corrections. Evidence/gap: E07 X1: G003,G048,G073.

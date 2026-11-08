@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,220 passes,64 open** (28 acceptance items awaiting known repairs and36
+items,222 passes,62 open** (26 acceptance items awaiting known repairs and36
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -8579,3 +8579,61 @@ contains the X1 origin/previous/current-limit/target-limit adapter; the next
 bounded check extends the existing actual native door gate instead of adding
 duplicate camera machinery. Current220PASS/28I/36U=64open; no human-ready build,
 shared merge, release or criterion-wide camera pass is claimed.
+
+## E166: Actual finite native continuations retain their complete future
+
+NAT-013 and NET-009 pass. Windows native15/source
+2e7f5c69f83d95a7d77e05f1c34962a8e07b0cad, engine
+91301ef37a0f097f2b280cceb54cf14ab277cb06, frozen
+mmx_repair_batch15_2e7f5c6.exe SHA256
+6bbd1e3a8ddce1386483fe29fc4c853fb6666b301ad1201adb8bce6af3285669;
+loaded simulation sources35d4e8de40238729f0c5df9d7ec216b6f9606ff8f9e3b04e0039f0d22d108994,
+assets5670ff4020763a3e6464d3fda02b5522df2286e1843a3be77a29f472a0b3c160,
+qualification7cc23d6d, context2790/runtime318473, X2RS22/X2CC11/X2LL+4/80/RBRS9.
+batch15-baseline-result.json and batch15-native-suspend-result.json each record
+child0; each log has two MMX STATE CHECKS PASSED markers and full fresh/reset/
+plugin/resume tails. No new platform or general encounter matrix was added.
+
+All18 real finite cuts qualify: nine per roster. Controller entry08:9430
+returns pending08:D71C/S012D in passes1/2; contact08:D752 returns08:D754/S012A
+in passes1/2; native owner draw00:D42A returns00:D42C/S0134 in its actual
+pass1 for X-first/pass2 for Zero-first; large-solid and small-item08:CC7F each
+return08:CC80/S012B in passes1/2. Draw is one real owner submission, not a
+fabricated second draw pass. The existing observer requests a finite bound
+inside the real handler; actual CPU execution crosses its entry before it
+returns fully unwound. Bound contexts and native cursor/stack validate while
+the hardware frame remains unpublished/uncounted. No native pass, return,
+clock or completion state is supplied.
+
+Each cut restores twice: rollback, then rollback plus ordinary current-build
+save/load. It resumes the same pending hardware frame exactly once, keeps its
+saved inputs despite different incoming pads, and compares the entire next
+eight-frame canonical future, actual composed picture and complete muted PCM
+against the uninterrupted original path. Actual pre-cut PCM concatenated with
+resumed PCM is identical. Malformed pending deadline and native execution
+records reject before mutation and leave the complete live machine unchanged.
+E103's five actual terrain/owned-object identities per roster retain their
+separate accepted coverage. The first authored enemy supplies real contact;
+qualified class39/item12 descriptors, initial approach and protection prepare
+the support cases. Their constructors produce the actual native rectangles;
+contact, native progression and pending-state results are not seeded.
+
+Engine91301ef3 preserves the real generated caller chain/variant/after-call
+labels and local return ABI inside existing pointer-free residue. The former
+contact four-CPU-cycle/twenty-master-clock discrepancy is gone without changing
+the original frame policy or normalizing CPU/APU/Cx4 fields. Generated sources
+remain ignored and the supported new-emitter regeneration is retained in the
+native15 build receipt. Shared engine/net pins and merge gates remain separate.
+
+Audio's native15 compound gate is still open: first order0/stop1/release case
+matches all160 actual voice frames and85441 stereo samples exactly against the
+original SPC/DSP driver at the real timed port writes, then passes final-release
+cleanup. The following actual weapon-cycle cancellation case fails its charge
+clear assertion before the next compound reference. Preserve this specific
+failure; no blanket audio pass, extra isolated oracle or speculative pan fix.
+Native16 test-only camera-adoption extension5cceed5929e4ef739e11f209eb090f0776a212a3
+builds0 and is frozen atSHA256
+4783c991995090c36c73980bcbd5b0c0a6f3bb57b1077808fef127dcbba3c7d4;
+its actual independent remote-door qualification is pending.
+Current222PASS/26I/36U=62open;284active/64OUT unchanged. No human-ready package,
+shared merge, release or completion of the broader goal is claimed.
