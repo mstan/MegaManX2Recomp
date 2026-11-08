@@ -127,6 +127,7 @@ def main():
                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
             processes.append((proc, log, peer))
         digests, profiles, pauses, saves = [], [], [], []
+        profile_refusals, refused_identities = [], []
         for proc, log, peer in processes:
             result = proc.wait(timeout=40 + 3 * args.menu_hold_ms // 1000 + frames // 15)
             log.close()
@@ -143,9 +144,17 @@ def main():
                 offline['values']['online-view'] == expected_view and \
                 offline['values']['online-cameras'] == expected_cameras, "Room settings overwrote offline preferences"
             if args.expect_profile_refusal:
-                assert "execution_profile_refused" in text and "simulations=0 " in text and \
+                direct = "execution_profile_refused" in text
+                # A refusing peer can send BYE before the other finishes its
+                # profile exchange. Both must stop before frame0; at least
+                # one must prove the actual profile mismatch, not just leave.
+                assert (direct or "peer_disconnect_detail reason=received_bye" in text) and "simulations=0 " in text and \
                     "RB boot digest agreed" not in text and \
                     "execution profile=portable-c-v1 transcript=" not in text, text[-6000:]
+                identity = re.search(r"simulation sources=([0-9a-f]{64}) assets=([0-9a-f]{64}).*qualification=([0-9a-f]{8})", text)
+                assert identity, "Missing actual loaded simulation identity"
+                profile_refusals.append(direct)
+                refused_identities.append(identity.groups())
                 print(f"{peer.name}: differing simulation identity refused before frame0")
                 continue
             if args.expect_mod_refusal:
@@ -214,7 +223,11 @@ def main():
                     assert list((peer / "saves").glob("*.sav")) == [peer / "saves/save11.sav"], "Guest wrote a personal save"
                     saves.append(peer / "saves/netplay-x2-guest/save11.sav")
             print(f"{peer.name}: {simulated} frames in {elapsed:.3f}s, no autosave")
-        if args.expect_mod_refusal or args.expect_profile_refusal:
+        if args.expect_profile_refusal:
+            assert len(profile_refusals) == 2 and any(profile_refusals), "No peer proved execution-profile refusal"
+            assert len(set(refused_identities)) == 2, "Profile-refusal peers did not load different actual identities"
+            return
+        if args.expect_mod_refusal:
             return
         assert profiles[0] == profiles[1], f"Capability transcripts differ: {profiles}"
         if not args.delay_sync:
