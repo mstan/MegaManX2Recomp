@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,218 passes,66 open** (30 acceptance items awaiting known repairs and36
+items,220 passes,64 open** (28 acceptance items awaiting known repairs and36
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -8449,3 +8449,75 @@ trap candidate stops at its first original world-boundary prerequisite, before
 allocation/contact; no force-gameplay defect or pass is inferred.
 Current218PASS/30I/36U=66open;284active/64OUT unchanged. No human-ready package
 or release is claimed.
+
+
+## E164: Native Bubble ownership and representative carry/drop qualify
+
+Windows source69c491ef96c1a4cc6536a43e57b78bf9c579476d,
+engine02322b97b6d1d9c97735bce8ce01dfbb95ef87fc, frozen
+mmx_repair_batch13_69c491e.exe SHA256
+e7cf811141fca09518f56bfaa519939453382e6f3522928a6027bd48ef990a42;
+loadedsources41f8d6d79740b840ca7be6f3b247901276412737ea38ffcd4c5675584dd5a84b,
+qualification3fb28ce1, same E163 assets/runtime22/context11/X2LL+4/80/RBRS8.
+Native13 baseline and bubble-quiet each finish0/two completion markers/full
+fresh-reset-plugin-resume tails. Native11 bubble-contact retains its separate
+source994d3fc/engine18fc22bb/frozenSHA7e4298d1613c792d0dd863595ec39809cd525eafb5c97d1ef62f8c9bfcc631be
+and0/two markers/full tails; the later nested-poll change affects requested
+finite suspension only, inactive in Bubble qualification.
+
+WPN-010 passes. Actual creator/counterpart-motion/weapon-change and dual-cast
+quiet comparisons run960 native updates per lane, both rosters. Each dual
+seat has18 actual charged births/18 real shared-RNG matches/18 retirements,
+nonzero native delay/script/geometry updates and oracle_bad0. All private
+reserves/masks deplete naturally. Initial hold retains qualified0240 reserve,
+source geometry and shared RNG history from E159. The corrected oracle observes
+actual post-dispatch normal-bubble retirement, before a later charged parent
+legitimately reuses that lower slot in the same native loop. It does not force
+allocation/retirement, RNG, trajectories or masks. Native11 contact separately
+proves genuine shield hits lower actual boss HP for each caster/counterpart
+lane against original X and quiet imported-Zero controls. One collector's
+reserve is spent; the quiet counterpart retains0400 and an unused pool. Actual
+active-effect rollback/full tails pass. WPN-009 broader cancellation/art scope
+is not implicitly closed by this creator/orbit/contact criterion.
+
+OBJ-004 passes by combining E147's direct native two-rider transition/carry
+and E161's repaired actual one-frame floor loss/physics/landing input with
+exact X2 handler evidence. Native type2C07:DC5A resets shared2C atDCAA,
+callsCC7F/D651, performs its own motion atDCB8, thenDCBB->DDF2 tests bit0 and
+DDF7 callsCD2E. Transition statesDCD4/DD08/DD19/DD38/DD4B change that actor's
+own movement/countdown; no separate player displacement precedes that carry.
+This is the actual path E147 measured:175 two-rider samples, first down145,
+8 same-frame1px carry steps, one support/world update, HP/reserves/lives and
+first/active-drop rollback/full tails. E161 separately matches all18 original/
+co-op floor-loss/landing/input decisions, resources/replay/full tails.
+E157/E159 retain the different small12/17 owner-mask coverage. The unnamed
+extra slab reservation came from verified X1 item08's82:E64E..E666 direct
+body2px/ground-flag write before84:AB81 (8371f13), a path not identified in
+the actual X2 evidence. Do not add an unlocated X1 slab-placement audit to
+this representative X2 contract. All existing acceptance checks are retained;
+this is exact handler proof plus measured behavior, not a claim that every
+X2 platform placement was audited.
+
+Partial/failing gates retain their limits. Native13 contact now actually
+suspends pass1 at08:D754/S012A with a valid bound state, but exact future
+fails65572 (Apu.cycles), four CPU cycles/twenty master clocks later than the
+uninterrupted path. WRAM/final architecture match. Real JSL01:BF1A returns to
+interior AOT blockBF1E; discarded caller continuation is interpreted on resume.
+Preserving real native caller continuation is required; no timing/APU masking
+or alternate slower profile is accepted. Other native cuts remain pending.
+Audio13 reaches both exact cues/receipts/held ownership, then over-requires
+native X's centered initial02 pan to equal its body pan. Verified08:BC4E
+calls centered008549;55d2e67 corrects that expectation and adds an exact witness,
+with the full160-frame native-priority PCM/voice gate still unqualified.
+
+Both cam13 native256 attempts reject before gameplay: ordinary co-op boot
+succeeds, but TRACE OFF substitutes no-op debug_server APIs and omits the real
+TCP implementation. Timeout is a setup failure, not CAM010 evidence. An
+isolated source24a7af9/engine d8ad394e TRACE ON/REVERSE OFF regular-target build
+uses a private generated-source copy and current catalog; first compile
+revealed its missing generated1113-byte recomp/funcs.h, copied from the same
+known generator output before retry. Existing native-state TRACE OFF build,
+owner settings/saves and shared dependency pins remain separate. No extra
+entry/width matrix or protocol shim was introduced.
+Current220PASS/28I/36U=64open;284active/64OUT unchanged. Human/package/controller/
+WAN and later release gates remain; no human-ready or release claim.
