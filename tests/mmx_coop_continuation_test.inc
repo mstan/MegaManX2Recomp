@@ -159,6 +159,19 @@ static void coop_native_suspend_check(void) {
         check(!X2NativeFramePending(NULL) && snes_frame_counter==frame_before+1,"resumed slice completes the same frame exactly once");
         CaptureSimulationFrame(1);for(unsigned tick=0;tick<8;++tick)frame(tick<4?SNES_PAD_Y:0);
         size_t an=RtlNetplaySnapshotToMemory(actual,cap);
+        size_t eh=RtlNetplaySnapshotHashedBytes(en),ah=RtlNetplaySnapshotHashedBytes(an),difference=0;
+        while(difference<eh && difference<ah && expected[difference]==actual[difference])++difference;
+        if(difference<eh || difference<ah) {
+          size_t wram=0;RtlSnapshotGuestLayout(NULL,&wram);
+          printf("Finite native mismatch: byte=%zu WRAM_base=%zu WRAM_offset=%lld expected=%02x actual=%02x replay=%u rawpads=%03x/%03x livepads=%03x/%03x\n",
+              difference,wram,difference>=wram && difference<wram+0x20000?(long long)(difference-wram):-1,
+              difference<eh?expected[difference]:0,difference<ah?actual[difference]:0,replay,
+              RtlGetPadState(0),RtlGetPadState(1),g_snes->input1_currentState,g_snes->input2_currentState);fflush(stdout);
+          char path[1024];snprintf(path,sizeof(path),"%s.r%u-t%u-p%u-expected.state",prefix,coop_context.players[0].character,target,pass);
+          FILE *evidence=fopen(path,"wb");check(evidence && fwrite(expected,1,en,evidence)==en,"mismatched original native state retains exact existing-prefix evidence");fclose(evidence);
+          snprintf(path,sizeof(path),"%s.r%u-t%u-p%u-actual.state",prefix,coop_context.players[0].character,target,pass);
+          evidence=fopen(path,"wb");check(evidence && fwrite(actual,1,an,evidence)==an,"mismatched sliced native state retains exact existing-prefix evidence");fclose(evidence);
+        }
         same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),"sliced native frame retains its complete uninterrupted canonical future");
         check(coop_suspend_picture()==picture,"sliced native frame retains the actual uninterrupted composed picture");
         coop_suspend_pcm(sliced,audio_start);
