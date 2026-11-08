@@ -133,10 +133,11 @@ static void coop_visit_hit_observe(CpuState *cpu,uint32_t pc) {
     coop_visit_hit.pending=false;
     if(d<0xd18 || d>=0x10d8 || (d-0xd18)%64 || !(g_ram[d+0x27]&127) ||
         shot<X2_COOP_SHOTS || shot>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES || (shot-X2_COOP_SHOTS)%64 ||
-        !g_ram[shot] || g_ram[shot+10]!=g_snes->cart->rom[6u*32768u+(0xaf61u&32767u)] || g_ram[X2_COOP_BODY+0x33])return;
+        !g_ram[shot] || g_ram[shot+10]!=g_snes->cart->rom[6u*32768u+(0xaf22u&32767u)] || g_ram[X2_COOP_BODY+0x33])return;
     unsigned flag=coop_word(g_ram+d+12);if(flag<0xf800 || flag>0xfffa)return;
     unsigned record=coop_word(g_ram+flag+3);if(record==0xd637)return;
-    /*06:AF61's weapon0 entry selects the normal native Buster class1.
+    /*08:B862..B86A reads06:AF22[body59>>1] for the normal Buster;
+     * weapon0 then jumps directly toB926, bypassing the AF61 dispatch.
      * Reuse the allocation/visible-rectangle/ROM identity decoder. DA9B
      * is reached only after the real projectile overlap succeeded. */
     unsigned wanted=coop_retry_wanted;coop_retry_wanted=record;coop_retry_record=(CoopRetryRecord){0};
