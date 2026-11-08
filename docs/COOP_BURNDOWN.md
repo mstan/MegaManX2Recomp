@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,207 passes,77 open** (38 acceptance items awaiting known repairs and39
+items,208 passes,76 open** (37 acceptance items awaiting known repairs and39
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -8109,3 +8109,38 @@ for either owned pool. WPN-006 retains broader charged damage/art/cancellation;
 the other integrated repairs and independent views earn no pass from these
 results. Current207PASS/38I/39U=77open;64OUT unchanged. Keep qualification
 serial and use the existing affected gates. No human-ready or release claim.
+
+
+## E157: Qualify either-seat native pinch and item12 carry; retain failed repairs
+
+Same Windows candidate/source/engine/SHA as E156. Existing
+`batch1-{lift-reference-server,crush-pinch-active-server,crush-underside-server}-result.json`
+all finish child0/two markers and full fresh/reset/plugin/resume tails.
+DMG-011 passes: both class39 paths retain24 original/co-op geometry/contact
+decisions each, actual fatal damage only for the colliding victim, peerHP9,
+private reserves/lives2 and eight canonical rollbacks per gate. Lateral
+mask03 now reaches original fatal7F for either seat/character. Reuse unchanged
+E143 head and E151 spike subsets; do not repeat their full matrices.
+
+OBJ-006 remains I: item12 native quiet/original X/imported-Zero and P1/P2/
+both-rider cases now agree in both rosters. Contacts1/2/3 start motion at12;
+four1px steps carry each real rider and no non-rider. Shared update count,
+resources/lives and eight exercised rollbacks/full tails pass. Distinct17
+and its authored parent-controlled phases still need real qualification.
+
+Two existing strict gates still finish child1/one base marker, so no full
+tail or whole acceptance follows. Floor drop keeps P1 exact194 samples/
+landing106, P2 landing102 in both rosters/all three input lanes. The first
+whole-Y difference94 has acceleration0040/0020, VYff00/ff60, fraction128/192;
+waterline/physics/effect fields match. Native29:D298's regional gravity writer
+updates only absolute09F6, selecting the next coherent repair. Capture still
+keeps its victim pinned160 with no release after valid world projection;
+fixed-owner/native release18 remains positive. Its construction binding and
+actual input reads require a bounded observation before further changes.
+
+Held Bubble reserves now equal original0240 for both casters, but the old
+dual-vs-isolated mask comparison fails0F. Native shared RNG calls set speed,
+retention timer and variant, so unequal simultaneous masks alone do not
+establish a remaining product defect. A small per-birth/lifetime native
+oracle must decide that outcome; do not add private RNG or force fixed masks.
+No Bubble pass is claimed. Current208PASS/37I/39U=76open;64OUT unchanged.
