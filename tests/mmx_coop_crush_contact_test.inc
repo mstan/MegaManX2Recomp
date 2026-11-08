@@ -14,8 +14,22 @@ static void coop_crush_observe(CpuState *cpu,uint32_t pc) {
 }
 static void coop_crush_contact_check(void) {
   check(interp_bridge_add_pre_opcode_hook(0x08ccfe,coop_crush_observe) && interp_bridge_add_pre_opcode_hook(0x08cd0b,coop_crush_observe),"crush observes two boundaries inside the already routed native solid helper");
-  const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
-  check(ready!=NULL,"native crush source allocates");size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n,"native crush saves actual living ground");
+  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*ready=malloc(cap);
+  check(source && ready,"native crush source allocates");size_t sn=RtlSaveSnapshotToMemory(source,cap);check(sn,"native crush saves actual living ground");
+  unsigned formed=0;
+  for(;formed<128;++formed) {
+    for(unsigned p=0;p<2;++p)coop_hurt_body(p)[0x28]=128;
+    int gap=(int)coop_word(coop_hurt_body(0)+5)-(int)coop_word(coop_hurt_body(1)+5);
+    if(gap>=64 && (coop_hurt_body(0)[0x2b]&4) && (coop_hurt_body(1)[0x2b]&4))break;
+    coop_charged_native_frame(SNES_PAD_LEFT<<12,8);
+  }
+  check(formed<128,"real native Left prepares separated grounded crush/control positions");
+  for(unsigned tick=0;tick<8;++tick) {for(unsigned p=0;p<2;++p)coop_hurt_body(p)[0x28]=128;coop_charged_native_frame(0,8);}
+  unsigned home_x[2],home_y[2];
+  for(unsigned p=0;p<2;++p) {home_x[p]=coop_word(coop_hurt_body(p)+5);home_y[p]=coop_word(coop_hurt_body(p)+8);}
+  printf("Native crush formation: roster=%u input_updates=%u bodies=%u,%u/%u,%u ground=%02x/%02x\n",coop_context.players[0].character,formed,home_x[0],home_y[0],home_x[1],home_y[1],coop_hurt_body(0)[0x2b],coop_hurt_body(1)[0x2b]);
+  check(home_x[0]>=home_x[1]+64 && home_y[0]==home_y[1],"actual native formation has separated ground at the same real floor height");
+  unsigned floor_y=home_y[0];size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n,"actual reached grounded formation saves for all native contact lanes");
   for(unsigned seat=0;seat<2;++seat) {
     unsigned native_y[2]={0};
     for(unsigned lane=0;lane<3;++lane)for(unsigned contact=0;contact<2;++contact) {
@@ -28,11 +42,11 @@ static void coop_crush_contact_check(void) {
       }
       unsigned lives=g_ram[0x1fb3],players=stock?1:2;
       for(unsigned p=0;p<players;++p) {
-        uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(p);coop_place(b,240,943);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x27]=(uint8_t)(128|(stock || p==seat?5:9));b[0x28]=128;
+        uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(p);coop_place(b,home_x[seat^1],floor_y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);b[4]=b[7]=0;b[0x27]=(uint8_t)(128|(stock || p==seat?5:9));b[0x28]=128;
       }
       for(unsigned warm=0;warm<8;++warm)coop_charged_native_frame(0,8);
       uint8_t *v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
-      check((v[0x2b]&4) && coop_word(v+8)==943 && (v[0x27]&127)==5,"original terrain genuinely grounds the injured crush victim before contact preparation");
+      check((v[0x2b]&4) && coop_word(v+8)==floor_y && (v[0x27]&127)==5,"original terrain genuinely grounds the injured crush victim before contact preparation");
       unsigned d=0;for(unsigned slot=0xd18;slot<0x10d8;slot+=64)if(!g_ram[slot]) {d=slot;break;}
       check(d,"native crush has a free ordinary large-actor slot");
       memset(g_ram+d,0,64);g_ram[d]=1;g_ram[d+10]=0x39;
@@ -40,11 +54,11 @@ static void coop_crush_contact_check(void) {
       check(g_ram[d] && g_ram[d+1]==2 && coop_word(g_ram+d+0x20)==0xd164,"original class39 constructor supplies the live native crush-enabled solid and its original rectangle");
       /* Translate only the constructed actor and an already grounded body.
        * Never clear class2C's suppression bit or supply a crush/result flag. */
-      coop_place(g_ram+d,160,911);memcpy(g_ram+d+0x22,g_ram+d+5,2);memcpy(g_ram+d+0x24,g_ram+d+8,2);g_ram[d+4]=g_ram[d+7]=0;
-      v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);coop_place(v,contact?160:240,943);memcpy(v+0x22,v+5,2);memcpy(v+0x24,v+8,2);
-      printf("Native crush preparation: stock=%u roster=%u seat=%u lane=%u contact=%u xy=%u,%u ground=%02x/%02x clear=%u head=%02x/%02x foot=%02x actor=%u,%u box=%04x\n",stock,coop_context.players[0].character,seat,lane,contact,coop_word(v+5),coop_word(v+8),v[0x2b],v[0x2c],coop_spike_clear(coop_word(v+5),943),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),917),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),925),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),960),coop_word(g_ram+d+5),coop_word(g_ram+d+8),coop_word(g_ram+d+0x20));
-      check((v[0x2b]&4) && coop_spike_clear(coop_word(v+5),943),"crush approach uses an actual grounded body with clear full standing geometry");
-      int tile=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),960);
+      coop_place(g_ram+d,home_x[seat],floor_y-32);memcpy(g_ram+d+0x22,g_ram+d+5,2);memcpy(g_ram+d+0x24,g_ram+d+8,2);g_ram[d+4]=g_ram[d+7]=0;
+      v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);coop_place(v,home_x[contact?seat:seat^1],floor_y);memcpy(v+0x22,v+5,2);memcpy(v+0x24,v+8,2);
+      printf("Native crush preparation: stock=%u roster=%u seat=%u lane=%u contact=%u xy=%u,%u ground=%02x/%02x clear=%u head=%02x/%02x foot=%02x actor=%u,%u box=%04x\n",stock,coop_context.players[0].character,seat,lane,contact,coop_word(v+5),coop_word(v+8),v[0x2b],v[0x2c],coop_spike_clear(coop_word(v+5),floor_y),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),floor_y-26),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),floor_y-18),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),floor_y+17),coop_word(g_ram+d+5),coop_word(g_ram+d+8),coop_word(g_ram+d+0x20));
+      check((v[0x2b]&4) && coop_spike_clear(coop_word(v+5),floor_y),"crush approach uses an actual grounded body with clear full standing geometry");
+      int tile=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(v+5),floor_y+17);
       check(tile==0x13 || (tile>=0x34 && tile<=0x3d),"native crush floor is a real non-hazard static support");
       uint8_t reserves[2][X2_COOP_ENERGY_BYTES];
       if(!stock) {X2CoopContextCapture(&coop_context,g_ram);for(unsigned p=0;p<2;++p)memcpy(reserves[p],coop_context.players[p].energy,X2_COOP_ENERGY_BYTES);}
@@ -70,5 +84,5 @@ static void coop_crush_contact_check(void) {
       }
     }
   }
-  check(RtlLoadSnapshotFromMemory(ready,n),"crush comparison restores its original native scene");free(ready);
+  check(RtlLoadSnapshotFromMemory(source,sn),"crush comparison restores its original native scene");free(source);free(ready);
 }
