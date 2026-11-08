@@ -180,8 +180,36 @@ static unsigned transport_pose(const X2CoopTransport *t) {
   return 255;
 }
 static void transport_body(uint8_t *b,const X2CoopPlayer *p) {
-  memcpy(b,p->body,X2_COOP_BODY_BYTES);b[0x10]=255;b[0x16]=0;b[0x17]=(uint8_t)transport_pose(&p->transport);b[0x18]=0;
+  memcpy(b,p->body,X2_COOP_BODY_BYTES);b[0x10]=255;b[0x16]=(g_ram[0x1fd0]&1)?0x18:0;b[0x17]=(uint8_t)transport_pose(&p->transport);b[0x18]=0;
   b[0x11]=(uint8_t)(0x22|(p->body[0x11]&64));b[0x31]=9;b[0x32]=0x96;
+}
+static bool transport_render(const X2ShotArt *art,const uint8_t *b,
+    const uint16_t colors[256],X2ShotImage *image) {
+  const uint8_t *rom=g_snes->cart->rom;size_t size=g_snes->cart->romImageSize;
+  if(!X2ShotArtRender(art,rom,size,b,colors,transport_pixels,image))return false;
+  /* 08:C335 initializes earned armor before original arrival. Class0 at
+   * 01:82FA copies its body's pose/attributes to groups5D..5F. Their beam
+   * arrangements use the same native9609 upload as the main body. Draw
+   * backwards over the body in D3F9's actual B08/B28/AE8/body priority order.
+   * All these parts share the body's palette/priority; retain one plane and
+   * the existing serialized transport atlas, with no native update replay. */
+  static const uint8_t back_to_front[]={0,2,1};
+  for(unsigned i=0;i<3;++i) {
+    unsigned part=back_to_front[i];if(!(g_ram[0x1fd0]&(2u<<part)))continue;
+    uint8_t armor[32];memcpy(armor,b,sizeof(armor));armor[0x16]=(uint8_t)(0x5d+part);
+    X2ShotImage piece;
+    if(!X2ShotArtRender(art,rom,size,armor,colors,shot_pixels[0],&piece))return false;
+    for(unsigned p=0;p<X2_SHOT_CANVAS*X2_SHOT_CANVAS;++p)
+      if(shot_pixels[0][p]&32768)transport_pixels[p]=shot_pixels[0][p];
+    if(piece.width && piece.height) {
+      int left=image->x<piece.x?image->x:piece.x,top=image->y<piece.y?image->y:piece.y;
+      int right=image->x+(int)image->width,bottom=image->y+(int)image->height;
+      if(right<piece.x+(int)piece.width)right=piece.x+(int)piece.width;
+      if(bottom<piece.y+(int)piece.height)bottom=piece.y+(int)piece.height;
+      image->x=left;image->y=top;image->width=(unsigned)(right-left);image->height=(unsigned)(bottom-top);
+    }
+  }
+  return true;
 }
 static void transport_art(unsigned seat,bool initialize) {
   X2CoopPlayer *p=&context->players[seat];
@@ -2160,7 +2188,7 @@ void X2CoopRuntimePrepareFrame(void) {
     uint8_t b[X2_COOP_BODY_BYTES];transport_body(b,xp);
     uint16_t colors[256]={0};X2ShotImage image;
     if(!X2NativePalette(g_snes->cart->rom,g_snes->cart->romImageSize,0x100,0,colors) ||
-        !X2ShotArtRender(&visible_art[x][0],g_snes->cart->rom,g_snes->cart->romImageSize,b,colors,transport_pixels,&image))abort();
+        !transport_render(&visible_art[x][0],b,colors,&image))abort();
     transport_object=(PpuExtraObject){.x=(int)word(b+5)-(int)draw_camera[0]+image.x,
       .y=(int)word(b+8)-(int)draw_camera[1]+xp->transport.y+image.y,
       .width=(uint16_t)image.width,.height=(uint16_t)image.height,.stride=256,

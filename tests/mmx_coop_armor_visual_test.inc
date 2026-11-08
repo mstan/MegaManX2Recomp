@@ -1,6 +1,102 @@
 /* VIS-009: reuse the genuinely earned native capsule armor. */
 static unsigned coop_armor_visual_active,coop_armor_visual_calls[3],coop_armor_visual_missing;
 static unsigned coop_armor_pixels_seen;
+static void coop_armor_native_arrival(unsigned x) {
+  enum {SIDE=128,PIXELS=SIDE*SIDE};static uint16_t original[5][PIXELS];
+  uint16_t grid[COOP_NATIVE_SHOT_PIXELS];const size_t cap=2u*1024u*1024u;
+  uint8_t *saved=malloc(cap);check(saved!=NULL,"earned armor arrival allocates its existing snapshot source");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"earned armor arrival saves the actual acquired grant");
+  const char *aspect=X2Display_GetFixedAspect();int extra=g_ws_extra;bool active=g_ws_active;
+  int width=X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen);
+  unsigned earned=g_ram[0x1fd0],native_mask=0,native_face=~0u;
+  check(earned && getenv("MMX2_ARMOR_NATIVE_PIXELS"),"arrival qualification retains the genuine grant and strict returned/fade pixel gate");
+  check(X2Display_SetFixedAspect("native") && X2CoopContextSelect(&coop_context,g_ram,x),"original armor arrival selects the native view and actual X owner");coop_context.anchor=(uint8_t)x;
+  check(X2CoopRuntimeDetach(),"earned armor arrival uses the original single-player stage loader");X2CoopControllerSetRoutingEnabled(true);
+  /* Reuse the supported stage1 loader after acquisition. This relocates the
+   * reference to authored terrain; 1FD0 is untouched. Native94CA/C335 creates
+   * armor and action22/graph70 supplies every tested formation pose. */
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=1;g_ram[0x1fae]=0;
+  g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  unsigned elapsed=0;
+  for(;elapsed<3000 && native_mask!=31;++elapsed) {
+    uint8_t body[X2_COOP_BODY_BYTES];memcpy(body,g_ram+X2_COOP_BODY,sizeof(body));
+    unsigned pose=body[0x17]&127;
+    bool formed=g_ram[0xd1]==4 && g_ram[0xd2]==4 && body[1]==2 && body[2]==0x22 && body[3]==4 && pose>=0x3e && pose<=0x42;
+    int bx=(int)coop_word(body+5)-(int)coop_word(g_ram+0x1e5d),by=(int)coop_word(body+8)-(int)coop_word(g_ram+0x1e60);
+    if(formed) {
+      check(body[0x16]==((earned&1)?0x18:0),"actual native arrival initializes its earned head sprite group");
+      for(unsigned part=0;part<3;++part)if(earned&(2u<<part)) {
+        const uint8_t *a=g_ram+X2_COOP_AUX+part*32;
+        check(a[0] && a[0x0e] && a[0x16]==0x5d+part && (a[0x17]&127)==pose,"actual native arrival initializes and poses each genuinely earned auxiliary armor part");
+      }
+    }
+    frame(0);
+    if(formed && !(native_mask&(1u<<(pose-0x3e)))) {
+      coop_charged_grid(grid,bx,by,-1,1u<<((body[0x11]>>1)&7));unsigned opaque=0;
+      for(unsigned y=0;y<SIDE;++y)for(unsigned xx=0;xx<SIDE;++xx) {
+        uint16_t pixel=grid[y*256+xx];original[pose-0x3e][y*SIDE+xx]=pixel;opaque+=(pixel&32768)!=0;
+      }
+      check(opaque,"original native earned arrival formation has actual Cx4/OAM/VRAM pixels");
+      if(native_face==~0u)native_face=body[0x11]&64;
+      check(native_face==(body[0x11]&64),"original arrival retains its authored facing throughout formation");native_mask|=1u<<(pose-0x3e);
+    }
+  }
+  printf("Native earned armor arrival prerequisite: roster=%u X=%u earned=%02x elapsed=%u poses=%02x facing=%u stage=%u body=%02x/%02x/%02x cursor=%04x\n",coop_context.players[0].character,x,earned,elapsed,native_mask,native_face,g_ram[0x1fad],g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],coop_word(g_ram+X2_COOP_BODY+0x14));
+  check(native_mask==31 && g_ram[0x1fd0]==earned,"actual stage-loader arrival supplies all five original earned formation poses without changing the grant");
+  check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original arrival restores the co-op attachment");
+  unsigned facings=0;
+  for(unsigned direction=0;direction<2;++direction) {
+    check(RtlLoadSnapshotFromMemory(saved,n) && X2Display_SetFixedAspect("native"),"co-op armor arrival restores its actual acquired native source");
+    coop_charged_native_frame((direction?SNES_PAD_RIGHT:SNES_PAD_LEFT)<<(x*12),8);
+    for(unsigned i=0;i<8;++i)coop_charged_native_frame(0,8);
+    uint8_t hp[2],energy[2][X2_COOP_ENERGY_BYTES],lives=g_ram[0x1fb3];
+    for(unsigned seat=0;seat<2;++seat) {hp[seat]=coop_hurt_body(seat)[0x27];memcpy(energy[seat],seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,sizeof(energy[seat]));}
+    frame(0);unsigned held=0;for(;held<240 && coop_context.players[x].status==X2_COOP_ALIVE;++held)frame(SNES_PAD_SELECT<<(x*12));
+    check(coop_context.players[x].status==X2_COOP_ABSENT,"actual Select withdrawal prepares the earned armor arrival");
+    unsigned wait=0;for(;wait<180 && coop_context.players[x].transport.phase;++wait)frame(0);
+    check(wait<180,"actual earned armor departure finishes before rejoin");
+    frame(0);frame(SNES_PAD_SELECT<<(x*12));frame(0);
+    check(coop_context.players[x].status==X2_COOP_ALIVE && coop_context.players[x].transport.phase==4,"actual safe Select starts the earned armor arrival");
+    unsigned mask=0,changed=0,replayed=0,samples=0;
+    for(wait=0;wait<180 && coop_context.players[x].transport.phase;++wait) {
+      frame(0);const X2CoopPlayer *p=&X2CoopRuntimeVisibleContext()->players[x];
+      if(p->transport.phase!=5 || p->transport.tick<2)continue;
+      unsigned pose=0x44-p->transport.tick;if(pose<0x3e || pose>0x42)continue;
+      size_t bytes=X2CoopRuntimeStateSize();uint8_t *state=malloc(bytes);
+      check(state && X2CoopRuntimeStateSave(state,bytes)==bytes,"formation reads the existing NMI-latched camera state");
+      int bx=(int)coop_word(p->body+5)-(int)coop_word(state+bytes-6),by=(int)coop_word(p->body+8)-(int)coop_word(state+bytes-4);free(state);
+      const PpuExtraObject *plane=NULL;for(size_t i=0;i<g_ppu->extraObjectCount;++i)if(g_ppu->extraObjects[i].oamSlot==126) {check(!plane,"transported native X retains its single original-priority plane");plane=&g_ppu->extraObjects[i];}
+      check(plane && plane->priority==2,"earned armor formation submits its native priority2 plane");
+      uint16_t actual[PIXELS]={0};unsigned opaque=0,different=0;int left=plane->x-bx+64,top=plane->y-by+64;
+      for(unsigned yy=0;yy<plane->height;++yy)for(unsigned xx=0;xx<plane->width;++xx) {
+        int gx=left+(int)xx,gy=top+(int)yy;uint16_t pixel=plane->pixels[yy*plane->stride+xx];
+        if(gx>=0 && gx<SIDE && gy>=0 && gy<SIDE)actual[gy*SIDE+gx]=pixel;
+      }
+      bool flip=(p->body[0x11]&64)!=native_face;
+      /* Native D42A reflects an object's X coordinate and tile pixels about
+       * its body origin. Reflect the actual original OAM reference, rather
+       * than fabricating an opposite-facing native arrival result. */
+      for(unsigned yy=0;yy<SIDE;++yy)for(unsigned xx=0;xx<SIDE;++xx) {
+        unsigned at=yy*SIDE+xx;opaque+=(actual[at]&32768)!=0;
+        different+=actual[at]!=original[pose-0x3e][yy*SIDE+(flip?SIDE-1-xx:xx)];
+      }
+      printf("Native earned armor formation pixels: roster=%u X=%u earned=%02x direction=%u facing=%u pose=%02x opaque=%u different=%u\n",coop_context.players[0].character,x,earned,direction,p->body[0x11]&64,pose,opaque,different);
+      check(opaque && !different,"actual earned co-op formation matches original native arrival OAM/VRAM/palette pixels and order");
+      mask|=1u<<(pose-0x3e);changed+=different!=0;++samples;facings|=1u<<((p->body[0x11]>>6)&1);
+      if(!replayed) {
+        size_t count=g_ppu->renderPitch*224u;uint8_t *picture=malloc(count);check(picture!=NULL,"earned formation composed replay allocates");memcpy(picture,g_ppu->renderBuffer,count);
+        coop_combat_replay("actual earned armor formation preserves canonical rollback");CaptureSimulationFrame(1);
+        check(!memcmp(picture,g_ppu->renderBuffer,count),"earned armor formation preserves its full composed picture after rollback");free(picture);replayed=1;
+      }
+    }
+    printf("Native earned armor formation decision: roster=%u X=%u direction=%u poses=%02x samples=%u changed=%u rollback=%u\n",coop_context.players[0].character,x,direction,mask,samples,changed,replayed);
+    check(wait<180 && mask==31 && !changed && replayed,"actual earned arrival supplies all five native formation poses and completed rollback");
+    check(g_ram[0x1fd0]==earned && g_ram[0x1fb3]==lives,"earned armor arrival preserves the actual grant and shared lives");
+    for(unsigned seat=0;seat<2;++seat)check(coop_hurt_body(seat)[0x27]==hp[seat] && !memcmp(seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,energy[seat],sizeof(energy[seat])),"earned arrival preserves both private HP and energy reserves");
+  }
+  check(facings==3,"actual opposing inputs qualify both earned-armor arrival facings");
+  check(RtlLoadSnapshotFromMemory(saved,n) && X2Display_SetFixedAspect(aspect) && g_ws_extra==extra && g_ws_active==active && X2Display_ComputeFrameWidth(g_last_drawable_width,g_last_drawable_height,g_config.widescreen)==width,"earned armor arrival restores the original acquired source and presentation");free(saved);
+}
 /* Head bit01 selects main-body group18 at08:C339. The other three bits
  * initialize the same class0 auxiliary controller (01:82FA) and direct
  * D3F9/D42A draw loop. Earned head and legs select these two mechanisms;
@@ -108,6 +204,7 @@ static void coop_earned_armor_visual_check(unsigned x) {
   check(reference || (getenv("MMX2_ARMOR_NATIVE_PIXELS") && (g_ram[0x1fd0]&1) && g_ram[X2_COOP_BODY+0x16]==0x18),"actual original renderer draws its earned auxiliary armor or native head body group");
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(saved,n),"original armor reference restores the actual co-op acquisition");
   check(coop_armor_visual_sample(x,1,false)==reference,"native capsule completion retains its earned armor draw requests");
+  if(getenv("MMX2_ARMOR_ARRIVAL_PROBE"))coop_armor_native_arrival(x);
   frame(0);unsigned held=0;
   for(;held<240 && coop_context.players[x].status==X2_COOP_ALIVE;++held)frame(SNES_PAD_SELECT<<(x*12));
   check(coop_context.players[x].status==X2_COOP_ABSENT && coop_context.anchor==(x^1),"real withdrawal gives the counterpart native world ownership");
