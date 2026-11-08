@@ -352,3 +352,12 @@ counterexample, sharing WPN-007's P2 owner hold. This is one underlying defect
 and no pass; full charged fidelity remains for repair. Class3E's priority write
 and immediate captured-body/script call do not prove a global broadcast rule.
 Current202PASS/39I/43U=82open.
+
+
+E146 qualifies G012's generic moving-support admission subset of LIF-002:
+either seat/both rosters refuse32 real Select pulses while native platform
+carry continues, then admit that same absent seat on recorded static ground.
+HP/reserves/lives and actual blocked/arrival rollback pass with Windows tails.
+Seeded descriptor/position bypass placement, not support/admission outcomes.
+Spikes/other hazards and transient floors stay U; no whole-row count change.
+Stop unchanged moving-support rejoin reruns.

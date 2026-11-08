@@ -7603,3 +7603,32 @@ write as proof of a global broadcast requirement: it immediately calls native
 claim follows. Preserve VIS-016's original scope and earlier stop rules.
 Current284active=202PASS/39I/43U=82open,64 historical OUT. Continue independent
 U before deferred repairs and dependent final controls/package/release gates.
+
+
+## E146: Actual moving-support rejoin refusal and static-ground admission
+
+LIF-002 moving-support subset passes on Windows for either sole rider in both
+rosters. Reuse the qualified original type2C horizontal-platform constructor
+and native carry fixture; only the two sole-rider scenarios run. Actual90-frame
+Select withdrawal leaves the other seat absent. Native contact flags84/81 and
+empty foot tile00 establish real platform support rather than map-floor support;
+the visible owner has no global script/join locks or safe static candidate.
+
+Each of four cases refuses32 genuine Select pulses, separated by neutral input,
+with0 safe candidates/transport and actual rider/actor carry16/16px. Teleporting
+only the owner back to its recorded original static-ground point then permits
+the same absent seat's actual Select arrival (phase4, settled0). Both injured
+HP5/9, all18 personal energy bytes and team lives2 remain unchanged. Actual
+blocked-moving and ground-arrival canonical rollback pass. Native terrain,
+contact flags, platform motion and enrollment/transport results are not assigned.
+The seeded native descriptor and initial body positions bypass authored placement
+and approach; this qualifies the shared support/admission mechanism only.
+
+Test-only sourcec9a80d2, frozen mmx_platform_join_c9a80d2.exe SHA256
+ad1ec7ab9a768e938c1a1f140aeee967025a7cf6432be3bea1341e4a1718bcf3.
+platform-join-build-result.json and platform-join-result.json both exit0;
+platform-join.log retains both common markers and full fresh/reset/plugin/resume
+tails. Production9929f22 and framework pins remain unchanged. No new runtime
+fix or whole-row pass. LIF-002 retains spikes/other hazards and transient floors;
+current202PASS/39I/43U=82open,64 historical OUT. Stop unchanged moving-support
+rejoin reruns and continue the distinct independent U checks before repairs.

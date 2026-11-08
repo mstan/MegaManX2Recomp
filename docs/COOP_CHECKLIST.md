@@ -47,6 +47,12 @@ No complete campaign acceptance or release-ready package is claimed.
 
 ## Next implementation/evaluation queue
 
+E146 qualifies LIF-002 moving-support refusal for either seat/both rosters:
+128 real Select requests are refused while native carry continues, followed
+by actual static-ground admission with HP/reserves/lives and rollback retained.
+Spikes/other hazards and transient floors remain U; counts stay202PASS/39I/43U.
+Stop unchanged moving-support rejoin reruns.
+
 E145 moves WPN-006 U->I using the retained E72 native charged-timing failure.
 It shares WPN-007's known P2 time-effect owner defect; no new root cause, pass
 or runtime fix. Preserve remaining fidelity checks for repair qualification.
@@ -131,7 +137,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 ### LIF — Enrollment, withdrawal and restart
 
 - [x] **LIF-001** (PASS) Automatically enroll the counterpart on verified clear ground in either roster. Evidence/gap: E02 X1: G012.
-- [ ] **LIF-002** (U) Reject joins at actual spikes, hazards, low ceilings, transient floors and moving supports. Evidence/gap: E136 actual arm-room pit and E137 actual body-room low ceiling refuse64/64 real Select requests in each seat/roster, preserving injured HP/reserves/lives and canonical rollback. Same armed absent states have qualified real safe-ground positive Select controls. Owner position/velocity/protection are assisted; native terrain, enrollment and transport results are untouched. E138 damage-floor target setups fail before original contact, so spikes/other hazards and generic transient/moving-support negatives remain U. Stop the exhausted arm-room target search and unchanged pit/ceiling reruns. X1: G012,G029.
+- [ ] **LIF-002** (U) Reject joins at actual spikes, hazards, low ceilings, transient floors and moving supports. Evidence/gap: E136 actual arm-room pit and E137 actual body-room low ceiling refuse64/64 real Select requests in each seat/roster, preserving injured HP/reserves/lives and canonical rollback. Same armed absent states have qualified real safe-ground positive Select controls. Owner position/velocity/protection are assisted; native terrain, enrollment and transport results are untouched. E146 adds the real native type2C moving-support negative in either seat/roster:32/32 distinct Select requests refused per case while actual rider/actor carry agrees16/16px, then the same absent seat starts actual safe-ground arrival. Injured HP5/9,18 personal energy bytes, lives2 and blocked/arrival rollback pass. Native constructor/physics supply support; descriptor/initial positions are assisted. E138 damage-floor target setups fail before original contact, so spikes/other hazards and transient floors remain U. Stop the exhausted arm-room target search and unchanged pit/ceiling/moving-support reruns. X1: G012,G029.
 - [x] **LIF-003** (PASS) Stay present at89 eligible Select frames and withdraw at90. Evidence/gap: E02 X1: G046.
 - [x] **LIF-004** (PASS) Either seat can withdraw beside its eligible living teammate. Evidence/gap: E02 X1: G046.
 - [x] **LIF-005** (PASS) Simultaneous requests and dead/dying/offscreen guards never remove the last playable actor. Evidence: E79 ten Windows scenes, both rosters:240-frame simultaneous Select and both adaptive-viewport offscreen placements retain an available native body outside transport, one deterministic withdrawal, native ownership and lives2/2. Four real contact fatalities precede180-frame both-seat requests;31 visible-death/149 hidden-fallen samples each retain the actual survivor, no revival/withdrawal or life charge. Actual request/death/fallen rollback and common fresh/reset/plugin tails pass. X1: G046,G047.

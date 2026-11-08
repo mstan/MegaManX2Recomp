@@ -708,3 +708,13 @@ fidelity requirements for repair qualification. Stop unchanged expiry runs.
 Do not infer a global priority broadcast from class3E's captured-body/script
 write. Continue independent U with202PASS/39I/43U=82open; all repair and final
 controller/owner/package/release gates remain intact.
+
+
+## E146 current checkpoint
+
+LIF-002 moving-support admission subset passes either seat/both rosters with
+128 genuine refused Select requests, actual native carry and same-seat real
+static-ground arrival controls. HP/reserves/lives, canonical rollback and full
+Windows tails pass. Spikes/other hazards and transient floors stay U. Reuse this
+evidence and stop unchanged moving-support join reruns. Counts202PASS/39I/43U
+remain82open; continue independent U before deferred repairs and final gates.
