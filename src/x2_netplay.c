@@ -203,7 +203,8 @@ int X2NetplayReady(char *reason,size_t capacity) {
   if(active && X2CoopSessionReady() && validate()) {
 #if defined(SNESRECOMP_NET)
     if(!prepare_profile()) {
-      snprintf(reason,capacity,"This build has no verified co-op simulation/content identity. Rebuild it before netplay.");return 0;
+      fprintf(stderr,"[x2-coop] Missing simulation source or loaded-pack identity; regenerate and rebuild with the supported co-op configuration.\n");
+      snprintf(reason,capacity,"Install or update to a verified co-op build before starting netplay.");return 0;
     }
 #endif
     return 1;
