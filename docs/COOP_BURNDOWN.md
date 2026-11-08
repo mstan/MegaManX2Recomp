@@ -8926,3 +8926,44 @@ Supported regeneration/build0; frozen timing3SHA256
 60b9996f45ba8d1b183cab8e614d5da4be3a02837c0a020b68d1ccbe38395b0e
 awaits its unchanged strict765 decision. Active engine/shared pins remain913;
 no human-ready package, shared merge, or release is claimed.
+
+
+## E172: Dash fidelity and native bidirectional pan/history qualify
+
+Native27/source889ceb73ca3bd456bb4eb38986a31f557dc7774e, engine91301ef3,
+frozenSHA374d9203186b4f71cb8c2057fba228bd54775f95ac6d1ee6b13d6edc0d282432,
+finishes dash, original arms-pan, then co-op arms-pan0/two markers/full tails.
+Dash failuremask00: both creators/facings/rosters retain9 native flame updates,
+8 visible samples and exact80-frame models/pixels, including actual counterpart
+Run/Fire, native/private admissions, creator tags, complete retirement, private
+resources and active/late rollback. The test observes the actual canonical
+DMA-visible list after production's D42A suppression; an empty list or missing
+real PPU plane still fails. Original OAM/VRAM/CGRAM remains independent. Native26
+baseline/full18cuts/render-purity/independent-view/Buster regressions pass;
+E82 native class31 dust is unchanged. VIS-010 moves I->PASS.
+
+The original native arms effect now supplies real C690/C673 return-frame and
+D859 award witnesses, rather than unobservable compiled-interior counters.
+Original and co-op retain actual grant02,291-command hash2646c86bcbe5e9e3,
+movie814 and endpoint1439/687. Both co-op rosters have stationary body1456/687,
+negativeY at native update17 and positiveY at1110. Both seat-view queries follow
+actual native pans; each observed direction retains canonical rollback and all
+300 history bytes, with valid bounds/history/resources/lives at natural release.
+CAM-015 moves I->PASS. E159 already qualifies restored-history enabling and exact
+canonical/picture futures. The unchanged enabling handler never resets history
+or branches on pan values; E172 adds real mid-pan/release restore coverage.
+Together these qualify CAM-016 without a duplicate fixture. Remote-entry origins,
+other widths/paths and NET-030 resources remain separate, as do physical network
+peers and WAN. Current228PASS/20I/36U=56open;284active/64OUT.
+
+Native26 Wheel contact reaches real original HP32->31, but its hardware-frame
+geometry retries/partial-update sample first differ at world17 root retirement;
+that is an unresolved qualification boundary, not yet a source-proven product
+regression. The existing strict512-sample gate is being corrected to one native
+assist and one completed-update sample. Chain's original contact gets no HP
+loss, so that geometry rejects before any co-op verdict. No unchanged reruns.
+Timing3 capsule draw retention still yields654, with the same131-command hash,
+grant and endpoint. Stop further work-skipping tuning after the two unsuccessful
+upload/draw hypotheses. The next decision uses the same current binary's original
+body-capsule control to verify the retained765 baseline before more code changes;
+the strict criterion is unchanged. No human-ready package or release is claimed.
