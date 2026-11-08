@@ -82,7 +82,21 @@ static void coop_zero_audio_overlap(unsigned zero) {
    * contain only the six-bit amount, as ContextCapture stores it. */
   for(unsigned p=0;p<2;++p) {coop_context.players[p].energy[0]=0;coop_context.players[p].energy[1]=0x1c;}
   for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26])coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
-  for(unsigned tick=0;tick<4;++tick)frame(0);
+  /* Separate through real input so the native pan reference observes two
+   * genuinely distinct sources before either charge begins. */
+  unsigned separation_updates=0;
+  for(;separation_updates<32 &&
+      abs((int)coop_word(coop_hurt_body(0)+5)-(int)coop_word(coop_hurt_body(1)+5))<32;++separation_updates) {
+    for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
+    frame(SNES_PAD_RIGHT<<12);
+  }
+  for(unsigned tick=0;tick<4;++tick) {
+    for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
+    frame(0);
+  }
+  printf("Actual charge overlap source: roster=%u movement_updates=%u positions=%u/%u weapons=%u/%u\n",
+      coop_context.players[0].character,separation_updates,coop_word(coop_hurt_body(0)+5),
+      coop_word(coop_hurt_body(1)+5),coop_hurt_body(0)[0x33],coop_hurt_body(1)[0x33]);
   check(!coop_hurt_body(0)[0x33] && !coop_hurt_body(1)[0x33] &&
       abs((int)coop_word(coop_hurt_body(0)+5)-(int)coop_word(coop_hurt_body(1)+5))>=16,
       "overlap source has actual busters and distinct existing native positions");

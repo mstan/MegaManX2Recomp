@@ -21,6 +21,7 @@ static void coop_floor_drop_controller(CpuState *cpu,uint32_t pc) {
 }
 static uint8_t *coop_drop_body(unsigned seat,bool stock) {return stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);}
 static void coop_floor_drop_check(unsigned caster,bool stock) {
+  bool prior_routing=X2CoopControllerRoutingEnabled();
   const size_t cap=2u*1024u*1024u;uint8_t *ready=malloc(cap);
   check(ready!=NULL,"native floor-drop source allocates");
   size_t n=RtlSaveSnapshotToMemory(ready,cap);check(n,"native floor-drop prepared source saves");
@@ -29,6 +30,9 @@ static void coop_floor_drop_check(unsigned caster,bool stock) {
   else check(coop_drop_reference_roster==roster && coop_drop_events[0].land,"co-op drop reuses its actual original landing reference");
   for(unsigned mode=0;mode<3;++mode) {
     check(RtlLoadSnapshotFromMemory(ready,n),"native floor-drop trial restores identical intact terrain");
+    /* The detached original otherwise uses its compiled controller, which
+     * cannot publish the opcode-entry comparison used by this check. */
+    if(stock)X2CoopControllerSetRoutingEnabled(true);
     unsigned seats=stock?1:2,lives=g_ram[0x1fb3],cell=coop_wheel_cell(1384,920),word=coop_word(g_ram+cell);
     unsigned jump_at=mode?coop_drop_events[0].land+(mode==2):0,formed=0,supported=0,replay_clear=0,replay_land=0;
     unsigned mismatches[2]={0},raw_gravity_diff[2]={0},last_y[2],air[2]={0};CoopDropEvents event[2]={{0}};
@@ -133,5 +137,7 @@ static void coop_floor_drop_check(unsigned caster,bool stock) {
       if(!match)coop_drop_bad|=1u<<(roster*3+mode);coop_drop_seen|=1u<<(roster*3+mode);
     }
   }
-  check(RtlLoadSnapshotFromMemory(ready,n),"native floor-drop trials restore their prepared scene");free(ready);
+  check(RtlLoadSnapshotFromMemory(ready,n),"native floor-drop trials restore their prepared scene");
+  if(stock)X2CoopControllerSetRoutingEnabled(prior_routing);
+  free(ready);
 }

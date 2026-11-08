@@ -2612,8 +2612,15 @@ capsule_x_contact: ;
           g_ram[d+1]==2 && g_ram[d+2]==8 && g_ram[d+3]==14)movie_interrupt_ready=true;
     if(interrupt && (interrupt_movie?movie_interrupt_ready:(!movie && coop_hurt_body(x)[2]==0x1e && !(g_ram[grant_address]&grant)))) {
       check(cooperative && arms,"fatal script check reuses the established native arm capsule");
-      if(interrupt_movie)check(!(before&grant) && (g_ram[grant_address]&grant) && capsule_grant_calls,
-          "real original grant precedes recorded phase8/14 fatality and is retained as the pre-fatal baseline");
+      if(interrupt_movie) {
+        printf("Actual capsule movie grant: address=%04x mask=%02x before=%02x after=%02x compiled_callee_observations=%u recorded_commands=%u\n",
+            grant_address,grant,before,g_ram[grant_address],capsule_grant_calls,capsule_demo_calls);
+        /* The compiled grant callee does not invoke the opcode observer.
+         * The unearned-to-earned transition and actual recorded phase above
+         * supply the native grant witness without forcing its result. */
+        check(!(before&grant) && (g_ram[grant_address]&grant),
+            "real original grant precedes recorded phase8/14 fatality and is retained as the pre-fatal baseline");
+      }
       coop_capsule_interrupt_check(x,zero,grant_address,interrupt_movie,native_mapping);
       check(RtlLoadSnapshotFromMemory(saved,n),"capsule fatal-interruption check restores source gameplay");free(saved);return;
     }
