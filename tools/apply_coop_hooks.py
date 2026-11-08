@@ -28,7 +28,8 @@ TARGETS={0:{0x851e,0x8549,0xce73,0xcf80,0xcfa1,0xcfc3,0xd008,0xd02d,0xd0a0,0xd0c
 INDEPENDENT_TARGETS={0:{0xdc50,0xdce9,0xd813,0xd15a,0xd17c,0xda97}}
 
 def apply(source):
-    output=[]
+    output=[f'{MARKER} #define SNESRECOMP_NATIVE_CONTINUATIONS 1\n',
+            f'{MARKER} #include "snes/interp_bridge.h"\n']
     pending=0
     count=0
     for line in source.splitlines(keepends=True):
@@ -57,7 +58,7 @@ def main():
     parser.add_argument('--gen-dir',required=True,type=Path)
     args=parser.parse_args()
     count=0
-    for pattern in ('bank00*.c','bank80*.c','bank01*.c','bank81*.c','bank02*.c','bank82*.c','bank03*.c','bank83*.c','bank04*.c','bank84*.c','bank05*.c','bank85*.c','bank08*.c','bank88*.c','bank29*.c','banka9*.c','bank2a*.c','bankaa*.c'):
+    for pattern in ('bank*.c',):
         for path in args.gen_dir.glob(pattern):
             source=path.read_text(encoding='utf-8')
             updated,n=apply(source);count+=n
