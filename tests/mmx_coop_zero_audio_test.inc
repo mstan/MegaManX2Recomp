@@ -174,7 +174,12 @@ static void coop_zero_audio_overlap(unsigned zero) {
         coop_context.players[0].character,order,coop_hurt_body(0)[0x87],coop_hurt_body(1)[0x87],
         coop_hurt_body(0)[0x57],coop_hurt_body(1)[0x57],coop_hurt_body(0)[0x58],coop_hurt_body(1)[0x58],
         coop_context.players[zero].zero_combat.charge,t.commands[2],t.commands[0x7d]);
-    check(t.commands[2]==1 && t.commands[0x7d]==1 && t.arguments[2]==coop_zero_audio_pan(zero^1) &&
+    printf("Actual overlap initial pan witness: native_X=%02x original_center=00 Zero=%02x expected_Zero=%02x SPC=%u/%u positions=%u/%u camera=%u\n",
+        t.arguments[2],t.arguments[0x7d],coop_zero_audio_pan(zero),t.spc_commands[2],t.spc_commands[0x7d],
+        coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(1)+5),coop_word(g_ram+0x1e5d));
+    /* Original08:BC4E emits X's initial02 through the centered008549
+     * entry. Imported Zero's cue and partner transfer use their own pans. */
+    check(t.commands[2]==1 && t.commands[0x7d]==1 && t.arguments[2]==0 &&
         t.arguments[0x7d]==coop_zero_audio_pan(zero) && t.spc_commands[2] && t.spc_commands[0x7d] &&
         coop_zero_audio_charging(0) && coop_zero_audio_charging(1),
         "both actual charging inputs emit their original cues and retain private native charge ownership");
