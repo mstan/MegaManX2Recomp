@@ -168,6 +168,24 @@ static void coop_independent_native_check(void) {
  * This horizontal-gap case does not qualify diagonal or one-shot controllers. */
 static unsigned coop_visit_seen;
 static struct {unsigned active,flag,pending,s,d,outside,calls,outside_returns,bad;} coop_visit_cull;
+/* DAE5's free-slot search clears no old actor bytes. Keep the last actual
+ * allocator caller and stream constructor separately: +0C alone can survive
+ * reuse by an unstreamed native child. These diagnostics never filter counts. */
+static bool coop_visit_alloc_active;
+static struct {unsigned caller,parent,stream,record;} coop_visit_alloc[15];
+static void coop_visit_alloc_observe(CpuState *cpu,uint32_t pc) {
+  unsigned d=cpu->X;
+  if(!coop_visit_alloc_active || d<0xd18 || d>=0x10d8 || (d-0xd18)%64)return;
+  unsigned i=(d-0xd18)/64;
+  if((pc&0x7fffff)==0x00daff) {
+    unsigned s=cpu->S;
+    coop_visit_alloc[i].caller=g_ram[(s+1)&65535]|(unsigned)g_ram[(s+2)&65535]<<8|(unsigned)g_ram[(s+3)&65535]<<16;
+    coop_visit_alloc[i].parent=cpu->D;coop_visit_alloc[i].stream=coop_visit_alloc[i].record=0;
+  } else {
+    unsigned flag=coop_word(g_ram+0x14);coop_visit_alloc[i].stream=flag;
+    coop_visit_alloc[i].record=flag<=0xfffa?coop_word(g_ram+flag+3):0;
+  }
+}
 static struct {
   bool active,pending;unsigned d,s,shot,hp;
   CoopRetryRecord candidate,hit;
@@ -223,7 +241,9 @@ static void coop_visit_cull_observe(CpuState *cpu,uint32_t pc) {
 }
 static void coop_visit_register(void) {
   check(interp_bridge_add_pre_opcode_hook(0x00d813,coop_visit_cull_observe) &&
-      interp_bridge_add_pre_opcode_hook(0x00d831,coop_visit_cull_observe),"visit gate observes the existing native culling entry and return");
+      interp_bridge_add_pre_opcode_hook(0x00d831,coop_visit_cull_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00daff,coop_visit_alloc_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00dd95,coop_visit_alloc_observe),"visit gate observes existing native culling, allocator and stream gateways");
 }
 static void coop_visit_walk(unsigned input,unsigned tick,bool stock,unsigned caster) {
   unsigned pad=input|((tick%48)<16?SNES_PAD_B:0);coop_view_native_step(pad<<(stock?0:caster*12),stock);
@@ -240,6 +260,21 @@ static unsigned coop_visit_leave(CoopRetryRecord r,bool stock,unsigned caster) {
     coop_visit_walk(SNES_PAD_RIGHT,tick,stock,caster);
   }
   printf("Native visit departure: roster=%u stock=%u ticks=%u flag=%02x live=%u record_inside=%u last_HP=%u camera=%u,%u\n",coop_context.players[0].character,stock,tick,g_ram[r.ram],coop_visit_count(r,NULL),coop_visit_inside((int)r.x,(int)r.y,stock,-1),last_hp,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+  if(tick>=380 || coop_visit_count(r,NULL)) {
+    X2CoopView a=X2CoopViewsForPlayer(g_ram,&coop_context,0,false),b=X2CoopViewsForPlayer(g_ram,&coop_context,1,false);
+    printf("Native visit departure identity: record=29:%04x class=%02x/%02x flag=%04x bytes=%02x/%02x/%02x/%02x/%02x seen=%u views=%d,%d/%d,%d resume=%06x D=%04x S=%04x cull=%u/%u/%u\n",
+        r.rom,r.kind,r.sub,r.ram,g_ram[r.ram],g_ram[r.ram+1],g_ram[r.ram+2],g_ram[r.ram+3],g_ram[r.ram+4],X2CoopViewsSeen(r.ram),
+        a.x,a.y,b.x,b.y,interp_bridge_lle_resume_pc(),g_cpu.D,g_cpu.S,coop_visit_cull.calls,coop_visit_cull.outside_returns,coop_visit_cull.bad);
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && coop_word(g_ram+d+12)==r.ram) {
+      unsigned i=(d-0xd18)/64;
+      printf("Native visit counted slot: slot=%04x mode=%02x/%02x/%02x/%02x class=%02x/%02x HP=%02x visible=%02x box=%04x xy=%u,%u prior=%u,%u own_inside=%u alloc_return=%06x alloc_parent=%04x constructor_flag=%04x constructor_record=%04x raw=",
+          d,g_ram[d],g_ram[d+1],g_ram[d+2],g_ram[d+3],g_ram[d+10],g_ram[d+11],g_ram[d+0x27],g_ram[d+14],coop_word(g_ram+d+0x20),
+          coop_word(g_ram+d+5),coop_word(g_ram+d+8),coop_word(g_ram+d+0x22),coop_word(g_ram+d+0x24),
+          coop_visit_inside((int)coop_word(g_ram+d+5),(int)coop_word(g_ram+d+8),stock,-1),coop_visit_alloc[i].caller,coop_visit_alloc[i].parent,coop_visit_alloc[i].stream,coop_visit_alloc[i].record);
+      for(unsigned k=0;k<64;++k)printf("%02x",g_ram[d+k]);putchar('\n');
+    }
+    fflush(stdout);
+  }
   check(tick<380 && (!started_live || last_hp) && !coop_visit_count(r,NULL) && !(g_ram[r.ram]&1) && !coop_visit_inside((int)r.x,(int)r.y,stock,-1),
       "no-Fire native departure retires the living record outside every actual activation rectangle");return tick;
 }
@@ -285,6 +320,7 @@ static void coop_independent_visit_check(void) {
   bool routing=X2CoopControllerRoutingEnabled();
   check(X2Display_SetFixedAspect("native"),"visit gate uses the actual agreed native-width rectangles");
   for(unsigned lane=0;lane<2;++lane){bool stock=!lane;check(RtlLoadSnapshotFromMemory(source,n),"visit lane restores untouched stage1 source");
+    memset(coop_visit_alloc,0,sizeof(coop_visit_alloc));coop_visit_alloc_active=true;
     X2Display_SetPresentationSeat(-1);X2CoopViewsConfigure(!stock);
     if(stock){check(X2CoopContextSelect(&coop_context,g_ram,caster),"visit original projects native X");coop_context.anchor=(uint8_t)caster;check(X2CoopRuntimeDetach(),"visit prerequisite runs original single-player code");}
     if(stock) {
@@ -300,6 +336,7 @@ static void coop_independent_visit_check(void) {
       printf("Original visible visit prerequisite: roster=%u qualified_route_updates=%u record=%04x\n",coop_context.players[0].character,tick,reference.rom);
       check(reference.rom,"the qualified original input route supplies one visible native retry hostile with a real Buster HP hit");
       check(RtlLoadSnapshotFromMemory(original,on),"visit gate restores its untouched original source after positive hit discovery");
+      memset(coop_visit_alloc,0,sizeof(coop_visit_alloc));
       X2CoopControllerSetRoutingEnabled(true);
     }
     coop_view_native_step(0,stock);check(coop_visit_approach(stock,caster,reference.rom),"the actual original-hit candidate genuinely allocates and becomes visible");
@@ -320,13 +357,13 @@ static void coop_independent_visit_check(void) {
     unsigned dead_flag=coop_visit_kill(r,stock,caster,ground);if(stock)native_dead_flag=dead_flag;else check(dead_flag==native_dead_flag,"independent retirement retains the original complete record flag");
     for(unsigned tick=0;tick<120;++tick){coop_view_native_step(0,stock);check(coop_visit_inside((int)r.x,(int)r.y,stock,-1) && !coop_visit_count(r,NULL) && g_ram[r.ram]==dead_flag,"stationary real views cannot respawn the natively defeated record");}
     coop_visit_energy(energy_after,stock,caster);check(!memcmp(energy_before,energy_after,sizeof(energy_before)),"real free-Buster retirement and stationary visits preserve both personal weapon reserves");
-    if(!stock){check(X2CoopViewsSeen(r.ram),"a real visited defeat retains history until both views leave");coop_visit_cull.active=0;coop_combat_replay("actual independent defeated-record visits survive rollback");coop_visit_cull.active=1;}
+    if(!stock){check(X2CoopViewsSeen(r.ram),"a real visited defeat retains history until both views leave");coop_visit_cull.active=0;coop_visit_alloc_active=false;coop_combat_replay("actual independent defeated-record visits survive rollback");coop_visit_alloc_active=true;coop_visit_cull.active=1;}
     coop_visit_leave(r,stock,caster);coop_visit_return(r,stock,caster);
     check(g_ram[0x1fb3]==lives,"native record visits preserve team lives");
     printf("Native independent visit decision: roster=%u stock=%u record=29:%04x flag=%04x gap=%u cull_calls=%u outside_returns=%u cull_bad=%u final_live=%u\n",coop_context.players[0].character,stock,r.rom,r.ram,gap,coop_visit_cull.calls,coop_visit_cull.outside_returns,coop_visit_cull.bad,coop_visit_count(r,NULL));
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original one-candidate prerequisite completes before independent decisions");
     else{check(coop_visit_cull.calls && coop_visit_cull.outside_returns && !coop_visit_cull.bad,"actual native culling uses the full rectangle union and really retires outside actors");coop_visit_seen|=1u<<coop_context.players[0].character;}
-    coop_visit_cull.active=0;
+    coop_visit_cull.active=0;coop_visit_alloc_active=false;
   }
   X2CoopViewsConfigure(false);X2Display_SetPresentationSeat(-1);check(X2Display_SetFixedAspect(NULL),"visit candidate restores adaptive offline presentation");
   check(RtlLoadSnapshotFromMemory(source,n),"visit candidate restores its untouched native source");X2CoopControllerSetRoutingEnabled(routing);PreparePpuFrame();free(source);free(original);
