@@ -16,6 +16,11 @@ static unsigned coop_native_charged_missing,coop_native_charged_x,coop_native_ch
 static unsigned coop_native_charged_cost;
 static unsigned coop_native_charged_cancel_weapon;
 static bool coop_charged_native_ready(const uint8_t *body,unsigned weapon) {
+  /* Original08:B837..B856 rejects charged Wheel while35 or7D is nonzero.
+   * Its first normal Wheel can still be in the actual retirement animation
+   * at clockC8 (07:8873 decrements35). Keep holding within the existing600
+   * update bound until native retirement makes the charged cast eligible. */
+  if(weapon==8 && (body[0x35] || body[0x7d]))return false;
   /* Native Silk's held collector stays at8C/08, independently observed in
    * the original control and retained friendly-fire runs. C8 is not its
    * frame-boundary release prerequisite. Do not supply either clock. */
