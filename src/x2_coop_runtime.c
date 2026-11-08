@@ -254,8 +254,15 @@ static void capture_boundary(CpuState *cpu,uint32_t pc) {
       draw.pass || solid.pass || item.active || context->current!=context->anchor)abort();
   if(!g_ram[d+11]) {
     /* Reused native slots must not inherit another encounter's owner. A
-     * parent only retains the binding while its own child or pin is live. */
-    if(!g_ram[d+1] || (!(g_ram[d+0x36]&1) && !capture_child_live(d)))g_ram[d+0x3f]=0;
+     * child retires after writing the victim's forced96 request, before the
+     * parent publishes its pin bit on the next update. Keep the original
+     * construction binding through that real handoff, then clear it after
+     * both the native pin and victim lock have actually released. */
+    unsigned owner=g_ram[d+0x3f];
+    const uint8_t *victim=owner>=1 && owner<=2?
+        (owner-1==context->current?g_ram+X2_COOP_BODY:context->players[owner-1].body):NULL;
+    bool pending=victim && (victim[0xa3]==0x96 || victim[2]==0x16);
+    if(!g_ram[d+1] || (!(g_ram[d+0x36]&1) && !capture_child_live(d) && !pending))g_ram[d+0x3f]=0;
   }
   unsigned owner=g_ram[d+0x3f];
   if(owner<1 || owner>2)return;
