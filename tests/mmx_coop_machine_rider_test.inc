@@ -30,7 +30,12 @@ static bool coop_machine_live(bool stock) {
   if(!stock && !X2CoopRuntimeActive())return false;
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
     const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
-    if(b[1]!=2 || b[2]>=0x0a || !(b[0x27]&127) || (!stock &&
+    /* Native0A dispatches to9979: phase00 initializes landing and phase02
+     * performs its ordinary Fire/recovery countdown. It is live control;
+     * death0C, hurt0E and later scripts remain excluded. Actual platform
+     * support is established separately below, never inferred from mode. */
+    if(b[1]!=2 || b[2]>0x0a || (b[2]&1) ||
+        (b[2]==0x0a && b[3]!=0 && b[3]!=2) || !(b[0x27]&127) || (!stock &&
         (coop_context.players[seat].status!=X2_COOP_ALIVE || coop_context.players[seat].transport.phase)))return false;
   }
   return true;
@@ -116,7 +121,18 @@ static unsigned coop_machine_checkpoint_prepare(void) {
   /* Release all position assistance. Real gravity and the actual platform
    * must establish support before an original cannon or ledge decision. */
   for(unsigned i=0;i<16;++i) {
-    check(coop_machine_live(false),"released platform setup remains actual live native4/4 gameplay");
+    bool live=coop_machine_live(false);
+    if(!live) {
+      printf("Native machine released-control rejection: step=%u mode=%02x/%02x/%02x/%02x locks=%02x/%02x active=%u current=%u anchor=%u machine=%04x platform=%04x resume=%06x D=%04x S=%04x\n",
+          i,g_ram[0xd0],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],g_ram[0x1f24],g_ram[0x1f2b],X2CoopRuntimeActive(),coop_context.current,coop_context.anchor,machine,platform,interp_bridge_lle_resume_pc(),g_cpu.D,g_cpu.S);
+      for(unsigned seat=0;seat<2;++seat) {
+        const uint8_t *b=coop_hurt_body(seat);
+        printf("Native machine released-control body: seat=%u status=%u transport=%u body=%02x/%02x/%02x HP=%u support=%02x/%02x xy=%u,%u actual_platform_top=%d\n",
+            seat,coop_context.players[seat].status,coop_context.players[seat].transport.phase,b[1],b[2],b[3],b[0x27]&127,b[0x2b],b[0x2c],coop_word(b+5),coop_word(b+8),coop_machine_platform_top(platform));
+      }
+      fflush(stdout);
+    }
+    check(live,"released platform setup remains actual live native4/4 gameplay");
     coop_charged_native_frame(0,8);
   }
   for(unsigned seat=0;seat<2;++seat) {
