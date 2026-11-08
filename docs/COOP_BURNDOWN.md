@@ -8244,3 +8244,45 @@ matched native consumption-phase measurement. Capture trace proves correct
 construction tag2 but tag0 during pin: the child-to-parent forced96 handoff
 was discarded before the pin bit appeared; eb8ecd4 retains that binding,
 pending native qualification. Current213PASS/33I/38U=71open;64OUT unchanged.
+
+
+## E160: Qualify native Zero door fire locks; reject the claw cadence candidate
+
+ZER-028 passes by completing E135's remaining native door-entry lock. Reuse
+E128 menu/death, E129 stage-clear, E132 capsule movie and E134 capture locks.
+`art3-zero-door-{plain,saber}-result.json` both finish child0/two completion
+markers/full fresh-reset-plugin-resume tails. Actual Windows/native source
+151f1ffe3c54178c10e0a2bcba14f3a981a43239, engine49065432 and frozen
+`mmx_repair_batch3_151f1ff.exe` SHA256
+e66916e7432835e5e280b5204b30bbecb52d403315b4bcedd2f9b28e7fe43089
+retain E159's full identities. Both rosters have positive16 ordinary-buster
+and10 prepared-saber observations before real Zero-owned native1F28 door walk.
+Each lane then observes251 locked updates/131 Fire requests and zero untagged
+shots, tagged attacks, offensive geometry or slash states. The actual door
+finishes at boss0D18 with living owner/partner status, private resources and
+lives2 preserved; active-script and completed-arrival canonical rollback pass.
+No attack/lock/script/arrival result is supplied. Current214PASS/32I/38U=70open;
+284 active/64 historical OUT unchanged. No related art or audio pass follows.
+
+REL-012 remains I. Matched native claw cadence is57/54/57 for original and
+candidate in both rosters: `batch3-claw-baseline` and `batch6-claw-candidate`
+finish child1 at the strict cadence gate. The portable C translation0079a7f
+does not improve its intended native timing and has no qualified built-runtime
+throughput benefit. Remove its production fast path/source guard in6c82bc1;
+retain the native fallback and meaningful boundary-contact test coverage.
+This rejects that optimization candidate, without claiming the cadence defect
+fixed or interpreting different host-pressure wall times as a speedup.
+
+New failed prerequisites earn no product failures or passes. Art7's nine
+frozen d243635 jobs stop at the same test-only presentation-width restoration
+assertion after original positives, before co-op comparisons. The original
+D637 independent-visit candidate never becomes visible and is rejected; stop
+unchanged variants. The detached floor observer needs its real opcode route;
+audio overlap needs actual input separation; capsule movie already earns the
+native grant but its compiled callee does not publish the opcode counter.
+e1b6e0c fixes those three specific prerequisites without supplying outcomes.
+Capture7953ef8 follows actual child-success/release/allocation events; engine
+48edf0fd restores the saved raw input aliases before pending-frame resume.
+Both remain prepared and unqualified, with exact mismatch snapshots available
+for the Cx4 fraction discrepancy. No shared-engine pin/merge, human-ready build
+or release is claimed.
