@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 208 passed, 76 open**
-(37 acceptance items awaiting known repairs; 39 partial/unverified).
+**284 co-op acceptance items: 209 passed, 75 open**
+(36 acceptance items awaiting known repairs; 39 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -32,7 +32,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 13 | 2 | 0 | 2 |
 | LIF: Enrollment, withdrawal and restart | 17 | 15 | 2 | 1 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 11 | 7 | 5 | 2 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 12 | 6 | 4 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 23 | 5 | 2 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 20 | 13 | 10 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 12 | 5 | 1 | 4 |
@@ -43,9 +43,17 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **208** | **76** | **37** | **39** |
+| **Total** | **284** | **209** | **75** | **36** | **39** |
 
 ## Next implementation/evaluation queue
+
+E158 qualifies VIS-017 on both existing raster implementations, native/wide,
+both rosters plus detached original: repeated redraws retain exact canonical
+guest futures, RAM/CPU and final pixels. Presentation residue remains locally
+restorable; actual guest OAM port changes remain hashed. Short rewind history
+now draws2/2 and6/6 thumbnails and capsule dialogue fatality recovers correctly,
+but their broader contracts retain pending compositor/controls and recorded-
+movie/role cases. Current209PASS/36I/39U=75open; no blanket related passes.
 
 E157 completes DMG-011: repaired lateral pinch and affected underside crush
 both match detached original geometry in either seat/roster, with isolated
@@ -276,7 +284,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [ ] **VIS-014** (I) Auxiliary/impact/dash/retirement effects stay with their creator through lifecycle exits. Evidence: E92 actual native full-charge release loses the P2 X pre-emission effect under Zero world ownership:84 native pixels with arms,50 without, both facings. Original and P1 X controls retain it. Real charge/body/owned auxiliary slot3 state matches, including group06/pose66/visible81 for the arm case. No projectile is emitted at that picture yet; later ordinary beam art matches. Defer this draw/lifetime defect; remaining auxiliary variants still require qualification. X1: G034.
 - [x] **VIS-015** (PASS) X/Zero overlap follows intended character priority in either roster, preserving transparency/world occlusion. Evidence: E85 Windows native eight-scene check, both rosters/facings and normal/foreground priorities. Actual gameplay equals frozen unmodified redraw; independent X/Zero/world controls show X in front at417 opaque intersections,108/472 separate outline pixels and untouched background. Low priority preserves889/525 source pixels while the native background occludes all of them. Eight actual rollback futures and common fresh/reset/plugin/resume tails pass. Controlled priority is applied at native draw after animation; authored priority propagation and the other renderer/fallback remain VIS-016/017. X1: G038.
 - [ ] **VIS-016** (U) Authored stage sprite-priority changes reach the partner on the same frame. Evidence/gap: E114 identifies native class3E/01:CB76 and class59/15:F029 priority writers but does not qualify applicability or propagation. Two class59 location assists never activate record29:FD28 (entry0,360 OAM calls, both priority20); no defect/pass follows. The writer precedes a captured-body script, so both-ALIVE alone cannot prove both should share it. Stop these teleport/hook variants; unused probe removed, exact history/raw rejection retained. X1: G037.
-- [ ] **VIS-017** (I) Both existing raster implementations preserve correct pictures and native future under repeated rendering; applicable partial-capture fallback stays safe. Evidence/gap: E88 actual renderer-only redraws change the netplay checksum prefix through shared presentation-only OAM motion grace in detached original and co-op controls (beads-8wg.2.201). Measured RAM, sampled CPU and final native pixels match. Both-backend qualification remains incomplete; X2 has no X1 incremental raster-capture path, so G077's prefix-recovery mechanism is source-backed non-applicable here. No renderer replacement or runtime fix. X1: G070,G077.
+- [x] **VIS-017** Both existing raster implementations preserve correct pictures and native future under repeated rendering; applicable partial-capture fallback stays safe. Evidence: E158 qualifies isolated engine49065432 on Windows1726718, resolving E88 shared presentation-only OAM motion grace in the hashed execution residue. Seven native gameplay profiles (detached original, both co-op rosters, old/new native256 and new342-wide) match exact638861-byte canonical futures, RAM/CPU and final pixels with1..3 extra draws per tick. Old/new native pictures also agree per roster. Full local residue roundtrips unchanged; deliberately changed guest OAM port remains hashed. Source-backed X1 partial-capture fallback is non-applicable because X2 has no incremental raster capture path. Full fresh/reset/plugin/resume tail passes; separate independent-view resources remain NET-030. Shared issuebeads-8wg.2.201 remains open for integration/merge. X1: G070,G077.
 - [ ] **VIS-018** (U) Hidden/offscreen OAM, wrapping coordinates and large sprites cannot leak into wide/independent views. Evidence/gap: E144 reaches three X-first edge pictures with native-center differences0 after approved HUD anchors are excluded, and0 changes outside Zero opacity. The west-gutter visibility prerequisite remains inconclusive under native scene composition; Zero-first, completed hidden-body and full wrapping/independent-view cases are not reached. No whole pass or product defect. Stop this boss-edge comparison/control candidate; unused probe retired to accepted E143 test source, raw evidence retained. X1 reference8e88f96 specifically gates hidden-Y reprojection; independent-view qualification stays coupled to deferred camera work. X1: G039.
 
 ### ZER — Original X3 Zero combat and animations

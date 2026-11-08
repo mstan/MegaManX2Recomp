@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,208 passes,76 open** (37 acceptance items awaiting known repairs and39
+items,209 passes,75 open** (36 acceptance items awaiting known repairs and39
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -8144,3 +8144,39 @@ retention timer and variant, so unequal simultaneous masks alone do not
 establish a remaining product defect. A small per-birth/lifetime native
 oracle must decide that outcome; do not add private RNG or force fixed masks.
 No Bubble pass is claimed. Current208PASS/37I/39U=76open;64OUT unchanged.
+
+
+## E158: Qualify repeated-render canonicalization; retain rewind/script residuals
+
+Same Windows source1726718/engine49065432/frozen SHA as E156. Existing
+`batch1-{render-stock-control-local,rewind-consecutive-windows,capsule-fatal-witness}-result.json`
+all finish child0/two completion markers/full fresh-reset-plugin-resume tails.
+
+VIS-017 passes. Detached original old/native plus both co-op rosters under
+old/native256, new/native256 and new342-wide yield seven real gameplay
+comparisons:16 actual hardware frames,1..3 extra renderer calls per tick,
+exact638861-byte canonical prefixes, identical complete WRAM/sampled CPU and
+final pixels. Native old/new co-op picture hashes agree per roster. The
+separate residue stress confirms presentation-only motion history stays out
+of the inner hashed execution chunk, full local presentation residue restores
+exactly, and actual guest-visible OAM port changes still alter the checksum.
+Reuse source-backed X2 incremental-capture non-applicability; no raster
+replacement or fallback removal. Shared issuebeads-8wg.2.201 retains its
+separate integration/owner-merge gate; no shared pin or PR is merged here.
+
+NET-008 remains open for full desktop compositor/physical flow: real native
+charged history2 now draws2 thumbnails; native-menu history6 draws6, both
+rosters, failuremask00. Actual event-pump oldest selection, cancellation,
+confirmation, canonical eight-frame future, trimming and modal clock pass.
+Do not count this panel-only result as physical-controller validation.
+
+SCN-016 retains distinct recorded-movie mapping and affected role checks.
+Actual arm-capsule dialogue fatality now leaves only X FALLEN, healthy Zero
+ALIVE/world owner, HP/private reserves and lives2 retained, original grant
+unchanged, mode4/4/locks0, and actual post-recovery Left moves1449->1430 in
+both rosters. Pre-fatal/outcome canonical rollback passes. No death/scene/
+recovery/award flags are supplied. This resolves E120's demonstrated retry/
+heal defect but does not claim the untested phase8/14 mapping path.
+
+Current209PASS/36I/39U=75open;64OUT unchanged. Other source repairs,
+independent-camera implementation, package and human/release gates remain.
