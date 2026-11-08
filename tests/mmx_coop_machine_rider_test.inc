@@ -47,18 +47,27 @@ static unsigned coop_machine_checkpoint_prepare(void) {
    * The original parent creates its four real item17 supports. Actual top
    * contact in02:E187/E19A then writes both camera targets0A80 atE19E..E1A6.
    * Never synthesize that pan, an actor, a living status or a room floor. */
-  unsigned machine=0,platform=0,tick=0,held=0;
+  const uint8_t *rom=g_snes->cart->rom,*record=rom+0x29u*32768u+(0xfa19u&32767u);
+  unsigned record_x=coop_word(record+5)&8191,record_y=coop_word(record+1)&8191;
+  unsigned approach_x=coop_word(rom+6u*32768u+(0xdb90u&32767u));
+  check((record[0]&15)==3 && record[3]==0x61 && !record[4] && approach_x>record_x,
+      "native FA19 parent record and03:D1AA/06:DB90 first-platform spawn supply the approach coordinates");
+  unsigned machine=0,platform=0,tick=0,held=0,prebirth=0,birth=~0u,platform_birth=~0u;
+  uint16_t checkpoint_y[2]={0};bool checkpoint_height=false;
   for(;tick<600;++tick) {
     if(g_ram[X2_COOP_BODY+1]==2 && g_ram[X2_COOP_BODY+2]==0x0c)break;
     machine=0;
     for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x61 && !g_ram[d+11]){machine=d;break;}
+    if(machine && birth==~0u)birth=tick;
     /* The first authored support remains behind the machine's advancing
      * left edge. Later supports can be destroyed by02:E1AB..E1C5 as the
      * cannons fall; do not strand the prerequisite on that moving edge. */
     platform=coop_machine_platform(0);
+    if(platform && platform_birth==~0u)platform_birth=tick;
+    bool both_alive=coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE;
     bool prepared=machine && platform && coop_machine_cannons(machine)==15 &&
-        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE;
-    if(prepared) {
+        both_alive;
+    if(platform && both_alive) {
       /* Position-only hold is an explicit approach/initialization bypass,
        * not evidence of standing. Let the native camera/limits finish before
        * releasing the body above the actual currently visible platform. */
@@ -69,15 +78,37 @@ static unsigned coop_machine_checkpoint_prepare(void) {
         const uint8_t *b=coop_hurt_body(seat);
         approached=approached && abs((int)coop_word(b+5)-(int)x)<=20 && abs((int)coop_word(b+8)+13-top)<=32;
       }
-      if(approached && coop_machine_live(false) && x>=cx+12 && x+12<cx+256 && top-44>=(int)cy && top<(int)cy+224 &&
+      if(prepared && approached && coop_machine_live(false) && x>=cx+12 && x+12<cx+256 && top-44>=(int)cy && top<(int)cy+224 &&
           !X2CoopRuntimeController()->pass)break;
       for(unsigned seat=0;seat<2;++seat)coop_machine_above_platform(coop_hurt_body(seat),platform,seat?-4:4);
       ++held;
+    } else if(!platform && coop_machine_live(false)) {
+      /* Waiting for actor birth at the untouched checkpoint is circular:
+       * FA19 is beyond its initial activation window. Bypass approach using
+       * the original first-platform spawn X, preserving each body's actual
+       * checkpoint height. Only the real camera/streamer can admit actors.
+       * Switch immediately to the actual box-derived placement at birth. */
+      if(!checkpoint_height) {
+        bool grounded=true;for(unsigned seat=0;seat<2;++seat)grounded=grounded && ((coop_hurt_body(seat)[0x2b]|coop_hurt_body(seat)[0x2c])&4);
+        if(grounded) {
+          for(unsigned seat=0;seat<2;++seat)checkpoint_y[seat]=(uint16_t)coop_word(coop_hurt_body(seat)+8);
+          checkpoint_height=true;
+          printf("Native machine authored birth approach: roster=%u parent_record=29:fa19 parent_xy=%u,%u first_platform_spawn=06:db90/%u actual_checkpoint_y=%u/%u camera=%u,%u\n",
+              coop_context.players[0].character,record_x,record_y,approach_x,checkpoint_y[0],checkpoint_y[1],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));fflush(stdout);
+        }
+      }
+      if(checkpoint_height) {
+        for(unsigned seat=0;seat<2;++seat) {
+          uint8_t *b=coop_hurt_body(seat);coop_place(b,(unsigned)((int)approach_x+(seat?-4:4)),checkpoint_y[seat]);
+          memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+        }
+        ++prebirth;
+      }
     }
     frame(0);
   }
-  printf("Native machine early checkpoint: roster=%u calls=%u held=%u stage=%u variant=%u checkpoint=%u mode=%02x/%02x/%02x/%02x body=%02x/%02x/%02x HP=%u machine=%04x platform=%04x cannons=%x camera=%u,%u resume=%06x\n",
-      coop_context.players[0].character,tick,held,g_ram[0x1fad],g_ram[0x1fae],g_ram[0x1fb4],g_ram[0xd0],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],
+  printf("Native machine early checkpoint: roster=%u calls=%u held=%u prebirth=%u parent_birth=%u platform_birth=%u stage=%u variant=%u checkpoint=%u mode=%02x/%02x/%02x/%02x body=%02x/%02x/%02x HP=%u machine=%04x platform=%04x cannons=%x camera=%u,%u resume=%06x\n",
+      coop_context.players[0].character,tick,held,prebirth,birth,platform_birth,g_ram[0x1fad],g_ram[0x1fae],g_ram[0x1fb4],g_ram[0xd0],g_ram[0xd1],g_ram[0xd2],g_ram[0xd3],
       g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],g_ram[X2_COOP_BODY+0x27]&127,machine,platform,machine?coop_machine_cannons(machine):0,
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),interp_bridge_lle_resume_pc());fflush(stdout);
   check(tick<600 && machine && platform && coop_machine_cannons(machine)==15 && coop_machine_live(false),
