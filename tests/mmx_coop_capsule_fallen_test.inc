@@ -52,12 +52,17 @@ static void coop_capsule_interrupt_check(unsigned x,unsigned zero,unsigned grant
     if(g_ram[d] && g_ram[d+10]==0x4d && g_ram[d+1]==2 && g_ram[d+2]==8 && g_ram[d+3]==14)pod=d;
   X2CoopContextCapture(&coop_context,g_ram);uint8_t energy[2][X2_COOP_ENERGY_BYTES];
   for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
+  /* Native29:9647 saves the actual six-byte action map, and29:9654
+   * installs06:F1F9 for the recorded demonstration. The transient1F45
+   * animation/weapon lock is already zero during genuine phase8/14. */
+  bool movie_mapping=g_snes->cart->romImageSize>=0x371ff &&
+      !memcmp(g_ram+0xffc0,g_snes->cart->rom+0x371f9,6);
   printf("capsule fatal ownership prerequisite: roster=%u movie=%u scene=%02x owner=%u current=%u X=%u pod=%04x phase=%u/%u gates=%02x/%02x/%02x recorded=%u action=%02x/%02x\n",
       coop_context.players[0].character,movie,scene,coop_context.anchor,coop_context.current,x,pod,
       pod?g_ram[pod+2]:0,pod?g_ram[pod+3]:0,g_ram[0x1f63],g_ram[0x1f45],g_ram[0x1f4f],
       capsule_demo_calls,coop_hurt_body(x)[2],coop_hurt_body(x)[3]);fflush(stdout);
   check((scene&32) && !(scene&128) && coop_context.anchor==x &&
-      (movie?(pod && g_ram[0x1f63] && g_ram[0x1f45] && g_ram[0x1f4f] && capsule_demo_calls):coop_hurt_body(x)[2]==0x1e),
+      (movie?(pod && g_ram[0x1f63] && g_ram[0x1f4f] && capsule_demo_calls && movie_mapping):coop_hurt_body(x)[2]==0x1e),
       "selected actual capsule dialogue or recorded phase8/14 really owns X before the hazard placement");
   check(!memcmp(mapping,native_mapping,sizeof(mapping)),"native saved pre-demo mapping matches the actual mapping observed before capsule entry");
   printf("capsule fatal phase prerequisite: roster=%u movie=%u pod=%04x phase=%u/%u mapping_changed=%u demo_entries=%u grants=%u earned=%02x gates=%02x/%02x/%02x\n",
