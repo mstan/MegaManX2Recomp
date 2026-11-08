@@ -22,9 +22,10 @@ TARGETS={0:{0x851e,0x8549,0xce73,0xcf80,0xcfa1,0xcfc3,0xd008,0xd02d,0xd0a0,0xd0c
          0x29:{0x930b,0x9660,0xba6f,0xcfdd,0xd298},
          0x2a:{0xc87b}}
 # These boundaries are unnecessary for the default unified simulation. The
-# large-actor outer entries D1C1/D1E3 also serve actual capture ownership and
-# remain ordinary co-op routes in the combined implementation.
-INDEPENDENT_TARGETS={0:{0xdc50,0xdce9,0xd813,0xd834,0xd15a,0xd17c,0xda97}}
+# large-actor outer entries D1C1/D1E3 also serve actual capture ownership.
+# D834 queues Giga's class0 auxiliaries through the ordinary P2 owner hooks,
+# so it too must remain routed in unified co-op.
+INDEPENDENT_TARGETS={0:{0xdc50,0xdce9,0xd813,0xd15a,0xd17c,0xda97}}
 
 def apply(source):
     output=[]

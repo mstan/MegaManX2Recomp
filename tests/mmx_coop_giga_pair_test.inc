@@ -1,6 +1,37 @@
 /* WPN-032: paired original/co-op casts from one post-selection snapshot.
  * Compare native world updates rather than counting repeated display frames. */
 static unsigned coop_giga_pair_failures;
+static unsigned coop_giga_rom(unsigned address,unsigned bytes) {
+  size_t p=((address>>16)&127)*32768+(address&32767),size=g_snes->cart->romImageSize;
+  check((address&65535)>=32768 && p<=size && bytes<=size-p,"native Giga arrangement lies in the actual ROM");
+  unsigned value=0;for(unsigned i=0;i<bytes;++i)value|=(unsigned)g_snes->cart->rom[p+i]<<(i*8);
+  return value;
+}
+static unsigned coop_giga_radial_oam(const uint8_t *aux,unsigned *pieces) {
+  unsigned quadrants=0;*pieces=0;
+  /* 08:A1C7 allocates four class0/subtype0..3 auxiliaries. Their actual
+   * 01:832A handler uses group83; match its ROM pieces in native OAM, not
+   * the unrelated class0F timer or the caster's ordinary body arrangement. */
+  for(unsigned a=0;a<X2_COOP_AUX_BYTES;a+=32) {
+    const uint8_t *s=aux+a;
+    if(!s[0] || s[10] || s[11]>=4 || s[0x16]!=0x83)continue;
+    unsigned table=coop_giga_rom(0xd8000+s[0x16]*3,3);
+    unsigned arrangement=coop_giga_rom(table+(s[0x17]&127)*3,3),n=coop_giga_rom(arrangement,1),matched=0;
+    check(n<=64,"native Giga radial piece count is bounded");
+    for(unsigned o=0;o<128;++o) {
+      unsigned xy=g_ppu->oam[o*2],tile=g_ppu->oam[o*2+1]&255,attr=g_ppu->oam[o*2+1]>>8;
+      if((xy>>8)==224)continue;
+      for(unsigned i=0;i<n;++i) {
+        unsigned piece=coop_giga_rom(arrangement+1+i*4,4),flags=piece&255;
+        unsigned attributes=((flags&0xdf)|(s[0x11]&63))^(s[0x11]&0xc0);
+        unsigned large=(g_ppu->highOam[o/4]>>(o%4*2+1))&1;
+        if(tile==(((piece>>24)+s[0x18])&255) && attr==attributes && large==!!(flags&32)) {++matched;break;}
+      }
+    }
+    if(matched)quadrants|=1u<<s[11];*pieces+=matched;
+  }
+  return quadrants;
+}
 static bool coop_giga_radial_active,coop_giga_radial_stock;
 static unsigned coop_giga_radial_world,coop_giga_radial_commands;
 static void coop_giga_radial_observe(CpuState *cpu,uint32_t pc) {
@@ -77,7 +108,7 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
       uint64_t port_start=0;audio_trace_copy_port_events(0,0,NULL,NULL,&port_start);
       AudioTraceStats audio_start;audio_trace_get_stats(&audio_start);
       unsigned prior=coop_item_probe_slot;coop_item_probe_slot=~0u;
-      unsigned world=coop_world_updates,hardware=0,count=0,active=0,last=~0u,kind=g_ram[target+10];bool replayed=false;size_t effect_n=0;unsigned burst=0;
+      unsigned world=coop_world_updates,hardware=0,count=0,active=0,last=~0u,kind=g_ram[target+10];bool replayed=false;size_t effect_n=0;unsigned burst=0,radial_frames=0;
       for(;count<360;++count) {
         coop_giga_radial_world=count;coop_giga_radial_commands=0;coop_giga_radial_stock=stock;
         coop_giga_radial_active=radial && seat==1 && (count==37 || count==39 || count==41);
@@ -97,6 +128,12 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
         }
         if(state==0x0458 && burst<6) {
           snprintf(path,sizeof(path),"%s-r%u-p%u-stock%u-burst%u.ppm",prefix,coop_context.players[0].character,seat,stock,burst);coop_vehicle_picture(path);
+          if(!(burst&1)) {
+            const uint8_t *aux=stock || seat==coop_context.current?g_ram+X2_COOP_AUX:coop_context.players[seat].auxiliaries;
+            unsigned pieces=0,quadrants=coop_giga_radial_oam(aux,&pieces);
+            printf("Native Giga radial OAM: roster=%u seat=%u stock=%u burst=%u world=%u quadrants=%x pieces=%u\n",coop_context.players[0].character,seat,stock,burst,count,quadrants,pieces);
+            check(quadrants==15,"all four actual native Giga radial auxiliaries reach OAM on each alternating burst frame");++radial_frames;
+          }
           printf("Paired Giga burst frame: roster=%u seat=%u stock=%u burst=%u world=%u group=%02x pose=%02x image=%02x visible=%02x xy=%u,%u\n",coop_context.players[0].character,seat,stock,burst,count,b[0x40],b[0x41],b[0x42],b[0xe],coop_word(b+5),coop_word(b+8));++burst;
           if(radial && seat==1 && (count==37 || count==39 || count==41)) {
             snprintf(path,sizeof(path),"%s-r1-p1-stock%u-radial%u.oam",prefix,stock,count);
@@ -118,6 +155,7 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
         }
       }
       coop_item_probe_slot=prior;fclose(f);
+      check(radial_frames==3,"paired Giga checks the three existing native radial burst frames");
       check(active && count<360 && !g_ram[0x1f2b] && !g_ram[0x1f4f],"paired Giga returns from the native effect");
       AudioTraceStats end;audio_trace_get_stats(&end);uint64_t start=0,samples=0;
       snprintf(path,sizeof(path),"%s-r%u-p%u-stock%u.wav",prefix,coop_context.players[0].character,seat,stock);
