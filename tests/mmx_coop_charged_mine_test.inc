@@ -12,6 +12,26 @@ static struct {
   CoopMineSample sample[COOP_CHARGED_CONTACT_TICKS];
   uint8_t hp[COOP_CHARGED_CONTACT_TICKS],mode[COOP_CHARGED_CONTACT_TICKS],counters[COOP_CHARGED_CONTACT_TICKS][2];
 } coop_charged_contact;
+static void coop_charged_burner_approach(void) {
+  unsigned caster=coop_charged_contact.caster,enemy=coop_charged_contact.enemy;
+  bool stock=coop_charged_contact.stock!=0;uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+  const uint8_t *e=g_ram+enemy,*rom=g_snes->cart->rom;
+  for(unsigned i=0;i<9;++i) {
+    const uint8_t *a=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
+    if(!a[0] || a[10]!=0x17 || !coop_word(a+0x20))continue;
+    check(body[2]==0x5c || body[2]==0x5e,"original charged Burner approach requires its actual native active creator action");
+    const uint8_t *eb=rom+0x30000+(coop_word(e+0x20)&32767),*ab=rom+0x30000+(coop_word(a+0x20)&32767);
+    int ex=(int)coop_word(e+5)+(e[0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]),ey=(int)coop_word(e+8)+(int8_t)eb[1];
+    int x=ex-(a[0x11]&64?-(int8_t)ab[0]:(int8_t)ab[0]),y=ey-(int8_t)ab[1];
+    /* Native02:B0CD->B10C copies the creator's actual X/Y to this aura on
+     * every active update; B11B checks real action5C/5E. Approach with that
+     * owner using the two live native volumes, never position the aura. */
+    printf("Native charged Burner body approach: stock=%u roster=%u caster=%u action=%02x/%02x aura=%u box=%04x target=%04x/%04x body=%u,%u approach=%d,%d\n",
+        stock,coop_context.players[0].character,caster,body[2],body[3],i,coop_word(a+0x20),enemy,coop_word(e+0x20),coop_word(body+5),coop_word(body+8),x,y);
+    coop_place(body,(unsigned)x,(unsigned)y);return;
+  }
+  check(false,"original charged Burner contact approach finds its genuine active native aura before any damage verdict");
+}
 static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;if(!coop_charged_contact.active || coop_charged_contact.complete>=COOP_CHARGED_CONTACT_TICKS)return;
   if((pc&0x7fffff)==0x00ce73) {
@@ -21,7 +41,10 @@ static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
      * constructor already clears30 and installs the real BA17 box before2;
      * Cocoon row16/class15 is native damage01. Tick16 was after retirement. */
     unsigned contact_tick=coop_charged_contact.weapon==12?2:16;
-    if(coop_charged_contact.complete==contact_tick)coop_hit_place(coop_charged_contact.enemy,coop_charged_contact.stock,true);
+    if(coop_charged_contact.complete==contact_tick) {
+      if(coop_charged_contact.weapon==16)coop_charged_burner_approach();
+      else coop_hit_place(coop_charged_contact.enemy,coop_charged_contact.stock,true);
+    }
   } else if((pc&0x7fffff)==0x00cf4e && coop_charged_contact.pending) {
     unsigned caster=coop_charged_contact.caster,tick=coop_charged_contact.complete;bool stock=coop_charged_contact.stock!=0;
     const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
@@ -41,7 +64,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
   unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
   const char *requested=getenv("MMX2_CHARGED_CONTACT_WEAPON");
   unsigned weapon=requested?(unsigned)atoi(requested):14,family=15+weapon/2;
-  check(weapon==8 || weapon==10 || weapon==12 || weapon==14,"charged hostile contact reuses only native Wheel, Slicer, Chain or Mine");
+  check(weapon==8 || weapon==10 || weapon==12 || weapon==14 || weapon==16,"charged hostile contact reuses only native Wheel, Slicer, Chain, Mine or Burner");
   bool damage_only=weapon!=14;
   if(damage_only)check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_charged_contact_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_charged_contact_observe),
