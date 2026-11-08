@@ -57,8 +57,9 @@ static void coop_clip_visual_check(const void *ready,size_t n) {
     }
     const uint8_t *b=coop_hurt_body(zero);
     printf("Native clipping prerequisite: roster=%u side=%u facing=%u body=%u,%u camera=%u,%u action=%02x/%02x visible=%02x pose=%u\n",coop_context.players[0].character,side,facing,coop_word(b+5),coop_word(b+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),b[2],b[3],b[14],coop_context.players[zero].zero_animation.pose);
-    check(coop_context.players[zero].status==X2_COOP_ALIVE && b[14] && !coop_context.players[zero].transport.phase && ((b[0x11]&64)!=0)==(facing!=0),"actual native edge update retains visible original Zero with the requested facing");
-    coop_clip_picture(side,facing,false);
+    unsigned flip=(b[0x11]>>6)&1;
+    check(coop_context.players[zero].status==X2_COOP_ALIVE && b[14] && !coop_context.players[zero].transport.phase && flip==(facing==0),"actual native edge update retains visible original Zero with the requested facing");
+    coop_clip_picture(side,flip,false);
   }
   check(RtlLoadSnapshotFromMemory(ready,n),"hidden-body check restores the same living native room");
   unsigned held=0;for(;held<180 && coop_context.players[zero].status==X2_COOP_ALIVE;++held) {for(unsigned p=0;p<2;++p)coop_hurt_body(p)[0x28]=128;frame(SNES_PAD_SELECT<<(zero*12));}
