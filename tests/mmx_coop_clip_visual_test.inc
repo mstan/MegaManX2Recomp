@@ -2,20 +2,27 @@
  * the accepted native scanout and display-only body-removal controls. */
 static unsigned coop_clip_seen,coop_clip_bad;
 static void coop_clip_picture(unsigned side,unsigned facing,bool absent) {
-  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ram=malloc(0x20000);uint32_t *capture=calloc(448u*224,4);
-  check(saved && ram && capture,"native clipping comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"actual native clipping frame saves");
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ram=malloc(0x20000);
+  check(saved && ram,"native clipping comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"actual native clipping frame saves");
   uint32_t *pic[6];PpuExtraObject planes[6];unsigned widths[6],lefts[6],found[6];uint16_t expected[128*128];
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1;
-  if(!absent)check(X2ZeroAssetsRenderPose(coop_zero_assets,coop_context.players[zero].zero_animation.pose,facing!=0,expected,128),"clipping has an independent original X3 body source");
+  if(!absent) {
+    check(X2ZeroAssetsRenderPose(coop_zero_assets,coop_context.players[zero].zero_animation.pose,facing!=0,expected,128),"clipping has an independent original X3 body source");
+    for(unsigned i=0;i<128*128;++i)check(!(expected[i]&32768) || (expected[i]&32767)!=0x7c1f,"display-control backdrop differs from every actual Zero pixel");
+  }
   for(unsigned lane=0;lane<6;++lane) {
     check(RtlLoadSnapshotFromMemory(saved,n),"clipping controls restore the identical native frame");
     bool wide=lane==1 || lane>=4;check(X2Display_SetFixedAspect(wide?"21:9":"native"),"clipping uses supported native and wide views");
     memcpy(ram,g_ram,0x20000);PreparePpuFrame();MmxBeginFrame(0);planes[lane]=(PpuExtraObject){0};
     PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);
-    if(lane>=2)check(PpuBindOverlaySurface(g_ppu,kPpuOverlaySource_Obj,(uint8_t*)capture,(wide?448:256)*4) &&
-        PpuSetOverlayCapture(g_ppu,kPpuOverlaySource_Obj,-(int)g_ppu->extraLeftRight,0,wide?448:256,224,kPpuOverlayFlag_RemoveFromGame) &&
-        PpuSetOverlayOamRange(g_ppu,0,128),"accepted native OBJ-removal control isolates Zero clipping from native sprite occlusion");
+    uint16_t oam[256],backdrop=g_ppu->cgram[0];memcpy(oam,g_ppu->oam,sizeof(oam));
+    if(lane>=2) {
+      check(PPU_objSize(g_ppu)==0,"native8/16-pixel objects have a fully hidden224..239 band");
+      for(unsigned i=0;i<128;++i)g_ppu->oam[i*2]=(g_ppu->oam[i*2]&255)|0xe000;
+      g_ppu->cgram[0]=0x7c1f;
+    }
     found[lane]=coop_overlap_visual_draw(lane<2?0:lane&1?5:4,&planes[lane]);
+    memcpy(g_ppu->oam,oam,sizeof(oam));g_ppu->cgram[0]=backdrop;
     check(!memcmp(ram,g_ram,0x20000),"native clipping presentation controls preserve all guest RAM");
     widths[lane]=256+2*g_ppu->extraLeftRight;lefts[lane]=g_ppu->extraLeftRight;
     check(widths[lane]==(wide?448u:256u),"clipping uses the actual native or21:9 framebuffer");
@@ -41,12 +48,18 @@ static void coop_clip_picture(unsigned side,unsigned facing,bool absent) {
     cut+=py>=0 && py<224 && (side?px>=256:px<0);
   }
   printf("Native clipping decision: roster=%u side=%u facing=%u absent=%u plane=%d,%d native_cut=%u changed=%u/%u gutters=%u outside=%u/%u center_diff=%u\n",coop_context.players[0].character,side,facing,absent,planes[0].x,planes[0].y,cut,changed[0],changed[1],gutter,outside[0],outside[1],center);
+  const char *prefix=getenv("MMX2_CLIP_VISUAL_PICTURE");
+  if(prefix && !absent && !side)for(unsigned lane=0;lane<2;++lane) {
+    char path[1024];check(snprintf(path,sizeof(path),"%s.r%u-f%u-%s.ppm",prefix,coop_context.players[0].character,facing,lane?"wide":"native")<(int)sizeof(path),"clipping picture path fits");
+    FILE *f=fopen(path,"wb");check(f!=NULL,"actual native clipping picture opens");fprintf(f,"P6\n%u 224\n255\n",widths[lane]);
+    for(unsigned y=0;y<224;++y)for(unsigned x=0;x<widths[lane];++x) {uint32_t c=pic[lane][y*widths[lane]+x];uint8_t rgb[3]={c>>16,c>>8,c};fwrite(rgb,1,3,f);}fclose(f);
+  }
   if(!absent)check(cut && changed[0] && changed[1] && gutter,"actual native edge clips opaque Zero pixels that remain visible in the wide gutter");
   if(center || outside[0] || outside[1] || (absent && (changed[0] || changed[1])))coop_clip_bad|=1u<<coop_context.players[0].character;
   PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);
   check(RtlLoadSnapshotFromMemory(saved,n),"clipping comparison restores actual simulation after display controls");X2Display_SetFixedAspect(NULL);
   coop_combat_replay("actual clipped or absent body retains canonical rollback");
-  for(unsigned lane=0;lane<6;++lane)free(pic[lane]);free(capture);free(ram);free(saved);
+  for(unsigned lane=0;lane<6;++lane)free(pic[lane]);free(ram);free(saved);
 }
 static void coop_clip_visual_check(const void *ready,size_t n) {
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1;
