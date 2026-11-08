@@ -102,6 +102,16 @@ int main(int argc,char **argv) {
     }
     printf("original_zero_first_burst: emission=%u terminal=%u recovered=%u\n",emitted,terminal,recovered);
     ok=ok && emitted==8 && recovered==18 && !combat.burst && combat.combo==1 && combat.ready;
+    /* Reproduce the native door-entry boundary: the actor still runs while
+     * its pending forced action owns the upcoming controller dispatch. */
+    memset(ram+0x10d8,0,0x240);ram[0xa0d]=0;
+    combat.shot_mask=0;combat.combo=2;combat.ready=1;
+    ram[0x9da]=4;ram[0xa7b]=0x98;ram[0xa0f]=ram[0xa13]=64;
+    X2ZeroCombatBegin(&combat,a,ram);X2ZeroCombatEnd(&combat,ram);
+    ok=ok && !combat.slash && !combat.combo && !combat.ready && !ram[0x10d8] && !ram[0xa0d];
+    /* The native request is still pending; the hook must not consume it or
+     * force the player into the script on the guest controller's behalf. */
+    ok=ok && ram[0xa7b]==0x98 && ram[0x9da]==4 && X2ZeroCombatValid(&combat);
     X2ZeroAssetsFree(a);return ok?0:1;
   }
   if (argc==4 && !strcmp(argv[1],"build")) {

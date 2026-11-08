@@ -82,7 +82,12 @@ static bool start_slash(X2ZeroCombat *s,uint8_t *r) {
 void X2ZeroCombatBegin(X2ZeroCombat *s,const X2ZeroAssets *a,uint8_t *r) {
   if(!s || !a || !r)return;
   uint8_t *b=r+BODY;unsigned action=b[2];
-  bool stage=r[0xd1]==4 && r[0xd2]==4 && b[1]==2 && (b[0x27]&127) && !r[0x1f24] && !b[0x33];
+  /* $08:9611..962D consumes pending native forced actions only after this
+   * hook. A door may therefore own $A3=98 while $02 still says run04. Do
+   * not construct an attack during that entry interval. Test the request
+   * bit, as the native dispatcher does, rather than every nonzero value. */
+  bool stage=r[0xd1]==4 && r[0xd2]==4 && b[1]==2 && (b[0x27]&127) &&
+      !r[0x1f24] && !b[0x33] && !(b[0xa3]&128);
   bool playable=stage && (action<=0x0a || action==0x10 || action==0x12 || action==0x14 || action==0x20);
   if(!playable && stage && action==0x0e && s->charge && !s->combo && !s->burst && !s->slash)return;
   if(!playable) {X2ZeroCombatCancel(s,r);return;}
