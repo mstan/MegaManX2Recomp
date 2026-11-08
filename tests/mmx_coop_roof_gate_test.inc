@@ -7,7 +7,9 @@ static bool coop_roof_gate_blocked(const uint8_t *b,unsigned top) {
   int x=(int)coop_word(b+5),y=(int)coop_word(b+8)-(int)top;
   for(int dx=-6;dx<=6;dx+=6) {
     int tile=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x+dx,y);
-    if(tile==0x13 || tile>=0x33)return true;
+    /* Native ceiling table08:D044 maps13 to D351 (no collision), while
+     * 33..3D use D0DC and3E/3F retain that solid ceiling response. */
+    if(tile>=0x33)return true;
   }
   return false;
 }
@@ -45,6 +47,10 @@ static void coop_roof_gate_check(void) {
     coop_place(placed,1384,943);memcpy(placed+0x22,placed+5,2);memcpy(placed+0x24,placed+8,2);
     if(!stock) {uint8_t *other=coop_hurt_body(zero^1);coop_place(other,1336,943);memcpy(other+0x22,other+5,2);memcpy(other+0x24,other+8,2);memset(other+0x1a,0,4);other[4]=other[7]=0;}
     printf("Native standing-gate prerequisite: stock=%u roster=%u zero=%u dash_frames=%u action=%02x/%02x box=%04x xy=%u,%u Xhead=%u Zerohead=%u dashhead=%u floor=%02x locks=%02x/%02x/%02x\n",stock,roster,zero,prepared,placed[2],placed[3],coop_word(placed+0x20),coop_word(placed+5),coop_word(placed+8),coop_roof_gate_blocked(placed,15),coop_roof_gate_blocked(placed,23),coop_roof_gate_blocked(placed,9),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1384,960),g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63]);
+    for(int dx=-6;dx<=6;dx+=6)printf("Native standing-gate tiles: stock=%u roster=%u x=%d Xhead=%02x Zerohead=%02x dashhead=%02x\n",stock,roster,1384+dx,
+        X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1384+dx,943-15),
+        X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1384+dx,943-23),
+        X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1384+dx,943-9));
     check(!coop_roof_gate_blocked(placed,15) && coop_roof_gate_blocked(placed,23) && !coop_roof_gate_blocked(placed,9) &&
         X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1384,960)==0x34 && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63],
         "authored gate fits original X standing and actual dash geometry but blocks imported Zero standing");
