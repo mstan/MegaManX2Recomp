@@ -324,3 +324,10 @@ candidate and retain actual low-clearance movement as unverified.
 E141 leaves G040/CAM-011 U: the original stage2/checkpoint0 remains clear, so
 no weather composition comparison is reached. Stop passive waits and save
 searches; require actual native weather before any co-op view/owner verdict.
+
+
+E142 moves G060/G074's CAM-010 to deferred I: native256 P2 entry misses story
+Zero in both rosters despite passing its original X trigger. Same-build original
+native/P1 co-op and448-wide P2 controls complete rescue/Sigma. Stop unchanged
+entry reruns; preserve qualified wide ownership and retain distinct fortress
+paths/full width acceptance for the repair.202PASS/38I/44U=82open.

@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,202 passes,82 open** (37 acceptance items awaiting known repairs and45
+items,202 passes,82 open** (38 acceptance items awaiting known repairs and44
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -7448,3 +7448,50 @@ runtime test source returns to qualifieda83c8e8/E140; production9929f22 and
 framework pins remain unchanged. No owner save/profile or source ROM is
 modified. CAM-011 still requires genuine active native weather before testing
 co-op owner/view changes.
+
+
+## E142: Native-width P2 final-Zero entry fails both rosters
+
+CAM-010 moves U->I. Reuse frozen native host sourcee52560c, SHA256
+c18189a9cfd48c305b09d07d0bb453b3ebf53dc5743fe346ba51fc97e56b5838;
+production remains9929f22. The existing desktop scene replay uses the original
+stage5/variant4/checkpoint0 loader, clear pre-door positioning, actual Select
+withdrawal/rejoin and normal input. Earlier collected-parts flags prepare the
+rescued branch; health refills protect the disposable entrant. No encounter
+record, actor, arena limit, script or story result is supplied. Muted Windows
+profiles preserve original ROMs, owner saves/settings and desktop focus.
+
+Actual native256 framebuffer checks fail P2 entry in both rosters:
+view-zero-native-zero-p2-final-result.json1 and view-zero-native-x-p2-result.json1.
+After the qualified24-frame follower approach, P1 is3438/447 and P2 starts
+3440/447. P2-only Right reaches3662/447 (past original trigger0E40=3648),
+then the224px tether holds it there. At360 requested input frames camera remains3422/280,
+canonical control00, no story-Zero68 actor, both ALIVE/HP16 and neither parked.
+The raw native screenshots and RAM/object observations agree. This is a
+missed co-op P2 native-width entry, not merely a failed parking observer. It
+does not establish a permanent softlock: advancing the trailing body is a
+separate action. Exact allocation/root cause remains for the repair phase.
+
+Same-binary positive controls all exit0 and enter by240 requested approach frames:
+view-zero-native-original-result.json (detached single-player256),
+view-zero-native-x-p1-result.json (co-op P1/256), and
+view-zero-wide-zero-p2-result.json (co-op P2/448). Actual screenshots confirm
+the two framebuffer widths. Each completes original rescue dialogue and
+floor opening, then reaches Sigma67 at camera3584/3328. Both co-op controls
+park the trailing actor, return both ALIVE/HP16, and match all128KiB RAM,
+private ownership and rendered pixels after31 current-build replay frames.
+This is scene save/load replay, not a new peer-rollback qualification.
+
+Two earlier wrapper attempts stop before scene evaluation (missing desktop
+entry argument, then missing sibling Python import path); they earn no game
+verdict. The existing harness now accepts an explicit desktop entry, and failed
+entry samples are written before its unchanged assertions. No new framework,
+content sweep or runtime patch. Stop unchanged native P2 entry reruns until
+repair. Preserve prior qualified wide entry/role contracts; distinct fortress
+paths and full supported-width acceptance remain in CAM-010's repair gate.
+
+Counts202PASS/38I/44U=82open; this confirmed gap earns no PASS credit. Retain
+raw jobs/logs/results, screenshots and current-build input/scene states. Remove
+redundant profile executable/DLL copies after their private hosts exit; the
+shared frozen QA binary remains. Continue independent U before deferred fixes
+and final controller/owner/package/release gates. No release readiness.

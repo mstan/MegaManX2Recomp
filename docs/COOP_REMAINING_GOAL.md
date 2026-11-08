@@ -21,7 +21,7 @@ weakness or music track. Expand for a distinct co-op code path or an observed
 regression. Preserve original-game behavior without requiring an exhaustive
 content audit as proof.
 
-The current active ledger is284 co-op criteria:202PASS,37I and45U (82open).
+The current active ledger is284 co-op criteria:202PASS,38I and44U (82open).
 E106 closes NAT-015/SCN-005 using accepted capsule/final-Zero/ending evidence
 and unchanged handlers. Do not repeat those ownership checks. Unavailable-X
 death/interruption SCN-016 remains open. E107 qualifies actual Violen acquisition
@@ -32,7 +32,7 @@ password restoration from discarded progress, reusing the unchanged qualified
 branch predicate. The14-item story/parts area is complete. Reuse this evidence;
 stop further Hunter room/intro/enrollment/password matrices unless a relevant
 implementation changes or a concrete new regression appears. Continue the
-remaining independent co-op U checks before the37-item repair phase. E123
+remaining independent co-op U checks before the38-item repair phase. E123
 qualifies NET-019 actual final-Zero peer rollback for either entrant in either
 roster: native scene-owned, released/arrival and post-return states are actually
 restored, confirmed and convergent without lost corrections. Stop unchanged
@@ -664,3 +664,13 @@ stays U, with no product verdict. Stop stationary waits/save searches and
 retire the unused probe. Next reuse qualified final-Zero input to evaluate
 native/wide script entry and return; distinct fortress paths stay separate.
 Continue independent U before deferred repairs and dependent final gates.
+
+
+## E142 current checkpoint
+
+CAM-010 is deferred I: P2 crosses the original story-Zero trigger at native256
+but no actor/scene starts in either roster. Same-build original native, co-op
+P1 native and448-wide P2 controls complete rescue/Sigma with matched scene
+replay. Preserve the qualified wide behavior, defer native P2 admission/entry
+and remaining distinct fortress scope to repair qualification, and stop unchanged
+entry reruns. Current202PASS/38I/44U=82open. Continue independent U first.

@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 202 passed, 82 open**
-(37 acceptance items awaiting known repairs; 45 partial/unverified).
+(38 acceptance items awaiting known repairs; 44 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -37,15 +37,22 @@ No complete campaign acceptance or release-ready package is claimed.
 | WPN: Native X2 weapons and special effects | 33 | 17 | 16 | 11 | 5 |
 | DMG: Contact, capture, damage and death | 17 | 11 | 6 | 1 | 5 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 12 | 8 | 0 | 8 |
-| CAM: Shared and independent camera policy | 16 | 7 | 9 | 4 | 5 |
+| CAM: Shared and independent camera policy | 16 | 7 | 9 | 5 | 4 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 14 | 2 | 1 | 1 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 18 | 12 | 9 | 3 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **202** | **82** | **37** | **45** |
+| **Total** | **284** | **202** | **82** | **38** | **44** |
 
 ## Next implementation/evaluation queue
+
+E142 moves CAM-010 U->I: both-roster native-width P2 entry misses the original
+story-Zero actor/scene despite crossing its trigger. Original native, co-op P1
+native and21:9 P2 controls complete the rescued scene and Sigma handoff. Defer
+the native P2 admission/entry repair and stop unchanged reruns. E141 weather
+remains U after a clear-weather prerequisite; stop passive waits/save searches.
+Current202PASS/38I/44U=82open; continue independent U before repairs/final gates.
 
 E135 moves ZER-028 U->I: genuine prepared saber starts for one sample during
 Zero's own native door script, both rosters, with1 tagged object/1 slash and
@@ -54,7 +61,7 @@ E134 qualifies ordinary/prepared-saber capture locks using actual first forced96
 and established pin boundaries, native Fire/escape controls, partner resources
 and rollback. E128/E129/E132 menu/death/departure/recorded-script subsets remain
 accepted. Defer the Zero script-lock repair and stop unchanged Fire-lock reruns.
-Current202PASS/37I/45U=82open; continue independent U before repairs/final gates.
+E135 checkpoint202PASS/37I/45U=82open; E142 above supersedes its I/U split.
 
 DMG-015 remains deferred for lost victim escape input after a valid changed
 world projection. Fixed-owner capture/escape and E134 Fire subsets do not
@@ -292,7 +299,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **CAM-007** (PASS) Same-stage checkpoint retry rearms native/wide scans and required encounter records. Evidence: E87 Windows actual record29:D637/WRAMFA0C/class11/sub00/original373,872 clears and genuinely reallocates after native one-life retry. Two detached original controls plus eight co-op cases cover native256/16:9 width342, both rosters, P1 owner with both alive and P2 sole owner through real90-frame P1 Select withdrawal/28-frame departure. Cleared flags are witnessed284/248 frames, original spawn data matches, actual visible actors return, lives2->1 and all16 pre/post-retry canonical replays pass. Child0/two completion markers and common fresh/reset/plugin/resume tails pass at3199f32. No forced two-body P2 ownership or full native stage audit. X1: G061.
 - [ ] **CAM-008** (U) Co-op activation/culling preserves mechanism ownership, collected flags and finite pools at representative scene boundaries. Evidence/gap: Remaining co-op checks concern boundary rearming/collected-state ownership and finite pools, not full stage routes. X1: G060,G063,G065.
 - [x] **CAM-009** (PASS) The qualified21:9 stage2 frontier cannot consume boss23 before its native door trigger. Evidence/gap: E05,E07 X1: G060.
-- [ ] **CAM-010** (U) Representative supported co-op widths preserve scripted-record timing through the distinct Zero/fortress entry paths. Evidence/gap: Check representative widths for distinct co-op scene/view paths; no exhaustive width-by-scene matrix. X1: G060,G074.
+- [ ] **CAM-010** (I) Representative supported co-op widths preserve scripted-record timing through the distinct Zero/fortress entry paths. Evidence: E142 actual native256 P2 entry fails both rosters: after360 requested Right frames P2 reaches3662 past original trigger3648, P1 stays3438, camera3422/280, no story-Zero68 actor or parked scene. Same-build original native and co-op P1 native controls enter by240, complete the rescued scene and reach Sigma; matched448-wide P2 Zero-first also completes with both returned and scene replay matching. Native P2 record admission/entry is deferred; no permanent softlock or exact allocator root cause is claimed. Stop unchanged entry reruns until repair. Distinct fortress paths and full supported-width acceptance remain required in that repair pass; no width-by-scene matrix. X1: G060,G074.
 - [ ] **CAM-011** (U) Co-op camera/owner/view changes preserve weather/subscreen composition, native center pixels and HUD occlusion. Evidence/gap: E141 stage2/checkpoint0 remains clear for1200 displayed calls (main13/sub00/math00, BG3 scroll0/0); this rejects the native-weather prerequisite before any composition/owner/view verdict. Stop stationary waits and historical-save searches; unused probe retired. A genuine active-weather control is still required; no stage-by-stage weather audit. X1: G040.
 - [ ] **CAM-012** (U) Map wraps move stored partner coordinates and camera history on the same native frame. Evidence/gap: Never interpret a stale pre-wrap body as a pit target. X1: G068.
 - [ ] **CAM-013** (I) Experimental online views use the agreed session seat's authored view without the couch tether. Evidence/gap: Independent camera implementation remains. X1: G062.
@@ -717,3 +724,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 
 - **E119:** Actual fallen-role capsule cases pass in both rosters, without closing SCN-016. Windows3258abc/QA6cb0a4179b338e0f7a5757a97703b5719aff667e157123ff1b5f915d121d1346, capsule-role build0, role-{x,zero} results0/two markers/common fresh-reset-plugin tails. Real authored pit deaths reachY800/HP0 after45 frame calls. Fallen X remains unavailable through320 Zero contacts/Select, no grant/life charge, retained reserves and live Zero controls. With fallen Zero, actual X grant02/movie814/endpoint1439,687 and all3000 role/life observations pass; Zero staysHP0 with unchanged reserves. Fourteen actual rollback checks pass across the role cases. No during-active-script fatal claim follows from prior death alone.
 - **E120:** SCN-016 moves U->I. Windows6b3de77/QAd9024ff8b6cf8b928f6ec976fad5c30d30028dd88a1e728be665a1de7e4a1e6d; capsule-fatal-witness build0/result1 at the intended final recovery assertion. Genuine capsule scene21/22 owns X/action1E before a position-only assist to the native fatal boundaryY796. One update yieldsXHP0 while Zero staysHP5, mode4/6 and both contexts stillALIVE. Normal confirmations/3000-frame recovery then spend a life2->1, healZero5->16 and restart both. No wrong grant is observed. Source corroborates the scene guard bypassing late death settlement before00:990E. Defer the fix; stop unchanged capsule role/death runs. Both pre-fatal and bad-outcome actual rollback checks pass; no common fresh-process/reset/plugin completion is inferred from this expected failing job. Production9929f22/state19/context10/pins unchanged.199PASS+32I+53U=85open;64OUT.
+
+- **E142:** CAM-010 U->I for genuine native-width P2 story entry failure in both rosters. Native256 original/P1 co-op and448-wide P2 controls complete the rescued scene and Sigma handoff; parked-scene current-build replay matches. Final native P2 stays3438/3662 with camera3422/280 and no story actor after360 requested Right frames. No new full PASS;202PASS/38I/44U=82open. Exact jobs, identities, bypasses and remaining fortress scope are in COOP_BURNDOWN E142.

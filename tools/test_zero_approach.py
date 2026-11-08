@@ -208,9 +208,10 @@ def run_case(driver, profile, state, rescued=False, label='zero-approach', coop=
     if coop:
         result['initial_roster'] = initial_roster
         result['roster'] = current_roster(driver, profile)
+    (profile / (label + '.json')).write_text(json.dumps(result, indent=2) + '\n')
+    if coop:
         assert [p['status'] for p in result['roster']] == [1, 1], result['roster']
         assert not result['roster'][entrant]['parked'] and result['roster'][entrant ^ 1]['parked'], result['roster']
-    (profile / (label + '.json')).write_text(json.dumps(result, indent=2) + '\n')
     assert passed, last
     return result
 
