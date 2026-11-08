@@ -52,6 +52,7 @@ static uint16_t hud_pixels[64*96];
 static bool has_hud;
 static int hidden_pilot=-1;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
+static bool auxiliary_address(unsigned d) {return d>=X2_COOP_AUX && d<X2_COOP_AUX+X2_COOP_AUX_BYTES && !((d-X2_COOP_AUX)%32);}
 static void death_orb_queue(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   if((pc&0x7fffff)==0x7e2073) {
@@ -997,6 +998,18 @@ static void shot_queue(CpuState *cpu,uint32_t pc) {
   if(running() && shot_address(cpu->D))
     interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd8af);
 }
+static void auxiliary_queue_owner(CpuState *cpu,uint32_t pc) {
+  if(!running() || !auxiliary_address(cpu->D) || !context->current)return;
+  /* Each retail queue has32 two-byte pointers. Actor addresses use only
+   * low WRAM; retain P2 in their unused high bit after the original STA.
+   * This changes no native return register or flag, and WRAM snapshots
+   * already retain the binding until D42A consumes that exact request. */
+  static const unsigned tails[]={0xd8aa,0xd8bf,0xd8d4,0xd8e9,0xd8fe,0xd913};
+  for(unsigned i=0;i<6;++i)if((pc&65535)==tails[i]) {
+    if(cpu->X>=64 || (cpu->X&1))abort();
+    g_ram[0x701+i*64+cpu->X]|=128;return;
+  }
+}
 static void terrain_boundary(CpuState *cpu,uint32_t pc) {
   if(!running())return;
   if((pc&65535)==0xc31d) {
@@ -1117,6 +1130,19 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
       interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd4a6);
     return;
   }
+  if(at==0xd42a) {
+    unsigned pointer=(cpu->D+cpu->X)&65535,actor=pointer&32767;
+    if(!auxiliary_address(actor) || (draw.pass && draw.pc==0xd3f9))return;
+    unsigned owner=pointer>>15;
+    cpu->X&=32767;
+    if(draw.pass || context->current!=context->anchor || controller.pass || terrain.pass || objects.pass || contact.pass || solid.pass)abort();
+    if(context->players[owner].status!=X2_COOP_ALIVE || context->players[owner].transport.phase ||
+        (life.scene && owner!=context->anchor)) {
+      interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xd49b);return;
+    }
+    draw.entry=X2CoopRegistersCapture(cpu);draw.pc=0xd42a;draw.pass=(uint8_t)(owner+1);
+    if(!select_player(owner))abort();return;
+  }
   if(at==0xd3f9) {
     /* The three armor objects are drawn directly, before the native body.
      * Their RAM must belong to X even when Zero owns the world update. */
@@ -1142,6 +1168,7 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
      * attributes into Cx4 RAM. Later OAM conversion no longer reads the body. */
     return;
   }
+  if(at==0xd49b && (!draw.pass || draw.pc!=0xd42a))return;
   if(at==0xd429 && (!draw.pass || draw.pc!=0xd3f9))return;
   if(!draw.pass || cpu->S!=draw.entry.s || cpu->D!=draw.entry.d)abort();
   if(!(context->players[context->anchor].status==X2_COOP_FALLEN?
@@ -1244,6 +1271,10 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
      !interp_bridge_add_pre_opcode_hook(0xd3f9,draw_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0xd429,draw_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd88c,shot_queue))return false;
+  const unsigned auxiliary_tails[]={0xd8aa,0xd8bf,0xd8d4,0xd8e9,0xd8fe,0xd913};
+  for(unsigned i=0;i<6;++i)if(!interp_bridge_add_pre_opcode_hook(auxiliary_tails[i],auxiliary_queue_owner))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0xd42a,draw_boundary) ||
+      !interp_bridge_add_pre_opcode_hook(0xd49b,draw_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd0a8,zero_projectile) ||
      !interp_bridge_add_pre_opcode_hook(0x08d7b1,zero_projectile) ||
      !interp_bridge_add_pre_opcode_hook(0x08dad7,zero_projectile) ||
@@ -1697,6 +1728,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(hit->pass==3 && (hit->pc==0xd79a || hit->entry.d<0xd18 || hit->entry.d>=0x10d8 ||
       (hit->entry.d-0xd18)%64 || s->players[current].character!=X2_COOP_X))return false;
   if(sprite->pass && !(((sprite->pc==0xd49c || sprite->pc==0xd3f9) && s->players[current].character==X2_COOP_X) ||
+      (sprite->pc==0xd42a && auxiliary_address((sprite->entry.d+sprite->entry.x)&65535)) ||
       (sprite->pc==0xd4a6 && current==s->anchor && (l->scene || s->players[current^1].status!=X2_COOP_ALIVE))))return false;
   if(platform->pass) {
     if(platform->pc==0x8156 || platform->pc==0xa108) {
