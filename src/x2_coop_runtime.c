@@ -1121,6 +1121,11 @@ static void chr(CpuState *cpu,uint32_t pc) {
       fprintf(stderr,"[x2-coop] unresolved native shot upload d=%04x group=%02x pose=%02x table=%04x\n",
           cpu->D,b[0x16],b[0x17],word(b+0x31));abort();
     }
+    /* The recorded capsule demonstration owns X and parks the partner, so
+     * its original upload/DMA queue has no competing seat. Retain that real
+     * native work and timing as well as the private presentation cache. */
+    if((life.scene&32) && context->current==context->anchor &&
+        context->players[context->current].character==X2_COOP_X)return;
     /* Both seats own private destinations. The other player's native weapon
      * bulk load must never change the anchor's already-active projectile. */
     b[0x17]&=127;interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc9b6);
