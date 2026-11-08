@@ -78,6 +78,10 @@ X2ZeroAssets *X2ZeroAssetsLoadBytes(const void *data,size_t bytes,char *error,si
   memcpy(a->bytes,data,bytes);return validate(a,error,size);
 }
 void X2ZeroAssetsFree(X2ZeroAssets *a) { free(a); }
+int X2ZeroAssetsFingerprint(const X2ZeroAssets *a,uint8_t digest[32]) {
+  if(!a || !digest)return 0;
+  sha256_compute(a->bytes,sizeof(a->bytes),digest);return 1;
+}
 const uint8_t *X2ZeroAssetsPose(const X2ZeroAssets *a,unsigned pose) {
   return a && pose<X2_ZERO_POSES ? a->bytes+POSES+pose*POSE_BYTES : NULL;
 }

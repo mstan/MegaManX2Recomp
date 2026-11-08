@@ -23,6 +23,10 @@ def main():
     parser.add_argument("--guest-player1", choices=("x", "zero"),
                         help="Give the guest a different offline preference to test host agreement")
     parser.add_argument("--guest-view", choices=("native", "16:9", "21:9", "32:9"))
+    parser.add_argument("--guest-exe", type=Path,
+                        help="Use a separately built peer for simulation identity rejection")
+    parser.add_argument("--expect-profile-refusal", action="store_true",
+                        help="Require differing simulation sources/assets to stop before frame0")
     parser.add_argument("--expect-mod-refusal", action="store_true",
                         help="Require mismatched direct-IP choices to stop both peers before frame0")
     parser.add_argument("--savestate-menu", action="store_true",
@@ -46,6 +50,10 @@ def main():
     parser.add_argument("--state-host", action="store_true",
                         help="Use mmx_state_tests --desktop, which reuses the compiled game/host")
     args = parser.parse_args()
+    if args.expect_profile_refusal and (not args.guest_exe or args.expect_mod_refusal):
+        parser.error("profile refusal requires --guest-exe and cannot combine with mod refusal")
+    if args.guest_exe:
+        args.guest_exe = args.guest_exe.resolve(strict=True)
     frames = (480 + max(0, args.menu_start - 60)) if args.savestate_menu else 180
     if args.frames:
         frames = args.frames
@@ -61,9 +69,10 @@ def main():
             # Never overwrite an existing test/user installation or save.
             if (peer / args.exe.name).exists() or (peer / "saves").exists():
                 raise RuntimeError(f"Use a fresh output directory: {peer}")
-            exe = peer / args.exe.name
-            shutil.copy2(args.exe, exe)
-            for dll in args.exe.parent.glob("*.dll"):
+            source_exe = args.guest_exe if seat and args.guest_exe else args.exe
+            exe = peer / source_exe.name
+            shutil.copy2(source_exe, exe)
+            for dll in source_exe.parent.glob("*.dll"):
                 shutil.copy2(dll, peer / dll.name)
             mods = peer / "mods/preloaded"
             shutil.copytree(catalog, mods / "packages")
@@ -119,7 +128,7 @@ def main():
             result = proc.wait(timeout=40 + 3 * args.menu_hold_ms // 1000 + frames // 15)
             log.close()
             text = (peer / "desktop.log").read_text(errors="replace")
-            assert result == 0, text[-4000:]
+            assert result == 0 or (args.expect_profile_refusal and result == 1), text[-4000:]
             assert not (peer / "saves/save0.sav").exists(), "Online match wrote an offline autosave"
             assert (peer / "saves/save11.sav").read_bytes() == sentinel, "Online match changed the offline state"
             selected = tomllib.loads((peer / "mods/preloaded/state.toml").read_text(encoding="utf-8"))
@@ -128,6 +137,12 @@ def main():
             expected_view = args.guest_view if peer.name == 'peer1' and args.guest_view else args.view
             assert not offline['enabled'] and offline['values']['player1'] == expected_role and \
                 offline['values']['online-view'] == expected_view, "Room settings overwrote offline preferences"
+            if args.expect_profile_refusal:
+                assert "execution_profile_refused" in text and "simulations=0 " in text and \
+                    "RB boot digest agreed" not in text and \
+                    "execution profile=portable-c-v1 transcript=" not in text, text[-6000:]
+                print(f"{peer.name}: differing simulation identity refused before frame0")
+                continue
             if args.expect_mod_refusal:
                 assert "mod_set_not_agreed" in text and "simulations=0 " in text and \
                     "RB boot digest agreed" not in text, text[-6000:]
@@ -194,7 +209,7 @@ def main():
                     assert list((peer / "saves").glob("*.sav")) == [peer / "saves/save11.sav"], "Guest wrote a personal save"
                     saves.append(peer / "saves/netplay-x2-guest/save11.sav")
             print(f"{peer.name}: {simulated} frames in {elapsed:.3f}s, no autosave")
-        if args.expect_mod_refusal:
+        if args.expect_mod_refusal or args.expect_profile_refusal:
             return
         assert profiles[0] == profiles[1], f"Capability transcripts differ: {profiles}"
         if not args.delay_sync:

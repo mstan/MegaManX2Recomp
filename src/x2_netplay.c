@@ -2,6 +2,7 @@
  * Transport, resource agreement, cold boot and rollback remain shared. */
 #include "x2_netplay.h"
 #include "x2_coop_session.h"
+#include "x2_coop_runtime.h"
 #include "x2_display.h"
 #include "mmx_replay.h"
 #include "mod_runtime.h"
@@ -12,16 +13,48 @@
 #include "netplay/snes_netplay.h"
 #include "common_rtl.h"
 #include "sdl_compat.h"
+#include "sha256.h"
+#if defined(SNESRECOMP_NET_ROLLBACK)
+#include "netplay/snes_netplay_rb.h"
+#endif
+#ifndef X2_NETPLAY_SOURCE_SHA256
+#define X2_NETPLAY_SOURCE_SHA256 ""
+#endif
 static int save_sandbox;
 static void profile_settled(uint32_t profile,uint32_t transcript) {
-  /* Namespace X2C1 admits only the portable C simulation and original X3 USA
-   * Zero, alongside the existing build/content checks. No SIMD simulation
-   * profile is advertised. The immutable wire transcript includes both
-   * peers' actual CPU/backend offers and the selected profile before frame0. */
+  /* The qualification also binds actual simulation sources, loaded pack and
+   * state sizes. It is fixed before frame0 with the actual CPU/backend offer;
+   * equality is an admission requirement, not cross-build qualification. */
   if(profile!=0)abort();
   fprintf(stderr,"[x2-coop] execution profile=portable-c-v1 transcript=%08x X3=65b03268afac296330e8ff8d60dd0825879e13ed658b37713c034a3bd074f1d7\n",transcript);
 }
-static void prepare_profile(void) {
+static uint32_t identity_word(const uint8_t digest[32]) {
+  uint32_t value=0;
+  for(unsigned i=0;i<32;++i)value=(value<<5 | value>>27)^digest[i];
+  return value?value:1; /* Existing profile protocol reserves zero. */
+}
+static int prepare_profile(void) {
+  const char *source=X2_NETPLAY_SOURCE_SHA256;
+  uint8_t identity[84]={0},digest[32];
+  if(strlen(source)!=64 || !X2CoopSessionAssetIdentity(identity+36))return 0;
+  memcpy(identity,"X2C2",4);
+  for(unsigned i=0;i<32;++i) {
+    unsigned high=(unsigned)(source[i*2]<='9'?source[i*2]-'0':source[i*2]-'a'+10);
+    unsigned low=(unsigned)(source[i*2+1]<='9'?source[i*2+1]-'0':source[i*2+1]-'a'+10);
+    if(high>15 || low>15)return 0;
+    identity[4+i]=(uint8_t)(high*16+low);
+  }
+  uint64_t sizes[2]={X2CoopContextSize(),X2CoopRuntimeStateSize()};
+  for(unsigned i=0;i<16;++i)identity[68+i]=(uint8_t)(sizes[i/8]>>((i%8)*8));
+  sha256_compute(identity,sizeof(identity),digest);
+  uint32_t qualification=identity_word(digest);
+#if defined(SNESRECOMP_NET_ROLLBACK)
+  snes_netplay_rb_set_identity(identity_word(identity+4),identity_word(identity+36));
+#endif
+  fprintf(stderr,"[x2-coop] simulation sources=%s assets=",source);
+  for(unsigned i=36;i<68;++i)fprintf(stderr,"%02x",identity[i]);
+  fprintf(stderr," context=%llu runtime=%llu qualification=%08x\n",
+      (unsigned long long)sizes[0],(unsigned long long)sizes[1],qualification);
   uint32_t cpu=(SDL_HasSSE2()?1u:0u)|(SDL_HasAVX2()?2u:0u)|(SDL_HasNEON()?4u:0u);
   uint32_t backend=1,architecture=0;
 #if defined(SNESRECOMP_HAS_GENERATED_CODE) && SNESRECOMP_HAS_GENERATED_CODE
@@ -36,7 +69,7 @@ static void prepare_profile(void) {
 #elif defined(__arm__) || defined(_M_ARM)
   architecture=4;
 #endif
-  snes_netplay_set_profile_caps(0x58324331u,cpu,backend,1,architecture,profile_settled);
+  snes_netplay_set_profile_caps(qualification,cpu,backend,1,architecture,profile_settled);return 1;
 }
 #endif
 
@@ -169,7 +202,9 @@ int X2NetplayApplyView(void) {
 int X2NetplayReady(char *reason,size_t capacity) {
   if(active && X2CoopSessionReady() && validate()) {
 #if defined(SNESRECOMP_NET)
-    prepare_profile();
+    if(!prepare_profile()) {
+      snprintf(reason,capacity,"This build has no verified co-op simulation/content identity. Rebuild it before netplay.");return 0;
+    }
 #endif
     return 1;
   }

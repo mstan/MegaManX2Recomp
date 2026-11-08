@@ -5,6 +5,7 @@ python tests/test_zero_import.py --exe build-coop-checks/x2_zero_import.exe \
 """
 import argparse
 import importlib.util
+import hashlib
 from pathlib import Path
 import subprocess
 import tempfile
@@ -75,6 +76,20 @@ class ImportTests(unittest.TestCase):
         for data in (original[:-1], original+b'\0'):
             pack.write_bytes(data)
             self.command('check', pack, ok=False)
+
+    def test_complete_loaded_pack_identity(self):
+        pack = self.root/'zero.bin'
+        self.command('build', ARGS.rom, pack)
+        original = pack.read_bytes()
+        first = self.command('fingerprint', pack).stdout.strip()
+        self.assertEqual(first, hashlib.sha256(original).hexdigest())
+        # A valid palette edit keeps the same pack/schema/donor claim but must
+        # change content identity. This also hashes the appended SPC payload.
+        altered = bytearray(original);altered[20] ^= 1
+        pack.write_bytes(altered)
+        second = self.command('fingerprint', pack).stdout.strip()
+        self.assertEqual(second, hashlib.sha256(altered).hexdigest())
+        self.assertNotEqual(first, second)
 
     def test_failed_publication_cleans_own_temporary(self):
         directory=self.root/'directory'

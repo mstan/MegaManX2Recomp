@@ -24,6 +24,8 @@ X2ZeroAssets *X2ZeroAssetsLoad(const char *path, char *error, size_t error_size)
 X2ZeroAssets *X2ZeroAssetsFromRom(const char *path,char *error,size_t error_size);
 X2ZeroAssets *X2ZeroAssetsLoadBytes(const void *data,size_t bytes,char *error,size_t error_size);
 void X2ZeroAssetsFree(X2ZeroAssets *assets);
+/* Complete validated pack content, including native SPC scripts. */
+int X2ZeroAssetsFingerprint(const X2ZeroAssets *assets,uint8_t digest[32]);
 const uint8_t *X2ZeroAssetsPose(const X2ZeroAssets *assets, unsigned pose);
 const uint8_t *X2ZeroAssetsChargePose(const X2ZeroAssets *assets, unsigned pose);
 /* RGB15 with bit 15 marking opacity, as consumed by PpuExtraObject. */

@@ -19,6 +19,9 @@ bool X2CoopSessionDisable(void) {
   X2ZeroAssetsFree(assets);assets=NULL;return true;
 }
 bool X2CoopSessionReady(void) {return assets && X2CoopRuntimeAttached();}
+bool X2CoopSessionAssetIdentity(uint8_t digest[32]) {
+  return X2CoopSessionReady() && X2ZeroAssetsFingerprint(assets,digest);
+}
 void X2CoopSessionMachineReset(void) {
   /* RuntimeMachineReset invalidates old pointers before this releases
    * resources belonging to the previous machine. */

@@ -11,6 +11,12 @@
  * development. It never enables co-op or accepts an arbitrary source ROM. */
 int main(int argc,char **argv) {
   char error[256];
+  if(argc==3 && !strcmp(argv[1],"fingerprint")) {
+    X2ZeroAssets *a=X2ZeroAssetsLoad(argv[2],error,sizeof(error));uint8_t digest[32];
+    if(!a || !X2ZeroAssetsFingerprint(a,digest)) {fprintf(stderr,"%s\n",error);X2ZeroAssetsFree(a);return 1;}
+    for(unsigned i=0;i<32;++i)printf("%02x",digest[i]);puts("");
+    X2ZeroAssetsFree(a);return 0;
+  }
   if(argc==4 && !strcmp(argv[1],"compare-rom")) {
     X2ZeroAssets *a=X2ZeroAssetsFromRom(argv[2],error,sizeof(error)),*b=X2ZeroAssetsLoad(argv[3],error,sizeof(error));
     if(!a || !b) {fprintf(stderr,"%s\n",error);X2ZeroAssetsFree(a);X2ZeroAssetsFree(b);return 1;}
