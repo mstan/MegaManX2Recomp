@@ -58,7 +58,6 @@ static PpuExtraObject transport_object;
 static X2ShotArt shot_art[2][9];
 static X2ShotArt visible_art[2][9];
 static uint8_t cached_weapon[2];
-static bool claw_fast_native;
 static X2CoopContext visible;
 static uint16_t visible_camera[2];
 enum { DEATH_ORBS=40 };
@@ -688,71 +687,6 @@ static bool small_platform_boundary(CpuState *cpu,uint32_t pc) {
   if(pass==2)X2CoopRegistersRestore(cpu,&p->result);
   p->pass=0;p->pc=0;return true;
 }
-static bool claw_native_source(void) {
-  const uint8_t *rom=g_snes->cart->rom;size_t size=g_snes->cart->romImageSize;
-  if(size<0x4595e)return false;
-  const unsigned spans[][2]={{0xd822,0xd8ea},{0x45865,0x4595e}};
-  uint32_t hash=2166136261u;
-  for(unsigned s=0;s<2;++s)for(unsigned i=spans[s][0];i<spans[s][1];++i)hash=(hash^rom[i])*16777619u;
-  return hash==0xe612dc48u; /* Exact X2 USA D822 response and D865 query. */
-}
-/* Extra-seat fast path for the claw's no-hit/shallow-side cases. The retail
- * first pass still owns CPU registers, flags and clocks. Translate only the
- * verified $08:D865 rectangle arithmetic and $01:D87D..D8E3 side response;
- * top/underside or unsupported boxes retain the existing native replay. */
-static bool claw_secondary_contact(CpuState *cpu,unsigned d) {
-  uint8_t *body=g_ram+X2_COOP_BODY;
-  if(!claw_fast_native || (cpu->DB&127)!=6 || g_ram[d+10]!=3)return false;
-  if(!(body[0x27]&127))return true;
-  unsigned ep=word(g_ram+d+0x20),pp=word(body+0x20);
-  if(!ep || !pp)return true;
-  /* Native indexed reads wrap within DB. A box crossing FFFF cannot use
-   * the contiguous host-ROM read below; retain the original native path. */
-  if(ep<0x8000 || ep>0xfffc || pp<0x8000 || pp>0xfffc)return false;
-  size_t eo=0x30000+(ep&32767),po=0x30000+(pp&32767),size=g_snes->cart->romImageSize;
-  if(eo>size || size-eo<4 || po>size || size-po<4)return false;
-  const uint8_t *e=g_snes->cart->rom+eo,*p=g_snes->cart->rom+po;
-  unsigned wx=(unsigned)e[2]+p[2],wy=(unsigned)e[3]+p[3];
-  if(wx>255 || wy>255)return false;
-  uint8_t scratch[18];memcpy(scratch,g_ram,sizeof(scratch));
-  putword(scratch+4,word(body+5));putword(scratch+6,word(body+8));
-  putword(scratch+12,word(g_ram+d+5));putword(scratch+14,word(g_ram+d+8));
-  scratch[8]=body[0x11];scratch[9]=g_ram[d+0x11];
-  putword(scratch,wx);putword(scratch+2,wy);
-  int ex=(int8_t)e[0],px=(int8_t)p[0];
-  if(g_ram[d+0x11]&64)ex=-ex;
-  if(body[0x11]&64)px=-px;
-  putword(scratch+10,(unsigned)px);
-  unsigned raw=(word(g_ram+d+5)+ex-word(body+5)-px)&65535;
-  int dx=raw>=32768?(int)raw-65536:(int)raw;
-  unsigned overlap=(wx-(unsigned)abs(dx)+1)&65535;
-  putword(scratch+16,dx<0?65535:0);putword(scratch+4,overlap);
-  putword(scratch,dx<0?overlap:0-overlap);
-  if(abs(dx)>(int)wx) {memcpy(g_ram,scratch,sizeof(scratch));return true;}
-  raw=(word(g_ram+d+8)+(int8_t)e[1]-word(body+8)-(int8_t)p[1])&65535;
-  int dy=raw>=32768?(int)raw-65536:(int)raw;
-  unsigned vertical=(wy-(unsigned)abs(dy)+1)&65535;
-  putword(scratch+10,(unsigned)(int8_t)p[1]);putword(scratch+16,dy<0?65535:0);
-  putword(scratch+6,vertical);putword(scratch+2,dy<0?vertical:0-vertical);
-  if(abs(dy)>(int)wy) {memcpy(g_ram,scratch,sizeof(scratch));return true;}
-  if(overlap>=8)return false;
-  /* Preserve the native eight-bit additions, including the carry between
-   * the actor's lower extent and the player's lower extent. */
-  unsigned extent=(uint8_t)(0-e[1])+e[3];
-  unsigned edge=(uint8_t)extent+(uint8_t)(p[1]+p[3])+(extent>255);
-  unsigned gap=(uint8_t)(edge-(uint8_t)(word(g_ram+d+8)-word(body+8)));
-  scratch[10]=(uint8_t)(word(g_ram+d+8)-word(body+8));scratch[12]=(uint8_t)(p[1]+p[3]);
-  if(gap&128)gap=(uint8_t)(0-gap);
-  if(gap<5) {memcpy(g_ram,scratch,sizeof(scratch));return true;}
-  bool facing=(g_ram[d+0x11]&64)!=0;
-  if(!facing && dx<=0)return false; /* Retain the native nonstandard flag case. */
-  int push=(int)(overlap<6?overlap:5)-1;
-  if(dx>=0)push=-push;
-  putword(body+5,word(body+5)+push);
-  putword(body+0x2c,word(body+0x2c)|(facing?2:1));
-  memcpy(g_ram,scratch,sizeof(scratch));
-  return true;
-}
 static void pickup_boundary(CpuState *cpu,uint32_t pc) {
   if(!running() || life.menu_owner)return;
   unsigned at=pc&65535,d=cpu->D;
@@ -830,10 +764,6 @@ static void pickup_boundary(CpuState *cpu,uint32_t pc) {
     if(p->pass==1) {
       p->result=X2CoopRegistersCapture(cpu);
       if(!select_player(context->anchor^1))abort();
-      if(claw_secondary_contact(cpu,d)) {
-        if(!select_player(context->anchor))abort();
-        X2CoopRegistersRestore(cpu,&p->result);p->pass=0;p->pc=0;return;
-      }
       X2CoopRegistersRestore(cpu,&p->entry);p->pass=2;
       interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xd822);return;
     }
@@ -1784,7 +1714,6 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   const unsigned actor_hooks[]={0x00d1cd,0x00d1d0,0x00d1f1,0x00d1f4,0x00d166,0x00d169,0x00d18e,0x00d191};
   for(unsigned i=0;i<sizeof(actor_hooks)/sizeof(actor_hooks[0]);++i)
     if(!interp_bridge_add_pre_opcode_hook(actor_hooks[i],view_actor_boundary))return false;
-  claw_fast_native=claw_native_source();
   if(!interp_bridge_add_pre_opcode_hook(0x089430,boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x0894c3,boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c690,animation) ||
@@ -1893,7 +1822,6 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
 }
 void X2CoopRuntimeMachineReset(void) {
   X2CoopControllerSetRoutingEnabled(false);context=NULL;assets=NULL;has_hud=false;
-  claw_fast_native=false;
   memset(&geometry,0,sizeof(geometry));memset(&controller,0,sizeof(controller));
   memset(&terrain,0,sizeof(terrain));memset(&objects,0,sizeof(objects));
   memset(&contact,0,sizeof(contact));memset(&draw,0,sizeof(draw));memset(&solid,0,sizeof(solid));memset(&item,0,sizeof(item));
