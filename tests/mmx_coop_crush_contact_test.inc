@@ -159,6 +159,8 @@ static void coop_crush_contact_check(void) {
       check(tile==0x13 || (tile>=0x34 && tile<=0x3d),"native crush floor is a real non-hazard static support");
       uint8_t reserves[2][X2_COOP_ENERGY_BYTES];
       if(!stock) {X2CoopContextCapture(&coop_context,g_ram);for(unsigned p=0;p<2;++p)memcpy(reserves[p],coop_context.players[p].energy,X2_COOP_ENERGY_BYTES);}
+      if(coop_crush_class51 && getenv("MMX2_CRUSH_CLASS51_SUSPEND") && !stock && contact && seat==1)
+        coop_native_suspend_source_check(true);
       memset(coop_crush_under,0,sizeof(coop_crush_under));memset(coop_crush_fatal,0,sizeof(coop_crush_fatal));memset(coop_crush_side,0,sizeof(coop_crush_side));memset(coop_crush_pinch,0,sizeof(coop_crush_pinch));memset(coop_crush_y,0,sizeof(coop_crush_y));coop_crush_slot=d;coop_crush_other_slot=twin;
       memset(coop_crush_caller,0,sizeof(coop_crush_caller));memset(coop_crush_actor_updates,0,sizeof(coop_crush_actor_updates));
       unsigned tick=0;

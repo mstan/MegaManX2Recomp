@@ -5622,6 +5622,8 @@ int main(int argc,char **argv) {
           "both rosters retain original item17 initial horizontal support/carry; later parent-controlled phases remain unverified":
           "both rosters retain genuine custom-lift boarding, isolated carry and resources");
       if(getenv("MMX2_CRUSH_CONTACT_PROBE"))check(coop_crush_seen==15 && !coop_crush_bad,"both characters and seats retain actual native crush geometry, victim isolation and resources");
+      if(getenv("MMX2_CRUSH_CLASS51_SUSPEND"))check((coop_suspend_seen[0]&3072)==3072 && (coop_suspend_seen[1]&3072)==3072,
+          "both rosters retain exact current-build native class51 RTS futures through both real predicate passes");
       if(getenv("MMX2_SPIKE_CONTACT_PROBE"))check(coop_spike_seen==15 && !coop_spike_bad,"both characters and seats retain actual native spike geometry, victim isolation and resources");
       if(getenv("MMX2_JOIN_HAZARD_PROBE")) {
         unsigned kind=!strcmp(getenv("MMX2_JOIN_HAZARD_PROBE"),"oneway");
