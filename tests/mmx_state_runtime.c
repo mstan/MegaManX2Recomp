@@ -2369,6 +2369,7 @@ static void coop_upgrade_lock_probe(bool tank) {
 #include "mmx_coop_capsule_fallen_test.inc"
 #include "mmx_coop_join_clearance_test.inc"
 #include "mmx_coop_spike_contact_test.inc"
+#include "mmx_coop_join_hazard_test.inc"
 static void coop_capsule_probe(void) {
   bool cooperative=getenv("MMX2_CAPSULE_COOP")!=NULL;
   const char *selected_stage=getenv("MMX2_CAPSULE_STAGE");
@@ -2460,6 +2461,13 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
+    if(getenv("MMX2_JOIN_HAZARD_PROBE")) {
+      const char *kind=getenv("MMX2_JOIN_HAZARD_PROBE");
+      check(stage==7 && (!strcmp(kind,"spike") || !strcmp(kind,"oneway")),"hazard enrollment names one bounded native leg-room case");
+      check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"hazard enrollment reuses the existing actual-world observer");
+      coop_item_probe_slot=~0u;coop_join_hazard_check(!strcmp(kind,"oneway"));
+      check(RtlLoadSnapshotFromMemory(saved,n),"hazard enrollment restores original scene");free(saved);return;
+    }
     if(getenv("MMX2_SPIKE_CONTACT_PROBE")) {
       check(stage==7,"spike comparison reuses the existing native leg-capsule checkpoint");coop_spike_contact_check();
       check(RtlLoadSnapshotFromMemory(saved,n),"spike comparison restores the original co-op scene");free(saved);return;
@@ -5287,6 +5295,10 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_LIFT_PROBE"))check(coop_lift_seen==3 && !coop_lift_bad,"both rosters retain genuine custom-lift boarding, isolated carry and resources");
       if(getenv("MMX2_CRUSH_CONTACT_PROBE"))check(coop_crush_seen==15 && !coop_crush_bad,"both characters and seats retain actual native crush geometry, victim isolation and resources");
       if(getenv("MMX2_SPIKE_CONTACT_PROBE"))check(coop_spike_seen==15 && !coop_spike_bad,"both characters and seats retain actual native spike geometry, victim isolation and resources");
+      if(getenv("MMX2_JOIN_HAZARD_PROBE")) {
+        unsigned kind=!strcmp(getenv("MMX2_JOIN_HAZARD_PROBE"),"oneway");
+        check(coop_join_hazard_seen[kind]==15 && !coop_join_hazard_bad[kind],"both seats and rosters reject actual living unsafe joins with original safe-admission controls");
+      }
       if(getenv("MMX2_WHEEL_DROP_PROBE"))check(coop_drop_seen==63 && !coop_drop_bad,"both rosters retain native floor-loss/drop/landing and landing-frame input timing for both players");
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
