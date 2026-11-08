@@ -1029,7 +1029,11 @@ static void object_boundary(CpuState *cpu,uint32_t pc) {
   /* These are the original RTS boundaries of the owned charge/shot/effect
    * loops. The world's enemies, item pool and scheduler are never replayed. */
   if(!objects.pass || cpu->S!=objects.entry.s)abort();
-  if(objects.pass==1 && partner_enabled()) {
+  /* Retail chooses the frozen D0C2/D124 loops from the shared lock flags.
+   * Their native live-bit filters still advance the effect that owns the
+   * freeze. Run that same selected loop for both private pools: parking the
+   * partner's entire pass strands a P2 Crystal effect with no expiry tick. */
+  if(objects.pass==1 && !life.scene && context->players[context->anchor^1].status==X2_COOP_ALIVE) {
     objects.result=X2CoopRegistersCapture(cpu);
     if(!select_player(context->anchor^1))abort();
     X2CoopRegistersRestore(cpu,&objects.entry);objects.pass=2;
@@ -1083,7 +1087,10 @@ static void contact_boundary(CpuState *cpu,uint32_t pc) {
     X2CoopRegistersRestore(cpu,&contact.entry);contact.pass=2;
     interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|contact.pc);return;
   }
-  bool first_hit=(contact.result.a&255)!=0,second_missed=!(cpu->A&255);
+  /* A native projectile deflection is a consumed A=0/V=1 hit. Only D7D4
+   * means that scan missed; preserve every other terminal's full result. */
+  bool first_hit=(contact.result.a&255)!=0;
+  bool second_missed=contact.pc==0xd79a?at==0xd7d4:!(cpu->A&255);
   if(!select_player(context->anchor))abort();
   if(first_hit || second_missed)X2CoopRegistersRestore(cpu,&contact.result);
   contact.pass=0;settle_deaths();
