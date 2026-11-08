@@ -3705,9 +3705,61 @@ static void coop_vehicle_check(void) {
 }
 /* REL-012: distinguish native world cadence from host throughput. */
 static unsigned coop_cadence_missing;
+static uint8_t *coop_cadence_cost_state;
+static size_t coop_cadence_cost_size;
+static struct {
+  uint64_t start,last,clocks[6],united,overlap;
+  unsigned mask,initial,entries[6];bool active;
+} coop_cadence_cost;
+static void coop_cadence_cost_observe(CpuState *cpu,uint32_t pc) {
+  (void)pc;if(!coop_cadence_cost.active)return;
+  /* Reuse the current-build continuation decoder. These are the actual
+   * producer's flags after its hook, never a guessed seat/PC predicate. The
+   * existing serializer copies private test state without advancing clocks. */
+  if(X2CoopRuntimeStateSave(coop_cadence_cost_state,coop_cadence_cost_size)!=coop_cadence_cost_size ||
+      coop_cadence_cost_state[4]!=22)check(false,"native cadence attribution reads the current actual pass state");
+  unsigned next=0;
+  if(coop_cadence_cost_state[5]) {
+    const uint8_t *p=coop_cadence_cost_state+8+X2CoopContextSize();
+    if(p[24]==2)next|=1;p+=26;
+    for(unsigned kind=0;kind<5;++kind,p+=27)
+      if(kind!=3 && p[26]==2)next|=1u<<(kind<3?kind+1:4);
+    p+=12;if(p[31] && p[26]==2)next|=1u<<5;
+  }
+  if(cpu->master_cycles<coop_cadence_cost.last)check(false,"native cadence attribution clocks remain monotonic inside one lane");
+  uint64_t delta=cpu->master_cycles-coop_cadence_cost.last;unsigned owners=0;
+  for(unsigned kind=0;kind<6;++kind) {
+    unsigned bit=1u<<kind;
+    if(coop_cadence_cost.mask&bit){coop_cadence_cost.clocks[kind]+=delta;++owners;}
+    if((next&bit) && !(coop_cadence_cost.mask&bit))++coop_cadence_cost.entries[kind];
+  }
+  if(owners)coop_cadence_cost.united+=delta;
+  if(owners>1)coop_cadence_cost.overlap+=delta;
+  coop_cadence_cost.mask=next;coop_cadence_cost.last=cpu->master_cycles;
+}
+static void coop_cadence_cost_register(void) {
+  /* Exact existing producer boundaries, including every native contact
+   * terminal. Redirects skip later hooks at the old PC: the real repeated
+   * entry observes pass2 at the same master clock, before its first opcode. */
+  static const uint32_t sites[]={
+    0x089430,0x0894c3,0x08c31d,0x08c325,
+    0x00cf80,0x00cfa0,0x00d0a0,0x00d0c1,0x00d0c2,0x00d0ef,0x00d107,0x00d123,0x00d124,0x00d14c,
+    0x08d752,0x08d79a,0x08d799,0x08d7d4,0x08d962,0x08da14,0x08da6e,0x08da71,0x08da97,0x08da9a,0x08db78,
+    0x08cc7f,0x08cce7,0x08cc9f,0x08cd2d,0x08cd2e,0x08cd4c,0x2ac8c3,0x2ac8d8,0x0587af,0x0587cb,0x29d298,0x29d2c8,
+    0x00cfad,0x00cfd1,0x00cfb0,0x00cfd4,0x08d865,0x08d86c,0x08d874,0x08d95d,
+    0x01d822,0x01d838,0x01d8e9,0x01dfc8,0x01dfed,0x01dfee,0x01e176
+  };
+  for(unsigned i=0;i<sizeof(sites)/sizeof(sites[0]);++i)
+    check(interp_bridge_add_pre_opcode_hook(sites[i],coop_cadence_cost_observe),"native cadence attribution reuses an existing pass boundary");
+}
 static void coop_cadence_check(unsigned measured,unsigned settle,int height,unsigned input) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);
   check(source!=NULL,"native cadence source allocates");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native cadence source saves");
+  bool costs=getenv("MMX2_COOP_CADENCE_COST")!=NULL;
+  if(costs) {
+    coop_cadence_cost_size=X2CoopRuntimeStateSize();coop_cadence_cost_state=malloc(coop_cadence_cost_size);
+    check(coop_cadence_cost_state!=NULL,"native cadence attribution reuses one current-build state buffer");coop_cadence_cost_register();
+  }
   unsigned previous=coop_item_probe_slot,counts[3]={0},origin=coop_word(g_ram+X2_COOP_BODY+5);
   for(unsigned lane=0;lane<3;++lane) {
     bool stock=lane!=1;
@@ -3723,7 +3775,14 @@ static void coop_cadence_check(unsigned measured,unsigned settle,int height,unsi
     if(stock) {uint8_t *body=g_ram+X2_COOP_BODY;coop_place(body,origin,coop_word(body+8));memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);}
     coop_item_probe_slot=~0u;coop_world_updates=0;uint64_t began=0;
     for(unsigned tick=0;tick<measured+settle;++tick) {
-      if(tick==settle){coop_world_updates=0;began=SDL_GetPerformanceCounter();}
+      if(tick==settle){
+        coop_world_updates=0;began=SDL_GetPerformanceCounter();
+        if(costs) {
+          memset(&coop_cadence_cost,0,sizeof(coop_cadence_cost));coop_cadence_cost.start=coop_cadence_cost.last=g_cpu.master_cycles;coop_cadence_cost.active=true;
+          coop_cadence_cost_observe(&g_cpu,0);coop_cadence_cost.initial=coop_cadence_cost.mask;
+          memset(coop_cadence_cost.entries,0,sizeof(coop_cadence_cost.entries));
+        }
+      }
       for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
         uint8_t *body=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;body[0x28]=128;
         if(height>=0){body[8]=(uint8_t)height;body[9]=(uint8_t)(height>>8);memcpy(body+0x24,body+8,2);}
@@ -3731,6 +3790,19 @@ static void coop_cadence_check(unsigned measured,unsigned settle,int height,unsi
       frame(input|(stock?0:input<<12));
     }
     double ms=1000.0*(SDL_GetPerformanceCounter()-began)/SDL_GetPerformanceFrequency();counts[lane]=coop_world_updates;
+    if(costs) {
+      coop_cadence_cost_observe(&g_cpu,0);coop_cadence_cost.active=false;
+      /* Inclusive real elapsed master time: a hardware interrupt during a
+       * pending pass remains part of that interval. The union, not the sum
+       * of nested categories, is compared with this unchanged whole window. */
+      printf("Native cadence secondary clocks: roster=%u lane=%u controller=%llu terrain=%llu owned=%llu contact=%llu solid=%llu item=%llu union=%llu overlap=%llu window=%llu entries=%u/%u/%u/%u/%u/%u carried=%02x/%02x inclusive=1 host_ms_instrumented=1\n",
+          coop_context.players[0].character,lane,(unsigned long long)coop_cadence_cost.clocks[0],(unsigned long long)coop_cadence_cost.clocks[1],
+          (unsigned long long)coop_cadence_cost.clocks[2],(unsigned long long)coop_cadence_cost.clocks[3],(unsigned long long)coop_cadence_cost.clocks[4],
+          (unsigned long long)coop_cadence_cost.clocks[5],(unsigned long long)coop_cadence_cost.united,(unsigned long long)coop_cadence_cost.overlap,
+          (unsigned long long)(g_cpu.master_cycles-coop_cadence_cost.start),
+          coop_cadence_cost.entries[0],coop_cadence_cost.entries[1],coop_cadence_cost.entries[2],coop_cadence_cost.entries[3],coop_cadence_cost.entries[4],coop_cadence_cost.entries[5],
+          coop_cadence_cost.initial,coop_cadence_cost.mask);
+    }
     printf("Native cadence result: roster=%u lane=%u stock=%u warmup=%u hardware_frames=%u world_updates=%u wall_ms=%.3f stage=%u mode=%u/%u HP=%u flags=%u/%u\n",coop_context.players[0].character,lane,stock,settle,measured,counts[lane],ms,g_ram[0x1fad],g_ram[0xd1],g_ram[0xd2],g_ram[X2_COOP_BODY+0x27]&127,g_ram[0x1f24],g_ram[0x1f2b]);fflush(stdout);
     check(counts[lane] && g_ram[0xd1]==4 && g_ram[0xd2]==4 && (g_ram[X2_COOP_BODY+0x27]&127) && !g_ram[0x1f24] && !g_ram[0x1f2b],"native cadence runs real living gameplay without a supplied freeze");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"native cadence restores the co-op attachment");
@@ -3740,6 +3812,7 @@ static void coop_cadence_check(unsigned measured,unsigned settle,int height,unsi
   coop_cadence_missing|=abs((int)counts[1]-(int)counts[0])>1;
   printf("Native cadence decision: roster=%u original=%u coop=%u difference=%d\n",coop_context.players[0].character,counts[0],counts[1],(int)counts[1]-(int)counts[0]);
   coop_item_probe_slot=previous;check(RtlLoadSnapshotFromMemory(source,n),"native cadence restores its unchanged source");free(source);
+  free(coop_cadence_cost_state);coop_cadence_cost_state=NULL;
 }
 static unsigned coop_platform_camera_active,coop_platform_camera_reads,coop_platform_camera_x[2],coop_platform_camera_target;
 static void coop_platform_camera_observe(CpuState *cpu,uint32_t pc) {
