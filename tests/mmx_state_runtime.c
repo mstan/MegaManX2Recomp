@@ -924,6 +924,7 @@ static uint64_t shot_picture(unsigned seat,unsigned *opaque) {
 #include "mmx_coop_charged_pair_test.inc"
 #include "mmx_coop_charged_native_test.inc"
 #include "mmx_coop_silk_item_test.inc"
+#include "mmx_coop_wheel_block_test.inc"
 #include "mmx_coop_charged_mine_test.inc"
 static void coop_reused_shot_check(void) {
   const size_t cap=2u*1024u*1024u;
@@ -2448,6 +2449,10 @@ static void coop_capsule_probe(void) {
         coop_word(body+5),coop_word(body+8),coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "both seats naturally enroll before capsule ownership qualification");
+    if(getenv("MMX2_WHEEL_BLOCK_PROBE")) {
+      check(body_capsule,"Wheel column comparison uses actual native body-area controllers");coop_wheel_terrain_check();
+      check(RtlLoadSnapshotFromMemory(saved,n),"Wheel column comparison restores the original co-op scene");free(saved);return;
+    }
     if(getenv("MMX2_JOIN_CLEARANCE_PROBE")) {
       check(arms || body_capsule,"negative enrollment reuses actual arm/body-room geometry");coop_join_clearance_check(body_capsule);
       check(RtlLoadSnapshotFromMemory(saved,n),"negative enrollment restores the original co-op scene");free(saved);return;
