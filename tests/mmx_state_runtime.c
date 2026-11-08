@@ -862,8 +862,6 @@ static void native_buster_reference(void) {
   }
   check(opaque==36,"stock buster reference contains the original 36 opaque pixels");
   check(RtlLoadSnapshotFromMemory(saved,n),"stock buster reference restores the untouched stage");free(saved);
-  if(getenv("MMX2_CHARGED_NATIVE_PROBE") &&
-      (!getenv("MMX2_CHARGED_NATIVE_WEAPON") || !atoi(getenv("MMX2_CHARGED_NATIVE_WEAPON"))))coop_charged_native_reference();
 }
 static void coop_shot_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
