@@ -1,11 +1,31 @@
 /* WPN-032: paired original/co-op casts from one post-selection snapshot.
  * Compare native world updates rather than counting repeated display frames. */
 static unsigned coop_giga_pair_failures;
+static bool coop_giga_radial_active,coop_giga_radial_stock;
+static unsigned coop_giga_radial_world,coop_giga_radial_commands;
+static void coop_giga_radial_observe(CpuState *cpu,uint32_t pc) {
+  if(!coop_giga_radial_active || coop_giga_radial_commands++>=8)return;
+  const uint8_t *b=coop_giga_radial_stock?g_ram+X2_COOP_BODY:coop_hurt_body(1);
+  const uint8_t *shots=coop_giga_radial_stock || coop_context.current==1?
+      g_ram+X2_COOP_SHOTS:coop_context.players[1].shots;
+  printf("Native Giga radial command: stock=%u world=%u pc=%06x command=%04x X=%04x Y=%04x D=%04x current=%u anchor=%u action=%02x/%02x pending=%02x sprite=%02x/%02x tile=%02x table=%04x\n",
+      coop_giga_radial_stock,coop_giga_radial_world,(unsigned)pc,cpu->A,cpu->X,cpu->Y,cpu->D,
+      coop_context.current,coop_context.anchor,b[2],b[3],b[0x87],b[0x16],b[0x17],b[0x18],coop_word(b+0x31));
+  /* Native08:A1B6 allocates class0F; 01:9CB7 toggles its special .30
+   * descriptor without calling the ordinary D859 sprite-queue helper. */
+  for(unsigned i=0;i<9;++i) {
+    const uint8_t *s=shots+i*64;if(!s[0] || s[10]!=15)continue;
+    printf("Native Giga radial actor: stock=%u world=%u slot=%u live=%02x mode=%02x special=%02x timer=%u xy=%u,%u visible=%02x sprite=%02x/%02x tile=%02x table=%04x\n",
+        coop_giga_radial_stock,coop_giga_radial_world,i,s[0],s[1],s[0x30],s[0x37],coop_word(s+5),coop_word(s+8),s[0xe],s[0x16],s[0x17],s[0x18],coop_word(s+0x31));
+  }
+}
 static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
   const size_t cap=2u*1024u*1024u;uint8_t *paired=malloc(cap),*effect=malloc(cap);
   check(paired && effect,"paired Giga checkpoint allocates");
   check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"paired Giga observes existing world boundary");
   const char *prefix=getenv("MMX2_COOP_SCREENSHOT");check(prefix!=NULL,"paired Giga has an evidence prefix");
+  bool radial=getenv("MMX2_GIGA_RADIAL_TRACE") && coop_context.players[0].character==X2_COOP_ZERO;
+  if(radial)check(interp_bridge_add_pre_opcode_hook(0x7e2680,coop_giga_radial_observe),"existing native Giga Cx4 command observer registers");
   bool all_equal=true;
   for(unsigned seat=0;seat<2;++seat) {
     check(RtlLoadSnapshotFromMemory(ready,n),"paired Giga restores the original live source");
@@ -59,8 +79,11 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
       unsigned prior=coop_item_probe_slot;coop_item_probe_slot=~0u;
       unsigned world=coop_world_updates,hardware=0,count=0,active=0,last=~0u,kind=g_ram[target+10];bool replayed=false;size_t effect_n=0;unsigned burst=0;
       for(;count<360;++count) {
+        coop_giga_radial_world=count;coop_giga_radial_commands=0;coop_giga_radial_stock=stock;
+        coop_giga_radial_active=radial && seat==1 && (count==37 || count==39 || count==41);
         unsigned ticks=0;
         do {frame(count?0:SNES_PAD_Y<<((stock?0:seat)*12));++ticks;++hardware;}while(coop_world_updates==world && ticks<16);
+        coop_giga_radial_active=false;
         check(coop_world_updates==world+1,"paired Giga samples one native world update");world=coop_world_updates;
         const uint8_t *b=stock || seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
         unsigned retired=!g_ram[target] || g_ram[target+10]!=kind,hp=retired?0:g_ram[target+0x27]&127;
@@ -75,6 +98,13 @@ static void coop_giga_pair_check(const void *ready,size_t n,unsigned target) {
         if(state==0x0458 && burst<6) {
           snprintf(path,sizeof(path),"%s-r%u-p%u-stock%u-burst%u.ppm",prefix,coop_context.players[0].character,seat,stock,burst);coop_vehicle_picture(path);
           printf("Paired Giga burst frame: roster=%u seat=%u stock=%u burst=%u world=%u group=%02x pose=%02x image=%02x visible=%02x xy=%u,%u\n",coop_context.players[0].character,seat,stock,burst,count,b[0x40],b[0x41],b[0x42],b[0xe],coop_word(b+5),coop_word(b+8));++burst;
+          if(radial && seat==1 && (count==37 || count==39 || count==41)) {
+            snprintf(path,sizeof(path),"%s-r1-p1-stock%u-radial%u.oam",prefix,stock,count);
+            FILE *o=fopen(path,"wb");check(o!=NULL,"existing Giga burst retains actual guest OAM");
+            check(fwrite(g_ppu->oam,1,sizeof(g_ppu->oam),o)==sizeof(g_ppu->oam) &&
+                fwrite(g_ppu->highOam,1,sizeof(g_ppu->highOam),o)==sizeof(g_ppu->highOam),"native Giga radial OAM writes completely");
+            check(!fclose(o),"native Giga radial OAM closes");
+          }
         }
         if(!stock && !replayed && b[2]==0x58 && b[3]==4) {
           effect_n=RtlSaveSnapshotToMemory(effect,cap);check(effect_n,"paired Giga retains an actual active-effect checkpoint");replayed=true;
