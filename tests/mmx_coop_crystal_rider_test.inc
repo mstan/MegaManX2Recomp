@@ -4,6 +4,22 @@ static unsigned coop_crystal_rider_top[2],coop_crystal_rider_carry[2],coop_cryst
 static int coop_crystal_original_top;
 static bool coop_crystal_fire_diagnostic,coop_crystal_fire_stock;
 static unsigned coop_crystal_fire_caster,coop_crystal_fire_entries,coop_crystal_fire_allocations;
+static bool coop_crystal_approach_protection,coop_crystal_recovered_controller;
+static void coop_crystal_approach_guard(CpuState *cpu,uint32_t pc) {
+  if(!coop_crystal_approach_protection || cpu->D!=X2_COOP_BODY)return;
+  /* As in the qualified LAN approach, native D752 tests88/8A, not28.
+   * Clear only the approach bit before943C folds88 into the Fire/input
+   * guards, and rearm it after actual controller work. Native hurt/recovery
+   * and inputs still run; this bracket owns no host-only pending state. */
+  if((pc&65535)==0x9430)g_ram[X2_COOP_BODY+0x88]&=127;
+  else {
+    const uint8_t *b=g_ram+X2_COOP_BODY;
+    if((coop_crystal_fire_stock || coop_context.current==coop_crystal_fire_caster) &&
+        b[1]==2 && b[2]<=0x0a && !(b[2]&1) && b[3]==2 && (b[0x27]&127) &&
+        !(coop_word(b+0x36)&0x4000) && !(coop_word(b+0x3a)&0x4000))coop_crystal_recovered_controller=true;
+    g_ram[X2_COOP_BODY+0x88]|=128;
+  }
+}
 static void coop_crystal_fire_state(const char *phase,unsigned tick) {
   const uint8_t *b=coop_crystal_fire_stock?g_ram+X2_COOP_BODY:coop_hurt_body(coop_crystal_fire_caster);
   unsigned active=0,crystals=0;
@@ -19,9 +35,9 @@ static void coop_crystal_fire_state(const char *phase,unsigned tick) {
 static void coop_crystal_fire_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_crystal_fire_diagnostic || cpu->D!=X2_COOP_BODY ||
       (!coop_crystal_fire_stock && coop_context.current!=coop_crystal_fire_caster))return;
-  if((pc&0x7fffff)==0x08b79a) {
+  if((pc&0x7fffff)==0x08b79a || (pc&0x7fffff)==0x08b6e7) {
     ++coop_crystal_fire_entries;
-    if(coop_crystal_fire_entries==1)coop_crystal_fire_state("native-entry",0);
+    if(coop_crystal_fire_entries==1)coop_crystal_fire_state((pc&65535)==0xb6e7?"native-b6e7":"native-b79a",0);
   } else if(cpu->X>=X2_COOP_SHOTS && cpu->X<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((cpu->X-X2_COOP_SHOTS)%64))++coop_crystal_fire_allocations;
 }
 static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
@@ -36,8 +52,11 @@ static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
 static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) {
   check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe),"real Crystal support result observation registers");
+  check(interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_approach_guard) &&
+      interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_approach_guard),"Crystal approach protection leaves native controller, Fire and recovery work unblocked");
   bool diagnostic=getenv("MMX2_CRYSTAL_FIRE_DIAGNOSTIC")!=NULL;
   if(diagnostic)check(interp_bridge_add_pre_opcode_hook(0x08b79a,coop_crystal_fire_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x08b6e7,coop_crystal_fire_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00daff,coop_crystal_fire_observe),"Crystal emission diagnostic observes existing native fire and allocation gateways");
   /* Reuse the accepted platform fixture's native descriptor initialization
    * in the already active scene. The authored class10/sub00 descriptor is
@@ -51,6 +70,8 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     bool stock=!lane;if(stock && coop_context.players[0].character!=X2_COOP_X)continue;
     unsigned caster=stock?x:(lane-1)/2,rider=stock?0:((lane-1)&1?caster^1:caster);
     check(RtlLoadSnapshotFromMemory(ready,n),"native Crystal rider case restores the actual active scene");
+    coop_crystal_approach_protection=true;
+    for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x88]|=128;
     enemy=0;for(unsigned d=0xd18;d<0x10d8;d+=64)if(!g_ram[d]){enemy=d;break;}
     check(enemy && coop_word(g_ram+original_enemy+5)>160,"Crystal fixture has an empty native world slot and bounded placement");
     unsigned px=coop_word(g_ram+original_enemy+5)-112,py=coop_word(g_ram+original_enemy+8);
@@ -78,6 +99,35 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
        * retaining the same contact observers at compiled boundaries. */
       X2CoopControllerSetRoutingEnabled(true);
     }
+    /* Action0E dispatches to99CD/9A1A: hurt consumes the incoming native
+     * edge without a Fire call. Wait only for actual recovery into an
+     * initialized ordinary motion, with Y released. Recovered action0A at
+     *999B..99A7 requires a fresh3B/40 edge before callingB6E7. */
+    coop_crystal_fire_stock=stock;coop_crystal_fire_caster=caster;coop_crystal_recovered_controller=false;
+    uint8_t recovery_hp[2];uint16_t recovery_energy[2][9];unsigned recovery_lives=g_ram[0x1fb3],recovery=0;
+    for(unsigned seat=0;seat<2;++seat) {
+      recovery_hp[seat]=coop_hurt_body(seat)[0x27]&127;
+      const uint8_t *energy=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+      for(unsigned i=0;i<9;++i)recovery_energy[seat][i]=(uint16_t)(coop_word(energy+i*2)&0x3fff);
+    }
+    bool recovered=false;
+    do {
+      coop_hit_frame(enemy,0,stock,false);++recovery;
+      const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
+      recovered=coop_crystal_recovered_controller && b[1]==2 && b[2]<=0x0a && !(b[2]&1) && b[3]==2 && (b[0x27]&127) &&
+          !(coop_word(b+0x36)&0x4000) && !(coop_word(b+0x3a)&0x4000);
+    } while(!recovered && recovery<160);
+    printf("Native Crystal recovered Fire source: roster=%u stock=%u caster=%u neutral_frames=%u action=%02x/%02x/%02x held=%04x edge=%04x\n",
+        coop_context.players[0].character,stock,caster,recovery,coop_hurt_body(caster)[1],coop_hurt_body(caster)[2],coop_hurt_body(caster)[3],
+        coop_word(coop_hurt_body(caster)+0x36),coop_word(coop_hurt_body(caster)+0x3a));
+    check(recovered,"Crystal Fire begins after actual native hurt recovery and neutral input, without supplied action or health");
+    for(unsigned seat=0;seat<2;++seat) {
+      bool unchanged=(coop_hurt_body(seat)[0x27]&127)==recovery_hp[seat];
+      const uint8_t *energy=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+      for(unsigned i=0;i<9;++i)unchanged&=(coop_word(energy+i*2)&0x3fff)==recovery_energy[seat][i];
+      check(unchanged,"native Crystal approach recovery preserves private HP and all nine meter/fraction pairs");
+    }
+    check(g_ram[0x1fb3]==recovery_lives,"native Crystal approach recovery preserves team lives");
     unsigned block=0,emitted=0,reserve=coop_crystal_energy(caster,stock),initial_hp=g_ram[enemy+0x27]&127;
     coop_crystal_fire_stock=stock;coop_crystal_fire_caster=caster;coop_crystal_fire_entries=coop_crystal_fire_allocations=0;coop_crystal_fire_diagnostic=diagnostic;
     if(diagnostic)coop_crystal_fire_state("before-input",0);
@@ -101,6 +151,8 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     }
     check(emitted && coop_crystal_energy(caster,stock)<reserve,"real native Fire creates class07 and spends its caster reserve");
     check(block,"real original Crystal contact creates its linked frozen-enemy support without supplied result flags");
+    coop_crystal_approach_protection=false;
+    for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x88]&=127;
     uint8_t *p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
     unsigned bx=coop_word(p+5),by=coop_word(p+8);
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
