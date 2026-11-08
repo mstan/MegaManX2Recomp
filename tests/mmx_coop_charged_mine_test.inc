@@ -17,7 +17,11 @@ static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
   if((pc&0x7fffff)==0x00ce73) {
     check(!coop_charged_contact.pending,"charged contact begins one actual native world interval");
     coop_charged_contact.pending=1;++coop_charged_contact.starts;
-    if(coop_charged_contact.complete==16)coop_hit_place(coop_charged_contact.enemy,coop_charged_contact.stock,true);
+    /* Chain's original control has only12 live completions. Its A6CE..A72F
+     * constructor already clears30 and installs the real BA17 box before2;
+     * Cocoon row16/class15 is native damage01. Tick16 was after retirement. */
+    unsigned contact_tick=coop_charged_contact.weapon==12?2:16;
+    if(coop_charged_contact.complete==contact_tick)coop_hit_place(coop_charged_contact.enemy,coop_charged_contact.stock,true);
   } else if((pc&0x7fffff)==0x00cf4e && coop_charged_contact.pending) {
     unsigned caster=coop_charged_contact.caster,tick=coop_charged_contact.complete;bool stock=coop_charged_contact.stock!=0;
     const uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
