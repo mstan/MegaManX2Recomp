@@ -685,3 +685,15 @@ Stop unchanged head-only reruns; next reuse accepted compositor/body-removal
 controls for VIS-018 native/wide clipping and genuinely hidden body states.
 Keep its independent-view portion explicit and preserve all deferred repairs.
 Current202PASS/38I/44U=82open; no whole-row closure or release readiness.
+
+
+## E144 current checkpoint
+
+Stop the VIS-018 boss-edge comparison candidate. Its reached X-first controls
+show no out-of-opacity changes and preserved native world pixels after approved
+HUD anchors, but a west-gutter witness remains inconclusive. Zero-first/hidden/
+full wrapping are unqualified; no pass or implementation gap is added. Probe
+retired to accepted E143 test source, raw evidence retained. Keep X1 hidden-Y
+reprojection acceptance explicit for independent cameras. Continue a different
+independent native mechanism; do not extend this rendering setup.
+Current202PASS/38I/44U=82open.

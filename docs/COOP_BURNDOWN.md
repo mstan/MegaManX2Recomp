@@ -7536,3 +7536,44 @@ DMG-011 U. The bounded focus review selects VIS-018 clipping/hidden-body
 behavior next using existing frozen-frame/OAM/X3/body-removal controls, without
 new rooms or handler searches. Retain experimental independent-view coverage
 explicitly; a unified-view pass alone cannot close that whole criterion.
+
+
+## E144: Retire inconclusive boss-edge clipping comparison
+
+VIS-018 stays U; no full pass or product defect. The qualified native stage2/
+checkpoint2 room supplies actual camera6144/0 and Zero centers6152/6392,175
+after original updates. Imported original pose/facing pixels and all guest
+RAM remain exact through the reached display controls. Native source renders
+three X-first edge cases, with0 changes outside Zero's opaque mask.
+
+Attempts (all build0/native result1):
+
+| Source | Frozen QA SHA256 | Job/result stem | Decision |
+| --- | --- | --- | --- |
+|740ecb8|47e8315a2313b6e97798952b2fba068e36e4539df83069b51de2b164a5d46d5f|clip-visual|Native Right sets flip bit64; the initial facing guard was reversed. No picture verdict.|
+|05e77d0|3bb5b278a429edd083747159d62f5998813824d5ba78d9f35b986ef238792591|clip-facing|The fixed1164 center differences include the approved outward boss-bar anchor; west-gutter prerequisite fails.|
+|003d2cf|b4e0fd943704dc5372ce19f5a60276e3576253a20b929bbdbd60366450f7b577|clip-isolated|Excluding actual native boss HUD232..247/y<96 gives center_diff0. Native OBJ capture still does not establish the required standalone west-gutter witness.|
+|e68467e|6cb4e41f21c502f836bb07a95308f02e37568780f57f4f5ef2c3fa0ec716b1ca|clip-contrast|Direct native OAM hiding and unused magenta backdrop do not resolve that prerequisite. Stop, without further control/coordinate variants.|
+
+Reached picture counts are native/wide112/134,334/435,283/283; actual gutter
+differences22,101,0. Source opaque pixels beyond the native edge are271,101,101.
+The last west-facing case cannot supply the proposed unoccluded-gutter proof;
+normal retained pictures show authored foreground at that boundary. Do not
+turn this unresolved comparison-control behavior into a missing-body defect
+or relax the acceptance witness. All three reached cases have outside-mask0;
+final two attempts also have center_diff0 after both approved HUD anchors.
+Only the initial common completion marker occurs: Zero-first, completed
+Select-withdrawal pictures and full fresh/reset/plugin tails are not reached.
+
+Retire the unused clipping probe and restore runtime test/overlap helper
+exactly to qualified E143/e5299b9. Clean all four exact inactive frozen clipping
+EXEs. Keep source history, raw jobs/build/native results/logs, four native PPM
+pictures and two lossless PNG viewing copies under build-coop-checks. No owner
+profile/save/source-ROM/delivery changes. Production9929f22 and framework pins
+remain unchanged; Windows only. Counts202PASS/38I/44U=82open,64 OUT unchanged.
+
+Read-only X1 reference8e88f96 confirms G039's specific remote-view failure:
+unused OAM rows224..255 must not reappear after camera reprojection, while a
+genuine sprite crossing255 needs unwrapping before projection. Current unified
+clipping pictures do not qualify that independent-view contract. Preserve it
+with the deferred camera work; no renderer replacement or new general harness.

@@ -48,10 +48,9 @@ No complete campaign acceptance or release-ready package is claimed.
 ## Next implementation/evaluation queue
 
 E143 completes DMG-011 head-only enemy contact for both seats/rosters; retain
-its distinct spike/crush checks as U. Reuse the accepted compositor/body-removal
-controls next for VIS-018 unified native/wide edge clipping and genuine hidden
-body states. Independent views remain tied to deferred camera implementation;
-a unified picture check alone cannot close that broader row.
+its distinct spike/crush checks as U. E144 retires the inconclusive boss-edge
+VIS-018 comparison without a pass or defect. Stop its view/control variants;
+independent views remain tied to deferred camera implementation.
 
 E142 moves CAM-010 U->I: both-roster native-width P2 entry misses the original
 story-Zero actor/scene despite crossing its trigger. Original native, co-op P1
@@ -181,7 +180,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **VIS-015** (PASS) X/Zero overlap follows intended character priority in either roster, preserving transparency/world occlusion. Evidence: E85 Windows native eight-scene check, both rosters/facings and normal/foreground priorities. Actual gameplay equals frozen unmodified redraw; independent X/Zero/world controls show X in front at417 opaque intersections,108/472 separate outline pixels and untouched background. Low priority preserves889/525 source pixels while the native background occludes all of them. Eight actual rollback futures and common fresh/reset/plugin/resume tails pass. Controlled priority is applied at native draw after animation; authored priority propagation and the other renderer/fallback remain VIS-016/017. X1: G038.
 - [ ] **VIS-016** (U) Authored stage sprite-priority changes reach the partner on the same frame. Evidence/gap: E114 identifies native class3E/01:CB76 and class59/15:F029 priority writers but does not qualify applicability or propagation. Two class59 location assists never activate record29:FD28 (entry0,360 OAM calls, both priority20); no defect/pass follows. The writer precedes a captured-body script, so both-ALIVE alone cannot prove both should share it. Stop these teleport/hook variants; unused probe removed, exact history/raw rejection retained. X1: G037.
 - [ ] **VIS-017** (I) Both existing raster implementations preserve correct pictures and native future under repeated rendering; applicable partial-capture fallback stays safe. Evidence/gap: E88 actual renderer-only redraws change the netplay checksum prefix through shared presentation-only OAM motion grace in detached original and co-op controls (beads-8wg.2.201). Measured RAM, sampled CPU and final native pixels match. Both-backend qualification remains incomplete; X2 has no X1 incremental raster-capture path, so G077's prefix-recovery mechanism is source-backed non-applicable here. No renderer replacement or runtime fix. X1: G070,G077.
-- [ ] **VIS-018** (U) Hidden/offscreen OAM, wrapping coordinates and large sprites cannot leak into wide/independent views. Evidence/gap: Broader OAM/view cases remain. X1: G039.
+- [ ] **VIS-018** (U) Hidden/offscreen OAM, wrapping coordinates and large sprites cannot leak into wide/independent views. Evidence/gap: E144 reaches three X-first edge pictures with native-center differences0 after approved HUD anchors are excluded, and0 changes outside Zero opacity. The west-gutter visibility prerequisite remains inconclusive under native scene composition; Zero-first, completed hidden-body and full wrapping/independent-view cases are not reached. No whole pass or product defect. Stop this boss-edge comparison/control candidate; unused probe retired to accepted E143 test source, raw evidence retained. X1 reference8e88f96 specifically gates hidden-Y reprojection; independent-view qualification stays coupled to deferred camera work. X1: G039.
 
 ### ZER — Original X3 Zero combat and animations
 
@@ -734,3 +733,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E142:** CAM-010 U->I for genuine native-width P2 story entry failure in both rosters. Native256 original/P1 co-op and448-wide P2 controls complete the rescued scene and Sigma handoff; parked-scene current-build replay matches. Final native P2 stays3438/3662 with camera3422/280 and no story actor after360 requested Right frames. No new full PASS;202PASS/38I/44U=82open. Exact jobs, identities, bypasses and remaining fortress scope are in COOP_BURNDOWN E142.
 
 - **E143 partial:** DMG-011 head-only enemy contact is qualified in both seats/rosters, without closing distinct spikes/crush. Actual native X misses8 head-band opportunities; native imported-shape Zero takes2 damage on1 opportunity; co-op matches, separated peer HP/lives and four canonical rollbacks pass. head-contact-band build/result0 and two common markers/full fresh/reset/plugin tails. Current202PASS/38I/44U=82open unchanged.
+
+- **E144 rejected setup:** VIS-018 stays U. Reached X-first edge pictures have0 out-of-opacity changes and0 native-center differences once approved boss HUD movement is excluded, but west-gutter visibility remains inconclusive. No Zero-first/completed-withdrawal/full wrapping verdict; unused probe retired to accepted E143 source. Counts202PASS/38I/44U=82open unchanged.

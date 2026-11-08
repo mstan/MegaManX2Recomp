@@ -1400,7 +1400,6 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_dash_art_test.inc"
 #include "mmx_coop_armor_visual_test.inc"
 #include "mmx_coop_overlap_visual_test.inc"
-#include "mmx_coop_clip_visual_test.inc"
 #include "mmx_coop_render_replay_test.inc"
 #include "mmx_coop_rewind_ui_test.inc"
 #include "mmx_coop_lifecycle_guard_test.inc"
@@ -4411,7 +4410,6 @@ static void coop_boss_check(bool rematch) {
   check(X2CoopRuntimeActive() && coop_context.players[0].status==X2_COOP_ALIVE &&
       coop_context.players[1].status==X2_COOP_ALIVE,"both shooters survive the authored boss arrival prerequisite");
   size_t rn=RtlSaveSnapshotToMemory(ready,cap);check(rn>0,"live native boss prerequisite saves");
-  if(getenv("MMX2_CLIP_VISUAL_PROBE")) {check(!rematch && stage==2 && checkpoint==2,"clipping reuses the qualified native fixed boss room");coop_clip_visual_check(ready,rn);goto restore_source;}
   if(getenv("MMX2_HEIGHT_LANDING_PROBE")) {check(!rematch && stage==8 && boss_kind==0x3c,"late landing check reuses the qualified native stage8 height-map arena");coop_height_landing_check(ready,rn);goto restore_source;}
   if(getenv("MMX2_HEIGHT_RETURN_PROBE")) {check(!rematch && stage==8 && boss_kind==0x3c,"moving-floor return reuses the qualified original class45 arena");coop_height_return_check(ready,rn);goto restore_source;}
   if(getenv("MMX2_CHARGED_MINE_BOSS_PROBE")) {coop_charged_mine_check(ready,rn,boss);goto restore_source;}
@@ -5178,7 +5176,6 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_DOOR_LOCK"))check(coop_zero_door_lock_seen==3 && !coop_zero_door_lock_bad,"actual Zero-owned door scripts block real buster and saber Fire in both rosters");
       if(getenv("MMX2_JOIN_CLEARANCE_PROBE"))check(coop_join_clearance_seen==15 && !coop_join_clearance_bad,"actual hazardous Select joins are refused in both seats and rosters with resources intact");
       if(getenv("MMX2_HEAD_CONTACT_PROBE"))check(coop_head_seen==3,"both rosters qualify actual native head-only contact geometry");
-      if(getenv("MMX2_CLIP_VISUAL_PROBE"))check(coop_clip_seen==3 && !coop_clip_bad,"actual clipping and completed hidden bodies preserve the native center without leaked Zero pixels");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}

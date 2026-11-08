@@ -338,3 +338,10 @@ native X/co-op X miss8 actual head-band opportunities; imported-shape native
 Zero/co-op Zero each take2 damage at1 head-only opportunity. Peer HP/lives,
 actual rollback and Windows tails pass. G051 spike/crush paths retain DMG-011 U;
 this neither closes the full row nor supplies an authored terrain result.
+
+
+E144 leaves G039/VIS-018 U. Three reached X-first edge controls show no changes
+outside Zero opacity and preserved native world pixels after approved HUD
+movement, but the west-gutter witness remains inconclusive. Stop this candidate
+and retire its probe. X1 source8e88f96 specifically fixes hidden-Y reprojection
+and genuine top-edge unwrapping; retain that independent-view acceptance.

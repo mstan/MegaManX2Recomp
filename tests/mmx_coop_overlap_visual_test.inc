@@ -12,14 +12,14 @@ static void coop_overlap_priority_input(CpuState *cpu,uint32_t pc) {
 
 /* Same native palette/HDMA/scanout as X2DrawPpuFrame, with only the
  * comparison's Zero plane removed through the existing extra-object API. */
-static bool coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
+static void coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
   X2CoopRuntimePrepareFrame();const PpuExtraObject *objects=g_ppu->extraObjects;size_t count=g_ppu->extraObjectCount;
   PpuExtraObject filtered[64];size_t kept=0;bool found=false;check(count<=64,"native overlap object list stays bounded");
   for(size_t i=0;i<count;++i) {
     bool body=objects[i].oamSlot==127 && objects[i].width==128 && objects[i].height==128;
     if(body){*zero=objects[i];found=true;}if(!body || (kind!=1 && kind!=3 && kind!=5))filtered[kept++]=objects[i];
   }
-  PpuSetExtraObjects(g_ppu,filtered,kept);
+  check(found,"actual imported Zero plane is available to the comparison");PpuSetExtraObjects(g_ppu,filtered,kept);
   uint16_t original_colors[256],draw_colors[256],original_hud[16];
   memcpy(original_colors,g_ppu->cgram,sizeof(original_colors));memcpy(draw_colors,original_colors,sizeof(draw_colors));
   bool palette=X2CoopRuntimeRenderPalette(draw_colors),hud=X2CoopRuntimeHasHud();int pilot=X2CoopRuntimeHiddenPilot();uint16_t original_pilot=0;
@@ -32,7 +32,6 @@ static bool coop_overlap_visual_draw(unsigned kind,PpuExtraObject *zero) {
   if(palette)memcpy(g_ppu->cgram+144,original_colors+144,16*sizeof(uint16_t));
   if(hud)for(unsigned i=0;i<16;++i)g_ppu->oam[i*2]=original_hud[i];if(pilot>=0)g_ppu->oam[pilot*2]=original_pilot;
   PpuSetExtraObjects(g_ppu,objects,count);
-  return found;
 }
 
 /* The reference raster removes native OBJ for the controls but does not
@@ -93,7 +92,7 @@ static void coop_overlap_visual_check(void) {
             PpuSetOverlayOamRange(g_ppu,0,kind==2?127:128),"existing OBJ capture removes native X from the comparison");
       }
       if(kind>=4){ppu_write(g_ppu,0x2c,0x10);ppu_write(g_ppu,0x2d,0);}
-      PpuExtraObject zero_plane={0};check(coop_overlap_visual_draw(kind,&zero_plane),"actual imported Zero plane is available to the comparison");if(!kind)rendered_zero_priority=zero_plane.priority;
+      PpuExtraObject zero_plane={0};coop_overlap_visual_draw(kind,&zero_plane);if(!kind)rendered_zero_priority=zero_plane.priority;
       if(kind<4)for(unsigned row=0;row<224;++row)memcpy(pictures[kind]+(size_t)row*width,g_ppu->renderBuffer+(size_t)row*g_ppu->renderPitch,width*4);
       if(kind==2)memcpy(raw[1],capture,bytes);
       if(kind==4) {
