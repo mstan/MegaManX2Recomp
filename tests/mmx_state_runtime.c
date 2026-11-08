@@ -37,14 +37,19 @@ static void coop_zero_chr(CpuState *cpu,uint32_t pc) {
 }
 static unsigned coop_word(const uint8_t *p) { return p[0]|(unsigned)p[1]<<8; }
 static bool coop_spike_observing;
-static unsigned coop_spike_queries[2];
+static unsigned coop_spike_fatal_samples[2];
+static void coop_spike_terrain_end(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(!coop_spike_observing || cpu->D!=X2_COOP_BODY || g_ram[X2_COOP_BODY+0x26]!=0x7f)return;
+  int type=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+      (int)coop_word(g_ram+X2_COOP_BODY+5),(int)coop_word(g_ram+X2_COOP_BODY+8)+17);
+  if(type==0x3f)++coop_spike_fatal_samples[X2CoopRuntimeAttached()?coop_context.current:0];
+}
 static void coop_terrain_query(CpuState *cpu,uint32_t pc) {
   (void)pc;
   if(!X2CoopControllerRoutingEnabled())return;
   int type=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
                              (int)coop_word(g_ram),(int)coop_word(g_ram+2));
-  if(coop_spike_observing && type==0x3f && coop_word(g_ram+0x2c)==X2_COOP_BODY)
-    ++coop_spike_queries[X2CoopRuntimeAttached()?coop_context.current:0];
   /* Native scripted beam-out can query negative world Y through uint16.
    * Safe enrollment deliberately rejects those out-of-map coordinates;
    * equivalence with the original lookup is required inside the map. */
@@ -4867,6 +4872,7 @@ static void coop_native_check(unsigned roster) {
         interp_bridge_add_pre_opcode_hook(0x08c673,coop_animation_observe),"native animation observation registers");
   check(interp_bridge_add_pre_opcode_hook(0x08c9b9,coop_zero_chr),"Zero keeps native X CHR isolated");
   check(interp_bridge_add_pre_opcode_hook(0x08c31d,coop_terrain_observe),"native partner terrain observation registers");
+  if(getenv("MMX2_SPIKE_CONTACT_PROBE"))check(interp_bridge_add_pre_opcode_hook(0x08c325,coop_spike_terrain_end),"native spike observes the existing terrain-return boundary before body projection");
   check(interp_bridge_add_pre_opcode_hook(0x00cf80,coop_object_observe) &&
         interp_bridge_add_pre_opcode_hook(0x00d0a0,coop_object_observe) &&
         interp_bridge_add_pre_opcode_hook(0x00d107,coop_object_observe),"native owned-object observation registers");

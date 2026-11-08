@@ -28,7 +28,7 @@ static void coop_spike_contact_check(void) {
   printf("Native spike prerequisite: roster=%u class=%02x xy=%u,%u loaded_bounds=%u..%u/%u..%u cells=%u distance=%u\n",coop_context.players[0].character,wanted,sx,sy,left,right,top,bottom,cells,best);
   check(sx && sy,"existing loaded native scene contains one actual spike cell with clear body approaches");
   for(unsigned seat=0;seat<2;++seat) {
-    unsigned damage[3][2]={{0}},queries[3][2]={{0}},ys[3][2]={{0}};
+    unsigned damage[3][2]={{0}},fatal[3][2]={{0}},ys[3][2]={{0}};
     for(unsigned lane=0;lane<3;++lane)for(unsigned contact=0;contact<2;++contact) {
       check(RtlLoadSnapshotFromMemory(ready,n),"spike lane restores identical authored terrain and living roster");
       bool stock=lane<2;uint8_t source_body[X2_COOP_BODY_BYTES];memcpy(source_body,coop_hurt_body(seat),sizeof(source_body));
@@ -45,22 +45,22 @@ static void coop_spike_contact_check(void) {
         uint8_t *peer=coop_hurt_body(seat^1);coop_place(peer,sx+32,sy-48);memcpy(peer+0x22,peer+5,2);memcpy(peer+0x24,peer+8,2);memset(peer+0x1a,0,4);peer[4]=peer[7]=0;peer[0x27]=137;peer[0x28]=128;
         X2CoopContextCapture(&coop_context,g_ram);for(unsigned p=0;p<2;++p)memcpy(reserve[p],coop_context.players[p].energy,X2_COOP_ENERGY_BYTES);
       }
-      memset(coop_spike_queries,0,sizeof(coop_spike_queries));coop_spike_observing=true;
+      memset(coop_spike_fatal_samples,0,sizeof(coop_spike_fatal_samples));coop_spike_observing=true;
       unsigned tick=0;
       for(;tick<(contact?32u:1u);++tick) {
         coop_charged_native_frame(0,8);b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
         if((b[0x27]&127)<5)break;
       }
-      coop_spike_observing=false;damage[lane][contact]=5-(b[0x27]&127);queries[lane][contact]=coop_spike_queries[stock?0:seat];ys[lane][contact]=coop_word(b+8);
-      printf("Native spike contact: roster=%u seat=%u lane=%u contact=%u tick=%u xy=%u,%u query=%u damage=%u action=%02x/%02x status=%u/%u lives=%u/%u camera=%u,%u locks=%02x/%02x\n",coop_context.players[0].character,seat,lane,contact,tick,coop_word(b+5),coop_word(b+8),queries[lane][contact],damage[lane][contact],b[2],b[3],coop_context.players[seat].status,coop_context.players[seat^1].status,g_ram[0x1fb3],lives,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1f24],g_ram[0x1f2b]);
+      coop_spike_observing=false;damage[lane][contact]=5-(b[0x27]&127);fatal[lane][contact]=coop_spike_fatal_samples[stock?0:seat];ys[lane][contact]=coop_word(b+8);
+      printf("Native spike contact: roster=%u seat=%u lane=%u contact=%u tick=%u xy=%u,%u native_fatal_damage=%u damage=%u action=%02x/%02x status=%u/%u lives=%u/%u camera=%u,%u locks=%02x/%02x\n",coop_context.players[0].character,seat,lane,contact,tick,coop_word(b+5),coop_word(b+8),fatal[lane][contact],damage[lane][contact],b[2],b[3],coop_context.players[seat].status,coop_context.players[seat^1].status,g_ram[0x1fb3],lives,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1f24],g_ram[0x1f2b]);
       if(stock) {
-        check(contact?(queries[lane][contact] && damage[lane][contact]):!damage[lane][contact],"original spike response has actual native damage and a clear negative contact control");
+        check(contact?(fatal[lane][contact] && damage[lane][contact]):!damage[lane][contact],"original spike response has actual native damage and a clear negative contact control");
         check(X2ZeroGeometrySelect(&shape,false) && X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"spike reference restores ordinary co-op attachment");
       } else {
         X2CoopContextCapture(&coop_context,g_ram);bool resources=g_ram[0x1fb3]==lives && (coop_hurt_body(seat^1)[0x27]&127)==9 && coop_context.players[seat^1].status==X2_COOP_ALIVE;
         for(unsigned p=0;p<2;++p)resources=resources && !memcmp(reserve[p],coop_context.players[p].energy,X2_COOP_ENERGY_BYTES);
         unsigned ref=coop_context.players[seat].character==X2_COOP_ZERO?1:0,bit=1u<<(coop_context.players[0].character*2+seat);
-        bool match=resources && damage[lane][contact]==damage[ref][contact] && (contact?queries[lane][contact]>0:!queries[lane][contact]) && ys[lane][contact]==ys[ref][contact];
+        bool match=resources && damage[lane][contact]==damage[ref][contact] && (contact?fatal[lane][contact]>0:!fatal[lane][contact]) && ys[lane][contact]==ys[ref][contact];
         if(contact && damage[ref][contact]==5)match=match && coop_context.players[seat].status==X2_COOP_FALLEN;
         if(!match)coop_spike_bad|=bit;if(contact)coop_spike_seen|=bit;
         coop_combat_replay("actual spike contact/control retains each victim and canonical rollback");
