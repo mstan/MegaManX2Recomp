@@ -7,16 +7,68 @@ static X2CoopContext pair_context(void) {
         X2CoopContextLoad(&state,data+8,X2CoopContextSize()),"pair context decodes");
   free(data);return state;
 }
+static bool pair_independent_probe;
+static unsigned pair_x_seat,pair_independent_high,pair_independent_restored,pair_independent_protected;
+static void pair_independent_protect(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  /* The same native damage protection as E159, on both forward and replayed
+   * controller entries. No position, action, camera or lifecycle is supplied. */
+  if(pair_independent_probe && cpu->D==X2_COOP_BODY) {
+    g_ram[X2_COOP_BODY+0x28]=128;++pair_independent_protected;
+  }
+}
+static void pair_independent_replay(uint32_t inputs,uint32_t tick) {
+  const X2CoopViewState *v=X2CoopViewsState();
+  if(tick>=320 && tick<pair_independent_high && v->valid==3 && v->camera_valid==3 &&
+      abs((int)v->camera[0][0]-(int)v->camera[1][0])>=64) {
+    check(X2CoopViewsIndependent(),"actual rollback restores independent simulation with its separated native histories");
+    ++pair_independent_restored;
+  }
+  NetplayReplayFrame(inputs,tick);
+}
+static void pair_independent_picture(const X2CoopContext *state,unsigned tick,int seat) {
+  int x[2],y[2];const X2CoopViewState *views=X2CoopViewsState();
+  check(X2CoopViewsIndependent() && views->valid==3 && views->camera_valid==3 &&
+      X2CoopRuntimePresentationView(0,&x[0],&y[0]) && X2CoopRuntimePresentationView(1,&x[1],&y[1]),
+      "actual online native views have both authored histories");
+  int distance=abs((int)coop_word(state->players[0].body+5)-(int)coop_word(state->players[1].body+5));
+  printf("PAIR_VIEWS tick=%u seat=%d bodies=%u,%u views=%d,%d/%d,%d distance=%d\n",tick,seat,
+      coop_word(state->players[0].body+5),coop_word(state->players[1].body+5),x[0],y[0],x[1],y[1],distance);fflush(stdout);
+  check(distance>224 && abs(x[0]-x[1])>=64,"real online movement separates living native views beyond the couch tether");
+  check(X2Display_PresentationSeat()==seat && seat==snes_netplay_local_slot(),"local presentation belongs to the actual network slot");
+  const X2CoopContext *shown=X2CoopRuntimeVisibleContext();check(shown!=NULL,"online picture retains its actual completed native bodies");
+  for(unsigned i=0;i<2;++i) {
+    check(state->players[i].status==X2_COOP_ALIVE && shown->players[i].status==X2_COOP_ALIVE &&
+        shown->players[i].body[0xe] && !state->players[i].transport.phase,
+        "both separate online views contain actual living visible actors");
+    int bx=(int)coop_word(shown->players[i].body+5)-x[i],by=(int)coop_word(shown->players[i].body+8)-y[i];
+    check(bx>=0 && bx<256 && by>=0 && by<224,"each actual native actor belongs to its own local view");
+  }
+  uint8_t history[X2_COOP_VIEW_STATE_BYTES],after[X2_COOP_VIEW_STATE_BYTES];X2CoopViewsSave(history);
+  const size_t cap=2u*1024u*1024u;uint8_t *before=malloc(cap),*actual=malloc(cap);
+  check(before && actual,"online local picture comparison allocates");
+  size_t n=RtlNetplaySnapshotToMemory(before,cap);check(n,"online local picture retains its canonical source");
+  X2DrawPpuFrame();uint64_t local=coop_render_picture_hash();coop_vehicle_picture("independent-local.ppm");
+  X2Display_SetPresentationSeat(seat^1);X2DrawPpuFrame();uint64_t other=coop_render_picture_hash();
+  X2Display_SetPresentationSeat(seat);X2DrawPpuFrame();
+  check(local!=other && coop_render_picture_hash()==local,"actual peer-local native pictures differ and repeat exactly");
+  X2CoopViewsSave(after);check(!memcmp(history,after,sizeof(history)),"local peer rendering preserves all native camera and visit history");
+  size_t an=RtlNetplaySnapshotToMemory(actual,cap);check(an,"online local picture captures its canonical result");
+  same(before,RtlNetplaySnapshotHashedBytes(n),actual,RtlNetplaySnapshotHashedBytes(an),"peer picture selection preserves complete caller and simulation state");
+  free(before);free(actual);
+}
 static uint16_t pair_pad(unsigned tick,int seat,unsigned door) {
+  uint16_t movement=pair_independent_probe && seat==(int)pair_x_seat && tick<320?
+      SNES_PAD_RIGHT|((tick%48)<16?SNES_PAD_B:0):0;
   if(door)return seat==((int)door-1) && tick<360?SNES_PAD_RIGHT:0;
-  if(tick<40)return seat?SNES_PAD_RIGHT:0;
-  if(tick<70)return seat?SNES_PAD_B:SNES_PAD_RIGHT;
-  if(tick<100)return tick%12==0?SNES_PAD_Y:0;
-  if(tick<301)return SNES_PAD_Y;
+  if(tick<40)return movement|(seat?SNES_PAD_RIGHT:0);
+  if(tick<70)return movement|(seat?SNES_PAD_B:SNES_PAD_RIGHT);
+  if(tick<100)return movement|(tick%12==0?SNES_PAD_Y:0);
+  if(tick<301)return movement|SNES_PAD_Y;
   if(tick==320 || tick==350 || tick==410)return SNES_PAD_Y;
   if(tick==430 || tick==500)return seat?SNES_PAD_START:0;
   if(tick==570 || tick==640)return seat?0:SNES_PAD_START;
-  return 0;
+  return movement;
 }
 #include "mmx_netplay_teardown_test.inc"
 #include "mmx_netplay_zero_scene_test.inc"
@@ -43,6 +95,10 @@ static void coop_netplay_pair(const char *rom) {
   unsigned door=getenv("MMX2_NETPLAY_PAIR_DOOR")?(unsigned)atoi(getenv("MMX2_NETPLAY_PAIR_DOOR")):0;
   check(door<=2,"peer doorway entrant is a real seat");
   unsigned zero_scene=getenv("MMX2_NETPLAY_ZERO_SCENE")?(unsigned)atoi(getenv("MMX2_NETPLAY_ZERO_SCENE")):0;
+  pair_independent_probe=getenv("MMX2_NETPLAY_INDEPENDENT_PROBE")!=NULL;pair_x_seat=zero^1;
+  pair_independent_high=pair_independent_restored=pair_independent_protected=0;
+  check(!pair_independent_probe || (!strcmp(cameras,"independent") && !door && !zero_scene && !teardown && !plan_gate),
+      "separate-view gameplay uses one host-agreed independent ordinary720-tick schedule");
   check(!zero_scene || (zero_scene<=2 && !door && !teardown && !plan_gate),"final-Zero peer check selects one distinct real scene entrant");
   check(root && x3 && (fixture || plan_gate || teardown) && snes_mod_runtime_initialize_c(root,"megaman-x2-us",
       "f3246755f608a1e1dc9c848b61da3b824c7853b29b3be40df6fc7f2793a887ed"),"pair catalog initializes");
@@ -133,6 +189,14 @@ static void coop_netplay_pair(const char *rom) {
     check(RtlLoadSnapshot(fixture),"active teardown loads the identical current-build prerequisite");
   }
   else if(!plan_gate)check(RtlLoadSnapshot(fixture),"same current-build gameplay fixture loads before connecting");
+  if(pair_independent_probe) {
+    /* The negotiated policy is host configuration, outside the300-byte
+     * serialized history. Reassert the actual room policy after preparation;
+     * Configure(true) preserves all restored camera and visit history. */
+    check(X2NetplayApplyView() && X2CoopViewsIndependent(),"loaded peer fixture applies the host-agreed camera policy before frame0");
+    check(g_ram[0x1fad]==1 && g_ram[0xd1]==4 && g_ram[0xd2]==4,"independent peer candidate reuses the qualified native stage1 route");
+    check(interp_bridge_add_pre_opcode_hook(0x089430,pair_independent_protect),"online native route uses matched replay-safe damage protection");
+  }
   check(X2NetplayReady(reason,sizeof(reason)),"actual capabilities prepare before frame0");
   X2CoopContext initial={0};if(!plan_gate)initial=pair_context();
   check(plan_gate || (initial.players[0].character==roster && initial.players[0].status==X2_COOP_ALIVE &&
@@ -141,7 +205,7 @@ static void coop_netplay_pair(const char *rom) {
   SnesHostLaunchResult result;snes_host_app_apply_launch(&launch,&result);
   char plan[2048];snes_mod_runtime_effective_set_c(plan,sizeof(plan));
   snes_netplay_rb_set_modset(plan,snes_mod_runtime_check_set_c,snes_mod_runtime_adopt_set_c);
-  snes_netplay_rb_set_replay_frame(zero_scene?pair_zero_replay:NetplayReplayFrame);
+  snes_netplay_rb_set_replay_frame(zero_scene?pair_zero_replay:pair_independent_probe?pair_independent_replay:NetplayReplayFrame);
   check(!snes_netplay_start(&result.net_cfg),"real gameplay rollback session starts");
   if(teardown) {
     unsigned frames=pair_teardown_disconnect(guest,leaver,&initial);
@@ -169,6 +233,7 @@ static void coop_netplay_pair(const char *rom) {
   size_t state_size=X2CoopRuntimeStateSize();uint8_t *data=malloc(state_size);
   check(data!=NULL,"live pair inspection allocates");
   unsigned frames=0,charge=0,beams=0,saber=0,menu=0,limit=zero_scene?8400:720;int delayed=0;started=SDL_GetTicks();
+  bool separated=false;unsigned initial_lives=g_ram[0x1fb3];
   while(snes_netplay_sim_tick()<limit && SDL_GetTicks()-started<(zero_scene?120000u:45000u)) {
     if(guest && frames==40 && !delayed) {SDL_Delay(110);delayed=1;}
     if(snes_netplay_needs_local_sample()) {
@@ -189,6 +254,12 @@ static void coop_netplay_pair(const char *rom) {
       unsigned owner=X2CoopRuntimeMenuOwner();
       if(owner && owner<=2 && g_ram[0x1ed9]==2)menu|=1u<<(owner-1);
       unsigned tick=snes_netplay_sim_tick();
+      if(pair_independent_probe) {
+        check(X2CoopViewsIndependent() && X2Display_PresentationSeat()==snes_netplay_local_slot(),"every online forward frame retains agreed simulation and local presentation ownership");
+        if(!owner)check(state.current==initial.current && state.anchor==initial.anchor,"online native controllers restore the actual original caller outside owner-bound menus");
+        if(tick>pair_independent_high)pair_independent_high=tick;
+        if(tick==320) {pair_independent_picture(&state,tick,guest);separated=true;}
+      }
       if(tick==431 || tick==451 || tick==471 || tick==491)
         printf("PAIR_MENU tick=%u owner=%u native=%u/%u anchor=%u zero_xy=%u,%u action=%u/%u inputs=%04x/%04x locks=%u/%u reject=%u/%02x/%02x hp=%u\n",
             tick,owner,g_ram[0x1ed9],g_ram[0x1eda],state.anchor,coop_word(state.players[zero].body+5),
@@ -206,6 +277,14 @@ static void coop_netplay_pair(const char *rom) {
       (unsigned long long)snes_netplay_rb_resim_ticks(),coop_word(state.players[0].body+5),coop_word(state.players[1].body+5),
       state.players[0].body[0x27]&127,state.players[1].body[0x27]&127,charge,beams,saber,menu);fflush(stdout);
   check(state.players[0].status==X2_COOP_ALIVE && state.players[1].status==X2_COOP_ALIVE,"both independent contexts remain alive");
+  if(pair_independent_probe) {
+    printf("PAIR_INDEPENDENT seat=%d restored_separated=%u protected_entries=%u\n",guest,pair_independent_restored,pair_independent_protected);fflush(stdout);
+    check(separated && pair_independent_restored && pair_independent_protected && g_ram[0x1fb3]==initial_lives,
+        "online independent views positively separate, restore actual history during rollback and preserve team lives");
+    for(unsigned seat=0;seat<2;++seat)check((state.players[seat].body[0x27]&127)==(initial.players[seat].body[0x27]&127) &&
+        !memcmp(state.players[seat].energy,initial.players[seat].energy,X2_COOP_ENERGY_BYTES),
+        "online separate-view free combat preserves both private HP and all nine weapon reserves");
+  }
   unsigned boss=0;
   if(zero_scene)pair_zero_finish(guest,&initial,&state);
   else if(door) {
@@ -227,6 +306,8 @@ static void coop_netplay_pair(const char *rom) {
         "both online native menus close and restore the original world owner");
   }
   snes_netplay_shutdown();snes_host_lobby_shutdown();X2NetplayShutdown();gi.netplay_mode_changed(0);
+  pair_independent_probe=false;
+  check(!X2CoopViewsIndependent() && X2Display_PresentationSeat()==-1,"online exit restores offline simulation and presentation policy");
   snes_mod_runtime_effective_set_c(plan,sizeof(plan));check(!strcmp(plan,offline),"peer restores its own offline plan");
   puts("X2 NETPLAY PAIR CHECKS PASSED");
 }

@@ -72,7 +72,10 @@ def main():
     p.add_argument("--zero-scene", type=int, choices=(1, 2), help="Replay final-Zero ownership/release/return for this entrant")
     p.add_argument("--roster", choices=("x", "zero"), default="zero", help="Host-agreed P1 character")
     p.add_argument("--cameras", choices=("unified", "independent"), default="unified")
+    p.add_argument("--independent-gameplay", action="store_true", help="Require actual separated native peer views on the existing stage1 route")
     args = p.parse_args()
+    if args.independent_gameplay and (args.cameras != "independent" or args.door_entry or args.zero_scene or args.teardown or args.plan_gate):
+        p.error("Independent gameplay requires --cameras independent and the ordinary720-tick fixture")
     if args.scene_late_ticks and not args.zero_scene:
         p.error("Scene delay ticks require the final-Zero gate")
     if args.zero_scene and (args.door_entry or args.teardown or args.plan_gate):
@@ -124,6 +127,8 @@ def main():
                        SNESRECOMP_LLE_BOUNCE="1")
             if args.fixture:
                 env["MMX2_NETPLAY_FIXTURE"] = str(args.fixture)
+            if args.independent_gameplay:
+                env["MMX2_NETPLAY_INDEPENDENT_PROBE"] = "1"
             if args.plan_gate or args.teardown:
                 donor = work / "local-zero.sfc"
                 shutil.copy2(args.x3, donor)
