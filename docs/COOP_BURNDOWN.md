@@ -7632,3 +7632,44 @@ tails. Production9929f22 and framework pins remain unchanged. No new runtime
 fix or whole-row pass. LIF-002 retains spikes/other hazards and transient floors;
 current202PASS/39I/43U=82open,64 historical OUT. Stop unchanged moving-support
 rejoin reruns and continue the distinct independent U checks before repairs.
+
+
+## E147: Native vertical reversal passes; distinct slab transition stays open
+
+Actual Windows qualification on SERVER exits0 for test-only source7c90c88,
+frozen mmx_platform_drop_7c90c88.exe SHA256
+2198ae418faf25f83e4d566ea259642262f619ac70424ef24d9a2a52a0e14fbd.
+platform-drop-support-build-result.json and platform-drop-support-server-result.json
+are0; the server log has two common completion markers and full fresh/reset/
+plugin/resume tails. Production9929f22/X2RS19/X2CC10 and pins are unchanged.
+
+Reuse the original type2C descriptor/constructor and shared carry fixture, with
+subtype0 selecting its native vertical cycle. Both actors start at its support
+height; velocity/fractions are cleared only for initial placement. Actual native
+contact, platform velocity, phases, movement, rider flags and results are not
+assigned. Read-only08:CCE7 identifies each actual top rider; already-routed
+08:CC7F counts the primary support entry against the existing native world counter.
+Both rosters traverse modes0/2/4/6: rise,16-update hold, deceleration and natural
+downward reversal. Each supplies175 actual two-rider contact samples, one native
+support/world update per tick, first downward tick145 and8 downward steps/8px.
+Both riders get exactly the platform's1px on each of those same frames; foot
+terrain is empty. Injured HP5/9, lives2 and actual first-/active-drop canonical
+rollback remain exact. Descriptor/positions bypass authored placement/approach.
+
+OBJ-004 remains U. A bounded independent focus review accepts this supported
+vertical-cycle subset but rejects whole-row closure: it does not exercise the
+distinct one-frame slab/collapse transition, its native drop/landing flags or
+landing-frame input eligibility. Preserve original landing rules without forcing
+ground flags or requiring Jump before native input becomes eligible. Stop further
+vertical-cycle repetitions and support-counter instrumentation. Counts unchanged:
+202PASS/39I/43U=82open;64 historical OUT.
+
+Two preliminary runs stop before downward evaluation on inapplicable observers,
+not product failures: f3a985c/QA6977a789391ef5a21fd3de57966287b76edfa7619d9a80223479cab5d63afb71
+uses an item-loop counter that never sees this actor; dc72f81/QA87846a4e131c819b6b1a7e1ba9a05a4f44b2bbacc74fcf170450e115081d6bc2
+uses a compiled parent entry that is not an opcode-observation boundary. Both
+build0/run1 and show mask3/same native upward carry at the initial frame. The
+qualified version reuses the existing routed support entry. Raw jobs, build/run
+results/logs and source identities remain; rejected frozen executables are
+disposable. Prepared SERVER support/runtime/ROM copies are task-only scratch,
+cleaned after qualification; owner ROMs/saves/settings/delivery are untouched.

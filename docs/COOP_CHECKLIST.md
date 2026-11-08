@@ -47,6 +47,12 @@ No complete campaign acceptance or release-ready package is claimed.
 
 ## Next implementation/evaluation queue
 
+E147 qualifies the native type2C vertical-cycle first-downward carry subset:
+both riders/both rosters,175 top-contact samples and8 same-tick drop steps,
+resources/rollback/full Windows tails pass. OBJ-004 stays U for the distinct
+one-frame slab/collapse flags and native landing-frame input rules. Stop further
+cycle repetitions/counter instrumentation; counts remain202PASS/39I/43U.
+
 E146 qualifies LIF-002 moving-support refusal for either seat/both rosters:
 128 real Select requests are refused while native carry continues, followed
 by actual static-ground admission with HP/reserves/lives and rollback retained.
@@ -287,7 +293,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **OBJ-001** (PASS) Checked type2C support carries both/either/sole riders by native delta and leaves non-riders stationary. Evidence/gap: E02; seeded descriptor, not authored placement. X1: G014,G018.
 - [x] **OBJ-002** (PASS) Spawned intro item3 claws block both/either sole seat through native side contact and one world update. Evidence/gap: E02; authored side-contact checkpoint. X1: G002,G021.
 - [ ] **OBJ-003** (U) An actual intro claw supports/carries each top rider, proving in-range contact and motion rather than map-floor height. Evidence/gap: Earlier height-only probe was not accepted. X1: G014,G015,G016.
-- [ ] **OBJ-004** (U) Actual collapsing/slab/drop frames carry both riders on the same tick without native task/return corruption. Evidence/gap: X1 one-frame drop/panic regression target. X1: G001,G020.
+- [ ] **OBJ-004** (U) Actual collapsing/slab/drop frames carry both riders on the same tick without native task/return corruption. Evidence/gap: E147 qualifies native type2C/subtype0 vertical-cycle reversal: both rosters each have175 actual top-contact samples, first downward tick145 and8 downward steps with both rider/actor displacements1/1/1, one support/world update per tick, injured HP5/9/lives2 and first-drop/active-drop canonical rollback. Full Windows fresh/reset/plugin/resume passes. Descriptor/initial support-height positions bypass placement; no motion/contact/phase result is supplied. This ordinary supported reversal does not exercise the distinct one-frame slab/collapse transition, its native drop/landing flags or landing-frame input eligibility. Those remain U; preserve original landing rules. Stop unchanged vertical-cycle/counter variants. X1: G001,G020.
 - [x] **OBJ-005** (PASS) Distinct support/contact handlers affected by co-op accept either player's natural landing, including any late-class handler that uses different routing. Evidence: E95 qualifies generic08:CC7F/CD2E with actual airborne landing/carry. E118 qualifies distinct late class45/05:87AF in the authored stage8 arena: two original X controls and both co-op seats/rosters Jump naturally54px and land after38 native world updates. Actual05:87C8 response has0 bad Y results/support04, shared floor progresses throughout, lives2 remain and four co-op landing rollback checks pass. Current Windows fresh/reset/plugin tail passes. No support/result flag or position is supplied during flight. Claw-top, collapsing, custom elevator, standable-boss and friendly-projectile contracts retain their separate rows. X1: G015,G019.
 - [ ] **OBJ-006** (U) Custom elevators keep independent boarding/rider latches. Evidence/gap: Authored caller qualification remains. X1: G014,G019.
 - [x] **OBJ-007** (PASS) Carry reaches each actual rider before camera reads and never moves a non-rider. Evidence: E95 actual native type2C construction, airborne landing and motion; both/either rider with nearby non-rider and either sole survivor through real withdrawal, both rosters.320 native camera samples show the same-frame final rider positions and exact living-party/native camera target, zero late carries/mismatches; riders move8px, non-riders0. All10 actual rollback checks and common fresh/reset/plugin tails pass. Seeded native descriptor covers the affected generic carry path; distinct claw/elevator/vehicle handlers retain their own rows. X1: G017,G018.

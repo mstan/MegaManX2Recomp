@@ -718,3 +718,15 @@ static-ground arrival controls. HP/reserves/lives, canonical rollback and full
 Windows tails pass. Spikes/other hazards and transient floors stay U. Reuse this
 evidence and stop unchanged moving-support join reruns. Counts202PASS/39I/43U
 remain82open; continue independent U before deferred repairs and final gates.
+
+
+## E147 current checkpoint
+
+Native type2C vertical-cycle first-downward carry passes both riders/rosters
+with actual contact, same-tick displacement, resources, rollback and full
+Windows tails. OBJ-004 remains U for the distinct one-frame slab/collapse
+transition, native drop/landing flags and legitimate landing-frame input.
+Record only this measured subset; stop further vertical-cycle repetitions and
+support-counter instrumentation. Do not force ground flags or require Jump
+before native eligibility. Continue a different independent native mechanism,
+preserving all deferred repairs and final gates. Counts202PASS/39I/43U=82open.
