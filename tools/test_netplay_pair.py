@@ -71,6 +71,7 @@ def main():
     p.add_argument("--scene-late-ticks", help="Three comma-separated sample ticks for real110ms guest delays")
     p.add_argument("--zero-scene", type=int, choices=(1, 2), help="Replay final-Zero ownership/release/return for this entrant")
     p.add_argument("--roster", choices=("x", "zero"), default="zero", help="Host-agreed P1 character")
+    p.add_argument("--cameras", choices=("unified", "independent"), default="unified")
     args = p.parse_args()
     if args.scene_late_ticks and not args.zero_scene:
         p.error("Scene delay ticks require the final-Zero gate")
@@ -116,6 +117,7 @@ def main():
                        MMX2_NETPLAY_PAIR_PORT=str(port),
                        MMX2_COOP_ZERO_ROM=str(args.x3),
                        MMX2_NETPLAY_PAIR_ROSTER=args.roster,
+                       MMX2_NETPLAY_PAIR_CAMERAS=args.cameras,
                        SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                        SNESRECOMP_REWIND_INTERVAL="1", MMX_REPLAY_RECORD="0",
                        SNESRECOMP_RUNAHEAD="0",

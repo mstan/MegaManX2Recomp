@@ -20,6 +20,8 @@ def main():
     parser.add_argument("--port", type=int, default=18010)
     parser.add_argument("--player1", choices=("x", "zero"), default="x")
     parser.add_argument("--view", choices=("native", "16:9", "21:9", "32:9"), default="16:9")
+    parser.add_argument("--cameras", choices=("unified", "independent"), default="unified")
+    parser.add_argument("--guest-cameras", choices=("unified", "independent"))
     parser.add_argument("--guest-player1", choices=("x", "zero"),
                         help="Give the guest a different offline preference to test host agreement")
     parser.add_argument("--guest-view", choices=("native", "16:9", "21:9", "32:9"))
@@ -78,13 +80,14 @@ def main():
             shutil.copytree(catalog, mods / "packages")
             role = args.guest_player1 if seat and args.guest_player1 else args.player1
             view = args.guest_view if seat and args.guest_view else args.view
+            cameras = args.guest_cameras if seat and args.guest_cameras else args.cameras
             (mods / "state.toml").write_text(
                 'format_version = 1\n[[shared_resource]]\n'
                 'id = "megaman-x.source.x3"\npath = ' +
                 json.dumps(str(args.x3), ensure_ascii=False) + '\n'
                 '[[feature]]\npackage_id = "megaman-x2.coop"\nid = "coop"\nenabled = false\n'
                 '[feature.values]\nplayer1 = ' + json.dumps(role) + '\nonline-view = ' +
-                json.dumps(view) + '\n', encoding="utf-8")
+                json.dumps(view) + '\nonline-cameras = ' + json.dumps(cameras) + '\n', encoding="utf-8")
             (peer / "config.ini").write_text(
                 '[General]\nAutosave=1\nDisableFrameDelay=0\n'
                 '[Graphics]\nOutputMethod=SDL-Software\nWindowScale=1\nFullscreen=0\n'
@@ -135,8 +138,10 @@ def main():
             offline = next(f for f in selected['feature'] if f['package_id'] == 'megaman-x2.coop')
             expected_role = args.guest_player1 if peer.name == 'peer1' and args.guest_player1 else args.player1
             expected_view = args.guest_view if peer.name == 'peer1' and args.guest_view else args.view
+            expected_cameras = args.guest_cameras if peer.name == 'peer1' and args.guest_cameras else args.cameras
             assert not offline['enabled'] and offline['values']['player1'] == expected_role and \
-                offline['values']['online-view'] == expected_view, "Room settings overwrote offline preferences"
+                offline['values']['online-view'] == expected_view and \
+                offline['values']['online-cameras'] == expected_cameras, "Room settings overwrote offline preferences"
             if args.expect_profile_refusal:
                 assert "execution_profile_refused" in text and "simulations=0 " in text and \
                     "RB boot digest agreed" not in text and \

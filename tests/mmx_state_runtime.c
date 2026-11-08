@@ -11,6 +11,7 @@
 #include "x2_display.h"
 #include "x2_coop_terrain.h"
 #include "x2_coop_shot_art.h"
+#include "x2_coop_view.h"
 #include "snes/interp_bridge.h"
 #include "x2_zero_animation.h"
 #include "snes/cart.h"
@@ -5108,6 +5109,7 @@ static void coop_netplay_policy_check(const char *x2_rom) {
   check(p->feature_option_get(p->ctx,package,feature,0,&option) && !strcmp(option.id,"player1") &&
         !p->feature_option_get(p->ctx,package,feature,1,&option),"offline settings hide the room-only fixed view");
   check(!p->feature_set_option(p->ctx,package,feature,"online-view","21:9"),"offline settings reject room-only view mutations");
+  check(!p->feature_set_option(p->ctx,package,feature,"online-cameras","independent"),"offline settings reject room-only camera policy mutations");
   info.netplay_mode_changed(1);char reason[512]={0};
   check(X2NetplayActive() && X2NetplayPrepare(1,reason,sizeof(reason)),"entering Netplay prepares a temporary required co-op plan");
   check(!p->feature_enable(p->ctx,package,feature,0) &&
@@ -5118,10 +5120,12 @@ static void coop_netplay_policy_check(const char *x2_rom) {
   char identity[8192];
   for(unsigned v=0;v<4;++v) {
     check(p->feature_set_option(p->ctx,package,feature,"online-view",views[v]) &&
+          p->feature_set_option(p->ctx,package,feature,"online-cameras",v&1?"independent":"unified") &&
           p->feature_set_option(p->ctx,package,feature,"player1",v&1?"zero":"x") &&
           p->commit_netplay(p->ctx,x2_rom),"online commit retains the required co-op and host choices");
     snes_mod_runtime_activate_plugins_c();
     check(X2NetplayReady(reason,sizeof(reason)),"required original X3 profile activates before network linking");
+    check(X2CoopViewsIndependent()==(bool)(v&1),"activation applies the agreed camera policy before frame0");
     for(unsigned w=0;w<3;++w) {
       static const int dw[]={960,1280,3840},dh[]={720,720,1080};
       check(X2Display_ComputeFrameWidth(dw[w],dh[w],X2Display_IsWidescreenEnabled())==widths[v],
@@ -5132,6 +5136,7 @@ static void coop_netplay_policy_check(const char *x2_rom) {
     int bytes=snes_mod_runtime_effective_set_c(identity,sizeof(identity));
     printf("co-op room identity: view=%s width=%d bytes=%d\n",views[v],widths[v],bytes);
     check(bytes>0 && bytes<(int)sizeof(identity) && strstr(identity,package) && strstr(identity,"online-view") && strstr(identity,views[v]) &&
+          strstr(identity,"online-cameras") && strstr(identity,v&1?"independent":"unified") &&
           !strstr(identity,"F:/Projects") && !strstr(identity,"F:\\Projects"),
           "room identity includes host choices while keeping donor paths local");
     RecompLauncherCModResource source;

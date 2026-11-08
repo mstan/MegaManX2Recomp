@@ -53,6 +53,20 @@ label = "21:9"
 value = "32:9"
 label = "32:9"
 
+[[option]]
+feature = "coop"
+id = "online-cameras"
+label = "Online cameras"
+description = "Unified keeps both players together. Experimental independent cameras let each player explore their own view. The host's choice applies to both players."
+type = "choice"
+default = "unified"
+[[option.choice]]
+value = "unified"
+label = "Unified"
+[[option.choice]]
+value = "independent"
+label = "Independent (Experimental)"
+
 [[resource]]
 feature = "coop"
 id = "x3-rom"

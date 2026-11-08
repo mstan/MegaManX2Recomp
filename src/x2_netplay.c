@@ -4,6 +4,7 @@
 #include "x2_coop_session.h"
 #include "x2_coop_runtime.h"
 #include "x2_display.h"
+#include "x2_coop_view.h"
 #include "mmx_replay.h"
 #include "mod_runtime.h"
 #include <stdio.h>
@@ -100,6 +101,9 @@ static int validate(void) {
   if(!view(value))return fail("Choose a fixed online view in co-op settings.");
   snes_mod_runtime_feature_option_value_c(coop,"coop","player1",role,sizeof(role));
   if(strcmp(role,"x") && strcmp(role,"zero"))return fail("Choose X or original Zero for Player 1.");
+  char cameras[24]={0};
+  snes_mod_runtime_feature_option_value_c(coop,"coop","online-cameras",cameras,sizeof(cameras));
+  if(strcmp(cameras,"unified") && strcmp(cameras,"independent"))return fail("Choose Unified or Experimental independent online cameras.");
   if((snes_mod_runtime_feature_enabled_c(wide,"widescreen")!=0)!=(strcmp(value,"native")!=0))
     return fail("The online view and widescreen selection disagree. Choose the room's online view again.");
   error[0]=0;return 1;
@@ -110,7 +114,8 @@ static void clear_error(void *ctx) {error[0]=0;if(net->clear_last_error)net->cle
 static void mode_changed(int enabled) {
   error[0]=0;
   if(!enabled) {
-    snes_mod_runtime_end_temporary_c();active=0;X2Display_SetFixedAspect(NULL);return;
+    snes_mod_runtime_end_temporary_c();active=0;X2Display_SetFixedAspect(NULL);
+    X2CoopViewsConfigure(false);X2Display_SetPresentationSeat(-1);return;
   }
   if(active)return;
   mods=snes_mod_runtime_launcher_provider_c();
@@ -134,7 +139,7 @@ static int set_enabled(void *ctx,const char *pkg,int enabled) {
 static int feature_get(void *ctx,int index,RecompLauncherCModFeature *out) {
   if(!mods->feature_get(ctx,index,out))return 0;
   if(!strcmp(out->package_id,coop)) {
-    if(!active)--out->option_count;
+    if(!active)out->option_count-=2;
     else if(!out->has_error)snprintf(out->status,sizeof(out->status),"Required for two-player netplay (development)");
   }
   if(active && !strcmp(out->package_id,wide))out->hidden=1;
@@ -144,7 +149,7 @@ static int option_get(void *ctx,const char *pkg,const char *fid,int index,Recomp
   if(!active && !strcmp(pkg,coop)) {
     int visible=0;
     for(int i=0;mods->feature_option_get(ctx,pkg,fid,i,out);++i) {
-      if(!strcmp(out->id,"online-view"))continue;
+      if(!strcmp(out->id,"online-view") || !strcmp(out->id,"online-cameras"))continue;
       if(visible++==index)return 1;
     }
     return 0;
@@ -158,6 +163,8 @@ static int set_option(void *ctx,const char *pkg,const char *fid,const char *opti
     if(!mods->feature_set_option(ctx,pkg,fid,option,value))return 0;
     return apply_wide();
   }
+  if(!strcmp(pkg,coop) && !strcmp(option,"online-cameras") && !active)
+    return fail("Open Netplay to choose the room's cameras.");
   return mods->feature_set_option(ctx,pkg,fid,option,value);
 }
 static int commit_netplay(void *ctx,const char *rom) {return validate() && mods->commit(ctx,rom);}
@@ -197,7 +204,12 @@ int X2NetplayPrepare(int from_lobby,char *reason,size_t capacity) {
 }
 int X2NetplayApplyView(void) {
   char value[32]={0};
-  return !active || (view(value) && X2Display_SetFixedAspect(value));
+  if(!active){X2CoopViewsConfigure(false);X2Display_SetPresentationSeat(-1);return 1;}
+  if(!view(value) || !X2Display_SetFixedAspect(value))return 0;
+  char cameras[24]={0};
+  if(!snes_mod_runtime_feature_option_value_c(coop,"coop","online-cameras",cameras,sizeof(cameras)) ||
+      (strcmp(cameras,"unified") && strcmp(cameras,"independent")))return 0;
+  X2CoopViewsConfigure(!strcmp(cameras,"independent"));return 1;
 }
 int X2NetplayReady(char *reason,size_t capacity) {
   if(active && X2CoopSessionReady() && validate()) {
@@ -222,6 +234,7 @@ int X2NetplayApplyView(void) {return 1;}
 #endif
 void X2NetplayBeforeFrame(void) {
 #if defined(SNESRECOMP_NET)
+  X2Display_SetPresentationSeat(X2NetplayActive() && snes_netplay_active()?snes_netplay_local_slot():-1);
   if(X2NetplayActive() && snes_netplay_active() && !save_sandbox) {
     RtlSetSaveRoot(snes_netplay_local_slot()==0?"saves/netplay-x2-host":"saves/netplay-x2-guest");
     RtlEnsureSaveDir();save_sandbox=1;
@@ -233,4 +246,5 @@ void X2NetplayShutdown(void) {
 #if defined(SNESRECOMP_NET)
   if(save_sandbox) {RtlSetSaveRoot(NULL);save_sandbox=0;}
 #endif
+  X2Display_SetPresentationSeat(-1);X2CoopViewsConfigure(false);
 }

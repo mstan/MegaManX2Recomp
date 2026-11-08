@@ -1,5 +1,6 @@
 #include "x2_coop_session.h"
 #include "x2_coop_runtime.h"
+#include "x2_coop_view.h"
 #include <stdio.h>
 #include <string.h>
 extern uint8_t g_ram[0x20000];
@@ -16,7 +17,7 @@ bool X2CoopSessionEnable(const char *rom,unsigned role,char *error,size_t size) 
 }
 bool X2CoopSessionDisable(void) {
   if(assets && !X2CoopRuntimeDetach())return false;
-  X2ZeroAssetsFree(assets);assets=NULL;return true;
+  X2ZeroAssetsFree(assets);assets=NULL;X2CoopViewsConfigure(false);return true;
 }
 bool X2CoopSessionReady(void) {return assets && X2CoopRuntimeAttached();}
 bool X2CoopSessionAssetIdentity(uint8_t digest[32]) {

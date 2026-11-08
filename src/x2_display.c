@@ -5,6 +5,10 @@
 
 #include "widescreen.h"
 static int fixed_width;
+static int presentation_seat=-1;
+void X2Display_SetPresentationSeat(int seat){presentation_seat=seat>=0 && seat<2?seat:-1;}
+int X2Display_PresentationSeat(void){return presentation_seat;}
+int X2Display_SimulationMargin(void){return g_ws_active?g_ws_extra+32:0;}
 bool X2Display_SetFixedAspect(const char *aspect) {
   if(!aspect)fixed_width=0;
   else if(!strcmp(aspect,"native"))fixed_width=256;

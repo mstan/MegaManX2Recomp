@@ -10,8 +10,8 @@ import re
 
 MARKER='/*X2-COOP*/'
 ENTRY=re.compile(r'RecompReturn bank_([0-9A-Fa-f]{2})_([0-9A-Fa-f]{4})_M[01]X[01]\(CpuState \*cpu\) \{')
-TARGETS={0:{0x851e,0x8549,0xce73,0xcf80,0xcfa1,0xcfc3,0xd008,0xd02d,0xd0a0,0xd0c2,0xd107,0xd124,0xd1c1,0xd1e3,0xd3f9,0xd42a,0xd49c,0xd859,0xdddc,0xde9e,0xdebd,
-            0x9f3e,0xe52e,0xc331,0xa195},
+TARGETS={0:{0x851e,0x8549,0xce73,0xcf80,0xcfa1,0xcfc3,0xd008,0xd02d,0xd0a0,0xd0c2,0xd107,0xd124,0xd3f9,0xd42a,0xd49c,0xd859,0xdddc,0xde9e,0xdebd,
+            0x9f3e,0xe52e,0xc331,0xa195,0xdc50,0xdce9,0xd813,0xd834,0xd15a,0xd17c,0xd1c1,0xd1e3,0xda97},
          1:{0x892b,0x8dd4,0x8e1e,0x9cfd,0x9eeb,0xd822,0xdf49,0xdfc8,0xe126},
          2:{0xa000,0xa0f8,0xac19,0xad36},
          3:{0x8000,0x8128},
@@ -21,6 +21,10 @@ TARGETS={0:{0x851e,0x8549,0xce73,0xcf80,0xcfa1,0xcfc3,0xd008,0xd02d,0xd0a0,0xd0c
             0xc232,0xd752,0xd79a,0xd865,0xd963,0xda28,0xda72,0xda9b},
          0x29:{0x930b,0x9660,0xba6f},
          0x2a:{0xc87b}}
+# These boundaries are unnecessary for the default unified simulation. The
+# large-actor outer entries D1C1/D1E3 also serve actual capture ownership and
+# remain ordinary co-op routes in the combined implementation.
+INDEPENDENT_TARGETS={0:{0xdc50,0xdce9,0xd813,0xd834,0xd15a,0xd17c,0xda97}}
 
 def apply(source):
     output=[]
@@ -36,7 +40,12 @@ def apply(source):
                 raise ValueError('Missing native controller prologue')
             pending=int(entry[1],16)<<16|int(entry[2],16)
         if pending and 'g_cpu_entry_s[g_recomp_stack_top - 1] = _entry_s;' in line:
-            output.append(f'  {MARKER} {{ extern bool X2CoopControllerRoutingEnabled(void); if (X2CoopControllerRoutingEnabled()) {{ RecompReturn r = interp_tier_dispatch_bank_miss(cpu, 0x{pending:06x}u, _entry_s, _hrv); RecompStackPop(); return r; }} }}\n')
+            condition='X2CoopControllerRoutingEnabled()'
+            declarations='extern bool X2CoopControllerRoutingEnabled(void);'
+            if (pending & 65535) in INDEPENDENT_TARGETS.get((pending>>16)&127,set()):
+                condition+=' && X2CoopViewsIndependent()'
+                declarations+=' extern bool X2CoopViewsIndependent(void);'
+            output.append(f'  {MARKER} {{ {declarations} if ({condition}) {{ RecompReturn r = interp_tier_dispatch_bank_miss(cpu, 0x{pending:06x}u, _entry_s, _hrv); RecompStackPop(); return r; }} }}\n')
             pending=0;count+=1
     if pending:
         raise ValueError('Missing native controller prologue')

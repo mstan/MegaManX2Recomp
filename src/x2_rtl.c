@@ -15,6 +15,7 @@
 #include "mmx_replay.h"
 #include "x2_coop_runtime.h"
 #include "x2_coop_session.h"
+#include "x2_display.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -762,6 +763,7 @@ void X2DrawPpuFrame(void) {
   if(palette)memcpy(g_ppu->cgram+144,draw_colors+144,16*sizeof(uint16_t));
   if(hud)for(unsigned i=0;i<16;++i) {original_hud[i]=g_ppu->oam[i*2];g_ppu->oam[i*2]=(g_ppu->oam[i*2]&255)|0xe000;}
   if(pilot>=0) {original_pilot=g_ppu->oam[pilot*2];g_ppu->oam[pilot*2]=(original_pilot&255)|0xe000;}
+  bool independent=X2Display_BeginIndependentFrame(g_ppu);
   /* Presentation only. IRQs are serviced inside RunOneFrameOfGame while the
    * bridge advances the beam — never mutate g_cpu here. */
   SimpleHdma hdma_chans[8];
@@ -770,7 +772,10 @@ void X2DrawPpuFrame(void) {
     SimpleHdma_Init(&hdma_chans[ch], &g_dma->channel[ch]);
 
   for (int line = 0; line <= 224; line++) {
-    ppu_runLine(g_ppu, line);
+    if(independent) {
+      ppu_runLineState(g_ppu,line);
+      X2Display_DrawIndependentLine(g_ppu,line);
+    } else ppu_runLine(g_ppu, line);
     for (int ch = 0; ch < 8; ch++)
       SimpleHdma_DoLine(&hdma_chans[ch]);
   }

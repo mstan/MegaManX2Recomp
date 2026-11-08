@@ -36,6 +36,8 @@ static void coop_netplay_pair(const char *rom) {
   bool refuse=plan_gate && !strcmp(plan_gate,"refuse");
   check(!plan_gate || refuse || !strcmp(plan_gate,"agree"),"peer plan gate is bounded");
   const char *expected=getenv("MMX2_NETPLAY_PAIR_ROSTER");if(!expected)expected="zero";
+  const char *cameras=getenv("MMX2_NETPLAY_PAIR_CAMERAS");if(!cameras)cameras="unified";
+  check(!strcmp(cameras,"unified") || !strcmp(cameras,"independent"),"peer camera policy is bounded");
   check(!strcmp(expected,"x") || !strcmp(expected,"zero"),"peer roster is one supported character assignment");
   unsigned roster=!strcmp(expected,"zero")?X2_COOP_ZERO:X2_COOP_X,zero=roster==X2_COOP_ZERO?0:1;
   unsigned door=getenv("MMX2_NETPLAY_PAIR_DOOR")?(unsigned)atoi(getenv("MMX2_NETPLAY_PAIR_DOOR")):0;
@@ -67,7 +69,8 @@ static void coop_netplay_pair(const char *rom) {
   const RecompLauncherCNetplayCallbacks *np=gi.netplay;
   const RecompLauncherCModProvider *mods=gi.mods;
   if(!guest)check(mods->feature_set_option(mods->ctx,coop,"coop","player1",expected) &&
-      mods->feature_set_option(mods->ctx,coop,"coop","online-view","21:9"),"host selects the requested original roster and fixed view");
+      mods->feature_set_option(mods->ctx,coop,"coop","online-view","21:9") &&
+      mods->feature_set_option(mods->ctx,coop,"coop","online-cameras",cameras),"host selects the requested roster, fixed view and camera policy");
   if(!teardown)np->set_player_name(np->ctx,guest?"GuestTest":"HostTest");
   int port=atoi(getenv("MMX2_NETPLAY_PAIR_PORT"));check(port>1024 && port<65534,"private pair port valid");
   const char *host=getenv("MMX2_NETPLAY_PAIR_HOST");if(!host || !*host)host="127.0.0.1";
@@ -103,6 +106,9 @@ static void coop_netplay_pair(const char *rom) {
   }
   check(launch.enabled && launch.local_slot==guest && launch.max_slots==2,"lobby maps each peer to its own seat");
   char role[16],view[32],reason[256];
+  char agreed_cameras[24];
+  check(snes_mod_runtime_feature_option_value_c(coop,"coop","online-cameras",agreed_cameras,sizeof(agreed_cameras)) &&
+        !strcmp(agreed_cameras,cameras),"real waiting room adopts host camera policy before frame0");
   check(snes_mod_runtime_feature_option_value_c(coop,"coop","player1",role,sizeof(role)) && !strcmp(role,expected) &&
         snes_mod_runtime_feature_option_value_c(coop,"coop","online-view",view,sizeof(view)) && !strcmp(view,"21:9"),
         "real waiting room adopts the host roster and view before commit");

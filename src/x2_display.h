@@ -14,6 +14,15 @@ bool X2Display_IsWidescreenActive(void);
 int X2Display_GetCurrentFrameWidth(void);
 /* A room fixes simulation width before frame0. NULL restores adaptive view. */
 bool X2Display_SetFixedAspect(const char *aspect);
+/* Presentation identity is local and never enters simulation decisions. */
+void X2Display_SetPresentationSeat(int seat);
+int X2Display_PresentationSeat(void);
+int X2Display_SimulationMargin(void);
+struct Ppu;
+/* Native scanout state still advances once per line. The independent view
+ * resolves the two retail world streams without replacing guest resources. */
+bool X2Display_BeginIndependentFrame(struct Ppu *ppu);
+void X2Display_DrawIndependentLine(struct Ppu *ppu,int line);
 
 typedef struct X2DisplayViewport {
   int x, y, width, height;

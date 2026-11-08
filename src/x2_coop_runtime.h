@@ -1,5 +1,6 @@
 #pragma once
 #include "x2_coop_controller.h"
+#include "x2_coop_shot_art.h"
 
 /* Gameplay integration checkpoint. Caller supplies a context for the current
  * machine and verified owner-imported assets. Before gameplay, ownership stays
@@ -33,6 +34,12 @@ bool X2CoopRuntimeRenderPalette(uint16_t colors[256]);
 bool X2CoopRuntimeHasHud(void);
 /* Draw-only native intro helmet replacement; restore this OAM word after scanout. */
 int X2CoopRuntimeHiddenPilot(void);
+const X2CoopContext *X2CoopRuntimeVisibleContext(void);
+bool X2CoopRuntimePresentationView(unsigned seat,int *x,int *y);
+typedef struct X2CoopWorldDraw {uint8_t address[2],body[32],owner;} X2CoopWorldDraw;
+typedef struct X2CoopWorldDrawList {uint8_t count;X2CoopWorldDraw actors[128];} X2CoopWorldDrawList;
+const X2CoopWorldDrawList *X2CoopRuntimeVisibleWorld(void);
+const X2ShotArt *X2CoopRuntimeVisibleShotArt(unsigned seat);
 /* Current-build snapshot suffix, including suspended native passes. An active
  * state requires the matching roster and verified resources already attached. */
 size_t X2CoopRuntimeStateSize(void);
