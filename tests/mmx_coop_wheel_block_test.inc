@@ -4,6 +4,10 @@
  * No projectile, collision tile, destruction flag or retirement is supplied. */
 enum { COOP_WHEEL_CELLS=8*16 };
 static unsigned coop_wheel_hold_y,coop_wheel_hold_x;
+static unsigned coop_wheel_cell(unsigned x,unsigned y) {
+  unsigned screen=g_ram[0xe800+(y>>8)*32+(x>>8)];
+  return 0x2800+((screen*512+((y&240)<<1)+((x&240)>>3))&65535);
+}
 static void coop_wheel_map(uint8_t out[COOP_WHEEL_CELLS]) {
   for(unsigned y=0;y<16;++y)for(unsigned x=0;x<8;++x)
     out[y*8+x]=(uint8_t)X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,1328+x*16,880+y*16);
@@ -70,12 +74,17 @@ static void coop_wheel_terrain_check(void) {
     printf("Native Wheel legal standing: stock=%u roster=%u lane=%u clear=%u camera=%u,%u\n",stock,coop_context.players[0].character,lane,clear,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     printf("Native Wheel ground prerequisite: stock=%u roster=%u lane=%u settled=%u action=%02x/%02x ground=%02x xy=%u,%u foot_class=%02x\n",stock,coop_context.players[0].character,lane,settled,body[2],body[3],body[0x2b],coop_word(body+5),coop_wheel_hold_y,X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_word(body+5),coop_wheel_hold_y+17));
     check(settled<120 && (body[0x2b]&4) && clear && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63],"original physics supplies legal clear standing before real Wheel input");
-    unsigned blocks[16]={0},block_count=0;
+    unsigned blocks[16]={0},block_cells[16],block_words[16],block_map[16],block_count=0;
     for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+10]==0x64 && g_ram[d+11]==0x1e && coop_word(g_ram+d+8)>=888 && coop_word(g_ram+d+8)<=1000 &&
         (coop_word(g_ram+d+5)==1384 || coop_word(g_ram+d+5)==1400)) {check(block_count<16,"native block targets remain bounded");blocks[block_count++]=d;}
     check(block_count>0,"actual native record streaming supplies intact breakable column actors before Fire");
     for(unsigned i=0;i<block_count;++i) {
       unsigned d=blocks[i];check((g_ram[d+0x27]&127)==2,"each actual native block starts with original2HP");
+      unsigned bx=coop_word(g_ram+d+5),by=coop_word(g_ram+d+8);
+      block_cells[i]=coop_wheel_cell(bx,by);block_words[i]=coop_word(g_ram+block_cells[i]);
+      block_map[i]=(((by&~15u)-880)/16)*8+((bx&~15u)-1328)/16;
+      check(block_map[i]<COOP_WHEEL_CELLS,"actual block cell lies inside the measured native column");
+      for(unsigned prior=0;prior<i;++prior)check(block_cells[i]!=block_cells[prior],"native breakable records identify distinct world cells");
       printf("Native Wheel actual block: stock=%u roster=%u lane=%u slot=%04x xy=%u,%u HP=%u box=%04x\n",stock,coop_context.players[0].character,lane,d,coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,coop_word(g_ram+d+0x20));
     }
     uint8_t start[COOP_WHEEL_CELLS],after[COOP_WHEEL_CELLS];coop_wheel_map(start);
@@ -118,13 +127,29 @@ static void coop_wheel_terrain_check(void) {
     printf("Native Wheel terrain decision: stock=%u roster=%u caster=%u lane=%u active=%u classes=%016llx first=%u changed=%u opened=%u retired=%u reserve=%04x/%04x lives=%u/%u locks=%02x/%02x\n",stock,coop_context.players[0].character,caster,lane,active,(unsigned long long)classes,first,changed,opened,retired,before,remaining,g_ram[0x1fb3],lives,g_ram[0x1f24],g_ram[0x1f63]);
     printf("Native Wheel projectile span: stock=%u roster=%u lane=%u center_x=%u..%u center_y=%u..%u initial_hurt_half_height=9\n",stock,coop_context.players[0].character,lane,wheel_left,wheel_right,wheel_low,wheel_high);
     printf("Native Wheel block decision: roster=%u lane=%u blocks=%u/%u first_destroy=%u HP=%u/%u active=%u/%u other_active=%u other_retired=%u\n",coop_context.players[0].character,lane,block_count,destroyed,first_destroy,g_ram[blocks[0]+0x27]&127,g_ram[blocks[1]+0x27]&127,g_ram[blocks[0]],g_ram[blocks[1]],other_active,other_retired);
+    /* Original02:D218 fatal path calls08:CBE5: CC3C selects this cell and
+     * CBF4..CBF9 increments its descriptor exactly once. Disappearance alone
+     * is not destruction, and two Wheels may change each other's routes. */
+    bool response=true;unsigned consumed=0;
+    for(unsigned i=0;i<block_count;++i) {
+      unsigned d=blocks[i],dead=!g_ram[d] || g_ram[d+10]!=0x64 || !(g_ram[d+0x27]&127);
+      unsigned word=coop_word(g_ram+block_cells[i]);consumed+=dead;
+      response=response && word==(uint16_t)(block_words[i]+dead) && after[block_map[i]]==(dead?0:start[block_map[i]]);
+      if(dead || word!=block_words[i])printf("Native Wheel block response: stock=%u roster=%u lane=%u slot=%04x dead=%u cell=%04x descriptor=%04x/%04x collision=%02x/%02x\n",stock,coop_context.players[0].character,lane,d,dead,block_cells[i],block_words[i],word,start[block_map[i]],after[block_map[i]]);
+    }
+    for(unsigned cell=0;cell<COOP_WHEEL_CELLS;++cell)if(after[cell]!=start[cell]) {
+      bool named=false;for(unsigned i=0;i<block_count;++i)if(block_map[i]==cell)named=true;
+      response=response && named && start[cell]!=0 && after[cell]==0;
+    }
+    printf("Native Wheel source-response decision: stock=%u roster=%u lane=%u consumed=%u opened=%u matched=%u\n",stock,coop_context.players[0].character,lane,consumed,opened,response);
+    check(response && consumed==opened,"each actual native block removal clears exactly its own cell with one original descriptor increment");
     if(!lane)check(!changed && !active && !destroyed,"neutral original control leaves the actual breakable actors and terrain intact");
     else {
       check(active && (classes&(1ull<<10)),"actual native Fire emits the ordinary Spin Wheel without a supplied shot");
       check(destroyed && first_destroy && opened && first && retired && before>remaining,"original Wheel genuinely opens the terrain and retires with real reserve debit");
       if(stock) {memcpy(native_final,after,sizeof(native_final));native_cost=before-remaining;}
       else {
-        bool terrain=true;for(unsigned i=0;i<COOP_WHEEL_CELLS;++i)if(lane==2 || (!native_final[i] && initial[i]))terrain=terrain && after[i]==native_final[i];
+        bool terrain=true;if(lane==2)for(unsigned i=0;i<COOP_WHEEL_CELLS;++i)terrain=terrain && after[i]==native_final[i];
         check(terrain && before-remaining==native_cost && g_ram[0x1fb3]==lives,"co-op Wheel retains native destruction, retirement, reserve and team lives");
         if(lane==3) {
           other_energy=(caster^1)==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[caster^1].energy;
