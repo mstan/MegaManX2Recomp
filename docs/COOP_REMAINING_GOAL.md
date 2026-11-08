@@ -730,3 +730,17 @@ Record only this measured subset; stop further vertical-cycle repetitions and
 support-counter instrumentation. Do not force ground flags or require Jump
 before native eligibility. Continue a different independent native mechanism,
 preserving all deferred repairs and final gates. Counts202PASS/39I/43U=82open.
+
+
+## E148 current checkpoint
+
+Fixed1384,943 is retired from every slide/standing-gate attempt: original X
+and dash heads also sample solid34, so no usable roof positive or Zero result
+exists. E137 still qualifies join refusal in solid obstruction, not usable
+low-ceiling clearance. Keep LIF-002 low ceilings and ZER-011/025/026 unverified.
+X1's original-Zero slide rules remain required; the X2 source lead alone is
+not a new defect. Probe removed; exact E147 test bed/qualified artifact reused.
+Stop further variants of this point and support tooling. Counts202PASS/39I/43U
+remain82open. SERVER's owned about8.9MB runtime/ROM fixture folder is retained
+for ongoing Windows qualification, with ownership/identity metadata; remove it
+when no longer needed. All deferred repairs and dependent final gates remain.

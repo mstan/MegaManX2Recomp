@@ -113,7 +113,7 @@ not 82 additional tasks or X2 passes. Each maps to stable acceptance IDs below.
 | G078 | Background maps/CHR resources bind per source span/view through pans, not stale previous-view resources. | [7e55826](https://github.com/mstan/MegaManXSNESRecomp/commit/7e55826), [976f590](https://github.com/mstan/MegaManXSNESRecomp/commit/976f590), [5640b0d](https://github.com/mstan/MegaManXSNESRecomp/commit/5640b0d) | `NET-030` | Independent X2 raster binding remains. |
 | G079 | Boss actor turnover/death must not retain stale per-player hurt protection or suppress legitimate survivor damage. | [3c7e8c7](https://github.com/mstan/MegaManXSNESRecomp/commit/3c7e8c7), [71843b5](https://github.com/mstan/MegaManXSNESRecomp/commit/71843b5), `beads-s6r3` | `DMG-005`, `DMG-008` | E54 qualifies actual survivor boss damage; E59 qualifies both native hurt directions and death-during-recoil/blink continuity. Broader boss/force/route checks remain open. |
 | G080 | Weapon-get demonstrations own original actor/input/projectile pools after any previous personal weapon selection. | [63ba29e](https://github.com/mstan/MegaManXSNESRecomp/commit/63ba29e), [docs/coop-port.md](https://github.com/mstan/MegaManXSNESRecomp/blob/8a1806c1fa2ce53a9a82f22e3ff0ef1c9825579c/docs/coop-port.md) | `SCN-015` | E20 source-backed non-applicable to ordinary X2 stage clears: common00:99E8 goes directly to password00:9A0D without a weapon-use demo. Actual native/co-op password pixels, rollback and continuation match on both rosters/OSes. Applicable normal capsule streams pass E16-E19; secret capsule remains in SCN-015. |
-| G081 | Stopped-slide resume and moving/wall-stopped turnaround restore signed speed, direction and native collision behavior. | [b7e3178](https://github.com/mstan/MegaManXSNESRecomp/commit/b7e3178), [f77a4bd](https://github.com/mstan/MegaManXSNESRecomp/commit/f77a4bd), [9ef56e5](https://github.com/mstan/MegaManXSNESRecomp/commit/9ef56e5) | `ZER-025`, `ZER-026`, `ZER-027` | E63 qualifies ordinary native hurt/charge retention/cancellation against frozen X1; dedicated X2 slide/turn tests remain. |
+| G081 | Stopped-slide resume and moving/wall-stopped turnaround restore signed speed, direction and native collision behavior. | [b7e3178](https://github.com/mstan/MegaManXSNESRecomp/commit/b7e3178), [f77a4bd](https://github.com/mstan/MegaManXSNESRecomp/commit/f77a4bd), [9ef56e5](https://github.com/mstan/MegaManXSNESRecomp/commit/9ef56e5) | `ZER-025`, `ZER-026`, `ZER-027` | E63 qualifies ordinary native hurt/charge retention/cancellation against frozen X1. E148 confirms original-Zero slide applicability but rejects the fixed roof because original X/dash are obstructed too; dedicated valid X2 slide/turn tests remain. |
 | G082 | Original attacks must obey native fire locks; opening pause must not erase Start during an active saber. | [f655b5e](https://github.com/mstan/MegaManXSNESRecomp/commit/f655b5e), [docs/zero-port.md](https://github.com/mstan/MegaManXSNESRecomp/blob/8a1806c1fa2ce53a9a82f22e3ff0ef1c9825579c/docs/zero-port.md) | `NAT-009`, `RES-014`, `ZER-006`, `ZER-012`, `ZER-028`, `WPN-030` | Extension-only features excluded; native lock and original-saber menu semantics still apply. |
 
 ## Scope differences: do not blindly port
@@ -369,3 +369,11 @@ resources and actual rollback, with full Windows tails. It does not establish
 a one-frame slab/collapse transition, native drop/landing flags or landing-frame
 input eligibility. Bounded independent review retains OBJ-004 U and original
 landing rules. Stop unchanged cycle/counter variants; counts remain82open.
+
+
+E148 corrects G012/G029/G081's E137 source boundary: its real requests prove
+solid-obstruction join refusal, not usable low-ceiling or slide clearance.
+Corrected native ceiling semantics still yield solid34 at original X, Zero
+and dash heads. Neither Zero nor its standing transition is reached. Stop
+this point; original-Zero slide rules remain unverified without a valid native
+positive. Test bed restored to E147, no new I/pass/count change.

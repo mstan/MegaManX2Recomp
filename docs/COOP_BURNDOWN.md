@@ -7673,3 +7673,40 @@ qualified version reuses the existing routed support entry. Raw jobs, build/run
 results/logs and source identities remain; rejected frozen executables are
 disposable. Prepared SERVER support/runtime/ROM copies are task-only scratch,
 cleaned after qualification; owner ROMs/saves/settings/delivery are untouched.
+
+
+## E148: Solid obstruction is not a valid low-roof slide control
+
+Native Windows standing-gate attempts ba6aa70/
+d30baeb4e76e9ba93558c2449d979a19c3049361e6f10a55a19f1d433c163cc7 and
+118351c/f283f7a0f901243b208a73e62172f040a54d27c4a53adc3896bd6977621579f0
+both build0/run1 before Zero. The corrected second run samples x1378/1384/1390
+at fixed body1384,943: X headY928, Zero headY920 and dash headY934 all read
+class34, with native floor34 and cleared script locks. A genuine original
+Right Dash already runs14/01/B045 after1 update, but its target clearance is
+invalid. No original standing positive, Zero comparison or gameplay defect.
+
+The first predicate incorrectly included13; exact native ceiling table08:D044
+maps13 to D351/no collision,33..3D to D0DC/solid and3E/3F to solid damage
+handlers. Correcting that mismatch leaves this source solid. Read-only original
+X1 G081 fixes apply to original Zero's retained slide. X2's native9CEC/BA72
+end selects action20, whose9D85 controller sets A153; this remains a source
+lead without a valid gameplay counterexample. Native ceiling probes use the
+second rectangle, offsets+6 minus+8; future clearance must match native physics.
+
+A bounded independent focus review retains E137's64-request-per-seat/roster
+join refusal, resources/lives and rollback where no safe placement exists.
+Correct its earlier low-ceiling wording: it does not prove usable under-roof
+clearance, traversal or standing-versus-dash behavior. LIF-002 valid low ceilings
+and ZER-011/025/026 remain U. Stop this point for every slide/standing-gate
+variant. Retire the unused probe in91af01a; runtime tests match qualified
+E147/d6ec5dd exactly, and the known qualified7c90c88 QA artifact is restored
+without claiming a new build/run. Counts202PASS/39I/43U=82open unchanged.
+
+Raw roof-gate{,-ceiling}-{build,server} logs/results/jobs and source history
+remain. Both rejected local/SERVER frozen executables and transferred support
+ZIP are removed with exact identity/running/containment guards. About8.9MB of
+owned reusable runtime/private copied ROM fixtures remains on SERVER at
+G:/Temp/Codex/mmx2-coop-qa-server, with owner.json/support-manifest.json for
+ongoing Windows qualification; clean it when no longer needed. No owner ROM,
+save, settings or delivery change; production9929f22 and pins remain unchanged.
