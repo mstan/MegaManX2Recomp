@@ -276,10 +276,17 @@ static void coop_visit_register(void) {
 static void coop_visit_walk(unsigned input,unsigned tick,bool stock,unsigned caster) {
   unsigned pad=input|((tick%48)<16?SNES_PAD_B:0);coop_view_native_step(pad<<(stock?0:caster*12),stock);
 }
+static void coop_visit_sample(bool stock,unsigned caster) {
+  if(stock){coop_retry_sample();return;}
+  /* A non-anchor X reaches this record in his own authored view. Retain the
+   * original decoder and exact visible rectangle without moving native WRAM. */
+  X2CoopView view=X2CoopViewsForPlayer(g_ram,&coop_context,caster,false);
+  coop_retry_sample_view(view.x,view.y);
+}
 static bool coop_visit_approach(bool stock,unsigned caster,CoopRetryRecord reference) {
   coop_retry_wanted=reference.rom;coop_retry_record=(CoopRetryRecord){0};
-  for(unsigned tick=0;tick<300 && !coop_retry_record.rom;++tick){coop_retry_sample();if(!coop_retry_record.rom)coop_visit_walk(SNES_PAD_RIGHT,tick,stock,caster);}
-  coop_retry_sample();
+  for(unsigned tick=0;tick<300 && !coop_retry_record.rom;++tick){coop_visit_sample(stock,caster);if(!coop_retry_record.rom)coop_visit_walk(SNES_PAD_RIGHT,tick,stock,caster);}
+  coop_visit_sample(stock,caster);
   if(!coop_retry_record.rom) {
     unsigned flag=reference.ram;const X2CoopViewState *history=X2CoopViewsState();
     X2CoopView views[2]={X2CoopViewsForPlayer(g_ram,&coop_context,0,false),X2CoopViewsForPlayer(g_ram,&coop_context,1,false)};

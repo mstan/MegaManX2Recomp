@@ -2,19 +2,22 @@
 typedef struct CoopRetryRecord {unsigned rom,ram,slot,kind,sub,x,y;} CoopRetryRecord;
 static CoopRetryRecord coop_retry_record,coop_retry_reference[2];
 static unsigned coop_retry_wanted,coop_retry_bad;
-static void coop_retry_sample(void) {
+static void coop_retry_sample_view(int camera_x,int camera_y) {
   if(coop_retry_record.rom)return;
   for(unsigned d=0xd18;d<0x10d8;d+=64) {
     unsigned flag=coop_word(g_ram+d+12);if(!g_ram[d] || flag<0xf800 || flag>0xfffa || !(g_ram[flag]&1))continue;
     /* Native DC50/DCE9's five-byte WRAM entry is flag,Y,ROM29 pointer.
      * The stream stores its exact address in the allocated object's +0C. */
-    int sx=(int)coop_word(g_ram+d+5)-(int)coop_word(g_ram+0x1e5d),sy=(int)coop_word(g_ram+d+8)-(int)coop_word(g_ram+0x1e60);
+    int sx=(int)coop_word(g_ram+d+5)-camera_x,sy=(int)coop_word(g_ram+d+8)-camera_y;
     if(!g_ram[d+14] || sx<32 || sx>224 || sy<32 || sy>192)continue;
     unsigned record=coop_word(g_ram+flag+3);if(record<0x8000 || (coop_retry_wanted && record!=coop_retry_wanted))continue;
     size_t off=0x29u*32768u+(record&32767u);if(off+7>g_snes->cart->romImageSize)continue;const uint8_t *r=g_snes->cart->rom+off;
     if(r[3]!=g_ram[d+10] || r[4]!=g_ram[d+11])continue;
     coop_retry_record=(CoopRetryRecord){record,flag,d,r[3],r[4],coop_word(r+5)&8191,coop_word(r+1)&8191};break;
   }
+}
+static void coop_retry_sample(void) {
+  coop_retry_sample_view((int)coop_word(g_ram+0x1e5d),(int)coop_word(g_ram+0x1e60));
 }
 /* Ordinary P2 world ownership is reached by a real P1 withdrawal. A P1
  * ground rejoin restores P1 ownership; do not manufacture a two-body owner. */
