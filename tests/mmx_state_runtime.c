@@ -3651,7 +3651,9 @@ static unsigned coop_platform_join_seen;
 static unsigned coop_platform_drop_slot,coop_platform_drop_contacts,coop_platform_drop_updates,coop_platform_drop_seen;
 static void coop_platform_drop_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_platform_drop_slot || cpu->D!=coop_platform_drop_slot)return;
-  if((pc&65535)==0xdc95)++coop_platform_drop_updates;
+  /* This support entry is already routed by production co-op. The compiled
+   * parent actor entry is not an opcode-observation boundary. */
+  if((pc&65535)==0xcc7f)coop_platform_drop_updates+=coop_context.current==coop_context.anchor;
   else coop_platform_drop_contacts|=1u<<coop_context.current;
 }
 static void coop_platform_drop_check(unsigned d) {
@@ -3696,7 +3698,7 @@ static void coop_platform_check(void) {
   bool join_check=getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL;
   bool drop=getenv("MMX2_PLATFORM_DROP_PROBE")!=NULL;
   if(drop)check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_platform_drop_observe) &&
-      interp_bridge_add_pre_opcode_hook(0x07dc95,coop_platform_drop_observe),"native drop observes actual original top contacts and actor updates");
+      interp_bridge_add_pre_opcode_hook(0x08cc7f,coop_platform_drop_observe),"native drop observes actual original top contacts and support updates");
   if(timing)check(interp_bridge_add_pre_opcode_hook(0x00dea1,coop_platform_camera_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00deac,coop_platform_camera_observe),"platform observes actual native horizontal camera reads");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
