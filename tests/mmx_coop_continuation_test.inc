@@ -32,3 +32,141 @@ static void coop_continuation_sample(uint8_t *state,size_t rs,unsigned tick,unsi
     coop_world_updates=observed;free(saved);free(expected);free(actual);
   }
 }
+
+/* A requested native opcode boundary, not a sampled frame-clock accident.
+ * No snapshot is taken on the callback's C stack. */
+static unsigned coop_suspend_target,coop_suspend_pass,coop_suspend_seen[2],coop_suspend_armed;
+static unsigned coop_suspend_hits,coop_suspend_rejected;
+static uint8_t *coop_suspend_state;static size_t coop_suspend_size;
+static const uint32_t coop_suspend_pcs[]={0x089430,0x08d752,0x00d42a,0x08cc7f,0x08cc7f};
+static unsigned coop_suspend_flag(unsigned target,const uint8_t *state) {
+  const uint8_t *p=state+8+X2CoopContextSize();
+  if(!target)return p[24];
+  if(target<4)return p[26+(target+1)*27+26];
+  p+=26+5*27+12;return p[31]?p[26]:0;
+}
+static void coop_suspend_observe(CpuState *cpu,uint32_t pc) {
+  (void)cpu;
+  if(!coop_suspend_armed || (pc&0x7fffff)!=coop_suspend_pcs[coop_suspend_target])return;
+  if(X2CoopRuntimeStateSave(coop_suspend_state,coop_suspend_size)!=coop_suspend_size)return;
+  unsigned pass=coop_suspend_flag(coop_suspend_target,coop_suspend_state);
+  if(!pass || (coop_suspend_pass && pass!=coop_suspend_pass))return;
+  ++coop_suspend_hits;
+  if(X2NativeRequestSuspend())coop_suspend_armed=0;else ++coop_suspend_rejected;
+}
+static uint64_t coop_suspend_picture(void) {
+  uint64_t hash=UINT64_C(14695981039346656037);unsigned width=256+2*g_ppu->extraLeftRight;
+  for(unsigned y=0;y<224;++y)for(unsigned x=0;x<width*4;++x) {
+    hash^=g_ppu->renderBuffer[y*g_ppu->renderPitch+x];hash*=UINT64_C(1099511628211);
+  }
+  return hash;
+}
+static void coop_suspend_pcm(const char *path,uint64_t start) {
+  AudioTraceStats end;audio_trace_get_stats(&end);uint64_t actual,count;
+  check(end.produced>=start && !audio_trace_dump_wav(path,(int64_t)start,end.produced>start?end.produced-start:1,&actual,&count) &&
+      actual==start && count==end.produced-start,"finite native frame retains its complete actual muted PCM");
+}
+static bool coop_suspend_pcm_same(const char *golden,const char *prefix,const char *suffix) {
+  FILE *a=fopen(golden,"rb");if(!a)return false;bool equal=!fseek(a,44,SEEK_SET);uint8_t x[4096],y[4096];
+  const char *parts[]={prefix,suffix};
+  for(unsigned part=0;part<2 && equal;++part) {
+    FILE *b=fopen(parts[part],"rb");if(!b) {equal=false;break;}equal=!fseek(b,44,SEEK_SET);
+    while(equal) {size_t count=fread(y,1,sizeof(y),b);equal=fread(x,1,count,a)==count && !memcmp(x,y,count);if(count<sizeof(y))break;}
+    equal=equal && !ferror(b);fclose(b);
+  }
+  equal=equal && fgetc(a)==EOF && !ferror(a);fclose(a);return equal;
+}
+static void coop_native_suspend_check(void) {
+  const size_t cap=2u*1024u*1024u;
+  uint8_t *source=malloc(cap),*ready=malloc(cap),*start=malloc(cap),*pending=malloc(cap),*expected=malloc(cap),*actual=malloc(cap);
+  coop_suspend_size=X2CoopRuntimeStateSize();coop_suspend_state=malloc(coop_suspend_size);
+  check(source && ready && start && pending && expected && actual && coop_suspend_state,"finite native continuation buffers allocate");
+  size_t sn=RtlRollbackSaveToMemory(source,cap);check(sn,"finite native continuation preserves its original source");
+  /* Reuse E02/E87's real stage1 enemy approach; do not supply a contact.
+   * Existing qualified class39/item12 constructors provide the two distinct
+   * support descriptors. Their actual native results remain unsupplied. */
+  coop_enemy=0;
+  for(unsigned tick=0;tick<300 && !coop_enemy;++tick) {
+    for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
+    frame(SNES_PAD_RIGHT|(SNES_PAD_RIGHT<<12));
+  }
+  check(coop_enemy && g_ram[coop_enemy],"finite native contact reuses the actual authored first damaging enemy");
+  unsigned solid=0,item_slot=0;
+  for(unsigned d=0xd18;d<0x10d8;d+=64)if(!g_ram[d]) {solid=d;break;}
+  for(unsigned d=0x1518;d<0x1818;d+=48)if(!g_ram[d]) {item_slot=d;break;}
+  check(solid && item_slot,"finite support source has two free native descriptors");
+  memset(g_ram+solid,0,64);g_ram[solid]=1;g_ram[solid+10]=0x39;
+  coop_place(g_ram+solid,coop_word(g_ram+X2_COOP_BODY+5)+32,coop_word(g_ram+X2_COOP_BODY+8)-128);
+  memset(g_ram+item_slot,0,48);g_ram[item_slot]=1;g_ram[item_slot+10]=0x12;coop_place(g_ram+item_slot,160,892);
+  frame(0);
+  check(coop_word(g_ram+solid+0x20)==0xd164 && coop_word(g_ram+item_slot+0x20)==0xe6ba,
+      "actual native constructors supply the qualified solid and small-platform rectangles");
+  size_t rn=RtlRollbackSaveToMemory(ready,cap);check(rn,"finite native source saves after real initialization");
+  for(unsigned target=0;target<5;++target) {
+    check(interp_bridge_add_pre_opcode_hook(coop_suspend_pcs[target],coop_suspend_observe),"finite native observer follows the existing ownership callback");
+    for(unsigned pass=1;pass<=(target==2?1u:2u);++pass) {
+      check(RtlRollbackLoadFromMemory(ready,rn),"finite native case restores the same actual initialized source");
+      coop_suspend_target=target;coop_suspend_pass=target==2?0:pass;coop_suspend_armed=1;
+      coop_suspend_hits=coop_suspend_rejected=0;
+      size_t bn=0;unsigned attempts=0,frame_before=0,input=SNES_PAD_Y|(SNES_PAD_RIGHT<<12)|(1u<<30);
+      AudioTraceStats audio;uint64_t prefix_start=0;
+      for(;attempts<8 && !X2NativeFramePending(NULL);++attempts) {
+        bn=RtlRollbackSaveToMemory(start,cap);check(bn,"uninterrupted comparison saves the actual next-frame source");
+        audio_trace_get_stats(&audio);prefix_start=audio.produced;
+        frame_before=snes_frame_counter;RtlRunFrame(input);
+        if(!X2NativeFramePending(NULL))CaptureSimulationFrame(1);
+      }
+      printf("Finite native prerequisite: roster=%u target=%u requested_pass=%u bound_hits=%u rejected=%u pending=%u attempts=%u\n",
+          coop_context.players[0].character,target,pass,coop_suspend_hits,coop_suspend_rejected,X2NativeFramePending(NULL),attempts);fflush(stdout);
+      check(X2NativeFramePending(NULL) && !coop_suspend_armed && snes_frame_counter==frame_before && X2NativeSnapshotAllowed(),
+          "actual requested native boundary returns fully unwound without publishing or counting an unfinished frame");
+      check((interp_bridge_lle_resume_pc()&0x7fffff)!=coop_suspend_pcs[target],
+          "native execution advances beyond the entry opcode before suspension so the ownership hook cannot execute twice");
+      check(X2CoopRuntimeStateSave(coop_suspend_state,coop_suspend_size)==coop_suspend_size &&
+          coop_suspend_flag(target,coop_suspend_state) && X2CoopRuntimeStateValid(coop_suspend_state,coop_suspend_size),
+          "returned suspension retains an actual valid bound controller/contact/draw/solid/item pass");
+      printf("Finite native capture: roster=%u target=%u requested_pass=%u observed_pass=%u pc=%06x CPU=%02x:%04x S=%04x frame=%u attempts=%u\n",
+          coop_context.players[0].character,target,pass,coop_suspend_flag(target,coop_suspend_state),coop_suspend_pcs[target],g_cpu.PB,
+          (unsigned)interp_bridge_lle_resume_pc()&65535,g_cpu.S,frame_before,attempts);
+      size_t pn=RtlRollbackSaveToMemory(pending,cap);check(pn,"returned pending hardware frame saves its native cursor and timing");
+      const char *prefix=getenv("MMX2_NATIVE_SUSPEND_PREFIX");check(prefix!=NULL,"finite native evidence reuses the existing QA directory");
+      char golden[1024],partial[1024],sliced[1024];
+      snprintf(golden,sizeof(golden),"%s.r%u-t%u-p%u-original.wav",prefix,coop_context.players[0].character,target,pass);
+      snprintf(partial,sizeof(partial),"%s.r%u-t%u-p%u-prefix.wav",prefix,coop_context.players[0].character,target,pass);
+      snprintf(sliced,sizeof(sliced),"%s.r%u-t%u-p%u-sliced.wav",prefix,coop_context.players[0].character,target,pass);
+      coop_suspend_pcm(partial,prefix_start);
+      /* Malformed pending deadlines must reject before any live write. */
+      size_t gn=RtlSaveSnapshotToMemory(actual,cap),guest=RtlSnapshotGuestSize(NULL);
+      check(gn>guest+80,"pending title state carries the explicit current-build frame chunk");
+      actual[guest+64]^=1;
+      check(!RtlLoadSnapshotFromMemory(actual,gn) && X2NativeFramePending(NULL),"invalid pending hardware deadline rejects before state mutation");
+      actual[guest+64]^=1;size_t unchanged=RtlSaveSnapshotToMemory(expected,cap);
+      same(actual,gn,expected,unchanged,"rejected pending-frame state preserves the complete live machine");
+      check(RtlRollbackLoadFromMemory(start,bn),"uninterrupted native baseline restores its exact frame source");
+      audio_trace_get_stats(&audio);uint64_t audio_start=audio.produced;
+      frame(input&0xffffff);for(unsigned tick=0;tick<8;++tick)frame(tick<4?SNES_PAD_Y:0);
+      size_t en=RtlNetplaySnapshotToMemory(expected,cap);uint64_t picture=coop_suspend_picture();
+      coop_suspend_pcm(golden,audio_start);
+      for(unsigned replay=0;replay<2;++replay) {
+        check(RtlRollbackLoadFromMemory(pending,pn),"finite native rollback restores its actual pending hardware frame");
+        if(replay) {
+          gn=RtlSaveSnapshotToMemory(actual,cap);check(gn && RtlLoadSnapshotFromMemory(actual,gn),"pending native frame also restores through the ordinary current-build save path");
+        }
+        audio_trace_get_stats(&audio);audio_start=audio.produced;
+        /* Incoming inputs cannot replace the saved inputs halfway through
+         * this hardware frame. The next complete frame accepts its new pad. */
+        RtlRunFrame(SNES_PAD_SELECT|(SNES_PAD_START<<12));
+        check(!X2NativeFramePending(NULL) && snes_frame_counter==frame_before+1,"resumed slice completes the same frame exactly once");
+        CaptureSimulationFrame(1);for(unsigned tick=0;tick<8;++tick)frame(tick<4?SNES_PAD_Y:0);
+        size_t an=RtlNetplaySnapshotToMemory(actual,cap);
+        same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),"sliced native frame retains its complete uninterrupted canonical future");
+        check(coop_suspend_picture()==picture,"sliced native frame retains the actual uninterrupted composed picture");
+        coop_suspend_pcm(sliced,audio_start);
+        check(coop_suspend_pcm_same(golden,partial,sliced),"actual prefix plus resumed native PCM exactly matches the uninterrupted hardware frame and future");
+      }
+      coop_suspend_seen[coop_context.players[0].character]|=1u<<(target*2+pass-1);
+    }
+  }
+  check(RtlRollbackLoadFromMemory(source,sn),"finite native continuation restores untouched source gameplay");
+  free(source);free(ready);free(start);free(pending);free(expected);free(actual);free(coop_suspend_state);coop_suspend_state=NULL;
+}

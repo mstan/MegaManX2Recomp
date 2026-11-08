@@ -8,6 +8,13 @@ struct SaveLoadInfo;
 
 /* Whole-program LLE bring-up driver. See x2_rtl.c. */
 void RunOneFrameOfGame(void);
+/* Request one genuine instruction-boundary suspension from a native opcode
+ * callback. Only the main bridge can accept it; interrupt handlers finish RTI.
+ * RtlRunFrame returns with all host calls unwound. Snapshot only after that
+ * return, then call RtlRunFrame to finish the same frame with saved inputs. */
+bool X2NativeRequestSuspend(void);
+bool X2NativeFramePending(uint32_t *inputs);
+bool X2NativeSnapshotAllowed(void);
 void X2DrawPpuFrame(void);
 void X2RomLoaded(void);
 void X2HardwareReset(void);

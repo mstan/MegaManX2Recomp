@@ -49,7 +49,20 @@ static uint32_t s_lle_resume_pc = 0;
 static unsigned s_lle_host_frames = 0;
 static bool s_lle_extra_loaded = false;
 static bool s_execution_loaded;
+static uint64_t s_pending_start,s_pending_end,s_current_end,s_suspend_deadline;
+static uint32_t s_pending_inputs;
+static bool s_executing,s_main_bridge;
 static void x2_patch_ws_interp_obj_windows(void);
+bool X2NativeFramePending(uint32_t *inputs) {
+  if(inputs) {if(s_pending_end)*inputs=s_pending_inputs;else s_pending_inputs=*inputs;}
+  return s_pending_end!=0;
+}
+bool X2NativeSnapshotAllowed(void) {return !s_executing;}
+bool X2NativeRequestSuspend(void) {
+  if(!s_main_bridge || s_suspend_deadline || g_cpu.master_cycles+1>=s_current_end)return false;
+  s_suspend_deadline=g_cpu.master_cycles+1;
+  interp_bridge_set_master_deadline(s_suspend_deadline);return true;
+}
 
 /* Read a 16-bit CPU vector out of bank $00's vector table. */
 static uint32_t x2_read_vector_pc24(uint16_t vec_addr) {
@@ -96,11 +109,12 @@ static int x2_boot_log_enabled(void) {
 }
 
 void RunOneFrameOfGame(void) {
+  const bool resuming=s_pending_end!=0;
   /* Generated bodies route viewport constants through X2WsObjWin*.
    * Interpreter fallbacks fetch the original ROM bytes, so mirror the same
    * dynamic constants into the private runtime ROM copy before either tier
    * runs this frame. */
-  x2_patch_ws_interp_obj_windows();
+  if(!resuming)x2_patch_ws_interp_obj_windows();
 
   if (!s_lle_did_reset) {
     cpu_state_init(&g_cpu, g_ram);
@@ -111,16 +125,18 @@ void RunOneFrameOfGame(void) {
     s_lle_host_frames = 0;
   }
 
-  const uint64_t frame_end =
-      g_cpu.master_cycles + (uint64_t)kX2MasterClocksPerFrame;
+  const uint64_t frame_start=resuming?s_pending_start:g_cpu.master_cycles;
+  const uint64_t frame_end=resuming?s_pending_end:
+      g_cpu.master_cycles+(uint64_t)kX2MasterClocksPerFrame;
+  s_pending_start=s_pending_end=0;s_current_end=frame_end;s_executing=true;
 
   /* Hardware NMI is gated by NMITIMEN — firing before the game arms it
    * corrupts the SEI boot window. */
-  if (s_lle_host_frames > 0 && g_snes->nmiEnabled) {
+  if (!resuming && s_lle_host_frames > 0 && g_snes->nmiEnabled) {
     g_snes->inNmi = true;
     x2_run_nmi(frame_end);
   }
-  X2CoopRuntimeLatchFrame();
+  if(!resuming)X2CoopRuntimeLatchFrame();
 
   /* Slice cap: a backstop, not the loop's normal exit. The exit is the master
    * deadline. Sized so the deadline is reachable even when each slice is short
@@ -131,7 +147,9 @@ void RunOneFrameOfGame(void) {
   while (g_cpu.master_cycles < frame_end && slices < kMaxSlices) {
     slices++;
     interp_bridge_set_master_deadline(frame_end);
+    s_main_bridge=true;
     (void)interp_bridge_run_until_quiescent(&g_cpu, s_lle_resume_pc);
+    s_main_bridge=false;
     interp_bridge_set_master_deadline(0);
     s_lle_resume_pc = interp_bridge_lle_resume_pc();
 
@@ -146,12 +164,16 @@ void RunOneFrameOfGame(void) {
      * tens of frames ahead of the deadline). */
     if (g_snes->inIrq && !g_cpu._flag_I) {
       x2_run_interrupt(0xFFEE, frame_end);
-      continue;
+      if(!s_suspend_deadline)continue;
     }
     /* WAI means "sleep until the next interrupt" — end the host frame so the
      * leading NMI on the next RtlRunFrame wakes it one vblank later. */
     if (interp_bridge_lle_took_wai())
       break;
+    if(s_suspend_deadline && g_cpu.master_cycles>=s_suspend_deadline && g_cpu.master_cycles<frame_end) {
+      s_pending_start=frame_start;s_pending_end=frame_end;
+      s_suspend_deadline=s_current_end=0;s_executing=false;return;
+    }
     /* Otherwise the bridge returned because its quiescence detector saw a poll
      * loop, NOT because the frame is over. Keep slicing until the master
      * deadline: the guest may be polling something that only changes as master
@@ -173,6 +195,7 @@ void RunOneFrameOfGame(void) {
     }
   }
 
+  s_suspend_deadline=s_current_end=0;s_pending_inputs=0;s_executing=false;
   s_lle_host_frames++;
 
   if (x2_boot_log_enabled() &&
@@ -797,12 +820,22 @@ typedef struct X2LleSaveChunk {
   uint64_t master_cycles;
   uint32_t host_frames;
   uint32_t ws_extra;
+  uint64_t frame_start,frame_end;
+  uint32_t frame_inputs,reserved;
 } X2LleSaveChunk;
+_Static_assert(sizeof(X2LleSaveChunk)==80,"X2 finite-frame state layout");
+static bool x2_frame_chunk_valid(const X2LleSaveChunk *c) {
+  if(c->reserved || c->resume_pc24>0xffffffu)return false;
+  if(!c->frame_end)return !c->frame_start && !c->frame_inputs;
+  return c->resume_pc24 && c->frame_end>c->frame_start &&
+      c->frame_end-c->frame_start==kX2MasterClocksPerFrame &&
+      c->master_cycles>=c->frame_start && c->master_cycles<c->frame_end;
+}
 
 void X2StateSaveExtra(SaveLoadInfo *sli) {
   X2LleSaveChunk c;
   memset(&c, 0, sizeof(c));
-  c.magic = kX2LleSaveMagic + 3;
+  c.magic = kX2LleSaveMagic + 4;
   c.resume_pc24 = s_lle_resume_pc;
   c.A = g_cpu.A; c.X = g_cpu.X; c.Y = g_cpu.Y; c.S = g_cpu.S; c.D = g_cpu.D;
   c.DB = g_cpu.DB; c.PB = g_cpu.PB; c.P = g_cpu.P;
@@ -817,6 +850,7 @@ void X2StateSaveExtra(SaveLoadInfo *sli) {
   /* The next native tick uses this margin for its object spawn windows.
    * Presentation derives the following margin after that simulation tick. */
   c.ws_extra = g_ws_active ? (uint32_t)g_ws_extra : 0;
+  if(s_pending_end) {c.frame_start=s_pending_start;c.frame_end=s_pending_end;c.frame_inputs=s_pending_inputs;}
   sli->func(sli, &c, sizeof(c));
   RtlSaveExecutionState(sli);
   size_t n=X2CoopRuntimeStateSize();uint8_t *coop=malloc(n);
@@ -831,7 +865,7 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   memset(&c, 0, sizeof(c));
   sli->func(sli, &c, sizeof(c));
   s_execution_loaded = false;
-  if (c.magic != kX2LleSaveMagic + 3 || c.ws_extra > kWsExtraMax) {
+  if (c.magic != kX2LleSaveMagic + 4 || c.ws_extra > kWsExtraMax || !x2_frame_chunk_valid(&c)) {
     fprintf(stderr,
             "[x2_rtl] save extra: bad magic $%08X — ignoring LLE chunk\n",
             (unsigned)c.magic);
@@ -851,6 +885,8 @@ void X2StateLoadExtra(SaveLoadInfo *sli, uint32_t version) {
   g_cpu.ram = g_ram;
   s_lle_resume_pc = c.resume_pc24 & 0xFFFFFFu;
   s_lle_host_frames = c.host_frames;
+  s_pending_start=c.frame_start;s_pending_end=c.frame_end;s_pending_inputs=c.frame_inputs;
+  s_suspend_deadline=s_current_end=0;s_main_bridge=s_executing=false;
   g_ws_extra = (int)c.ws_extra;
   g_ws_active = c.ws_extra != 0;
   s_lle_extra_loaded = true;
@@ -879,7 +915,7 @@ void X2OnStateLoaded(uint32_t version) {
   if (s_lle_extra_loaded) {
     /* Frame-zero captures precede the first RESET. Keep that cold cursor
      * distinct from a machine that has executed a guest frame. */
-    s_lle_did_reset = s_lle_host_frames != 0;
+    s_lle_did_reset = s_lle_host_frames != 0 || s_pending_end != 0;
   } else {
     /* Snapshot carries WRAM/PPU but no LLE cursor — cold boot rather than
      * splice mid-game WRAM onto a RESET PC. */
@@ -890,6 +926,7 @@ void X2OnStateLoaded(uint32_t version) {
             "[x2_rtl] state loaded without LLE chunk — cold booting\n");
   }
   s_lle_extra_loaded = false;
+  if(s_pending_end)x2_patch_ws_interp_obj_windows();
 }
 bool X2StatePreflight(const void *data,size_t size) {
   size_t n=X2CoopRuntimeStateSize();
@@ -897,10 +934,12 @@ bool X2StatePreflight(const void *data,size_t size) {
   size_t guest=RtlSnapshotGuestSize(&version);
   if(!data || size<n+sizeof(X2LleSaveChunk)+guest)return false;
   memcpy(header,data,sizeof(header));memcpy(&chunk,(const uint8_t *)data+guest,sizeof(chunk));
-  if(header[1]!=version || chunk.magic!=kX2LleSaveMagic+3 || chunk.ws_extra>kWsExtraMax)return false;
+  if(header[1]!=version || chunk.magic!=kX2LleSaveMagic+4 || chunk.ws_extra>kWsExtraMax || !x2_frame_chunk_valid(&chunk))return false;
   return X2CoopRuntimeStateValid((const uint8_t *)data+size-n,n);
 }
 static void x2_reset_execution_clock(void) {
+  s_pending_start=s_pending_end=s_current_end=s_suspend_deadline=0;
+  s_pending_inputs=0;s_main_bridge=s_executing=false;
   /* X2 boots its RESET vector with a new CPU clock, unlike hosts whose soft
    * reset keeps a monotonic clock. Rebase the shared pacing anchors at that
    * same boundary, before the first opcode can observe the old machine. */

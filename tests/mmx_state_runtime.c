@@ -4981,6 +4981,7 @@ static void coop_native_check(unsigned roster) {
     bool overlap_visual_focus=getenv("MMX2_OVERLAP_VISUAL_PROBE")!=NULL;
     bool render_replay_focus=getenv("MMX2_RENDER_REPLAY_PROBE")!=NULL;
     bool independent_focus=getenv("MMX2_INDEPENDENT_VIEW_PROBE")!=NULL;
+    bool suspend_focus=getenv("MMX2_NATIVE_SUSPEND_PROBE")!=NULL;
     bool dash_art_focus=getenv("MMX2_DASH_ART_PROBE")!=NULL;
     bool stage_reset_focus=getenv("MMX2_STAGE_RESET_PROBE")!=NULL;
     bool retry_scan_focus=getenv("MMX2_RETRY_SCAN_PROBE")!=NULL;
@@ -5000,7 +5001,7 @@ static void coop_native_check(unsigned roster) {
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
     bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
     bool intro_finish_focus=getenv("MMX2_INTRO_FINISH_PROBE")!=NULL;
-    bool focused=independent_focus || silk_focus || intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=suspend_focus || independent_focus || silk_focus || intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -5051,6 +5052,7 @@ static void coop_native_check(unsigned roster) {
     }
     if(refill_focus || pickup_focus)coop_pickup_check();
     if(zero_audio_focus)coop_zero_audio_check(zero);
+    if(suspend_focus)coop_native_suspend_check();
     if(burner_focus)coop_burner_owner_check();
     if(silk_focus)coop_silk_item_check();
     if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
@@ -5344,6 +5346,8 @@ int main(int argc,char **argv) {
         else check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       }
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
+      if(getenv("MMX2_NATIVE_SUSPEND_PROBE"))check(coop_suspend_seen[0]==991 && coop_suspend_seen[1]==991,
+          "both rosters retain every requested actual controller/contact/draw/solid/item suspension and its complete canonical/picture/PCM future");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
       if(getenv("MMX2_MINE_OWNER_PROBE")) {check(!coop_mine_owner_bad,"native Mine creator input and lifecycle match controls in both rosters");check(coop_mine_terrain_positive==3,"original and co-op Mines genuinely reach native terrain response");}
       if(getenv("MMX2_FIRST_CONTACT_PROBE"))check(!coop_first_return_missing,"native first-contact caller A/V results survive owner projection");

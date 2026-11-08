@@ -9,6 +9,7 @@ const RtlGameInfo kX2GameInfo = {
   .initialize = &X2RomLoaded,
   .frame_begin = &MmxReplayBegin,
   .frame_end = &MmxReplayEnd,
+  .frame_pending = &X2NativeFramePending,
   .run_frame = &RunOneFrameOfGame,
   .draw_ppu_frame = &X2DrawPpuFrame,
   .save_name_prefix = "save",
@@ -16,5 +17,6 @@ const RtlGameInfo kX2GameInfo = {
   .state_load_extra = &X2StateLoadExtra,
   .on_state_loaded = &X2OnStateLoaded,
   .snapshot_preflight = &X2StatePreflight,
+  .snapshot_allowed = &X2NativeSnapshotAllowed,
   .hardware_reset = &X2HardwareReset,
 };
