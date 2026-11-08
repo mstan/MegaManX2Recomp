@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 235 passed, 49 open**
-(13 acceptance items awaiting known repairs; 36 partial/unverified).
+**284 co-op acceptance items: 236 passed, 48 open**
+(12 acceptance items awaiting known repairs; 36 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -32,7 +32,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 14 | 1 | 0 | 1 |
 | LIF: Enrollment, withdrawal and restart | 17 | 16 | 1 | 0 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 15 | 3 | 1 | 2 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 16 | 2 | 0 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 0 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 26 | 7 | 4 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
@@ -43,7 +43,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 24 | 6 | 5 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **235** | **49** | **13** | **36** |
+| **Total** | **284** | **236** | **48** | **12** | **36** |
 
 ## Next implementation/evaluation queue
 
@@ -62,7 +62,8 @@ and active-effect switch refusal. E176 qualifies NET-029 creator simulation
 views and the corrected C3 timing profile. E177 qualifies VIS-014 lifecycle
 effects and NET-027 independent fallen/living/captured targeting.
 E178 qualifies CAM-013 actual physical independent LAN and NET-025 native
-visit history in both rosters. Current235PASS/13I/36U=49open.
+visit history in both rosters. E179 qualifies full native armor fidelity.
+Current236PASS/12I/36U=48open.
 E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
@@ -201,7 +202,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **VIS-006** (PASS) Keep the approved four HP/weapon columns, original badges and empty buster columns. Evidence/gap: E02 X1: G041.
 - [x] **VIS-007** (PASS) Partial/full HP pixels match the native20-case reference. Evidence/gap: E02 X1: G041.
 - [x] **VIS-008** (PASS) All eight personal weapon meters/icons match native pixels after real selection changes. Evidence/gap: E02 X1: G041.
-- [ ] **VIS-009** (I) Native X armor parts retain art, visibility, priority/alignment through arrivals and pause fades. Evidence: E83 genuinely earned native leg armor08 draws in detached original and both X-owned roster scenes (mask4,12 draw calls). Actual90-frame X withdrawal/36-frame return gives Zero world ownership when X is P2: private armor stays initialized/visible mask4, but all native armor draw requests disappear and remain absent after either actual personal menu. Captures confirm missing armored boots. P1 X retains them. Actual return/menu rollback passes. Deferred world-owner armor draw defect; full source pixels/parts/facings/arrival/fade fidelity remains after repair. Later earned-armor native Windows gate art3-earned-armor-windows finishes0/full tails with the repaired P2 native draw visibility. Complete part/facing/arrival/fade pixel fidelity is still pending; no whole-row acceptance follows. X1: G028,G076.
+- [x] **VIS-009** (PASS) Native X armor parts retain art, visibility, priority/alignment through arrivals and pause fades. E178 native38 genuinely earned head/leg controls finish0/two markers/full tails: original native body18 and auxiliary5F pixels, both acquired/returned facings, allfive native formation poses and both actual menu fades match with private resources and rollback. E179 native41/sourceed0652d/engine4237 additionally qualifies full head plus allthree overlapping auxiliary parts in both X seats. Earlier armor bits0F are explicit rendering prerequisites after a genuine award; actual stage loader/C335 initializes body18/parts5D..5F and native draws mask7, with no auxiliary/art/pose/phase/draw result seed. Allfive original native poses3E..42/both actual inherited facings have zero different pixels/order;12-frame acquired/returned/either-menu palette/brightness samples and composed/canonical rollback/resources/lives pass. Production4c8530b restores earned transport layers in native0,2,1 order within one priority2 plane. Full-profile setup waits for both actual idle controllers; both rosters reach417 updates. Native41 SHA899522904a1031ebe1bc41110dbea81ac6fd7d00a6e0a4d734e4b471b05fdfe8; child0/two markers/full tails. No additional award acceptance is inferred from the rendering prerequisites. X1: G028,G076.
 - [x] **VIS-010** (PASS) Dash sparks/flames use original art, follow their creator and survive other-body uploads. E172 native27/source889ceb7/engine91301ef3 qualifies both creators, facings and rosters with quiet and actual counterpart Run/Fire lanes: native class0B retains9 updates/8 visible samples, exact80-frame models/pixels, creator tags, actual native/private submissions, full retirement and private HP/reserves/lives. Existing native updater ownership routing and real body partial-CHR capture preserve the creator's flame through other-body requests/uploads; imported Zero body art remains separate. Independent original OAM/VRAM/CGRAM is compared with actual DMA-visible private submissions through the real PPU compositor. Empty/missing submissions still fail. Active/late rollback, full baseline/continuation/render/independent regressions pass; both-marker/full fresh/reset/plugin/resume tails finish0. Reuse E82 unchanged native class31 dust. X1: G031,G034.
 - [x] **VIS-011** (PASS) All charged-beam kinds and growth/flight/retirement poses preserve partial DMA/inherited bottom-row tiles. E169 native21/source34e970a/engine91301ef3 qualifies actual partial class01, unarmored and armed full class03, and class1D/group54 follow-up in both facings and both X seats: each96-frame native model matches and no composed picture differs. Actual late native shot/linked auxiliary submissions use creator CHR and global native order; independently decoded original Cx4/OAM/live-VRAM supplies the reference. Full baseline, finite continuation, render-purity and independent-view regressions finish0/two markers/full fresh/reset/plugin/resume tails; real PPU overlap component covers both creator orders. E91 retained short-upload/growth coverage and E92's independently checked parent/two-child palette/order are reused. X1: G032.
 - [x] **VIS-012** (PASS) Reused shot slots ignore stale DMA pointers until native animation consumes the new pose request. Evidence/gap: E11; real charged-shot retirement/allocation, both seats/rosters, nine native weapon selections, 12-frame comparison on Windows/Linux. X1: G033.
@@ -777,3 +778,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E177:** VIS-014 and NET-027 pass on frozen native34/source8ba31aa/engine4237, SHAeaf67ed040a7f11552f1ecbe8297a234e8ecef091222e08ed38fe50f1ff3c8e1. Both jobs child0/two markers/full tails; actual charge withdrawal and genuine closer-fallen native-AI choices retain private resources and rollback. Current-profile two-physical-Windows unified LAN also passes both rosters. Desktop shows all600/601 presentations and steady59.8807fps after60 warm-up frames; startup-inclusive wrapper averages miss59fps and remain recorded, so no REL-012 closure is taken here. E176 visit classification is corrected: original fully passes; co-op's apparent second-departure actor is an unrelated native child reusing stale+0C. Native35 diagnostic and native36 test correction are retained as failed jobs; its stream-constructor observation still needs correction. Armor formation first-facing pixels match allfive poses, but complete facing/roster/fade acceptance remains open. Counts233PASS/15I/36U=51open;284active/64OUT.
 
 - **E178:** CAM-013 and NET-025 pass with actual independent physical LAN and both-roster native visit controls respectively. Current235PASS/13I/36U=49open;284active/64OUT. Native38 head/leg armor jobs also finish0/two markers/full tails with exact both-facing formation/return/fade pixels; VIS-009 stays I while the distinct multiple-auxiliary overlap case is qualified. Native39 machine source rejects its original normal-world prerequisite (mode4/0, action0C/06, zero CE73 updates through16 hardware frames); this is not a timing or product failure verdict. Exact identities and limits are in COOP_BURNDOWN E178.
+
+- **E179:** VIS-009 passes by combining actual earned head/leg controls with the native full-prior-progress overlap case, allparts/bothrosters/facings/formation/return/fade/resources/rollback. Native41/sourceed0652d/engine4237 SHA899522904a1031ebe1bc41110dbea81ac6fd7d00a6e0a4d734e4b471b05fdfe8, child0/two markers/full fresh-reset-plugin-resume tails. Earlier full-mode source admitted P2X before survivingZero control; requiring actual both-body idle/control readiness resolves it without weakening facing/pixel checks. Weather reaches genuine state8 but rejects its position/camera approach; palette source rejects before real grounding/P2 enrollment; Crystal source starts action0E, freshFire has no observed entry, then recovers to0A with no new edge. These original setup failures remain unqualified, not product defects/passes. Current236PASS/12I/36U=48open;284active/64OUT.

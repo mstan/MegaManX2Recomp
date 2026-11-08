@@ -9358,3 +9358,71 @@ health, camera or success seed is introduced; actual normal/alive original
 readiness must be established before the earned ledge decision. OBJ-008 stays U.
 
 No human-ready package, owner handoff, shared pin merge or release is claimed.
+
+
+## E179: Full native armor fidelity qualifies
+
+Native41/sourceed0652de71e2d82288f73f53363472edc1fa6950, engine4237fa37,
+frozenSHA899522904a1031ebe1bc41110dbea81ac6fd7d00a6e0a4d734e4b471b05fdfe8,
+batch41-armor-full finishes child0/two common markers/full fresh-reset-plugin-
+resume tails on Windows SERVER. E178 native38's genuinely earned head01/leg08
+controls remain accepted. One additional combined profile supplies earlier
+armor bits0F solely as an explicit rendering prerequisite after a genuine08
+award; this does not claim all four awards. Actual co-op stage loader/C335 must
+initialize native body18 and allthree visible5D..5F parts before the existing
+strict visual gate; no auxiliary/art/pose/phase/result is supplied. The earned
+source/award is restored afterward.
+
+Both X seats reach actual both-player idle/control readiness at417 updates.
+Actual original detached drawing requests allthree auxiliary parts (mask7).
+Allfive original arrival poses3E..42, both source/inherited arrival facings,
+full overlapping pixels/order/priority/alignment and composed rollback match.
+Each12-frame acquired and actual-return body sample matches both facings;
+either genuine personal-menu return positively changes native palette/display
+brightness and remains exact. Both private7-bit HP/all18 meter bytes, shared
+lives and original grant survive. Production4c8530b's native head18/three-part
+transport rendering in0,2,1 order within the existing priority2 plane is now
+qualified for the distinct simultaneous-overlap case. Together with accepted
+actual head/leg mechanisms, VIS-009 passes. No new cache/state format or native
+AI/frame replay was added by this rendering repair.
+Current236PASS/12I/36U=48open;284active/64 historical OUT unchanged.
+
+The first full-mode native40/7251a5c run passed X-first completely, but its
+Zero-first source was accepted at404 updates with primary Zero still eligible
+for native arrival. Facing input to that surviving source was premature. Test
+276fc81/ed0652d requires both actual native bodies to reach idle/control rather
+than merely the already-idle P2 X. Native41 records both directions actually
+consumed (native actions0200/0100), source facings0/64 and successful full
+lifecycle in both rosters. Mandatory both-facing, original pixel, resource and
+rollback checks stay unchanged; no tick extension, action or facing seed.
+
+The same native41 build evaluates three independently justified prerequisites:
+
+- Authored weather: stage2 record29:DAE5 type1/class19 really reaches native
+  state8/4 after the selected body-region approach. The original approach then
+  rejects at128 calls: reference bodyY768, native camera1024/768 cannot yet
+  show bodyX1648. This is not the old clear-weather absence and supplies no
+  composition/owner/width pass. Native entry/controller readiness and actual
+  camera-limit admission must precede this position bypass; no larger budget,
+  camera/limit/queue/weather-state result is supplied.
+- Resource spans: actual stage1/checkpoint1 yields native palette1/camera2560/256
+  at347 calls, but bodies2688/304 and0/0 have ground00/00. It rejects before the
+  native grounded-control prerequisite or palette crossing/pixel comparison.
+  Source lists confirm stage1 CHR0/1/2 are empty, so a later palette success
+  alone cannot close the full NET-030 resource contract.
+- Crystal rider emission: the exact retained original D911 setup starts native
+  body02/0E/02. Fresh held/edge4000 has no observed Fire/allocation entry; all
+  explicit guards remain clear (35=0<67=1,1F1E0,A50,AA0,pool0,reserve1C00,
+  7D/3D0, frozen1F450). It reaches body0A/02 by120 calls while edge is already0,
+  with no class07 or reserve debit. This rules out the earlier guessed target/
+  dispatch/counter conditions without proving why an unobserved gateway was
+  skipped. Native action/control readiness and effective approach protection
+  need source attribution before another actual fresh Fire edge. Target D646
+  remains ineligible (native response80); D911's response01 remains eligible.
+
+All three full jobs exit1 at their original setup gates; no co-op verdict,
+new implementation defect, N/A disposition or pass follows. Their exact raw
+logs/jobs are retained. Source-backed early machine-platform and collected-
+SubTank return preparations remain queued separately. No repeated old flat
+Right, Left climb, clear-weather wait, clock, target or coordinate variants are
+accepted substitutes. No human-ready package, merge or release is claimed.
