@@ -8,29 +8,29 @@ enum {COOP_CHARGED_CONTACT_TICKS=512};
  * contact approach once at CE73 and observe the completed world at its CF4E
  * return, without repeatedly placing shots between native actor passes. */
 static struct {
-  unsigned active,pending,complete,starts,enemy,caster,stock,weapon;
+  unsigned active,pending,complete,starts,enemy,caster,stock,weapon,approached;
   CoopMineSample sample[COOP_CHARGED_CONTACT_TICKS];
   uint8_t hp[COOP_CHARGED_CONTACT_TICKS],mode[COOP_CHARGED_CONTACT_TICKS],counters[COOP_CHARGED_CONTACT_TICKS][2];
 } coop_charged_contact;
-static void coop_charged_burner_approach(void) {
+static bool coop_charged_burner_approach(void) {
   unsigned caster=coop_charged_contact.caster,enemy=coop_charged_contact.enemy;
   bool stock=coop_charged_contact.stock!=0;uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
   const uint8_t *e=g_ram+enemy,*rom=g_snes->cart->rom;
+  if(body[2]!=0x5c && body[2]!=0x5e)return false;
   for(unsigned i=0;i<9;++i) {
     const uint8_t *a=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
     if(!a[0] || a[10]!=0x17 || !coop_word(a+0x20))continue;
-    check(body[2]==0x5c || body[2]==0x5e,"original charged Burner approach requires its actual native active creator action");
     const uint8_t *eb=rom+0x30000+(coop_word(e+0x20)&32767),*ab=rom+0x30000+(coop_word(a+0x20)&32767);
     int ex=(int)coop_word(e+5)+(e[0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]),ey=(int)coop_word(e+8)+(int8_t)eb[1];
     int x=ex-(a[0x11]&64?-(int8_t)ab[0]:(int8_t)ab[0]),y=ey-(int8_t)ab[1];
     /* Native02:B0CD->B10C copies the creator's actual X/Y to this aura on
      * every active update; B11B checks real action5C/5E. Approach with that
      * owner using the two live native volumes, never position the aura. */
-    printf("Native charged Burner body approach: stock=%u roster=%u caster=%u action=%02x/%02x aura=%u box=%04x target=%04x/%04x body=%u,%u approach=%d,%d\n",
-        stock,coop_context.players[0].character,caster,body[2],body[3],i,coop_word(a+0x20),enemy,coop_word(e+0x20),coop_word(body+5),coop_word(body+8),x,y);
-    coop_place(body,(unsigned)x,(unsigned)y);return;
+    printf("Native charged Burner body approach: stock=%u roster=%u caster=%u world=%u action=%02x/%02x aura=%u box=%04x target=%04x/%04x body=%u,%u approach=%d,%d\n",
+        stock,coop_context.players[0].character,caster,coop_charged_contact.complete,body[2],body[3],i,coop_word(a+0x20),enemy,coop_word(e+0x20),coop_word(body+5),coop_word(body+8),x,y);
+    coop_place(body,(unsigned)x,(unsigned)y);return true;
   }
-  check(false,"original charged Burner contact approach finds its genuine active native aura before any damage verdict");
+  return false;
 }
 static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
   (void)cpu;if(!coop_charged_contact.active || coop_charged_contact.complete>=COOP_CHARGED_CONTACT_TICKS)return;
@@ -40,10 +40,17 @@ static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
     /* Chain's original control has only12 live completions. Its A6CE..A72F
      * constructor already clears30 and installs the real BA17 box before2;
      * Cocoon row16/class15 is native damage01. Tick16 was after retirement. */
-    unsigned contact_tick=coop_charged_contact.weapon==12?2:16;
-    if(coop_charged_contact.complete==contact_tick) {
-      if(coop_charged_contact.weapon==16)coop_charged_burner_approach();
-      else coop_hit_place(coop_charged_contact.enemy,coop_charged_contact.stock,true);
+    if(coop_charged_contact.weapon==16) {
+      /* Unlike the free-flying families, B11B keeps this aura only while its
+       * creator really has action5C/5E. Ground/wall/reverse termination can
+       * precede tick16. Use the first real active native aura, not an assumed
+       * projectile age. Keep one approach and all512 completed-world samples. */
+      if(!coop_charged_contact.approached && coop_charged_burner_approach())
+        coop_charged_contact.approached=1;
+    } else {
+      unsigned contact_tick=coop_charged_contact.weapon==12?2:16;
+      if(coop_charged_contact.complete==contact_tick)
+        coop_hit_place(coop_charged_contact.enemy,coop_charged_contact.stock,true);
     }
   } else if((pc&0x7fffff)==0x00cf4e && coop_charged_contact.pending) {
     unsigned caster=coop_charged_contact.caster,tick=coop_charged_contact.complete;bool stock=coop_charged_contact.stock!=0;
@@ -156,6 +163,8 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     coop_charged_contact.active=0;
     if(damage_only)check(coop_charged_contact.starts==TICKS && coop_charged_contact.complete==TICKS,
         "charged damage retains every one of its512 actual consecutive native world completions");
+    if(weapon==16)check(coop_charged_contact.approached,
+        "original charged Burner contact approach finds its genuine active native aura before any damage verdict");
     printf("Charged special functional decision: weapon=%u family=%02x roster=%u stock=%u caster=%u contact=%u live=%u charged=%u retired=%u HP=%u/%u mismatch=%u replayed=%u\n",weapon,family,coop_context.players[0].character,stock,caster,contact,live,charged,retired,initial,min_hp,mismatch,replayed);
     /* 08:E5E6 retires on native visibility loss; a contact-positioned Mine
      * may remain in this bounded arena. Require natural free-flight retirement
