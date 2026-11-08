@@ -1123,6 +1123,15 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   unsigned at=pc&65535;
   unsigned x=context->players[0].character==X2_COOP_X?0:1;
+  if(at==0xd42a && !running() && !draw.pass) {
+    unsigned pointer=(cpu->D+cpu->X)&65535;
+    if(auxiliary_address(pointer&32767)) {
+      cpu->X&=32767;
+      if((pointer>>15)!=context->anchor)
+        interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xd49b);
+      return;
+    }
+  }
   bool death=life.wipe && g_ram[0xd1]==4 && g_ram[0xd2]==6 && x_body_drawable(x);
   if(!running() && !draw.pass && !death) {
     if((zero_stage_departure() || zero_death_owner() ||
