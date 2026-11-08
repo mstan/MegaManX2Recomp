@@ -2,8 +2,8 @@
  * the accepted native scanout and display-only body-removal controls. */
 static unsigned coop_clip_seen,coop_clip_bad;
 static void coop_clip_picture(unsigned side,unsigned facing,bool absent) {
-  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ram=malloc(0x20000);
-  check(saved && ram,"native clipping comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"actual native clipping frame saves");
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap),*ram=malloc(0x20000);uint32_t *capture=calloc(448u*224,4);
+  check(saved && ram && capture,"native clipping comparison allocates");size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"actual native clipping frame saves");
   uint32_t *pic[6];PpuExtraObject planes[6];unsigned widths[6],lefts[6],found[6];uint16_t expected[128*128];
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1;
   if(!absent)check(X2ZeroAssetsRenderPose(coop_zero_assets,coop_context.players[zero].zero_animation.pose,facing!=0,expected,128),"clipping has an independent original X3 body source");
@@ -11,6 +11,10 @@ static void coop_clip_picture(unsigned side,unsigned facing,bool absent) {
     check(RtlLoadSnapshotFromMemory(saved,n),"clipping controls restore the identical native frame");
     bool wide=lane==1 || lane>=4;check(X2Display_SetFixedAspect(wide?"21:9":"native"),"clipping uses supported native and wide views");
     memcpy(ram,g_ram,0x20000);PreparePpuFrame();MmxBeginFrame(0);planes[lane]=(PpuExtraObject){0};
+    PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);
+    if(lane>=2)check(PpuBindOverlaySurface(g_ppu,kPpuOverlaySource_Obj,(uint8_t*)capture,(wide?448:256)*4) &&
+        PpuSetOverlayCapture(g_ppu,kPpuOverlaySource_Obj,-(int)g_ppu->extraLeftRight,0,wide?448:256,224,kPpuOverlayFlag_RemoveFromGame) &&
+        PpuSetOverlayOamRange(g_ppu,0,128),"accepted native OBJ-removal control isolates Zero clipping from native sprite occlusion");
     found[lane]=coop_overlap_visual_draw(lane<2?0:lane&1?5:4,&planes[lane]);
     check(!memcmp(ram,g_ram,0x20000),"native clipping presentation controls preserve all guest RAM");
     widths[lane]=256+2*g_ppu->extraLeftRight;lefts[lane]=g_ppu->extraLeftRight;
@@ -21,7 +25,9 @@ static void coop_clip_picture(unsigned side,unsigned facing,bool absent) {
     for(unsigned y=0;y<224;++y)memcpy(pic[lane]+(size_t)y*widths[lane],g_ppu->renderBuffer+(size_t)y*g_ppu->renderPitch,widths[lane]*4);
   }
   unsigned center=0,changed[2]={0},outside[2]={0},gutter=0,cut=0;
-  for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256;++x)if(!(y<96 && x>=8 && x<80))center+=pic[0][y*256+x]!=pic[1][y*448+x+lefts[1]];
+  /* Both approved HUD anchors move outward: personal bars at8..79 and
+   * the original boss bar at232..247. Their world pixels are separate. */
+  for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256;++x)if(!(y<96 && ((x>=8 && x<80) || (x>=232 && x<248))))center+=pic[0][y*256+x]!=pic[1][y*448+x+lefts[1]];
   for(unsigned view=0;view<2;++view) {
     unsigned a=2+view*2,b=a+1,w=widths[a],left=lefts[a];const PpuExtraObject *z=&planes[a];
     for(unsigned y=0;y<224;++y)for(unsigned x=0;x<w;++x)if(pic[a][y*w+x]!=pic[b][y*w+x]) {
@@ -37,9 +43,10 @@ static void coop_clip_picture(unsigned side,unsigned facing,bool absent) {
   printf("Native clipping decision: roster=%u side=%u facing=%u absent=%u plane=%d,%d native_cut=%u changed=%u/%u gutters=%u outside=%u/%u center_diff=%u\n",coop_context.players[0].character,side,facing,absent,planes[0].x,planes[0].y,cut,changed[0],changed[1],gutter,outside[0],outside[1],center);
   if(!absent)check(cut && changed[0] && changed[1] && gutter,"actual native edge clips opaque Zero pixels that remain visible in the wide gutter");
   if(center || outside[0] || outside[1] || (absent && (changed[0] || changed[1])))coop_clip_bad|=1u<<coop_context.players[0].character;
+  PpuClearOverlayBindings(g_ppu);PpuClearOverlayCaptures(g_ppu);
   check(RtlLoadSnapshotFromMemory(saved,n),"clipping comparison restores actual simulation after display controls");X2Display_SetFixedAspect(NULL);
   coop_combat_replay("actual clipped or absent body retains canonical rollback");
-  for(unsigned lane=0;lane<6;++lane)free(pic[lane]);free(ram);free(saved);
+  for(unsigned lane=0;lane<6;++lane)free(pic[lane]);free(capture);free(ram);free(saved);
 }
 static void coop_clip_visual_check(const void *ready,size_t n) {
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1;
