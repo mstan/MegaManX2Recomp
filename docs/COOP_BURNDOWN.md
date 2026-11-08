@@ -3,7 +3,7 @@
 Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`.
 
 Itemized co-op acceptance: [COOP_CHECKLIST.md](COOP_CHECKLIST.md): **284 active
-items,223 passes,61 open** (25 acceptance items awaiting known repairs and36
+items,224 passes,60 open** (24 acceptance items awaiting known repairs and36
 partial/unverified). Several I items share the same repair. The historical348-row inventory retains64 OUT records removed
 by owner scope correction2026-11-05; those removals are not gameplay passes.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) remains the co-op regression
@@ -8813,3 +8813,70 @@ retirement; the expanded dash comparison uses actual OAM/VRAM/CGRAM flame pixels
 and counterpart uploads. Those native jobs and native22 movement audio are
 queued, without acceptance credit. Current223PASS/25I/36U=61open;284active/64OUT.
 No human-ready package, shared merge or release is claimed.
+
+
+## E170: Charged Bubble closes; actual dash and sound phases select repairs
+
+Native24/sourcef97ccc1d1f23fdbf50442bbb32dff946209bedeb, engine91301ef3,
+mmx_repair_batch24_f97ccc1.exe SHA256
+421e6de7c70c1a15ac3d0359d61ed9c54c59dbc8ecadd6ceeee671d19ac18492,
+finishes both actual Bubble4 active-R/facing jobs0/two markers/full tails.
+Both X seats match all96 native models and composed pictures, with exact paired
+reserve debit02e0/0340. Original and co-op both refuse active R4->4; no successful
+switch is claimed. E162 non-cancel timing/geometry/art and E164/native11 actual
+hostile HP loss1/private isolation/rollback complete the contract. WPN-009 moves
+I->PASS. Two earlier mislabeled cancellation jobs selected native weapon2 and
+rejected their original visible-charge prerequisite; they supply no Bubble
+verdict. Corrected jobs explicitly use native Bubble4.
+
+Native23/source903957f finishes real Wheel64 and Chain64 picture gates0/two
+markers/full tails: both X seats retain96/96 native models and no different
+pictures. Together with E168/169 actual facing0, their picture scope is complete;
+charged hostile damage/cancellation remain independent WPN-015/021 requirements.
+The existing charged-Mine original-positive hostile-contact gate is minimally
+adapted for one Wheel8 or Chain12 contact lane,512 actual native updates,
+matched9-slot/24-field descriptors/HP/mode/reserve/owner counters, counterpart
+isolation and active/late rollback. Test240a21f/integratede132ea7 is prepared,
+not a measured damage result.
+
+Native24 dash test reaches all real facing prerequisites after9ffeac1/f97ccc1
+corrects the test's reversed body69:40 expectation. Original controls retain
+nine flame updates/eight visible draw samples. Both P2 cases lose the effect
+after one update; P1 Zero retains lifetime but has eight different pictures.
+Failuremask0e is a real remaining VIS-010 result. Default ownership hooksF712/
+F716 existed but compiledF712 bypassed them;152b4f8/integratedca19d6d routes that
+existing outer updater. The separate native group60 low-body-CHR omission is
+addressed by89cf3f6/integrated6bc8d9a: capture actual body uploads in the existing
+creator atlas, queue actual tagged flame submissions through the existing
+completed/OAM-visible private compositor, and retain imported Zero body art.
+This follows the frozen X1 native-game flame contract without adding a separate
+imported flame asset or changing current state sizes. Qualification is pending.
+Native25/ca19d6d builds0, frozenSHA256
+445ebd5dc7433e4229bb1207dc8eac86fb1a1146a8beea2ee7cf4e9ad5887a52;
+its earlier dash job is superseded by the coherent pending CHR repair gate.
+
+The retained original SPC probe37479343aa3cc4690abbc08e7dda877f82604f150daccd2c7dde0074484d212c
+finishes the sole missing07 original-X3/imported-X2 comparison0: zero different
+samples over128160frames,16179active samples. Existing08/09/0A comparisons
+remain accepted. Native24 movement observation now uses the genuine routed
+sound gateway/return stack and actual queue writes; the first roster produces
+08/09/0A in original and Zero, with noncentered Zero pan and actual SPC reads.
+Its mandatory07 wall assertion was a mistaken phase classification: source
+08:9C70/action14 and matching X3 velocity0375 establish0A as dash entry;
+X3AF13/AF62 emits07 for pending second-beam/saber readiness on actual09CC phase.
+That source-backed correction does not grant a whole ZER-012 pass. Imported
+ready07 behavior and both-roster movement qualification remain pending.
+
+Supplemental timing pilot source dab4480/engine52e61524 is built/frozenSHA256
+ce233ec9afaf92348f854b9d06a08e4868e15ffb0b468581b8b88c1b36e3f35a.
+Its full baseline finishes0/two markers/full tails, productiona4b4eaaea7924be5f3a35636d057261e8e846990e43cca159ddcced0f5069fa2,
+qualification95a65a3f, CPU72, X2LL+5/88 and RBRS10. This is an isolated pilot,
+not adoption. Independent review selects physical BRK/COP/WAI/STP charging in
+both tiers, including bareRTI, fixed in engine48fb6d73. Supported regeneration
+and build finish0; final isolated timing2 binarySHA256
+55afbbb54fd350cb9b9b74ca4cc10ea7481f4235200ed40fe6761719a6f067aa
+still requires strict native cadence/continuation/PCM qualification. Active
+engine91301ef3 and shared pins remain unchanged. Retain the supplemental title,
+three isolated candidate engine trees, known build outputs/EXEs and exact jobs
+for ongoing decisions; cleanup follows qualification, not during healthy work.
+Current224PASS/24I/36U=60open;284active/64OUT. No human-ready package or release.
