@@ -8023,3 +8023,53 @@ behavior/pins/formats are unchanged at9929f22/X2RS19/X2CC10; the runtime change
 inbaf2499 is explanatory comment only. No ROM/save/settings/delivery changes,
 owner-facing game launch or source-derived output is committed. Stop searching
 for another full-body graph or guessed alias for these identified tails.
+## E155: Reject the initial authored-machine rider prerequisite; begin repair integration
+
+OBJ-008 remains U. Test-only42f8b3f builds0, frozen
+mmx_machine_rider_42f8b3f.exe SHA256
+14d8166b69acd7d661c497e726d9631cefd7fcfb48eb9a8fe80fe07ec6ebe0f2;
+machine-rider-server-result.json exits1 before any original rider control.
+The actual stage10/variant1/checkpoint1 loader allocates native class61 parent
+0D18, four living subtype2 cannons, and original linked machinery. The parent
+is still mode0/4 with DB5B, rather than the required active DB5F ledge path.
+No collision/carry or co-op defect follows from loading that encounter.
+
+One bounded source reassessment identifies native03:D240's phase4 predicate:
+cameraX must equal0A80 before its own phase6 motion/countdown enter mode2.
+Test-only5b3ecc7 uses actual Left/protection and native-world update sampling
+from that same loaded source, without assigning camera, phase, timer, actor,
+collision, support, carry or success results. Its build exits0, frozen
+mmx_machine_entry_5b3ecc7.exe SHA256
+5ffbf4a4181f31deee479f27ad88037d0c0783139e4ab1cda7d855bdb3ad8a43;
+machine-entry-server-result.json exits1 in the detached original-X control.
+After256 actual native updates, camera0A00/0100 and player2582/383 leave the
+parent0/4, DB5B. Original-Zero/rider/co-op comparisons never start. Neither
+attempt supplies original support or motion positives; no whole/resource/
+rollback/fresh-reset-plugin-resume acceptance is inferred. View/camera cause
+is unassigned. Stop this approach rather than extending input/placement runs.
+The rejected opt-in probe is retired in0e7d27b; exact source, raw jobs/logs/
+results and frozen diagnostics remain available for a later genuinely valid
+native prerequisite. No count change:205PASS/40I/39U=79open,64OUT unchanged.
+
+The deferred coherent production repair sweep has now begun integration on
+feat/x2-coop; integrated source is not yet a qualified candidate or PASS.
+Prepared weapon/charge/render roots3d61468..62156f2, Zero door entryd34f18a,
+final-Zero entrant9868966, capture ownershipd88933f and native lateral/small-
+item/acceleration1bb7da9/a0eb04c/8372b0f are being combined serially. The
+independent-view renderer and exact original-X3 audio remain separate active
+implementation work. Low-passage slide preparation808d14c is still isolated
+pending a valid native prerequisite. Engine rewind/checksum repairs87fabe34/
+49065432 are isolated at G:/Temp/Codex/mmx2-coop-render-engine; the shared
+pinned engine checkout is unchanged and no framework PR is merged. Combined
+runtime/context formats and the candidate engine reference must be finalized
+before the next build. Existing failing gates, rather than new inventories,
+will decide each affected criterion. Capsule cadence and claw cadence are
+separate matched workloads; original claw57/co-op54/original57 is measured
+over64 hardware frames, while600/600/600 belongs to the quiet workload.
+No10x host slowdown or common capsule/claw root is established.
+
+All captures remain muted with private disposable profiles. Original ROMs,
+native saves, owner settings, delivery directories and visible windows are
+unchanged. Retain the ongoing known QA runtime/evidence and isolated source
+worktrees until repairs and human handoff no longer need them. No release or
+human-validation readiness is claimed.
