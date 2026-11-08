@@ -4,6 +4,7 @@
 static unsigned coop_machine_slot,coop_machine_active,coop_machine_stock;
 static unsigned coop_machine_top[2],coop_machine_aligned[2],coop_machine_carry[2],coop_machine_moved[2],coop_machine_bad;
 static unsigned coop_machine_pending[2],coop_machine_expected[2][2],coop_machine_top_pending[2];
+static unsigned coop_machine_motion_complete;
 static void coop_machine_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_machine_active || cpu->D!=coop_machine_slot)return;
   unsigned seat=coop_machine_stock?0:coop_context.current;
@@ -36,6 +37,7 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
   check(g_ram[0x1fad]==10 && g_ram[0x1fae]==1 && g_ram[0x1fb4]==1 &&
       g_ram[machine] && g_ram[machine+10]==0x61 && !g_ram[machine+11],
       "authored fortress checkpoint allocated the original Serges parent");
+  bool motion=true;
   for(unsigned lane=0;lane<6;++lane) {
     check(RtlLoadSnapshotFromMemory(source,n),"machine rider restores the same native encounter");
     bool stock=lane<2;unsigned mask=stock?1:lane==2?1:lane==3?2:lane==4?3:0;
@@ -52,7 +54,7 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
         coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_word(g_ram+machine+0x20)==0xdb5f,"native living machine actually selects its authored standable ledge path");
     unsigned lives=g_ram[0x1fb3],old_probe=coop_item_probe_slot;
-    uint8_t energy[2][X2_COOP_ENERGY_BYTES];
+    uint8_t energy[2][X2_COOP_ENERGY_BYTES];unsigned start_body[2][2];
     if(!stock)X2CoopContextCapture(&coop_context,g_ram);
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
       uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
@@ -65,8 +67,9 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
         int top=(int)my+(g_ram[machine+0x11]&128?-84:84)-8;
         coop_place(b,mx+(seat?4:-4),(unsigned)(top-19));memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
         memset(b+0x1a,0,4);b[4]=b[7]=0;
-      } else check(abs((int)coop_word(b+5)-(int)mx)>=80,
-          "native checkpoint provides an actual separated non-rider without a supplied support result");
+      } else check(abs((int)coop_word(b+5)-(int)mx)>=80 && (b[0x2b]&4) && b[2]==0,
+          "native checkpoint provides an actually grounded idle separated non-rider without supplied support");
+      start_body[seat][0]=coop_word(b+5);start_body[seat][1]=coop_word(b+8);
     }
     memset(coop_machine_top,0,sizeof(coop_machine_top));memset(coop_machine_carry,0,sizeof(coop_machine_carry));
     memset(coop_machine_aligned,0,sizeof(coop_machine_aligned));memset(coop_machine_moved,0,sizeof(coop_machine_moved));
@@ -83,7 +86,9 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
       const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
       bool rider=(mask&(1u<<seat))!=0;
-      if(rider?(coop_machine_top[seat]<16 || coop_machine_aligned[seat]<16 || coop_machine_carry[seat]<16):coop_machine_top[seat]!=0)bad=true;
+      if(rider?(coop_machine_top[seat]<16 || coop_machine_aligned[seat]<16 || coop_machine_carry[seat]<16):
+          (coop_machine_top[seat] || coop_machine_carry[seat] || coop_word(b+5)!=start_body[seat][0] || coop_word(b+8)!=start_body[seat][1]))bad=true;
+      if(rider && coop_machine_moved[seat]<8)motion=false;
       if((b[0x27]&127)!=(seat?9:5) || (!stock && memcmp(energy[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES)))bad=true;
       printf("Native machine rider: roster=%u lane=%u mask=%u seat=%u updates=%u top=%u aligned=%u carry=%u moving_carry=%u machine_delta=%d,%d body=%u,%u HP=%u lives=%u/%u\n",
           coop_context.players[0].character,lane,mask,seat,updates,coop_machine_top[seat],coop_machine_aligned[seat],coop_machine_carry[seat],coop_machine_moved[seat],
@@ -98,5 +103,7 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
       coop_combat_replay("actual machine rider ownership and native motion retain canonical rollback");
     }
   }
+  if(motion)coop_machine_motion_complete|=1u<<coop_context.players[0].character;
+  printf("Native machine moving-carry prerequisite: roster=%u complete=%u; stationary support alone does not qualify moving carry\n",coop_context.players[0].character,motion);
   check(RtlLoadSnapshotFromMemory(source,n),"machine rider restores the original encounter");
 }

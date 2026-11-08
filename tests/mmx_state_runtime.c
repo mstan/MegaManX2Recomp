@@ -5297,6 +5297,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_CAPTURE_CHILD_PROBE"))check(!coop_capture_child_missing,"actual native capture child retains its eligible victim and release through partner approach in both rosters");
       if(getenv("MMX2_MACHINE_RIDER_PROBE"))check(!coop_machine_bad,"actual Serges machine supports either or both riders and ignores separated non-riders in both rosters");
+      if(getenv("MMX2_MACHINE_RIDER_PROBE"))check(coop_machine_motion_complete==3,"actual moving machine carries each established rider in both rosters; stationary support remains a bounded subset");
       if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");
       if(getenv("MMX2_ZERO_CAPSULE_LOCK"))check(!coop_zero_capsule_lock_bad,"actual capsule recorded input blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_CAPTURE_LOCK"))check(coop_zero_capture_lock_seen==3 && !coop_zero_capture_lock_bad,"actual native capture blocks Zero's real buster and saber requests in both rosters");
