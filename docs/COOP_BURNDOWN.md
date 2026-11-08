@@ -8344,3 +8344,41 @@ nested aspect restoration; initial Buster follow-up model/tile/palette match
 but native streak pixels remain absent. Those separate repairs stay open.
 Current215PASS/33I/36U=69open;284active/64OUT unchanged. No human-ready or
 release claim.
+
+
+## E162: Charged Mine fidelity qualifies; five art gates complete their tails
+
+Actual Windows/native source004e0b9c93b625197af0fac47d80b0b3667cc169,
+engine48edf0fd90b0fcf3bcb89e925a0b6cae1f675270; frozen
+mmx_repair_batch9_004e0b9.exe SHA256
+9a52deb1c8a628968ba9e76ecf9f2ccaf66bbfaa9f789c5b14cb0f53c3b2d2ca.
+Loaded sourcef89f759e29436d1d156daeed198f63634bcc46efac4cbcc72b79da3172b68f8e,
+qualification323f8e8e, same E161 asset identity/runtime22/context11/X2LL+4/80.
+
+art9-charged-{mine-matched-right,burner-right,slicer-matched-right,silk-native,
+bubble-matched-right}-result.json all finish child0/two completion markers
+and full fresh-reset-plugin-resume tails. Nested aspect restoration now
+restores the actual prior override and canonical widescreen fields through
+ordinary snapshot load; no direct field normalization is used. Each native
+cast uses its existing actual input/original world comparison,96 real world
+updates, all9-slot/24-field models, exact paired native debit and strict pixels
+in both X seats. This resolves the known art subsets without inferring each
+weapon's separate damage/cancellation/orbit acceptance.
+
+WPN-027 passes by completing its sole remaining E116 blocker: original and
+co-op charged Mine have96/96 equal models,96 visible samples, zero different
+pictures and0400 debit (1C00->1800) in both rosters, including the formerly
+missing P2 pre-emission effect. Reuse E116's actual512-update free-flight,
+contact/hurt/lifecycle/cancellation/withdrawal/resources/rollback qualification;
+those unchanged mechanics are not repeated. VIS-014's other effects/lifecycle
+and the other weapons' broader contracts remain open.
+
+Buster follow-up/Wheel/Chain remain I. Both Buster facings have96 exact models
+per X seat; first group54/pose03 follow-up at41 still loses native pixels,
+with referenced actual tile bytes and palette entries identical. Wheel has
+private-only100 pixels at20; Chain has native-only42 at12, both96 exact models
+per seat. Existing export-only frozen9 Buster rerun retains the exact two
+original/private comparison PPMs underart9-buster-followup.w0.r{0,1}.ppm for
+that concrete primitive/submission decision; no new scene or masked check.
+Current216PASS/32I/36U=68open;284active/64OUT unchanged. No whole-family,
+human-ready, shared-pin/merge or release claim.
