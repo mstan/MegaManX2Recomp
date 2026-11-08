@@ -3648,18 +3648,61 @@ static void coop_platform_camera_observe(CpuState *cpu,uint32_t pc) {
   }
 }
 static unsigned coop_platform_join_seen;
+static unsigned coop_platform_drop_slot,coop_platform_drop_contacts,coop_platform_drop_seen;
+static void coop_platform_drop_observe(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(coop_platform_drop_slot && cpu->D==coop_platform_drop_slot)
+    coop_platform_drop_contacts|=1u<<coop_context.current;
+}
+static void coop_platform_drop_check(unsigned d) {
+  unsigned previous=coop_item_probe_slot,lives=g_ram[0x1fb3],supported=0,drops=0,total=0;
+  coop_item_probe_slot=d;
+  for(unsigned tick=0;tick<24;++tick) {
+    unsigned old_y=coop_word(g_ram+d+8),old_body[2],world=coop_world_updates,items=coop_item_updates;
+    for(unsigned seat=0;seat<2;++seat) {
+      uint8_t *body=coop_hurt_body(seat);old_body[seat]=coop_word(body+8);body[0x28]=128;
+    }
+    coop_platform_drop_contacts=0;coop_platform_drop_slot=d;frame(0);coop_platform_drop_slot=0;
+    unsigned updates=coop_world_updates-world,actor_updates=coop_item_updates-items;
+    int dy=(int)coop_word(g_ram+d+8)-(int)old_y,body_dy[2];
+    for(unsigned seat=0;seat<2;++seat)body_dy[seat]=(int)coop_word(coop_hurt_body(seat)+8)-(int)old_body[seat];
+    printf("Native drop frame: roster=%u tick=%u updates=%u/%u mode=%u/%u actor_y=%u dy=%d bodies=%u/%u body_dy=%d/%d contacts=%u supported=%u velocity=%u lives=%u/%u\n",
+        coop_context.players[0].character,tick,updates,actor_updates,g_ram[d+2],g_ram[d+3],coop_word(g_ram+d+8),dy,
+        coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+8),body_dy[0],body_dy[1],coop_platform_drop_contacts,supported,coop_word(g_ram+d+0x1c),g_ram[0x1fb3],lives);
+    check(g_ram[d] && updates<=1 && actor_updates==updates,"native drop actor updates once per original world tick");
+    if(coop_platform_drop_contacts==3)++supported;
+    if(dy>0) {
+      check(supported>1 && coop_platform_drop_contacts==3 && body_dy[0]==dy && body_dy[1]==dy,
+          "both genuine native top riders receive the first and later drop displacement on the same frame");
+      for(unsigned seat=0;seat<2;++seat)check(X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
+          coop_word(coop_hurt_body(seat)+5),coop_word(coop_hurt_body(seat)+8)+13)==0,"native drop riders have no supporting map-floor tile");
+      total+=(unsigned)dy;
+      if(!drops)coop_combat_replay("actual first native platform drop preserves both riders and canonical rollback");
+      ++drops;
+    }
+    check(coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE &&
+        (coop_hurt_body(0)[0x27]&127)==5 && (coop_hurt_body(1)[0x27]&127)==9 && g_ram[0x1fb3]==lives,
+        "actual native falling support retains both injured riders and team lives");
+  }
+  check(drops>=2 && total>1,"original gravity supplies actual first and subsequent integer platform drops");
+  coop_combat_replay("active native platform drop retains canonical future after actual rollback");
+  printf("Native drop decision: roster=%u supported=%u drops=%u total_dy=%u lives=%u/%u\n",coop_context.players[0].character,supported,drops,total,g_ram[0x1fb3],lives);
+  coop_platform_drop_seen|=1u<<coop_context.players[0].character;coop_item_probe_slot=previous;
+}
 static void coop_platform_check(void) {
   bool timing=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
   bool join_check=getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL;
+  bool drop=getenv("MMX2_PLATFORM_DROP_PROBE")!=NULL;
+  if(drop)check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_platform_drop_observe),"native drop observes actual original top-contact decisions");
   if(timing)check(interp_bridge_add_pre_opcode_hook(0x00dea1,coop_platform_camera_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00deac,coop_platform_camera_observe),"platform observes actual native horizontal camera reads");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native moving-platform fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native moving-platform fixture saves");
-  for(unsigned scenario=join_check?3:0;scenario<5;++scenario) {
+  for(unsigned scenario=join_check?3:0;scenario<(drop?1u:5u);++scenario) {
   check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform case restores");
   unsigned mask=scenario==0?3:scenario&1?1:2;
-  if(join_check)for(unsigned seat=0;seat<2;++seat) {coop_hurt_body(seat)[0x27]=(uint8_t)(128|(seat?9:5));coop_hurt_body(seat)[0x28]=128;}
+  if(join_check || drop)for(unsigned seat=0;seat<2;++seat) {coop_hurt_body(seat)[0x27]=(uint8_t)(128|(seat?9:5));coop_hurt_body(seat)[0x28]=128;}
   if(scenario>=3) {
     unsigned withdrawn=mask==1?1:0;
     for(unsigned i=0;i<90;++i)frame(SNES_PAD_SELECT<<(withdrawn*12));
@@ -3675,14 +3718,16 @@ static void coop_platform_check(void) {
   /* Original large-actor table $00:FB8E, type2C -> FD36 -> $07:DC5A.
    * Seed only its ordinary descriptor. Subtype20 selects the original
    * horizontal motion path; no contact, rider or movement results are set. */
-  memset(g_ram+d,0,64);g_ram[d]=1;g_ram[d+10]=0x2c;g_ram[d+11]=0x20;
+  memset(g_ram+d,0,64);g_ram[d]=1;g_ram[d+10]=0x2c;g_ram[d+11]=drop?0:0x20;
   coop_place(g_ram+d,160,912);frame(0);
   check(g_ram[d+1]==2,"original moving-platform initializer runs");
   for(unsigned seat=0;seat<2;++seat) {
     uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:coop_context.players[seat].body;
-    coop_place(b,mask&(1u<<seat)?160+(seat?4:-4):240,840);
+    coop_place(b,mask&(1u<<seat)?160+(seat?4:-4):240,drop?coop_word(g_ram+d+8)-40:840);
     memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+    if(drop){memset(b+0x1a,0,4);b[4]=b[7]=0;}
   }
+  if(drop){coop_platform_drop_check(d);continue;}
   unsigned top[2]={0},start[3]={0},camera_samples=0,late[2]={0},target_mismatch=0;
   for(unsigned i=0;i<80;++i) {
     for(unsigned seat=0;seat<2;++seat) {
@@ -4891,7 +4936,7 @@ static void coop_native_check(unsigned roster) {
     bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
     bool charged_pair_focus=getenv("MMX2_CHARGED_PAIR_PROBE")!=NULL;
     bool charged_native_focus=getenv("MMX2_CHARGED_NATIVE_PROBE")!=NULL;
-    bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL || getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL;
+    bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL || getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL || getenv("MMX2_PLATFORM_DROP_PROBE")!=NULL;
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
     bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
     bool intro_finish_focus=getenv("MMX2_INTRO_FINISH_PROBE")!=NULL;
@@ -5215,6 +5260,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_JOIN_CLEARANCE_PROBE"))check(coop_join_clearance_seen==15 && !coop_join_clearance_bad,"actual hazardous Select joins are refused in both seats and rosters with resources intact");
       if(getenv("MMX2_HEAD_CONTACT_PROBE"))check(coop_head_seen==3,"both rosters qualify actual native head-only contact geometry");
       if(getenv("MMX2_PLATFORM_JOIN_PROBE"))check(coop_platform_join_seen==15,"both seats and rosters refuse moving-support joins with real static-ground admission controls");
+      if(getenv("MMX2_PLATFORM_DROP_PROBE"))check(coop_platform_drop_seen==3,"both rosters retain same-frame native first-drop carry for both actual riders");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
