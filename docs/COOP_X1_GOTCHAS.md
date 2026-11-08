@@ -396,3 +396,13 @@ exercised canonical rollbacks pass, but the final strict gameplay gate fails.
 This is not a pass for distinct object-specific slab/carry flags or a claimed
 root cause. Stop unchanged drop repetitions; retain the reproduction for repair.
 Current203PASS/40I/41U=81open, without another PASS.
+
+
+E151 extends G035/G051's geometry/victim-isolation evidence with actual native
+spikes: class3F cell6744,4704 sets native7F at the existing terrain return;
+original X/imported Zero and co-op each lose5HP at6744,4689 after5 updates in
+either seat/roster. All clear-height controls, separated peerHP9, reserves/
+lives2,8 canonical rollbacks and full Windows tails pass. E143 head-only
+contact is reused; distinct native crush alone keeps DMG-011 U. No whole-row
+PASS/count change or new defect. Stop unchanged spike/head-only and further
+checkpoint/query-counter variants.

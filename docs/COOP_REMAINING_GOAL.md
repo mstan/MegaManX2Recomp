@@ -772,3 +772,18 @@ Sourcebec847e/frozenSHA78fdc28371d6500567061afa009e25e671c9a595c3991fe2cc41a3372
 and floor-drop-{build,server} jobs/results/logs retain the reproduction.
 Current203PASS/40I/41U=81open; no production repair or full-tail pass. Continue
 other independent U before repairs and dependent release gates.
+
+
+## E151 current checkpoint
+
+DMG-011 native spikes pass for both characters/seats/rosters. The existing
+leg-room native3F cell6744,4704 supplies real fatal7F; original X/imported
+Zero and co-op each reach HP0 at6744,4689 after5 native updates, while all
+clear-height controls remain unhurt. Only the co-op victim falls; peerHP9,
+personal reserves/lives2,8 canonical rollbacks and full Windows fresh/reset/
+plugin/resume pass. Source784d24d/frozenSHAb573862640972bac3b7ad7a7b057dcf44a92abc4a3c581bd0a75658f70cc0324
+and spike-damage-{build,server} jobs/results/logs preserve acceptance.
+Head-only contact already passes. Only distinct native crush remains in
+DMG-011; do not rerun spike/head-only or expand checkpoint/coordinate/query
+searches. No whole-row PASS/count change:203PASS/40I/41U=81open. Continue
+other independent U before deferred repairs and dependent final gates.

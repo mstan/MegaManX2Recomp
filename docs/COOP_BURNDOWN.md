@@ -7807,3 +7807,59 @@ The source, frozen diagnostic executable, exact jobs/logs/results and existing
 SERVER support folder are retained for the deferred repair. Disposable runner
 profiles are automatically removed; owner ROMs, native saves/settings and
 delivery folders are untouched.
+
+
+## E151: Actual native spike contact passes; crush remains distinct
+
+Windows SERVER source784d24d, frozen mmx_spike_damage_784d24d.exe SHA256
+b573862640972bac3b7ad7a7b057dcf44a92abc4a3c581bd0a75658f70cc0324.
+spike-damage-build-result.json0 and spike-damage-server-result.json0 retain
+the exact build/run jobs and raw logs under build-coop-checks. All24 native
+body decisions and8 co-op canonical rollbacks pass, with two common completion
+markers and full fresh/reset/plugin/resume tails. Production9929f22, X2RS19/
+X2CC10 and dependency pins are unchanged.
+
+Reuse the original stage7 checkpoint2/leg-room loader and natural co-op
+enrollment. A bounded lookup in that loaded native scene chooses one actual
+class3F cell at6744,4704; no hazard descriptor/tile or actor result is supplied.
+The original X and independently selected imported Zero geometry each run
+against both seats' prepared body source. Position/previous position, initial
+velocity/fractions, injured HP and separated-peer protection bypass approach
+only. Actions, terrain/collision, damage and death results remain native.
+
+All12 clear-height controls start6744,4675 and retain HP5 with no native fatal
+damage. All12 contact trials start6744,4688 and reach HP5->0 at6744,4689 on
+the fifth native update (logged zero-based tick4). The existing routed08:C325
+terrain-return boundary observes native damage7F beside the actual3F cell
+before body projection; no new production routing is added. Original floor
+3F dispatch08:D515 supplies7F atD51C. Either co-op victim alone becomes FALLEN
+with native death action0C/00, while the separated peer remains ALIVE/HP9.
+Both18-byte personal reserves and team lives2 stay unchanged. Actual contact
+and no-contact control each retain exact canonical rollback in both seats/
+rosters. This is geometry/victim-isolation acceptance, not a broader survivor
+movement, crush, join-safety or hazard-location audit.
+
+DMG-011 stays U only for its distinct native crush component; E143 head-only
+contact and these spike results are accepted and must not be repeated without
+a relevant change. Current284 active=203PASS/40I/41U=81open,64 historical OUT.
+No whole-row PASS, new implementation gap or runtime repair is claimed.
+
+Three rejected prerequisites/oracles remain in source/raw evidence:6be4161/
+a8227799848f7f50e8bf5d2ab59f37815c6b6c8b6316dc0e073c30a417d8f90c
+build0/run1 finds no qualifying head-room approach.0e8313e/
+7c0e1c5b4954013e0426c79527b1ae9d54d787fcdefd45af16a01c2dafc47792
+build0/run1 finds the actual leg-room cell but stops before original descent.
+Bounded focus review supports one fixed-source natural-fall budget correction,
+not coordinate searches.5e2e7be/
+464aebd24aded3ad0bbed31e7d4b7517fa6cd32c1fa3171aead174c24127ef3a
+build0/run1 reaches actual original HP0 but its inner CB5F query counter is
+inapplicable to this floor path. The qualified version reuses the already
+routed terrain return to read the actual fatal command. These failures do not
+establish a co-op defect. Stop further spike/checkpoint/query-counter variants.
+
+The three obsolete frozen executables are removed locally and from the owned
+SERVER support folder after exact hash/containment/reparse/running checks.
+Keep their small raw jobs/logs/results and the final qualified executable for
+reuse. Existing SERVER runtime/private ROM fixtures remain for the active goal;
+disposable runner profiles auto-clean. Owner ROMs, native saves/settings and
+delivery folders are unchanged.
