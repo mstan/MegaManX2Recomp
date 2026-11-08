@@ -473,6 +473,10 @@ static bool vehicle_pilot(unsigned seat) {
 static bool capsule_actor(unsigned d) {
   return d>=0xd18 && d<0x10d8 && !((d-0xd18)%64) && g_ram[d] && g_ram[d+10]==0x4d;
 }
+static bool native_capsule_owner(unsigned seat) {
+  return (life.scene&32) && seat==context->anchor &&
+      context->players[seat].character==X2_COOP_X;
+}
 static int capsule_x(void) {
   unsigned x=context->players[0].character==X2_COOP_X?0:1;
   const uint8_t *body=x==context->current?g_ram+X2_COOP_BODY:context->players[x].body;
@@ -1469,8 +1473,7 @@ static void chr(CpuState *cpu,uint32_t pc) {
     /* The recorded capsule demonstration owns X and parks the partner, so
      * its original upload/DMA queue has no competing seat. Retain that real
      * native work and timing as well as the private presentation cache. */
-    if((life.scene&32) && context->current==context->anchor &&
-        context->players[context->current].character==X2_COOP_X)return;
+    if(native_capsule_owner(context->current))return;
     /* Both seats own private destinations. The other player's native weapon
      * bulk load must never change the anchor's already-active projectile. */
     b[0x17]&=127;interp_bridge_pre_opcode_redirect(((uint32_t)cpu->PB<<16)|0xc9b6);
@@ -1686,7 +1689,13 @@ static void draw_boundary(CpuState *cpu,uint32_t pc) {
      * canonical queued/completed/DMA-visible list, then suppress stale guest
      * weapon CHR. No actor, history, culling or source update is replayed. */
     if(!select_player(owner))abort();
-    if(shot_address(actor) || weapon_auxiliary(actor,g_ram+actor) || dash) {
+    /* A capsule parks the other seat and retains X's real guest CHR above.
+     * Its native Cx4/OAM submission is original work too: suppressing it
+     * removes physical draw work even when every command and timer entry
+     * agrees. Let the existing native draw/return pair run,
+     * without also admitting a duplicate private presentation plane. */
+    if((shot_address(actor) || weapon_auxiliary(actor,g_ram+actor) || dash) &&
+        !native_capsule_owner(owner)) {
       if(world_queued.count<128) {
         X2CoopWorldDraw *entry=&world_queued.actors[world_queued.count++];
         putword(entry->address,actor);memcpy(entry->body,g_ram+actor,32);entry->owner=(uint8_t)(owner+1);
