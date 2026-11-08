@@ -2,7 +2,7 @@
  * A single formation placement precedes the result; no ground/action/drop,
  * velocity, collision, landing or input-eligibility result is supplied. */
 enum { COOP_DROP_STEPS=256,COOP_DROP_FORM=60 };
-typedef struct CoopDropSample {uint16_t y,vy;uint8_t ground,frac,action;} CoopDropSample;
+typedef struct CoopDropSample {uint16_t y,vy,acceleration,waterline;uint8_t ground,frac,action,physics,effect;} CoopDropSample;
 typedef struct CoopDropEvents {unsigned mutation,loss,down,land,jump;} CoopDropEvents;
 static CoopDropSample coop_drop_reference[3][COOP_DROP_STEPS];
 static CoopDropEvents coop_drop_events[3];
@@ -53,7 +53,8 @@ static void coop_floor_drop_check(unsigned caster,bool stock) {
       bool both_supported=formed && !changed;
       for(unsigned seat=0;seat<seats;++seat) {
         const uint8_t *b=coop_drop_body(seat,stock);unsigned y=coop_word(b+8),ground=(b[0x2b]|b[0x2c])&4;
-        CoopDropSample sample={(uint16_t)y,(uint16_t)coop_word(b+0x1c),(uint8_t)ground,b[7],b[2]};
+        CoopDropSample sample={(uint16_t)y,(uint16_t)coop_word(b+0x1c),(uint16_t)coop_word(b+0x1e),
+            (uint16_t)coop_word(g_ram+0x1f40),(uint8_t)ground,b[7],b[2],b[0x68],b[0x87]};
         if(changed && !event[seat].mutation)event[seat].mutation=tick+1;
         if(changed && !ground) {air[seat]=1;if(!event[seat].loss)event[seat].loss=tick+1;}
         if(changed && y>895 && y>last_y[seat] && !event[seat].down)event[seat].down=tick+1;
@@ -64,7 +65,7 @@ static void coop_floor_drop_check(unsigned caster,bool stock) {
         else if(tick>=COOP_DROP_FORM+2) {
           const CoopDropSample *ref=&coop_drop_reference[mode][tick];
           if(sample.y!=ref->y || sample.ground!=ref->ground) {
-            if(!mismatches[seat])printf("Native floor-drop first difference: roster=%u mode=%u seat=%u tick=%u y=%u/%u ground=%u/%u vy=%04x/%04x frac=%u/%u action=%02x/%02x flags=%02x/%02x\n",roster,mode,seat,tick+1,sample.y,ref->y,sample.ground,ref->ground,sample.vy,ref->vy,sample.frac,ref->frac,sample.action,ref->action,b[0x2b],b[0x2c]);
+            if(!mismatches[seat])printf("Native floor-drop first difference: roster=%u mode=%u seat=%u tick=%u y=%u/%u ground=%u/%u vy=%04x/%04x frac=%u/%u action=%02x/%02x flags=%02x/%02x acceleration=%04x/%04x waterline=%04x/%04x physics=%02x/%02x effect=%02x/%02x\n",roster,mode,seat,tick+1,sample.y,ref->y,sample.ground,ref->ground,sample.vy,ref->vy,sample.frac,ref->frac,sample.action,ref->action,b[0x2b],b[0x2c],sample.acceleration,ref->acceleration,sample.waterline,ref->waterline,sample.physics,ref->physics,sample.effect,ref->effect);
             ++mismatches[seat];
           }
         }
