@@ -10,11 +10,17 @@ static X2CoopContext pair_context(void) {
 static bool pair_independent_probe;
 static unsigned pair_x_seat,pair_independent_high,pair_independent_restored,pair_independent_protected;
 static void pair_independent_protect(CpuState *cpu,uint32_t pc) {
-  (void)pc;
-  /* The same native damage protection as E159, on both forward and replayed
-   * controller entries. No position, action, camera or lifecycle is supplied. */
+  /* X2's D752 admission tests body88/8A and does not read body28. Keep
+   * the native no-contact bit only between actual personal controllers:
+   * 943C..9443 folds88 into8A, which also guards Fire. Clear it before that
+   * fold and arm it after all controller/Fire work, before94C3 projects the
+   * next seat. The native body owns this bracket across cuts and rollback;
+   * no host-only pending state, HP, contact result or input is supplied. */
   if(pair_independent_probe && cpu->D==X2_COOP_BODY) {
-    g_ram[X2_COOP_BODY+0x28]=128;++pair_independent_protected;
+    if(g_ram[X2_COOP_BODY+0x88]&127)
+      check(false,"independent free-combat route does not replace a native invulnerable action");
+    if((pc&65535)==0x9430)g_ram[X2_COOP_BODY+0x88]&=127;
+    else {g_ram[X2_COOP_BODY+0x88]=128;++pair_independent_protected;}
   }
 }
 static void pair_independent_replay(uint32_t inputs,uint32_t tick) {
@@ -195,7 +201,8 @@ static void coop_netplay_pair(const char *rom) {
      * Configure(true) preserves all restored camera and visit history. */
     check(X2NetplayApplyView() && X2CoopViewsIndependent(),"loaded peer fixture applies the host-agreed camera policy before frame0");
     check(g_ram[0x1fad]==1 && g_ram[0xd1]==4 && g_ram[0xd2]==4,"independent peer candidate reuses the qualified native stage1 route");
-    check(interp_bridge_add_pre_opcode_hook(0x089430,pair_independent_protect),"online native route uses matched replay-safe damage protection");
+    check(interp_bridge_add_pre_opcode_hook(0x089430,pair_independent_protect) &&
+        interp_bridge_add_pre_opcode_hook(0x0894c1,pair_independent_protect),"online native route uses matched replay-safe damage protection outside actual controller and Fire work");
   }
   check(X2NetplayReady(reason,sizeof(reason)),"actual capabilities prepare before frame0");
   X2CoopContext initial={0};if(!plan_gate)initial=pair_context();
