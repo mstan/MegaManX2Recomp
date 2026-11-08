@@ -1,5 +1,7 @@
 #include "x2_coop_runtime.h"
 #include "x2_zero_geometry.h"
+#include "x2_zero_audio.h"
+#include "snes/apu.h"
 #include "x2_coop_terrain.h"
 #include "x2_coop_shot_art.h"
 #include "x2_coop_hud.h"
@@ -1041,6 +1043,17 @@ static bool native_lock_controller(const uint8_t *body) {
    * controller prevents it from ever clearing the lock. */
   return body[0x6e] || body[2]==0x58;
 }
+static void zero_sound_position(CpuState *cpu,uint32_t pc) {
+  (void)pc;
+  if(!context || !controller.pass || cpu->D!=X2_COOP_BODY ||
+      context->players[context->current].character!=X2_COOP_ZERO)return;
+  /* Native movement/death requests use8549's centered entry. Keep their
+   * original command and phase, but locate the actual projected Zero using
+   * the same signed half-distance as the native851E positioned entry. */
+  int dx=(int)word(g_ram+X2_COOP_BODY+5)-((int)word(g_ram+0x1e5d)+128);
+  int pan=dx>=0?dx/2:-((-dx+1)/2);if(pan>127)pan=127;if(pan< -127)pan=-127;
+  cpu->Y=(uint8_t)pan;
+}
 static void boundary(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   unsigned other=context->anchor^1,at=pc&65535;
@@ -1092,6 +1105,8 @@ static void boundary(CpuState *cpu,uint32_t pc) {
   if(at==0x9430 && !paused && context->players[context->current].status==X2_COOP_ALIVE &&
       context->players[context->current].character==X2_COOP_ZERO) {
     X2CoopPlayer *p=&context->players[context->current];
+    RtlApuLock();bool sound_ready=X2ZeroAudioInstall(g_snes->apu,X2ZeroAssetsSoundData(assets));RtlApuUnlock();
+    if(!sound_ready) {fprintf(stderr,"[x2-coop] original Zero SFX cannot bind to the native driver\n");abort();}
     /* Shoryuken's native rise/fall handlers hold single X poses and never
      * call C673. Advance only Zero's original multi-record jump graphs once
      * per actual personal controller update, retaining native X2 physics,
@@ -1410,6 +1425,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   if(context || !X2CoopContextValid(s) || !a || s->current!=s->anchor ||
       s->players[s->anchor].status!=X2_COOP_ALIVE ||
       !g_snes || !g_snes->cart || !g_ppu)return false;
+  if(!X2ZeroAudioHostLayoutValid(g_snes->cart->rom,g_snes->cart->romImageSize))return false;
   X2ZeroAnimationMap map;
   if(!X2ZeroAnimationMapBuild(&map,g_snes->cart->rom,g_snes->cart->romImageSize,a))return false;
   if(!X2ZeroGeometryInit(&geometry,g_snes->cart->rom,g_snes->cart->romImageSize))return false;
@@ -1420,6 +1436,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
      !interp_bridge_add_pre_opcode_hook(0x08c9b9,chr) ||
      !interp_bridge_add_pre_opcode_hook(0x08c31d,terrain_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c325,terrain_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x008550,zero_sound_position))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xce73,lifecycle) ||
       !interp_bridge_add_pre_opcode_hook(0x00990e,pit_boundary) ||
       !interp_bridge_add_pre_opcode_hook(0x00e0fb,pit_boundary))return false;

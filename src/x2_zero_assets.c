@@ -1,4 +1,6 @@
 #include "x2_zero_assets.h"
+#include "x2_zero_audio.h"
+#include "sha256.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +17,8 @@ enum {
   POSE_BYTES = X2_ZERO_WIDTH * X2_ZERO_HEIGHT,
   CHARGE_COLORS = POSES + X2_ZERO_POSES * POSE_BYTES,
   CHARGE = CHARGE_COLORS + 96,
-  PACK_BYTES = CHARGE + X2_ZERO_CHARGE_POSES * POSE_BYTES
+  SOUNDS = CHARGE + X2_ZERO_CHARGE_POSES * POSE_BYTES,
+  PACK_BYTES = SOUNDS + X2_ZERO_AUDIO_BYTES
 };
 struct X2ZeroAssets { uint8_t bytes[PACK_BYTES]; };
 static unsigned word(const uint8_t *p) { return p[0] | (unsigned)p[1] << 8; }
@@ -37,11 +40,16 @@ static FILE *open_pack(const char *path) {
 }
 static X2ZeroAssets *validate(X2ZeroAssets *a,char *error,size_t size) {
   const uint8_t *b=a->bytes;
-  int ok = !memcmp(b,"MMXZERO7",8) && word(b+8)==128 && word(b+10)==128 &&
+  int ok = !memcmp(b,"MMXZERO8",8) && word(b+8)==128 && word(b+10)==128 &&
        word(b+12)==64 && word(b+14)==64 && word(b+16)==117 && word(b+18)==35;
   /* Sprite pixels index the original 128-color OBJ palette. */
   for (size_t i=POSES; ok && i<CHARGE_COLORS; ++i) ok=b[i]<128;
-  for (size_t i=CHARGE; ok && i<PACK_BYTES; ++i) ok=b[i]<16;
+  for (size_t i=CHARGE; ok && i<SOUNDS; ++i) ok=b[i]<16;
+  static const uint8_t sound_identity[32]={0xe2,0x8b,0xe0,0x74,0x0c,0x2d,0xeb,0x19,
+    0xd0,0x5e,0xbc,0x4a,0x88,0xb3,0xde,0x39,0xe5,0xbd,0x53,0xd1,0x09,0x34,0xd7,0x19,
+    0xf4,0xa7,0xf0,0x14,0xaa,0x6c,0x09,0xea};
+  uint8_t digest[32];sha256_compute(b+SOUNDS,X2_ZERO_AUDIO_BYTES,digest);
+  ok=ok && !memcmp(digest,sound_identity,sizeof(digest));
   for (unsigned i=0; ok && i<40; i+=4)
     ok=b[BOUNDS+i+2] && b[BOUNDS+i+2]<=64 && b[BOUNDS+i+3] && b[BOUNDS+i+3]<=64;
   for (unsigned i=0; ok && i<136; ++i) {
@@ -102,3 +110,4 @@ int X2ZeroAssetsHudColor(const X2ZeroAssets *a,unsigned x,unsigned y) {
 const uint8_t *X2ZeroAssetsAnimation(const X2ZeroAssets *a) { return a ? a->bytes+ANIMATION : NULL; }
 const uint8_t *X2ZeroAssetsMuzzle(const X2ZeroAssets *a) { return a ? a->bytes+MUZZLE : NULL; }
 const uint8_t *X2ZeroAssetsSaberBounds(const X2ZeroAssets *a) { return a ? a->bytes+BOUNDS : NULL; }
+const uint8_t *X2ZeroAssetsSoundData(const X2ZeroAssets *a) { return a ? a->bytes+SOUNDS : NULL; }

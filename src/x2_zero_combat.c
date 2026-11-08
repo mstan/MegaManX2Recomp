@@ -1,11 +1,16 @@
 #include "x2_zero_combat.h"
+#include "x2_zero_audio.h"
 #include <string.h>
 enum { BODY=0x9d8,SHOTS=0x10d8,END_SHOTS=0x1318,BOUNDS=0x37fb0 };
 static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static void putword(uint8_t *p,unsigned v) {p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void sound(uint8_t *r,unsigned command) {
-  /* Original X2 $00:8549..8567 guest-owned SPC command ring. */
-  unsigned i=r[0x9d3]&30;r[0x9a2+i]=(uint8_t)command;r[0x9a3+i]=0;r[0x9d3]=(uint8_t)((i+2)&30);
+  /* Original X2 $00:851E..8567 spatial argument and guest-owned SPC ring.
+   * Resolve the actual projected source against the canonical shared view;
+   * per-host independent presentation cannot alter guest SPC/net state. */
+  int dx=(int)word(r+BODY+5)-((int)word(r+0x1e5d)+128);
+  int pan=dx>=0?dx/2:-((-dx+1)/2);if(pan>127)pan=127;if(pan< -127)pan=-127;
+  unsigned i=r[0x9d3]&30;r[0x9a2+i]=(uint8_t)command;r[0x9a3+i]=(uint8_t)pan;r[0x9d3]=(uint8_t)((i+2)&30);
 }
 bool X2ZeroCombatOwns(const uint8_t *r,unsigned d) {
   return r && d>=SHOTS && d<END_SHOTS && !((d-SHOTS)%64) && r[d] && word(r+d+0x3e)==0x5a53;
@@ -47,7 +52,7 @@ static void start_burst(X2ZeroCombat *s,const X2ZeroAssets *a,uint8_t *r,unsigne
 static void emit(X2ZeroCombat *s,uint8_t *r) {
   unsigned d=free_shot(r);if(!d)return;
   memset(r+d,0,64);r[d]=1;r[d+10]=3;
-  ++r[BODY+0x35];r[0x1f1e]=5;sound(r,1);
+  ++r[BODY+0x35];r[0x1f1e]=5;sound(r,5);
   s->shot_mask|=(uint16_t)(1u<<((d-SHOTS)/64));
 }
 static bool holds_air(const X2ZeroCombat *s,const X2ZeroAssets *a) {
@@ -103,6 +108,7 @@ void X2ZeroCombatBegin(X2ZeroCombat *s,const X2ZeroAssets *a,uint8_t *r) {
   if(s->end) {s->burst=s->end=0;if(b[0x2b]&4)b[3]=0;}
   if(s->slash) {
     if(++s->slash>44) {X2ZeroCombatCancel(s,r);if(b[0x2b]&4)b[3]=0;return;}
+    if(s->slash==7)sound(r,X2_ZERO_AUDIO_SABER);
   } else if(!s->burst && s->combo && pressed) {
     if(s->combo==1) {
       if(free_shot(r) && !r[0x1f1e]) {s->combo=s->ready?2:0;start_burst(s,a,r,2);}
@@ -110,7 +116,7 @@ void X2ZeroCombatBegin(X2ZeroCombat *s,const X2ZeroAssets *a,uint8_t *r) {
   } else if(!s->burst && !s->combo) {
     if(held) {
       if(s->charge<201)++s->charge;
-      if(s->charge==21) {sound(r,2);b[0x87]|=64;}
+      if(s->charge==21) {sound(r,X2_ZERO_AUDIO_CHARGE);b[0x87]|=64;}
     } else {
       if(s->charge>=141 && free_shot(r) && !r[0x1f1e]) {
         s->combo=1;s->ready=s->charge>=201;start_burst(s,a,r,1);

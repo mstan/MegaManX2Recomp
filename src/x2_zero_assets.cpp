@@ -108,7 +108,7 @@ Pose pose(const Rom& r,unsigned group,unsigned number,const Tiles& t,bool zero=f
 }
 Bytes menu(const Rom& r,unsigned game,unsigned resource);
 Bytes zero_assets(const Rom& r) {
-  Bytes out{'M','M','X','Z','E','R','O','7'};
+  Bytes out{'M','M','X','Z','E','R','O','8'};
   for (unsigned v : {128,128,64,64,117,35}) put(out,v);
   std::array<unsigned,256> colors{};
   for (unsigned key : {0xd0,0xd2}) {
@@ -136,6 +136,10 @@ Bytes zero_assets(const Rom& r) {
   std::copy(common.begin(),common.end(),t.bytes.begin()+0x1000);
   for (unsigned group : {0x6f,0x70,0x71}) for (unsigned i=0;i<22;++i)
     append(out,pose(r,group,i,t,true).pixels);
+  /* Original $09:8000 resource1 uploads the global SFX bank at SPC1870.
+   * SFX02 occupies19A4..19DC;46 occupies2D16..2D6B. Keep original bytes
+   * private, and relocate only when installing into the native X2 driver. */
+  append(out,r.at(0x098d64,57));append(out,r.at(0x09a0d6,86));
   return out;
 }
 Bytes menu(const Rom& r,unsigned game,unsigned resource=0x4c) {

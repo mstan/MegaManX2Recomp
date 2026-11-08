@@ -37,7 +37,7 @@ static unsigned coop_zero_audio_finish(CoopZeroAudioTrace *t,unsigned zero,const
     uint64_t start,samples;snprintf(path,sizeof(path),"%s.roster%u-%s.wav",prefix,coop_context.players[0].character,label);
     check(!audio_trace_dump_wav(path,(int64_t)t->samples,end.produced-t->samples,&start,&samples) && start==t->samples && samples==end.produced-start,"actual Zero audio interval retains its full native PCM");
   }
-  printf("Zero native audio decision: roster=%u owner=%u phase=%s frames=%u commands=%u cmd1=%u cmd2=%u cmd3=%u native_samples=%llu CPU_requests=%u applies=%u SPC_reads=%u\n",coop_context.players[0].character,zero,label,t->frames,commands,t->commands[1],t->commands[2],t->commands[3],(unsigned long long)(end.produced-t->samples),writes,applies,reads);
+  printf("Zero native audio decision: roster=%u owner=%u phase=%s frames=%u commands=%u beam5=%u charge7D=%u stop3=%u saber7E=%u native_samples=%llu CPU_requests=%u applies=%u SPC_reads=%u\n",coop_context.players[0].character,zero,label,t->frames,commands,t->commands[5],t->commands[0x7d],t->commands[3],t->commands[0x7e],(unsigned long long)(end.produced-t->samples),writes,applies,reads);
   check(end.produced>t->samples,"actual native SPC/DSP emulation advances while output is muted");
   return commands;
 }
@@ -46,13 +46,13 @@ static void coop_zero_audio_check(unsigned zero) {
   check(source && ready,"actual Zero audio source buffers allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual Zero audio source saves");
   unsigned fire=SNES_PAD_Y<<(zero*12);CoopZeroAudioTrace t;X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
   coop_zero_audio_begin(&t);for(unsigned tick=0;tick<201;++tick)coop_zero_audio_frame(&t,fire,zero);
-  coop_zero_audio_finish(&t,zero,"charge",false);check(z->charge==201 && t.commands[2],"real Zero charging produces its native positive sound request");
+  coop_zero_audio_finish(&t,zero,"charge",false);check(z->charge==201 && t.commands[0x7d]==1,"real Zero charging produces exactly one original imported X3 sound request");
   coop_zero_audio_begin(&t);unsigned emitted=0;
   for(unsigned tick=1;tick<=18;++tick){coop_zero_audio_frame(&t,0,zero);if(!emitted && z->fired)emitted=tick;}
-  coop_zero_audio_finish(&t,zero,"beam1",false);check(emitted==8 && z->combo==1 && z->ready && t.commands[1],"actual first Zero beam positively exercises native sound delivery at its original phase");
+  coop_zero_audio_finish(&t,zero,"beam1",false);check(emitted==8 && z->combo==1 && z->ready && t.commands[5]==1,"actual first Zero beam positively exercises original X3 native sound delivery at its original phase");
   coop_zero_audio_begin(&t);emitted=0;
   for(unsigned tick=1;tick<=29;++tick){coop_zero_audio_frame(&t,tick==1?fire:0,zero);if(!emitted && z->fired)emitted=tick;}
-  coop_zero_audio_finish(&t,zero,"beam2",false);check(emitted==10 && z->combo==2 && z->ready && t.commands[1],"actual second Zero beam positively exercises native sound delivery at its original phase");
+  coop_zero_audio_finish(&t,zero,"beam2",false);check(emitted==10 && z->combo==2 && z->ready && t.commands[5]==1,"actual second Zero beam positively exercises original X3 native sound delivery at its original phase");
   for(unsigned tick=0;tick<180 && (z->shot_mask || coop_hurt_body(zero)[0x7d]);++tick) {
     for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;frame(0);
   }
@@ -74,6 +74,7 @@ static void coop_zero_audio_check(unsigned zero) {
       }
     }
     commands[lane]=coop_zero_audio_finish(&t,zero,lane?"saber":"idle",true);
+    check(t.commands[0x7e]==lane,"actual saber emits exactly one imported original X3 sound and idle emits none");
     printf("Zero actual saber audio geometry: roster=%u owner=%u lane=%u active=%u tagged=%u offensive=%u final_slash=%u commands=%u\n",coop_context.players[0].character,zero,lane,active,tagged,geometry,z->slash,commands[lane]);
     check(lane?(active && tagged && geometry && !z->slash):!active,"actual saber audio comparison witnesses real attack geometry and natural retirement");
   }

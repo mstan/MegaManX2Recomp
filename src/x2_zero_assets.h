@@ -5,8 +5,9 @@
 extern "C" {
 #endif
 
-/* Owner-supplied X3 USA ROM -> private MMXZERO7 pack, identical to X1's
- * extractor. Headered dumps accepted. Failure preserves an existing pack.
+/* Owner-supplied X3 USA ROM -> private MMXZERO8 pack. Visual data retains
+ * X1's original extraction; the tail adds original charge/saber SPC scripts.
+ * Headered dumps accepted. Failure preserves an existing pack.
  * No ROM path or extracted bytes belong in a network agreement. */
 int X2ZeroAssetsBuild(const char *rom, const char *output,
                       char *error, size_t error_size);
@@ -34,6 +35,8 @@ int X2ZeroAssetsHudColor(const X2ZeroAssets *assets, unsigned x, unsigned y);
 const uint8_t *X2ZeroAssetsAnimation(const X2ZeroAssets *assets);
 const uint8_t *X2ZeroAssetsMuzzle(const X2ZeroAssets *assets);
 const uint8_t *X2ZeroAssetsSaberBounds(const X2ZeroAssets *assets);
+/* Original native X3 SFX02/46 definitions,57+86 bytes; validated on load. */
+const uint8_t *X2ZeroAssetsSoundData(const X2ZeroAssets *assets);
 uint16_t X2ZeroAssetsChargeColor(const X2ZeroAssets *assets,
                                 unsigned phase, unsigned index);
 #ifdef __cplusplus

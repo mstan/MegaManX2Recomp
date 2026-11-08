@@ -22,7 +22,8 @@ int main(int argc,char **argv) {
     for(unsigned i=0;i<256;++i)ok=ok && X2ZeroAssetsHudColor(a,i%16,i/16)==X2ZeroAssetsHudColor(b,i%16,i/16);
     ok=ok && !memcmp(X2ZeroAssetsAnimation(a),X2ZeroAssetsAnimation(b),X2_ZERO_ANIMATION_BYTES) &&
         !memcmp(X2ZeroAssetsMuzzle(a),X2ZeroAssetsMuzzle(b),X2_ZERO_MUZZLE_BYTES) &&
-        !memcmp(X2ZeroAssetsSaberBounds(a),X2ZeroAssetsSaberBounds(b),40);
+        !memcmp(X2ZeroAssetsSaberBounds(a),X2ZeroAssetsSaberBounds(b),40) &&
+        !memcmp(X2ZeroAssetsSoundData(a),X2ZeroAssetsSoundData(b),143);
     X2ZeroAssetsFree(a);X2ZeroAssetsFree(b);return ok?0:1;
   }
   if(argc==4 && !strcmp(argv[1],"map")) {
@@ -138,7 +139,7 @@ int main(int argc,char **argv) {
       visible+=X2ZeroAssetsHudColor(a,x,y)>=0;
     int ok=pixels && visible==218 && !X2ZeroAssetsPose(a,152) &&
       !X2ZeroAssetsChargePose(a,66) && X2ZeroAssetsHudColor(a,16,0)==-1 &&
-      X2ZeroAssetsAnimation(a) && X2ZeroAssetsMuzzle(a) && X2ZeroAssetsSaberBounds(a);
+      X2ZeroAssetsAnimation(a) && X2ZeroAssetsMuzzle(a) && X2ZeroAssetsSaberBounds(a) && X2ZeroAssetsSoundData(a);
     printf("poses=152 charge_poses=66 body_pixels=%u badge_pixels=%u\n",pixels,visible);
     X2ZeroAssetsFree(a); return ok ? 0 : 1;
   }
