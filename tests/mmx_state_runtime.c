@@ -4110,10 +4110,50 @@ static void coop_scene_art_sample(unsigned seat,unsigned stats[7]) {
   free(state);
 }
 static unsigned coop_zero_door_lock_bad,coop_zero_door_lock_seen;
+static unsigned coop_door_view_seen;
+static struct {
+  X2CoopView view;uint16_t current[4],limits[4];
+  unsigned active,queried,seen,old_x,old_y;
+} coop_door_view;
+static void coop_door_view_observe(CpuState *cpu,uint32_t pc) {
+  if(!coop_door_view.active || cpu->D<0x1518 || cpu->D>=0x1818 ||
+      (cpu->D-0x1518)%48 || g_ram[cpu->D+10]!=7)return;
+  if((pc&65535)==0xdfc8) {
+    if(coop_context.current!=1 || coop_context.anchor!=0)return;
+    const X2CoopViewState *s=X2CoopViewsState();
+    coop_door_view.queried=s->initialized && s->stage==g_ram[0x1fad] && (s->valid&2) && (s->camera_valid&2);
+    if(!coop_door_view.queried)return;
+    coop_door_view.view=X2CoopViewsForPlayer(g_ram,&coop_context,1,false);
+    memcpy(coop_door_view.current,s->current[1],sizeof(coop_door_view.current));
+    memcpy(coop_door_view.limits,s->limits[1],sizeof(coop_door_view.limits));
+    coop_door_view.old_x=coop_word(g_ram+0x1e5d);coop_door_view.old_y=coop_word(g_ram+0x1e60);
+    return;
+  }
+  /* Runtime's earlier DFEE hook has adopted the entrant, before the original
+   * instruction starts its native forced walk. This observer never supplies
+   * a camera, authored bound, anchor, scene flag or admission result. */
+  check(coop_door_view.queried && coop_context.current==1 && coop_context.anchor==1,
+      "actual native door admits the remote entrant with existing authored view history");
+  unsigned x=(unsigned)coop_door_view.view.x,y=(unsigned)coop_door_view.view.y;
+  check(x!=coop_door_view.old_x || y!=coop_door_view.old_y,
+      "real independent door approach separates entrant and old world camera origins");
+  bool limits=true;static const unsigned targets[]={0x1e6e,0x1e70,0x1e78,0x1e7e};
+  for(unsigned i=0;i<4;++i)limits&=coop_word(g_ram+0x1e66+i*2)==coop_door_view.current[i] &&
+      coop_word(g_ram+targets[i])==coop_door_view.limits[i];
+  printf("Native independent door adoption: roster=%u old=%u,%u entrant=%u,%u current=%u,%u previous=%u,%u limits=%u owner=%u\n",
+      coop_context.players[0].character,coop_door_view.old_x,coop_door_view.old_y,x,y,
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e7a),coop_word(g_ram+0x1e7c),limits,coop_context.anchor);
+  check(limits && coop_word(g_ram+0x1e5d)==x && coop_word(g_ram+0x1e7a)==x &&
+      coop_word(g_ram+0x1e60)==y && coop_word(g_ram+0x1e7c)==y,
+      "scripted remote entry adopts current and previous camera origins plus actual current and target limits");
+  ++coop_door_view.seen;coop_door_view.active=0;
+}
 static void coop_door_entry_check(unsigned boss_kind) {
   if(!getenv("MMX2_DOOR_ENTRY_CHECK") && !getenv("MMX2_DOOR_EXPORT"))return;
   bool rejoin_probe=getenv("MMX2_SCRIPT_REJOIN_PROBE")!=NULL;
   bool zero_lock=getenv("MMX2_ZERO_DOOR_LOCK")!=NULL;
+  bool handoff=getenv("MMX2_INDEPENDENT_DOOR_PROBE")!=NULL;
+  bool prior_independent=X2CoopViewsIndependent();const char *prior_aspect=X2Display_GetFixedAspect();
   unsigned zero=coop_context.players[0].character==X2_COOP_ZERO?0:1;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native doorway fixture allocates");
@@ -4129,7 +4169,7 @@ static void coop_door_entry_check(unsigned boss_kind) {
   if(!getenv("MMX2_DOOR_ENTRY_CHECK")) {free(saved);return;}
   if(!rejoin_probe && !zero_lock && coop_context.players[0].character==X2_COOP_X) {
     unsigned lives=g_ram[0x1fb3],boss=0;
-    check(X2CoopRuntimeDetach() && X2Display_SetFixedAspect("21:9"),"stock doorway uses original X with the wide room view");
+    check(X2CoopRuntimeDetach() && X2Display_SetFixedAspect(handoff?"native":"21:9"),"stock doorway uses original X with the selected room view");
     for(unsigned i=0;i<720;++i) {
       g_ram[X2_COOP_BODY+0x27]=(uint8_t)((g_ram[X2_COOP_BODY+0x27]&128)|g_ram[0x1fd1]);
       frame(i<360?SNES_PAD_RIGHT:0);
@@ -4143,11 +4183,21 @@ static void coop_door_entry_check(unsigned boss_kind) {
     check(X2Display_SetFixedAspect(NULL) && X2CoopRuntimeAttach(&coop_context,coop_zero_assets) &&
         RtlLoadSnapshotFromMemory(saved,n),"stock door comparison restores the original co-op checkpoint and adaptive view");
   }
+  if(handoff) {
+    check(interp_bridge_add_pre_opcode_hook(0x01dfc8,coop_door_view_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x01dfee,coop_door_view_observe),"independent door observes existing native admission and scripted entry boundaries");
+    check(X2Display_SetFixedAspect("native"),"independent scripted entry uses the original native viewport");
+  }
   for(unsigned scenario=0;scenario<(getenv("MMX2_VOLUNTARY_PREEMPT")?4u:3u);++scenario)for(unsigned seat=0;seat<2;++seat) {
     if(rejoin_probe && (scenario!=1 || seat!=1))continue;
     if(zero_lock && (scenario || seat!=zero))continue;
+    if(handoff && (scenario || seat!=1))continue;
     unsigned blocked_join=0;
     check(RtlLoadSnapshotFromMemory(saved,n),"door entry case restores the same authored checkpoint");
+    if(handoff) {
+      X2CoopViewsConfigure(true);memset(&coop_door_view,0,sizeof(coop_door_view));coop_door_view.active=1;
+      check(coop_context.anchor==0,"independent entrant starts remotely from the actual original world owner");
+    }
     if(zero_lock)coop_zero_lock_prepare(zero,getenv("MMX2_ZERO_DOOR_LOCK"));
     unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0,last_phase=255,art[7]={0},preempted=0;
     bool living=scenario==0 || scenario==3;
@@ -4283,8 +4333,14 @@ static void coop_door_entry_check(unsigned boss_kind) {
       check(arrival<180 && coop_context.players[0].status==X2_COOP_ALIVE && g_ram[0x1fb3]==lives,"P1 finishes safe enrollment after the native scripted owner releases");
       printf("Native P1 script return: roster=%u blocked_updates=%u arrival=%u owner_after=%u lives=%u/%u\n",coop_context.players[0].character,blocked_join,arrival,coop_context.anchor,g_ram[0x1fb3],lives);
     }
+    if(handoff) {
+      check(coop_door_view.seen==1 && !coop_door_view.active && returned && !g_ram[0x1f28] && !g_ram[0x1f24],
+          "actual remote doorway adopts its camera once, completes native scrolling and returns its living counterpart");
+      coop_door_view_seen|=1u<<coop_context.players[0].character;
+    }
     coop_combat_replay("native doorway ownership and boss arrival survive actual rollback");
   }
+  if(handoff) {X2CoopViewsConfigure(prior_independent);check(X2Display_SetFixedAspect(prior_aspect),"independent doorway restores its caller's presentation policy");}
   check(RtlLoadSnapshotFromMemory(saved,n),"native doorway fixture restores its pre-door checkpoint");free(saved);
 }
 
@@ -4455,7 +4511,7 @@ static void coop_boss_check(bool rematch) {
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
-  if(!rematch) {coop_door_entry_check(boss_kind);if(getenv("MMX2_SCRIPT_REJOIN_PROBE") || getenv("MMX2_ZERO_DOOR_LOCK"))goto restore_source;}
+  if(!rematch) {coop_door_entry_check(boss_kind);if(getenv("MMX2_SCRIPT_REJOIN_PROBE") || getenv("MMX2_ZERO_DOOR_LOCK") || getenv("MMX2_INDEPENDENT_DOOR_PROBE"))goto restore_source;}
   unsigned door_seeded=0,door_returned=0,door_seat=0;
   for(unsigned i=0;i<840;++i) {
     /* Keep the disposable shooters alive during this long prerequisite,
@@ -5346,6 +5402,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_CAPSULE_LOCK"))check(!coop_zero_capsule_lock_bad,"actual capsule recorded input blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_CAPTURE_LOCK"))check(coop_zero_capture_lock_seen==3 && !coop_zero_capture_lock_bad,"actual native capture blocks Zero's real buster and saber requests in both rosters");
       if(getenv("MMX2_ZERO_DOOR_LOCK"))check(coop_zero_door_lock_seen==3 && !coop_zero_door_lock_bad,"actual Zero-owned door scripts block real buster and saber Fire in both rosters");
+      if(getenv("MMX2_INDEPENDENT_DOOR_PROBE"))check(coop_door_view_seen==3,"both roster assignments adopt the actual remote door entrant's current and previous camera origins and limits");
       if(getenv("MMX2_JOIN_CLEARANCE_PROBE"))check(coop_join_clearance_seen==15 && !coop_join_clearance_bad,"actual hazardous Select joins are refused in both seats and rosters with resources intact");
       if(getenv("MMX2_HEAD_CONTACT_PROBE"))check(coop_head_seen==3,"both rosters qualify actual native head-only contact geometry");
       if(getenv("MMX2_PLATFORM_JOIN_PROBE"))check(coop_platform_join_seen==15,"both seats and rosters refuse moving-support joins with real static-ground admission controls");
