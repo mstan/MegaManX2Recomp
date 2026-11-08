@@ -8382,3 +8382,70 @@ original/private comparison PPMs underart9-buster-followup.w0.r{0,1}.ppm for
 that concrete primitive/submission decision; no new scene or masked check.
 Current216PASS/32I/36U=68open;284active/64OUT unchanged. No whole-family,
 human-ready, shared-pin/merge or release claim.
+
+
+## E163: Giga radial presentation and capsule recorded-fatal recovery qualify
+
+Windows source801e7a6f6fc31ce6ea271ae75c44e8e8113d42fd,
+engine18fc22bbbdfd3e43c4d150849bd716b907331628, frozen
+mmx_repair_batch12_801e7a6.exe SHA256
+3ace6cc77a56f2bf2280ea816be89930b26a0b0421c0d9cd93a08164857254d9.
+Loaded sourcef7b55566ea318cb43659ce84a7e6bafed204cfe2506ed99e27b3d8484331086a,
+qualification4129c7f0; same E162 assets/runtime22/context11/X2LL+4/80, RBRS8.
+Default batch12-baseline, batch12-giga-radial and batch12-capsule-movie each
+finish child0/two completion markers/full fresh-reset-plugin-resume tails.
+No shared pin/merge occurred.
+
+WPN-032 passes. Native08:A1C7 allocates four class0/subtype0..3 auxiliaries;
+01:832A uses group83, and its real parity branch submits throughD834. That
+compiled unified route bypassed auxiliary queue-owner tagging, so D42A later
+selected seat0 for P2 rays.36ea1cc restores the ordinary existing co-op route.
+Original OAM has100/104/100 radial pieces on37/39/41; old co-op has0/0/0.
+Repaired native OAM matches original tiles/attributes/sizes/Y exactly with
+uniform cameraX+4. Read-only review of actual repaired P2-X paired pictures
+confirms visible blue rays in all four quadrants; aligned RGB140/189/255 outer
+samples412/506/300 differ0. All four actual caster/roster pairs retain230
+native updates, effect_equal1/commands_equal1, target outcome, active-effect
+rollback and full tails. Reuse E34 Zero poses/E121 sound attribution. This is
+targeted primitive/render fidelity, not whole-scene byte identity: HUD/partner/
+body/framing differ. A70-vs71 signature count on one P2-Zero parity sample is
+not missing visible rays; the retained original/co-op pair both has no outer
+ray color on that true parity frame. Native cadence remains REL-012, not a win.
+
+SCN-016 passes, completing E158's dialogue-fatal repair and accepted E119/E16/
+E39/E111 role/withdrawal/door components. Actual phase8/14 has grant02 already
+earned from00, active recorded input and original native06:F1F9 action map.
+1F45 is naturally0 here; require the installed original recorded map instead
+of an invented nonzero transient animation/weapon lock. In both rosters the
+single real pit placement kills only X. Through3000 recovery updates X stays
+FALLEN/HP0, Zero staysALIVE/HP5/world owner, wrong0, reserves/lives2 and already
+earned02 retained. Native saved mapping restores exactly, pools00/00, mode4/4,
+locks0 and actual Left1449->1430. Pre-fatal/outcome rollback/full tails pass;
+no death/status/recovery/grant result is supplied.
+
+Retain partial findings without extra passes. Native11 baseline and actual
+Bubble hostile-contact gate finish0/two markers. Bubble native shield contact
+lowers real boss HP in all eight caster/counterpart lanes; quiet/dual validation
+still fails its retirement oracle after otherwise matching actual RNG/geometry.
+Native01:9F2F falls through9F70 and allocates its first child before returning;
+801e7a6 corrects that count. Native12 quiet roster0 both seats then has960
+passes/18 births/18 RNG matches/18 charged retirements/oracle_bad0, but roster1
+finds normal-slot retirement bit8.0e71a4a now checks actual post-dispatch
+retirement before a later charged parent may reuse the slot in the same loop;
+that candidate is unqualified. No fixed random mask or private RNG is used.
+
+Native11/12 controller pass1/2 retains exact canonical future/picture/PCM for
+both rollback and ordinary save. The next contact request returns only after
+its pass ended: size318473, flag0, StateValid1, all native-pass flags0,
+CPU01:BF1E/S012D. This is missing explicit deadline polling inside nested byte
+fallback, not a validator failure. Exact source02322b97 adds that polling only
+for requested finite suspension; ordinary deadlines/strict validation remain.
+The full remaining contact/draw/solid/item gate is still pending. Audio12's
+late isolated audibility assumption also fails before release;8c44c49 compares
+the full original160-frame driver/voice/PCM sequence instead, unqualified.
+Native10 spike join subset passes both seats/rosters with real safe positives;
+low usable roof/other hazards/transient floors remain LIF-002. The personal
+trap candidate stops at its first original world-boundary prerequisite, before
+allocation/contact; no force-gameplay defect or pass is inferred.
+Current218PASS/30I/36U=66open;284active/64OUT unchanged. No human-ready package
+or release is claimed.

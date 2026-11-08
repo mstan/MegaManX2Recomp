@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 216 passed, 68 open**
-(32 acceptance items awaiting known repairs; 36 partial/unverified).
+**284 co-op acceptance items: 218 passed, 66 open**
+(30 acceptance items awaiting known repairs; 36 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -34,202 +34,51 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 12 | 6 | 4 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 24 | 4 | 1 | 3 |
-| WPN: Native X2 weapons and special effects | 33 | 21 | 12 | 9 | 3 |
+| WPN: Native X2 weapons and special effects | 33 | 22 | 11 | 8 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 13 | 7 | 1 | 6 |
 | CAM: Shared and independent camera policy | 16 | 7 | 9 | 5 | 4 |
-| SCN: Doors, native scripts and X-specific upgrades | 16 | 14 | 2 | 1 | 1 |
+| SCN: Doors, native scripts and X-specific upgrades | 16 | 15 | 1 | 0 | 1 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 20 | 10 | 9 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **216** | **68** | **32** | **36** |
+| **Total** | **284** | **218** | **66** | **30** | **36** |
 
 ## Next implementation/evaluation queue
 
-E162 qualifies WPN-027: E116's complete Mine mechanics plus all96 actual
-original/co-op pictures and native models now match in either X seat, including
-the formerly missing P2 pre-emission effect. Mine/Burner/Slicer/Silk/Bubble
-art jobs finish0/two markers/full tails; the other four broader contracts
-retain their damage/cancellation or orbit requirements. Buster follow-up,
-Wheel and Chain still fail strict pixels despite96 equal models. Current
-216PASS/32I/36U=68open; continue those concrete draw repairs and exact suspended
-execution-tier continuation. No blanket VIS-014 or weapon-family pass.
+E163 qualifies WPN-032 native Giga radial presentation and SCN-016 recorded-
+movie fatal recovery, reusing their accepted timing/audio/role components.
+Current218PASS/30I/36U=66open. E156-E162 retain the other measured closures in
+individual rows and evidence records; historical queue summaries are consolidated
+here rather than repeated ahead of the authoritative acceptance items.
 
-E161 qualifies DMG-015 native capture binding through real child retirement,
-parent pin and changed projection: original/fixed/changed owner release18,
-both rosters, victim isolation/resources/rollback/full tails. The repaired
-floor-removal component now matches all18 body decisions and native consumed
-gravity; OBJ-004 retains distinct object-specific collapse/carry acceptance.
-Actual returned controller suspension now supplies a valid original-positive
-state, but switches execution tiers on resume and shifts the exact future14
-master clocks. NAT-013/NET-009 move U->I, with no pass credit. Current215PASS/
-33I/36U=69open. Fix that real continuation path; do not normalize its clocks.
+Next coherent candidate: actual native-entry handoff18fc22bb plus explicit
+nested-deadline propagation02322b97, full original-priority audio replay8c44c49,
+Bubble first-allocation/retirement-oracle corrections801e7a6/0e71a4a, and native
+final-Zero pre-entry guard5f1112b. These later changes are prepared, not accepted.
+Run the existing affected gates serially; use the current physically staged
+catalog for desktop entry checks because that path ignores the fixture catalog
+environment override. Preserve full pending-state canonical/picture/PCM equality.
 
-E160 qualifies ZER-028's remaining real door-script fire lock in both rosters,
-ordinary buster and prepared saber, reusing E128/E129/E132/E134 for the other
-native locks. Current214PASS/32I/38U=70open. Reject the claw C translation for
-its intended cadence improvement: original and candidate remain57/54/57;
-retain the native fallback/contact coverage. Capture event ownership and
-pending-frame raw input alias repairs are prepared, not qualified. Fix the
-specific floor/audio/capsule/art prerequisites before their next native gate;
-stop the rejected original D637 visit setup and further claw translations.
+Native12 controller passes1/2 now retain exact future/picture/PCM; contact's
+request runs past its bound pass (flag0, valid state1), selecting the nested
+poll repair without relaxing state validation. Audio's isolated late audibility
+expectation is not an original-priority reference; qualify the full160-frame
+original driver replay. Bubble native contact passes; charged quiet cases have
+correct RNG/geometry but still need the actual same-pass slot-retirement oracle.
 
-E159 qualifies LIF-008 Chaser return, OBJ-006 independent native item12/17
-boarding/carry, NET-022 presentation purity and NET-020 pre-frame-zero camera/
-profile agreement. Source151f1ff Windows/native and actual two local Windows
-peers retain exact evidence; differing-source0079a7f is refused before frame0.
-Current213PASS/33I/38U=71open. Shared-RNG Bubble precharge and original audio
-subcases pass, while full orbit/audio overlap remain open. Floor motion now
-matches but its gravity oracle needs matched native phases; capture binding
-handoff and real hazard admission still require qualification. Independent
-BG2/resource transitions, authored pans, visits/pool pressure and later camera
-contracts do not gain blanket acceptance from the first native view case.
+Continue concrete Buster follow-up/Wheel/Chain primitive repairs, remaining
+armor/effect/lifecycle fidelity, forces/obstacles and independent view admission,
+pans/history/pool bounds, plus native cadenceREL-012. The failed D637 visit,
+low-roof/force/weather/capture variants named in the evidence stay retired until
+an actual source change or genuinely different original-positive setup selects
+a useful decision. Stop claw C translation expansion: its intended cadence
+candidate is rejected, native fallback retained. Reuse closed mechanics; no
+whole-family pass or new general inventory/harness is needed.
 
-E158 qualifies VIS-017 on both existing raster implementations, native/wide,
-both rosters plus detached original: repeated redraws retain exact canonical
-guest futures, RAM/CPU and final pixels. Presentation residue remains locally
-restorable; actual guest OAM port changes remain hashed. Short rewind history
-now draws2/2 and6/6 thumbnails and capsule dialogue fatality recovers correctly,
-but their broader contracts retain pending compositor/controls and recorded-
-movie/role cases. Current209PASS/36I/39U=75open; no blanket related passes.
-
-E157 completes DMG-011: repaired lateral pinch and affected underside crush
-both match detached original geometry in either seat/roster, with isolated
-fatal victims, reserves/lives and canonical rollback/full Windows tails.
-Reuse qualified E143 head/E151 spike geometry. Item12 boarding/carry now passes
-but OBJ-006 retains distinct item17 coverage. Floor drop and capture release
-still fail; exact diagnostics select their next repairs. Bubble held reserves
-now match, while shared-RNG history fairness needs its own native decision.
-Current208PASS/37I/39U=76open. No other whole contract is closed here.
-
-E156 qualifies the repaired native first-contact result WPN-003 and charged
-Crystal expiry WPN-007 on the combined Windows candidate1726718 with isolated
-engine49065432. Both rosters/either caster retain original caller flags,
-immunity/scan priority and181-update single-caster expiry; both dual-cast orders
-release their shared hold. Four focused jobs and the common baseline finish
-their fresh/reset/plugin/resume tails. Current207PASS/38I/39U=77open.
-WPN-006 retains its broader charged damage/geometry/art/cancellation gate;
-independent views and the other integrated repairs remain unqualified.
-
-E154 closes ZER-016/017 through exact native-byte identification plus reused
-qualified presentation. Group0 sequences7C/7D are the second/final record
-entries of7B, not different missing X3 graphs. The original native8-tick
-records/loop and pose-driven original-Zero helmet presenter are identical to
-the already-qualified E30/E37 nodes in both pilot roles/rosters. Current-ROM
-component assertions pass for exact offsets013B/013E/0141 and all tail bytes;
-generic aliases deliberately remain absent. This is bounded same-handler
-evidence reuse, not a claim of newly observed direct7C/7D requests. No
-production behavior change or other animation/audio acceptance follows.
-Current205PASS/40I/39U=79open. Stop searching for another graph for these tails.
-
-E153 moves OBJ-006 U->I. Original X and imported-Zero geometry controls
-genuinely board native small-pool item12, wait its native delay and receive
-four initial carry steps. P1 matches in both rosters; P2-only never boards
-or starts the lift, and both-rider cases carry only P1. Quiet controls stay
-inactive. Eight actual canonical rollback checks pass; the final strict
-both-roster gate fails, so no full fresh/reset/plugin/resume-tail or resource
-acceptance follows. Source3dbfe27, TRACE OFF/REVERSE OFF, lift-reference
-build-result0/server-result1. Production9929f22/X2RS19/X2CC10 is unchanged.
-Current203PASS/42I/39U=81open. Stop unchanged lift placement/carry reruns;
-repair the omitted small-item ownership path before qualification.
-
-E152 moves DMG-011 U->I. Generic native underside crush now matches original
-X/Zero geometry in both seats/rosters, with victim isolation, reserves/lives,
-8 canonical rollbacks and full Windows tails. A separate active-block lateral
-pinch kills original/P1 immediately but leaves P2 at HP5 through8 genuine
-pinch updates in both rosters. Real side-contact flags reach the same native
-mask03; the direct caller tests only the projected world body. Preserve the
-accepted head/spike/underside components and defer the demonstrated lateral
-repair. Current203PASS/41I/40U=81open; no new PASS or production fix. Stop
-unchanged crush/placement/fatal-writer variants and continue other independent U.
-
-E151 qualifies DMG-011 native spike contact for both characters/seats/rosters
-against detached original X and imported Zero geometry controls. Real class3F
-sets native fatal damage7F and HP5->0 at6744,4689 after5 updates; clear-height
-controls remain unhurt. Only the co-op victim falls; peer HP9, both reserves,
-lives2,8 canonical rollbacks and full Windows fresh/reset/plugin/resume pass.
-Head-only contact already passes; distinct native crush is now the only
-remaining DMG-011 component. No whole-row PASS/count change:203PASS/40I/41U=81open.
-Stop unchanged spike/head-only reruns and further checkpoint/coordinate searches.
-
-E150 moves OBJ-004 U->I: actual native floor removal89 releases both players,
-but P2 falls faster and lands at102 versus original/P1 at106 in both rosters.
-P1 matches all194 compared post-formation updates per original drop/input trace; P2 differs in all three.
-HP/reserves/lives and11 exercised canonical rollback checks pass. Keep the
-seat-dependent drop/landing defect for deferred repair; no new PASS or inferred
-root cause. Current203PASS/40I/41U=81open. Stop unchanged drop repetitions;
-remaining distinct object carry/slab and input fidelity stay required after repair.
-
-E149 closes WPN-016 with actual native Spin Wheel block destruction in both
-rosters. Solo co-op matches original; simultaneous casts retain one source-
-defined cell increment/clear per consumed block, both reserves/retirements,
-first-mutation rollback and full Windows tails. Stop unchanged Wheel destruction
-reruns. Current203PASS/39I/42U=81open; no production fix this checkpoint.
-
-E148 retires the fixed1384,943 roof/standing-gate source: original X and
-dash head samples also read solid34, so no valid native clearance positive or
-Zero comparison follows. E137 retains solid-obstruction join refusal only;
-usable low-ceiling admission/traversal and slide resume/turnaround stay U.
-Test bed restored exactly to E147; no pass/defect/count change.
-
-E147 qualifies the native type2C vertical-cycle first-downward carry subset:
-both riders/both rosters,175 top-contact samples and8 same-tick drop steps,
-resources/rollback/full Windows tails pass. OBJ-004 stays U for the distinct
-one-frame slab/collapse flags and native landing-frame input rules. Stop further
-cycle repetitions/counter instrumentation; counts remain202PASS/39I/43U.
-
-E146 qualifies LIF-002 moving-support refusal for either seat/both rosters:
-128 real Select requests are refused while native carry continues, followed
-by actual static-ground admission with HP/reserves/lives and rollback retained.
-Spikes/other hazards and transient floors remain U; counts stay202PASS/39I/43U.
-Stop unchanged moving-support rejoin reruns.
-
-E145 moves WPN-006 U->I using the retained E72 native charged-timing failure.
-It shares WPN-007's known P2 time-effect owner defect; no new root cause, pass
-or runtime fix. Preserve remaining fidelity checks for repair qualification.
-Current202PASS/39I/43U=82open. Continue independent U; stop unchanged Crystal
-expiry, retired clipping controls and unsupported priority-broadcast assumptions.
-
-E143 completes DMG-011 head-only enemy contact for both seats/rosters; retain
-its distinct spike/crush checks as U. E144 retires the inconclusive boss-edge
-VIS-018 comparison without a pass or defect. Stop its view/control variants;
-independent views remain tied to deferred camera implementation.
-
-E142 moves CAM-010 U->I: both-roster native-width P2 entry misses the original
-story-Zero actor/scene despite crossing its trigger. Original native, co-op P1
-native and21:9 P2 controls complete the rescued scene and Sigma handoff. Defer
-the native P2 admission/entry repair and stop unchanged reruns. E141 weather
-remains U after a clear-weather prerequisite; stop passive waits/save searches.
-E142 checkpoint202PASS/38I/44U=82open; E145 above supersedes its I/U split.
-
-E135 moves ZER-028 U->I: genuine prepared saber starts for one sample during
-Zero's own native door script, both rosters, with1 tagged object/1 slash and
-0 offensive geometry while1F28 remains active. Ordinary Fire is blocked.
-E134 qualifies ordinary/prepared-saber capture locks using actual first forced96
-and established pin boundaries, native Fire/escape controls, partner resources
-and rollback. E128/E129/E132 menu/death/departure/recorded-script subsets remain
-accepted. Defer the Zero script-lock repair and stop unchanged Fire-lock reruns.
-E135 checkpoint202PASS/37I/45U=82open; E142 above supersedes its I/U split.
-
-DMG-015 remains deferred for lost victim escape input after a valid changed
-world projection. Fixed-owner capture/escape and E134 Fire subsets do not
-repair that failure. DMG-016 multiple captors stays U. E131/E133 Wheel controls
-fail original destruction prerequisites; stop their stencil/height variants.
-Existing Crystal/Chaser/Slicer rejected prerequisites and other accepted
-mechanisms retain their recorded dispositions. No broader content audit.
-
-E92 adds VIS-011 native follow-up charged-buster bitmap corruption and VIS-014 missing P2 X pre-emission charge effect. E94 qualifies NET-024 cancel/disconnect and fresh native offline return. E95 qualifies generic native carry timing OBJ-007. E96 qualifies representative solid collision OBJ-009. E97 adds REL-012 heavy-scene native game slowdown to the final fix list. E99 qualifies actual two-machine Windows matches NET-017. E100 adds WPN-003 lost native partner-deflection result to the deferred list. E101 qualifies native Mine creator steering/coexistence/contact WPN-028. E102 qualifies charged Speed Burner movement/collision/trail/cancellation ownership WPN-025. E104 confirms missing actual saber SFX ZER-012. E106 reconciles NAT-015/SCN-005 using accepted unchanged capsule/story handlers. E107 qualifies the actual shared Violen part award STY-009. E108 qualifies the distinct Agile award STY-011. E109 qualifies the distinct Serges award STY-010. E110 qualifies native part retry/stage/password persistence STY-012. E111 reuses qualified native door/scene ownership to close SCN-006. E112 qualifies SCN-009 intro completion and native next-stage entry with both/sole rosters. E113 adds charged Bubble overlap-color, Spin Wheel growth and Sonic Slicer arc-rendering gaps. E114 adds charged Strike Chain hook-detail loss WPN-021. E116 completes charged Mine mechanics, leaving WPN-027 I for the existing VIS-014 charge effect. E118 closes OBJ-005 natural late height-map landing; E120 adds SCN-016 active-capsule fatality causing a whole-party retry despite healthy Zero; E121 adds WPN-032 missing P2 X Giga radial streaks; E122 closes OBJ-012 actual moving-floor returns. E123 closes NET-019 actual final-Zero peer rollback; current34 repair criteria/49U. Implementation-gap findings earn no pass credit. E88 shared render-count checksum defect VIS-017 remains deferred (beads-8wg.2.201).
-
-E75 confirms simultaneous held Bubble charges consume extra personal reserve and diverge from matched native shot history before release (WPN-010), bringing the deferred weapon-gap total to16 at that checkpoint. E78 adds the shared short-history rewind renderer defect (NET-008). E80 adds the Chaser safe-return height defect (LIF-008). E82 adds the P2 dash-flame lifetime/visibility defect (VIS-010). E83 adds earned P2 X armor loss under Zero world ownership (VIS-009), now20 deferred gaps. E81 qualifies native stage/retry attack and initial-weapon reset (LIF-017); E84 qualifies clean Unicode-folder native startup/settings (REL-008); E85 qualifies native X/Zero overlap, transparent outlines and world occlusion in both rosters/facings (VIS-015). E87 qualifies native/wide same-stage record rearming and one-life retry (CAM-007), using both rosters and reachable P1/P2 world ownership. The rejected force prerequisite leaves NAT-014/DMG-013 unverified. E77 leaves interrupted-continuation capture unverified after two rejected natural workloads. E72 retains the P2 Crystal time-effect deadlock; E73/E74 allocator/shared-hit contracts remain accepted. Continue other co-op U checks and defer both confirmed weapon defects to the final implementation phase.
-
-VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-011. E36 qualifies all eight native rematch encounter/result contracts. Exhaustive native pattern/route audits are retired; remaining checks target distinct co-op interactions. E37/E38 qualify native Chaser7E..80 and Shoryuken81..84;7C/7D remain open without guessed aliases. E39 qualifies actual secret acquisition and all five capsule demos. E40 qualifies ordinary shared-screen catch-up and the real-pit distinction. E41 qualifies original scripted counterpart departure/arrival beams and retains ordinary rescue, clearance, resources and actual pit guards. E42 qualifies voluntary departure/rejoin beams while retaining89/90-frame enrollment, resources and native vehicle ownership. E43 qualifies explicit native odd midpoints under both world owners. E44 qualifies authored Chaser Up+Jump exit against stock with either pilot, resources, other-seat controls and rollback on both OSes. E47 qualifies authored Rabbit admission. Next evaluate remaining vehicle destruction/pilot death and terrain/crush/fall behavior using the existing native host; original sequences7C/7D remain unidentified and must not receive guessed poses.
-
-1. E56 qualifies LIF-013 direct rendered sequential/simultaneous deaths, pending charge and native Giga coexistence on both OSes, reusing E23-E29 native pit/body/orb evidence. E59 qualifies DMG-005 including actual teammate death during hurt/blink. E60 qualifies ZER-010 held charge through actual jumping/landing. E61/E62 qualify both Sigma/ending branches and E63 qualifies ZER-027 ordinary hurt/charge. Next target remaining native fire locks and low-passage slide/turnaround; E107-E110 qualify shared Hunter awards/persistence. E52 qualifies independent overlapping movement and E54 qualifies survivor boss damage. The initial Chaser viewport has no qualifying fall column; its unsuccessful fixture/extraction was removed. OBJ-017/020 remain required: finish vehicle destruction/pilot death and Chaser terrain/crush/fall. E47 qualifies authored Rabbit admission, both seats/rosters/OSes, native first-seat priority and P2 boarding after completed P1 withdrawal. E15 qualifies authored Chaser admission and rider-only brake/dash/fire; E12/E13 Rabbit pilot contracts remain qualified. E44 qualifies exit; E45 fixes mounted shared view/tether and E46/E50 qualify bounded terrain traces, without closing the remaining hazard contracts.
-2. OBJ-003: authored intro-claw top support/carry remains open. The rejected top-contact prerequisites and detached-stock phase comparison do not establish a co-op carry defect; stop passive waiting/query expansion.
-3. SCN-016 is now a deferred I: E119 qualifies genuinely fallen X refusal and actual X acquisition with fallen Zero; E120 reproduces a whole-party retry/life loss after X dies during active capsule ownership despite ZeroHP5. Stop unchanged capsule role/fatal reruns until repair. Distinct miniboss ownership SCN-007 remains U. E106/E110/E111 capsule/story/part/door acceptances remain valid on unchanged handlers.
-4. DMG-008/012..016 and CAM-006/007: survivor boss immunity, capture/forces/stun, actual shafts/forced scrolls and retry rearming. E40 ordinary catch-up/pit acceptance does not qualify those remaining variants.
-5. Co-op scene/boss/progress paths: representative native encounters, shared part awards and branch ownership. Expand gameplay coverage for a distinct co-op interaction or demonstrated regression. Independent online world/camera items require implementation and real peers.
+Human/package/controller/WAN and final delivery clauses retain their exact
+requirements below. No human-ready build, shared pin/merge or release is claimed.
 
 ## Acceptance items
 
@@ -390,7 +239,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **WPN-029** (PASS) Giga Crush energy/availability obeys the personal/shared-upgrade contract. Evidence/gap: E31 captures the ninth native word1FCA/1FCB with private charge/shared high inventory bits. Baseline one native grenade charges both actors; fixed both seats/rosters/OSes (8 cases) gain exactly0400 only in the recipient while both retainC000 availability bits. Original projectile initialization/contact/charge, active rollback and current-state/core/orb/component gates pass. Body-armor/unlock/spawn descriptor are assisted prerequisites; casting, input, world damage, art/audio remain WPN-030..032. X1: G005.
 - [x] **WPN-030** (PASS) Giga Crush consumes energy and blocks only the appropriate native input. Evidence/gap: E32 fixes the caster being parked by its own world hold and reserves an already-queued Giga request before another seat can spend charge. Both OSes pass24 co-op casts (both rosters/seats,04/05 cost branches and simultaneous requests) plus4 original single-player cost references. Only the caster empties its full meter; the waiting seat retains its full charge and can cast with fresh Fire afterward. Native hold blocks counterpart movement/fire, both controls return, insufficient charge cannot borrow, and active/returned rollback plus core/pickup-lock regressions pass. Damage/boss response and presentation remain WPN-031/032. X1: G004,G082.
 - [x] **WPN-031** (PASS) Giga Crush damages the shared world once and retains native boss response. Evidence/gap: E33 compares144 actual casts (36 original references,108 co-op) across a native enemy and all eight normal bosses, both rosters/casters, simultaneous requests and Windows/Linux. Terminal HP, sampled HP decreases and retirement match each original prerequisite; native1/2/0-HP boss responses are retained. One effect runs and active/result rollback passes. Shared AI/scheduler loops are unchanged and never replayed; only the original class45 floor lookup is additionally applied to the counterpart. Full campaign/fortress/other boss-phase coverage remains in MAP/BOS/STY. X1: G002,G008.
-- [ ] **WPN-032** (I) Giga Crush presentation/audio/current-state replay works in both roster assignments. Evidence/gap: E121 paired post-selection original/co-op casts match all230 native updates, effect phases/radius/intensity, target outcome and attributed sound delivery for both casters/rosters; four actual visible-sphere rollbacks and the fresh/reset/plugin tail pass on Windows. Matched neutral controls also emit09 (original1/co-op2), resolving its pre-effect attribution without discarding it. Full presentation fails: P2 X omits native alternating radial streaks at updates37/39/41 despite equal caster positions and effect state. Retained native/private PPU pictures show the circle itself remains. Defer the rendering repair; no full fidelity pass or independent root-cause claim. Reuse E34 Zero pose evidence and stop unchanged Giga/audio reruns until repair. X1: G031,G071.
+- [x] **WPN-032** Giga Crush presentation/audio/current-state replay works in both roster assignments. E121 qualifies paired original/co-op230 native updates, effect phases/radius/intensity, target outcome and attributed sound delivery for both casters/rosters, neutral09 attribution and active-effect rollback. E163 repairs actual D834 auxiliary submission ownership: native class0/group83 rays now appear in all four quadrants on the retained37/39/41 frames. Actual P2-X ray OAM matches100/104/100 original pieces (tile/attributes/size/Y), with only uniform cameraX+4; aligned outer native RGB140/189/255 samples412/506/300 differ0. All four paired caster/roster cases retain effect/commands equality, active replay and full fresh/reset/plugin/resume tails. Whole-scene pixels are not asserted because partner/HUD/body/framing differ; real parity frames may legitimately hide rays. Reuse E34 Zero poses. Native cadence remains separate REL-012. X1: G031,G071.
 
 - [ ] **WPN-033** (U) Applicable native X2 friendly projectiles that test/move a player retain their creator/actual riders, support flags and standing pose without replaying the projectile world update. Evidence/gap: E90 identifies actual Crystal class07 frozen-target support/carry callers01:8F77 ->08:CC7F/CD2E. Normal/charged flight is insufficient. Detached original class10 target initialization succeeds, but native Fire still emits no class07; this rejected prerequisite supplies no landing/carry/co-op result. Stop further fixture variants for this attempt; retain U. X1: G002,G023.
 
@@ -473,7 +322,7 @@ VIS-012 is qualified by E11; charged partial-DMA fidelity remains open in VIS-01
 - [x] **SCN-013** (PASS) Acquire native head capsule through original X-specific contact/grant/demo, preserving the counterpart. Evidence/gap: E19 original/native stage6 class4D comparison and both co-op rosters on Windows/Linux grant bit01 and match all54 native command entries/hash75c4d49b3befd619, real terminator and3744/1441 endpoint. Zero-only contact stays waiting; actual rollback passes and living Zero returns3776/1455 HP5/energy7 under X ownership. Display counts602 original versus611/612 co-op remain timing observations for REL-012. Checkpoint/pod positions bypass traversal only. X1: G035,G045,G058.
 - [x] **SCN-014** (PASS) Acquire/use native Shoryuken without assigning an X-only grant/script to the wrong character. Evidence/gap: E39 actual stage11/fortress2 class4D, both X seats/rosters on Windows/Linux: only X starts/grants learned1FB1:80; original85-entry command trace/hash and1574/2991 endpoint match detached stock. Native action42 really executes, Zero returns1587/2991 HP5/energy7, and actual movie rollback passes. Completed-upgrade/full-HP/checkpoint/position prerequisites bypass traversal only; learned/grant/action/terminator flags are never supplied. X1: G035,G058,G059.
 - [x] **SCN-015** (PASS) Capsule and weapon-get recorded demos own native pools/mapping until their real terminator, then return beside the final endpoint. Evidence/gap: E16-E19 qualify all four normal capsule demos; E39 qualifies the secret85-entry/hashb08208a7fe83003e stream, native terminator, released1F45/1F4F and restored six-byte action mapping in both rosters/OSes. Opposing input cannot steal the movie; the living counterpart returns beside its actual final endpoint with private inventory and movie-onset rollback passes. E20 ordinary X2 weapon-get recorded demos are source-backed non-applicable: native stage clear proceeds directly to password. X1: G044,G045,G080.
-- [ ] **SCN-016** (I) Death/withdrawal during scripts and unavailable-X cases cannot softlock, grant wrong roles or revive fallen actors. Evidence: E120 actual capsule-owned X at the native fatal boundary becomesHP0 in one update while Zero retainsHP5. Both rosters enter4/6 with both contexts still ALIVE, then restart/heal both and spend one team life2->1. No HP/death/status/script result is supplied. Native active scenes21/22 and normal dialogue completion/confirm inputs establish a real fatal-interruption defect; defer recovery/role/resource repair. E119 both-roster actual pit-fallen X cannot grant/rejoin or steal ownership during320 Zero-only capsule updates; living Zero still controls normally. X also completes the original814-update movie with fallen Zero retainedHP0/private reserves on every dialogue/movie/release frame. Prior E16/E39 withdrawal/absence and E111 door preemption remain accepted. Stop unchanged capsule role/fatal reruns until repair; broader interruption qualification remains required in that repair pass. X1: G047,G056,G058,G059.
+- [x] **SCN-016** Death/withdrawal during scripts and unavailable-X cases cannot softlock, grant wrong roles or revive fallen actors. E158 qualifies repaired actual capsule-dialogue X fatality: only X falls, Zero stays healthy/world owner with resources/lives2 and restored movement; no grant is fabricated. E163 qualifies real recorded phase8/14 fatality in both rosters: actual grant00->02 already earned, native recorded map installed, X dies from the real pit boundary; only X staysFALLEN and Zero staysALIVE/HP5/owner through3000 recovery updates. Original saved input map restores, gate pools00/00, mode4/4/locks0, grant02/resources/lives2 retained, actual Left1449->1430 and pre-fatal/outcome rollback/full tails pass. Transient1F45 is naturally0; the actual06:F1F9 recorded map supplies the ownership witness. Reuse E119 fallen-X refusal and fallen-Zero retained movie, E16/E39 withdrawal/absence and E111 door preemption. No HP/death/scene/recovery/grant result is supplied. X1: G047,G056,G058,G059.
 
 ### BOS — Normal boss rewards, mechanics and native rematches
 
