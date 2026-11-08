@@ -78,7 +78,9 @@ static void coop_zero_audio_overlap(unsigned zero) {
   /* Actual weapon-cycle cancellation needs one owned special weapon. Keep
    * this inventory prerequisite inside the disposable restored fixture. */
   g_ram[X2_COOP_ENERGY]=0;g_ram[X2_COOP_ENERGY+1]=0xdc;
-  for(unsigned p=0;p<2;++p) {coop_context.players[p].energy[0]=0;coop_context.players[p].energy[1]=0xdc;}
+  /* Native inventory high bits stay shared in WRAM; private context meters
+   * contain only the six-bit amount, as ContextCapture stores it. */
+  for(unsigned p=0;p<2;++p) {coop_context.players[p].energy[0]=0;coop_context.players[p].energy[1]=0x1c;}
   for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26])coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
   for(unsigned tick=0;tick<4;++tick)frame(0);
   check(!coop_hurt_body(0)[0x33] && !coop_hurt_body(1)[0x33] &&
