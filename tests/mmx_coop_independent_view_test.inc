@@ -169,23 +169,31 @@ static void coop_independent_native_check(void) {
 static unsigned coop_visit_seen;
 static struct {unsigned active,flag,pending,s,d,outside,calls,outside_returns,bad;} coop_visit_cull;
 /* DAE5's free-slot search clears no old actor bytes. Keep the last actual
- * allocator caller and stream constructor separately: +0C alone can survive
- * reuse by an unstreamed native child. Count the actual stream construction
- * since the last allocation, retaining unknown provenance as a test failure. */
+ * allocator caller and its stream recipe separately: +0C alone can survive
+ * reuse by an unstreamed native child. DD51's JSL00:DA70 returns at DD55;
+ * successful DAFF has its native DD54 return address on the stack. DD55's
+ * success path initializes that allocation at DD5E..DD92. Observe this common
+ * allocator gateway: original DCE9 may run AOT, which does not call the DD95
+ * opcode hook. Confirm the actual initialized record before counting a birth;
+ * unknown provenance must still fail rather than hide a possible live actor. */
 static bool coop_visit_alloc_active;
-static struct {unsigned caller,parent,stream,record;} coop_visit_alloc[15];
+static struct {unsigned caller,parent,stream,record,constructed;} coop_visit_alloc[15];
 static void coop_visit_alloc_observe(CpuState *cpu,uint32_t pc) {
   unsigned d=cpu->X;
   if(!coop_visit_alloc_active || d<0xd18 || d>=0x10d8 || (d-0xd18)%64)return;
   unsigned i=(d-0xd18)/64;
-  if((pc&0x7fffff)==0x00daff) {
-    unsigned s=cpu->S;
-    coop_visit_alloc[i].caller=g_ram[(s+1)&65535]|(unsigned)g_ram[(s+2)&65535]<<8|(unsigned)g_ram[(s+3)&65535]<<16;
-    coop_visit_alloc[i].parent=cpu->D;coop_visit_alloc[i].stream=coop_visit_alloc[i].record=0;
-  } else {
-    unsigned flag=coop_word(g_ram+0x14);coop_visit_alloc[i].stream=flag;
-    coop_visit_alloc[i].record=flag<=0xfffa?coop_word(g_ram+flag+3):0;
+  unsigned s=cpu->S;
+  coop_visit_alloc[i].caller=g_ram[(s+1)&65535]|(unsigned)g_ram[(s+2)&65535]<<8|(unsigned)g_ram[(s+3)&65535]<<16;
+  coop_visit_alloc[i].parent=cpu->D;
+  coop_visit_alloc[i].stream=coop_visit_alloc[i].record=coop_visit_alloc[i].constructed=0;
+  if((coop_visit_alloc[i].caller&0x7fffff)==0x00dd54) {
+    unsigned flag=coop_word(g_ram+0x14),record=coop_word(g_ram+0x18);
+    check(cpu->D==0 && cpu->DB==0x29 && flag>=0xfa00 && flag<=0xfffb &&
+        record>=0x8000 && coop_word(g_ram+flag+3)==record,
+        "the successful native stream allocation retains its actual WRAM entry and ROM29 recipe");
+    coop_visit_alloc[i].stream=flag;coop_visit_alloc[i].record=record;
   }
+  (void)pc;
 }
 static struct {
   bool active,pending;unsigned d,s,shot,hp;
@@ -238,6 +246,13 @@ static unsigned coop_visit_count(CoopRetryRecord r,unsigned *slot) {
           "a stale record pointer belongs to an observed unstreamed native allocation");
       continue;
     }
+    if(!coop_visit_alloc[i].constructed) {
+      check((g_ram[r.ram]&1) && g_ram[d+10]==r.kind && g_ram[d+11]==r.sub,
+          "the observed native stream allocation actually initializes its selected record and live entry");
+      coop_visit_alloc[i].constructed=1;
+      printf("Native visit stream birth: slot=%04x alloc_return=%06x parent=%04x flag=%04x record=29:%04x class=%02x/%02x\n",
+          d,coop_visit_alloc[i].caller,coop_visit_alloc[i].parent,r.ram,r.rom,g_ram[d+10],g_ram[d+11]);
+    }
     ++count;if(slot)*slot=d;
   }
   return count;
@@ -256,8 +271,7 @@ static void coop_visit_cull_observe(CpuState *cpu,uint32_t pc) {
 static void coop_visit_register(void) {
   check(interp_bridge_add_pre_opcode_hook(0x00d813,coop_visit_cull_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00d831,coop_visit_cull_observe) &&
-      interp_bridge_add_pre_opcode_hook(0x00daff,coop_visit_alloc_observe) &&
-      interp_bridge_add_pre_opcode_hook(0x00dd95,coop_visit_alloc_observe),"visit gate observes existing native culling, allocator and stream gateways");
+      interp_bridge_add_pre_opcode_hook(0x00daff,coop_visit_alloc_observe),"visit gate observes existing native culling and successful stream-allocation gateways");
 }
 static void coop_visit_walk(unsigned input,unsigned tick,bool stock,unsigned caster) {
   unsigned pad=input|((tick%48)<16?SNES_PAD_B:0);coop_view_native_step(pad<<(stock?0:caster*12),stock);
