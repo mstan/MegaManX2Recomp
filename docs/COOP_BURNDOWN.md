@@ -7399,3 +7399,32 @@ new preparation alone does not qualify it. Three failed/partial binaries are
 cleaned across E138/E139, with exact source/jobs/logs retained. Qualified pit/
 ceiling binaries and ordinary build output remain for this ongoing task.
 No screenshots, videos, owner profile/save changes or delivery outputs.
+
+
+## E140: Reused positive Right dash rejects this roof traversal candidate
+
+A bounded reassessment reuses E82's already qualified Right+A input rather
+than another coordinate/height search. Sourceed53ace, frozen
+mmx_low_passage_right_ed53ace.exe, SHA256
+c6c874ae41f1423cf9c01e375d5d831d447a98af8728da15beec11bc0999aaf5,
+low-passage-right-build0/result1 at the original traversal guard, before Zero.
+This time the original genuinely starts a grounded dash after1 sample:
+1509/1135, action14/01, ground04, velocity0375, native dash boxB045.
+
+One position/previous-position bypass moves that existing dash to1384/943,
+without changing its action, shape, velocity or clocks. All subsequent target
+motion is native. It reaches only1385/943: tick0 dash14/01/B045, tick1
+20/00/B045, tick2 run04/00/A153, then idle00/02/zero velocity by tick5.
+All80 samples remain under the sampled roof, no exit; HP5/lives2 unchanged.
+The raw standing count probes imported Zero's taller upper edge, not original
+X's shorter shape, so original standing is not itself a defect. No Zero
+comparison, ZER-011 pass or co-op failure follows. A short original dash
+stop/standing transition is not proof of ZER-025/026 retained-slide behavior.
+
+Stop this roof traversal candidate now that the original positive dash cannot
+traverse it in the tested approach; no more input/coordinate variants. Probe
+removed in a3caf75, with runtime test/helper source again exactly a83c8e8.
+Keep E136/E137 negative admission evidence accepted and other LIF-002/Zero
+movement subcontracts open. Clean the fourth rejected/partial frozen binary;
+retain raw jobs/logs/results and the two qualified admission binaries. Counts
+remain202PASS/37I/45U=82open,64 historical OUT; no release readiness.

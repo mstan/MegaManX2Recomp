@@ -644,3 +644,14 @@ unused probe is removed, and final test/helper source matches qualifieda83c8e8.
 Keep E136/E137 pit/ceiling Select negatives and controls accepted unchanged.
 Current202PASS/37I/45U=82open; continue other independent U before deferred
 repairs and dependent final gates. Exact evidence is in COOP_BURNDOWN E136-E139.
+
+
+## E140 current checkpoint
+
+Reusing the known positive Right+A control actually establishes original dash,
+then a single position bypass into1384/943 gives only1px movement and no exit
+in80 native samples. This is a rejected original traversal prerequisite before
+Zero, not a co-op failure or retained-slide qualification. Stop that roof/input
+candidate entirely; unused probe removed and qualifieda83c8e8 source restored.
+Keep the actual pit/low-ceiling admission subsets accepted. Counts remain
+202PASS/37I/45U=82open; continue other independent co-op U checks before repairs.
