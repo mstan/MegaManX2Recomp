@@ -5672,8 +5672,12 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_FIRST_CONTACT_PROBE"))check(!coop_first_return_missing,"native first-contact caller A/V results survive owner projection");
       if(getenv("MMX2_COOP_CADENCE_PROBE"))check(!coop_cadence_missing,"co-op preserves native hardware-frame world cadence within a single boundary update");
       if(getenv("MMX2_CHARGED_NATIVE_PROBE")) {
-        printf("Native charged art failure mask: %02x\n",coop_native_charged_missing);
-        check(!coop_native_charged_missing,"actual native charged weapon pixels match original Cx4/OAM/VRAM in both X seats");
+        if(getenv("MMX2_CHARGED_NATIVE_WITHDRAW"))check(coop_native_charge_withdraw_seen==3,
+            "both native X seats qualify held pre-emission pixels and actual withdrawal/return retirement");
+        else {
+          printf("Native charged art failure mask: %02x\n",coop_native_charged_missing);
+          check(!coop_native_charged_missing,"actual native charged weapon pixels match original Cx4/OAM/VRAM in both X seats");
+        }
       }
       if(getenv("MMX2_CHARGED_PAIR_PROBE")) {
         printf("Native charged-pair failure mask: %02x\n",coop_charged_pair_bad);
