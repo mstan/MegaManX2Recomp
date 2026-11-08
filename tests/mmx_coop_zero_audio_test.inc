@@ -153,6 +153,9 @@ static void coop_zero_movement_sound(CpuState *cpu,uint32_t pc) {
         source==0x08998f || source==0x089a37?9:
         source==0x089c81 || source==0x089d12?10:0;
     if(!cue)return;
+    if(cue==7)check(g_ram[X2_COOP_BODY+0x5b]==1 && !g_ram[X2_COOP_BODY+0x8e] &&
+        g_ram[X2_COOP_BODY+0x8f] && !(g_ram[0x9cc]&15),
+        "original07 caller positively witnesses pending charged-shot readiness at the native world phase");
     size_t rom=((caller>>16)&127)*32768u+(caller&32767);
     const uint8_t *bytes=g_snes->cart->rom;size_t size=g_snes->cart->romImageSize;
     check(rom>=2 && rom+4<=size && bytes[rom-2]==0xa9 && bytes[rom-1]==cue &&
@@ -231,6 +234,27 @@ static void coop_zero_audio_movement(unsigned zero) {
   check((masks[0]&14)==14 && (masks[1]&14)==14,"original and Zero controls positively reach actual jump, ground-contact and dash-entry sound phases");
   coop_zero_audio_movement_seen|=1u<<coop_context.players[0].character;
   check(RtlLoadSnapshotFromMemory(saved,n),"movement audio restores untouched native source");free(saved);
+}
+static void coop_zero_audio_original_ready(unsigned zero,const uint8_t *source,size_t n) {
+  /* Same authored stage/body source and real Fire controls. Grant only the
+   * native arm inventory prerequisite, as the existing charged-weapon gates
+   * do; charge, pending shots, flash phase and sound results remain native. */
+  check(RtlLoadSnapshotFromMemory(source,n),"original readiness restores the real audio source");
+  unsigned x=zero^1;check(X2CoopContextSelect(&coop_context,g_ram,x),"original readiness selects native X");coop_context.anchor=(uint8_t)x;
+  check(X2CoopRuntimeDetach(),"original readiness runs detached native X");X2CoopControllerSetRoutingEnabled(true);g_ram[0x1fd0]|=2;
+  check(interp_bridge_add_pre_opcode_hook(0x008550,coop_zero_movement_sound) &&
+      interp_bridge_add_pre_opcode_hook(0x00855c,coop_zero_movement_sound),"original readiness reuses the actual native sound-return observer");
+  memset(&coop_movement_sound,0,sizeof(coop_movement_sound));coop_movement_sound.active=true;coop_movement_sound.stock=true;coop_movement_sound.owner=x;
+  CoopZeroAudioTrace t;coop_zero_audio_begin(&t);
+  for(unsigned tick=0;tick<201;++tick)coop_zero_audio_frame(&t,SNES_PAD_Y,x);
+  check(!coop_movement_sound.requests[0],"held native charge has not issued a pending-shot readiness cue");
+  coop_zero_audio_begin(&t);for(unsigned tick=0;tick<64;++tick)coop_zero_audio_frame(&t,0,x);
+  coop_zero_audio_finish(&t,x,"original-ready",true);coop_movement_sound.active=false;
+  check(coop_movement_sound.requests[0] && coop_movement_sound.queued[0]==coop_movement_sound.requests[0] &&
+      t.commands[7]==coop_movement_sound.requests[0] && t.spc_commands[7],
+      "actual original charged-shot release positively queues phase-qualified07 and delivers it to the original SPC");
+  check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original readiness restores co-op attachment");
+  check(RtlLoadSnapshotFromMemory(source,n),"original readiness restores untouched co-op source");
 }
 static void coop_zero_audio_overlap(unsigned zero) {
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"charge overlap snapshot allocates");
@@ -364,6 +388,7 @@ static void coop_zero_audio_check(unsigned zero) {
   if(getenv("MMX2_ZERO_AUDIO_OVERLAP")) {
     coop_zero_audio_overlap(zero);check(RtlLoadSnapshotFromMemory(source,n),"charge overlap restores its original unmodified gameplay");free(source);free(ready);return;
   }
+  coop_zero_audio_original_ready(zero,source,n);
   unsigned fire=SNES_PAD_Y<<(zero*12);CoopZeroAudioTrace t;X2ZeroCombat *z=&coop_context.players[zero].zero_combat;
   coop_zero_audio_begin(&t);for(unsigned tick=0;tick<201;++tick)coop_zero_audio_frame(&t,fire,zero);
   coop_zero_audio_finish(&t,zero,"charge",false);check(z->charge==201 && t.commands[0x7d]==1,"real Zero charging produces exactly one original imported X3 sound request");
@@ -387,7 +412,13 @@ static void coop_zero_audio_check(unsigned zero) {
     check(RtlLoadSnapshotFromMemory(ready,rn),"idle/saber audio lane restores its original source");coop_zero_audio_begin(&t);
     unsigned active=0,tagged=0,geometry=0;
     for(unsigned tick=0;tick<56;++tick) {
+      unsigned before=g_ram[0x9cc],cue=t.commands[7];
       coop_zero_audio_frame(&t,lane && !tick?fire:0,zero);active+=z->slash!=0;
+      unsigned elapsed=(uint8_t)(g_ram[0x9cc]-before);
+      check(elapsed<=1,"readiness interval retains each actual native world update");
+      check(t.commands[7]-cue==(!lane && elapsed && !(g_ram[0x9cc]&15)),
+          "pending saber readiness emits07 only at the original native world phase and actual saber use consumes it");
+      if(t.commands[7]!=cue)check(t.arguments[7]==coop_zero_audio_pan(zero),"actual ready07 retains Zero's source owner and spatial pan");
       if(z->projectile>=X2_COOP_SHOTS && z->projectile<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES) {
         const uint8_t *p=coop_hurt_owned_shot(zero,z->projectile);
         tagged+=p[0] && coop_word(p+0x3e)==0x5a53;geometry+=p[0] && coop_word(p+0x20)!=0;
@@ -395,6 +426,7 @@ static void coop_zero_audio_check(unsigned zero) {
     }
     commands[lane]=coop_zero_audio_finish(&t,zero,lane?"saber":"idle",true);
     check(t.commands[0x7e]==lane,"actual saber emits exactly one imported original X3 sound and idle emits none");
+    check(lane?!t.commands[7]:(t.commands[7] && t.spc_commands[7]),"actual ready07 reaches the original SPC and stops with actual saber consumption");
     printf("Zero actual saber audio geometry: roster=%u owner=%u lane=%u active=%u tagged=%u offensive=%u final_slash=%u commands=%u\n",coop_context.players[0].character,zero,lane,active,tagged,geometry,z->slash,commands[lane]);
     check(lane?(active && tagged && geometry && !z->slash):!active,"actual saber audio comparison witnesses real attack geometry and natural retirement");
   }

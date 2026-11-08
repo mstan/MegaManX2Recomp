@@ -97,6 +97,11 @@ void X2ZeroCombatBegin(X2ZeroCombat *s,const X2ZeroAssets *a,uint8_t *r) {
   if(!playable && stage && action==0x0e && s->charge && !s->combo && !s->burst && !s->slash)return;
   if(!playable) {X2ZeroCombatCancel(s,r);return;}
   bool held=(b[0x37]&64)!=0,pressed=(b[0x3b]&64)!=0;
+  /* X3 AF13/AF62 tests the previous charge issue state: 5B=1,8E=0,
+   * (8F|B7)!=0. 8F retains beam two; B7 retains a fully charged saber.
+   * The first release clears8E after that test, so readiness begins on the
+   * following update. Use the original world phase, without a private timer. */
+  bool ready_sound=s->combo && (s->combo==1 || s->ready);
   /* Native fire still supplies the initial uncharged shot. Subsequent held
    * frames use X3's charge clock and private original charging presentation. */
   memset(b+0x57,0,5);b[0x82]=0;
@@ -126,6 +131,10 @@ void X2ZeroCombatBegin(X2ZeroCombat *s,const X2ZeroAssets *a,uint8_t *r) {
       s->charge=0;
     }
   }
+  /* AF13 runs before the native projectile pass: a simultaneous beam05
+   * retains its original priority over this readiness request. */
+  if(ready_sound && !s->slash && s->combo && (s->combo==1 || s->ready) && !(r[0x9cc]&15))
+    sound(r,7);
   if(s->burst) {
     s->held_vy=(uint16_t)word(b+0x1c);advance_burst(s,a,r);clear_charge(r);
     if(!s->air) {b[0x36]=b[0x3a]=0;b[0x37]&=252;b[0x3b]&=252;}
