@@ -151,14 +151,23 @@ static void coop_native_suspend_check(void) {
       coop_suspend_pcm(partial,prefix_start);
       /* Malformed pending deadlines must reject before any live write. */
       size_t gn=RtlSaveSnapshotToMemory(actual,cap),guest=RtlSnapshotGuestSize(NULL);
-      check(gn>guest+80,"pending title state carries the explicit current-build frame chunk");
+      check(gn>guest+88,"pending title state carries the explicit current-build frame chunk");
       actual[guest+64]^=1;
       check(!RtlLoadSnapshotFromMemory(actual,gn) && X2NativeFramePending(NULL),"invalid pending hardware deadline rejects before state mutation");
       actual[guest+64]^=1;size_t unchanged=RtlSaveSnapshotToMemory(expected,cap);
       same(actual,gn,expected,unchanged,"rejected pending-frame state preserves the complete live machine");
-      actual[guest+84]^=1;
+      uint64_t supplemental;memcpy(&supplemental,actual+guest+80,sizeof(supplemental));
+      memset(actual+guest+80,255,sizeof(supplemental));
+      check(!RtlLoadSnapshotFromMemory(actual,gn) && X2NativeFramePending(NULL),"supplemental elapsed exceeding logical work rejects before state mutation");
+      memcpy(actual+guest+80,&supplemental,sizeof(supplemental));unchanged=RtlSaveSnapshotToMemory(expected,cap);
+      same(actual,gn,expected,unchanged,"rejected supplemental clock preserves the complete live machine");
+      actual[guest+80]^=1;
+      check(!RtlLoadSnapshotFromMemory(actual,gn) && X2NativeFramePending(NULL),"mismatched title and execution clocks reject before state mutation");
+      actual[guest+80]^=1;unchanged=RtlSaveSnapshotToMemory(expected,cap);
+      same(actual,gn,expected,unchanged,"rejected execution-clock mismatch preserves the complete live machine");
+      actual[guest+92]^=1;
       check(!RtlLoadSnapshotFromMemory(actual,gn) && X2NativeFramePending(NULL),"invalid pending native execution record rejects before state mutation");
-      actual[guest+84]^=1;unchanged=RtlSaveSnapshotToMemory(expected,cap);
+      actual[guest+92]^=1;unchanged=RtlSaveSnapshotToMemory(expected,cap);
       same(actual,gn,expected,unchanged,"rejected native execution record preserves the complete live machine");
       check(RtlRollbackLoadFromMemory(start,bn),"uninterrupted native baseline restores its exact frame source");
       audio_trace_get_stats(&audio);uint64_t audio_start=audio.produced;
