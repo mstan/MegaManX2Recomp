@@ -1,6 +1,14 @@
 /* VIS-009: reuse the genuinely earned native capsule armor. */
 static unsigned coop_armor_visual_active,coop_armor_visual_calls[3],coop_armor_visual_missing;
 static unsigned coop_armor_pixels_seen;
+static void coop_armor_arrival_direction_state(unsigned x,unsigned direction,const char *phase) {
+  if(!getenv("MMX2_ARMOR_FULL_PROFILE"))return;
+  unsigned seat=x^1;const uint8_t *b=coop_hurt_body(seat);
+  printf("Native full armor survivor direction: roster=%u X=%u survivor=%u direction=%u phase=%s current=%u anchor=%u mode=%02x/%02x/%02x attr=%02x facing=%02x counter=%02x command=%02x actions=%04x/%04x/%04x previous=%04x control=%02x/%02x/%02x/%02x/%02x locks=%02x/%02x\n",
+      coop_context.players[0].character,x,seat,direction,phase,coop_context.current,coop_context.anchor,b[1],b[2],b[3],b[0x11],b[0x69],b[0x35],b[0x67],
+      coop_word(b+0x36),coop_word(b+0x38),coop_word(b+0x3a),coop_context.players[seat].previous_actions,
+      g_ram[0x1f18],g_ram[0x1f1e],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],b[0x6e],b[0xa3]);
+}
 static void coop_armor_native_arrival(unsigned x) {
   enum {SIDE=128,PIXELS=SIDE*SIDE};static uint16_t original[5][PIXELS];
   uint16_t grid[COOP_NATIVE_SHOT_PIXELS];const size_t cap=2u*1024u*1024u;
@@ -50,8 +58,11 @@ static void coop_armor_native_arrival(unsigned x) {
     /* place_player copies its surviving anchor's native body/flags, including
      * facing. Turn that actual source with input; the withdrawing X's prior
      * facing is deliberately replaced by the safe return initialization. */
+    coop_armor_arrival_direction_state(x,direction,"before-direction");
     coop_charged_native_frame((direction?SNES_PAD_RIGHT:SNES_PAD_LEFT)<<((x^1)*12),8);
+    coop_armor_arrival_direction_state(x,direction,"after-direction");
     for(unsigned i=0;i<8;++i)coop_charged_native_frame(0,8);
+    coop_armor_arrival_direction_state(x,direction,"after-neutral");
     uint8_t hp[2],energy[2][X2_COOP_ENERGY_BYTES],lives=g_ram[0x1fb3];
     for(unsigned seat=0;seat<2;++seat) {hp[seat]=coop_hurt_body(seat)[0x27]&127;memcpy(energy[seat],seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,sizeof(energy[seat]));}
     frame(0);unsigned held=0;for(;held<240 && coop_context.players[x].status==X2_COOP_ALIVE;++held)frame(SNES_PAD_SELECT<<(x*12));
@@ -261,11 +272,17 @@ static void coop_earned_armor_visual_check(unsigned x) {
   g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   unsigned elapsed=0,parts=0;
   for(;elapsed<3000;++elapsed) {
-    frame(0);const uint8_t *body=coop_hurt_body(x);
+    frame(0);const uint8_t *body=coop_hurt_body(x),*survivor=coop_hurt_body(x^1);
     const uint8_t *aux=x==coop_context.current?g_ram+X2_COOP_AUX:coop_context.players[x].auxiliaries;
     parts=0;for(unsigned part=0;part<3;++part)
       if(aux[part*32] && aux[part*32+14] && aux[part*32+0x16]==0x5d+part)parts|=1u<<part;
-    if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && body[1]==2 && !body[2] && body[0x16]==0x18 && parts==7 &&
+    /* stage_player_ready permits native action22. P2 X can finish enrollment
+     * before the original primary arrival releases its survivor's controller.
+     * Require both real idle bodies and the ordinary gameplay input guards;
+     * readiness of the rendered X alone is not directional-input readiness. */
+    if(g_ram[0xd1]==4 && g_ram[0xd2]==4 && body[1]==2 && !body[2] && survivor[1]==2 && !survivor[2] &&
+        !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63] && !survivor[0x6e] && !survivor[0xa3] &&
+        body[0x16]==0x18 && parts==7 &&
         coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE &&
         !coop_context.players[0].transport.phase && !coop_context.players[1].transport.phase)break;
   }
