@@ -49,7 +49,7 @@ static void coop_join_clearance_check(unsigned kind) {
     int foot=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x,y+17),head=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x,y-20);
     safe=X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_context.players[seat].character,&wx,&wy);
     printf("Native join-clearance negative prerequisite: kind=%u roster=%u seat=%u settled=%u owner=%u xy=%u,%u camera=%u,%u foot=%02x head=%02x candidate=%u at=%u,%u action=%02x/%02x forced=%02x locks=%02x/%02x/%02x\n",kind,coop_context.players[0].character,seat,settled,owner,x,y,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),foot,head,safe,wx,wy,b[2],b[3],b[0xa3],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63]);
-    check(settled<180 && !safe && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63] && !b[0x6e] && !b[0xa3],"actual visible hazard geometry retains ordinary rejoin eligibility");
+    check(settled<180 && !safe && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63] && !b[0x6e] && !b[0xa3],"actual visible hazard geometry has no safe candidate while ordinary rejoin is eligible");
     if(kind)check((foot>=0x34 && foot<=0x3d) && head>=0x33,"actual low passage has native floor and blocking upper clearance");
     else check(foot==0,"actual authored pit has no native floor at the owner's feet");
     unsigned blocked=0,before_clear=0,after_clear=0;
