@@ -9075,9 +9075,12 @@ stays separate. Current230PASS/18I/36U=54open;284active/64OUT unchanged.
 
 Native31/sourceb89ae8a/frozenSHA
 cac5a6644ba4ae1c0549d1262156d7ceb23192c115c7545418b2611aed97c3a0
-rejects Chain's original contact again at the one native tick2 assist:
-HP32->32, no co-op verdict. Stop that candidate without more clock/geometry
-variants. The visible-retry route also rejects original hit selection. A
+qualifies the X-first Chain contact subset at the one native tick2 assist:
+original/co-op HP32->31,28/28 live/charged samples, zero model mismatches and
+co-op rollback2. Zero-first original has42/42 live/charged samples but HP32->32,
+so the full job rejects before that co-op verdict. WPN-021 stays open; stop
+clock/geometry variants. The earlier visible-retry route rejects original hit
+selection; its source observer is corrected below. A
 subsequent concrete observer defect is corrected byd4a2508: normal Fire uses
 06:AF22[body59>>1] at08:B862..B86A, then weapon0 branches08:B881..B885->B926
 before the laterAF61 special table. AF61's class1 filter was wrong; AF22
@@ -9163,11 +9166,14 @@ remain intact. NET-027 still needs actual fallen-target eligibility; unified
 fallen ownership evidence alone does not qualify its independent selector.
 Slicer retains full E175 damage/model/picture/switch/retirement fidelity on C3.
 
-Three other original prerequisites reject, without co-op verdicts or passes.
-Corrected AF22 selection genuinely hits visible record29:D646 at643/880,
-flagFA16/slot0D58, HP8->5 with normal shot10D8/camera436/760, but no-Fire native
-departure does not retire its living actor outside all actual rectangles. Stop
-that full living-cull candidate; no coordinate/clock/route variants. Collected
+Correction E177: the visit job is not an original prerequisite rejection.
+Corrected AF22 genuinely hits visible record29:D646 at643/880, flagFA16/slot0D58,
+HP8->5 with normal shot10D8/camera436/760. Original living departure/reentry,
+actual kill, stationary120 and defeated departure/reentry all pass. Co-op
+passes living departure/reentry, actual kill and stationary120, then fails
+its second departure with one counted actor. E177 attributes that count to
+an unrelated native child with stale slot+0C; the full visit gate remains
+unqualified pending a correct constructor-identity observer. Collected
 DBEF SubTank leaves its original rectangle after55 Right updates, but cannot
 return with320 Left after cameraY drops512->760; earned40/tank80/stream01/pool0
 remain correct. Stop that return-route candidate. Held-charge withdrawal rejects
@@ -9178,3 +9184,87 @@ No new product defect or whole-world/auxiliary pass follows.
 The next gate uses regenerated current main/engine4237 builds and the existing
 qualified setups; preserve individual unverified clauses and later owner/package
 checks. No human-ready package, owner playtest or release is claimed.
+
+
+## E177: Native lifecycle and fallen-target gates close; current-profile physical LAN passes
+
+Native34/source8ba31aa811d7ce243631097cf92e23de2dbf124c, engine4237fa37,
+frozenSHAeaf67ed040a7f11552f1ecbe8297a234e8ecef091222e08ed38fe50f1ff3c8e1,
+finishes batch34-charge-withdraw and batch34-fallen-target child0/two common
+markers/full fresh-process-reset-plugin-resume tails on Windows SERVER.
+VIS-014 closes by combining the actual new held-charge lifecycle with retained
+E169 beam/linked auxiliary growth/retirement, E172 dash/dust, and E116/E162
+Mine withdrawal and resource ownership. Original quiet pixels716 belong to
+positively fingerprinted native HUD OAM0..15; auxiliary/pool/gameplay pixels0.
+The corrected observer only removes those confirmed HUD slots from lifecycle
+full-viewport scans, preserving ordinary body-local and native art comparisons.
+Both X seats retain the original84-pixel armed pre-emission auxiliary with
+zero model differences/no shots. Actual held Select90, departure28 and return34
+retire auxiliary/owned pools/gameplay pixels, retain zero returning effects,
+private HP/18 meter bytes/lives and active/absent/returned canonical rollback.
+
+NET-027 closes with E176's actual living/captured construction/tag/pin/release
+and balanced caller restoration, plus four genuinely fallen victim/roster cases.
+Each reaches death through actual hostile contacts; the fallen0HP body remains
+closer in all180 samples. Class11/00 reads the survivor with29 dying and151
+completed-death entry/read/return samples, matching balanced stacks/pending0.
+Private HP/18 meter bytes/lives and8/120-step rollback retain their full gates.
+No fallen status, AI target, result or shared-timer replay is supplied.
+Current233PASS/15I/36U=51open;284 active/64 historical OUT unchanged.
+
+Current-profile real physical LAN jobs c3-lan-{pc,server}-{x,zero} all finish0
+with X2 NETPLAY PAIR CHECKS PASSED. Local PC192.168.4.228 and SERVER use frozen
+timing7 SHA202b9aa556c85e6a7f0e5e606aa27240fae1ab01b77f60b60256137d80b71191,
+actual portable profile0/transcript6d586bb5/qualification22a57ead, 110ms guest
+delay and forced wrong-late inputs20/19. All720 ticks retain charge201, beams1,
+saber1, menus3 and both HP16 without a digest fork. X-first PC/SERVER confirmed
+713/719, rollback episodes46/44 and replay51/48; Zero-first713/719,42/41,83/85.
+Fresh current-profile teardown/disconnect+offline fixtures also pass both rosters.
+This is unified two-Windows-machine LAN; independent views/WAN are separate.
+
+Regular desktop/source0084d80/engine4237 full regeneration and TRACE-enabled
+build finishes actual child0, frozenSHA52382fb4f81473b118061b75d2f83e6697be058f66e0fca8e127c6de63ca3203.
+Two actual normal OpenGL windows use isolated disposable profiles, physical
+pads disabled, normal audio emulation/dummy output, and SDL no-activation hints.
+Foreground HWND remains66816 for both (game PIDs14072/17584 differ from owner20940).
+Quiet presents600/600 frames in10.182s; active movement/charge presents601/601
+in10.199s. Both remain stage1/mode4/4/bodyHP16. Raw startup-inclusive59fps
+wrapper gates finish1 and are not rewritten as automated passes. Existing dump
+frame/timestamp evidence after60 warm-up frames gives540/9.0179291s and
+541/9.0346236s, both59.8807fps, with no skipped presentations. Cold initialization
+and dump costs stay visible. c3-desktop-pacing-analysis.json retains this bounded
+interpretation; REL-012 remains open for the completed staged-candidate decision.
+
+Native34 Burner facing64 qualifies96/96 native models/zero different pictures
+and actual16->16 active-R refusal in both X seats with child0/full tails.
+Facing0 exactly repeats E114's known X7/native vsX8/co-op boundary policy:
+73/96 models,10 different pictures, first28. No new C3/ownership/art defect is
+inferred. Damage's inherited tick16 fails to find an original live aura.
+Source2c13bcf/5df47b3 replaces only that unsupported age assumption with the first
+actual initialized class17/box and creator5C/5E at the same CE73 gateway.
+Native36 observes it at world2 and one creator-body-only approach, but actual
+original HP32->32 after512 complete native worlds; no damage or whole-row pass.
+Stop unchanged Burner contact variants. WPN-024 damage remains unqualified.
+
+Native35/source4c8530b/engine4237, frozenSHAbbd42633cdc6cf629b8a4f96e411806226e51e200169bca26a3cde2e516bf4bc,
+corrects E176's visit classification on the unchanged D646 route. Original fully
+passes; co-op's second departure counts slot0D98 class02/07 at896/928, HP0,
+allocator return29:D232/parent1858, no stream constructor, own_inside1. This is
+an unrelated native child reusing an uncleared+0C=FA16; record flag00/seen0 is
+already outside both812/760 and7/760 views. NativeDAE5's allocator andDB4B
+retirement preserve old+0C. The subsequent native36 provenance filter fails
+its first original record count because the DD95 constructor observation is
+still wrong; do not accept that full job or hide unknown identity failures.
+
+Production4c8530b restores earned transport head group18 and aux groups5D..5F
+in original back-to-front order within the existing single native-priority plane.
+Native35 head/leg original earned loader references both supply allfive poses
+3E..42 at417 updates. First co-op facing0 has exact actual original pixels for
+allfive, including initialized earned overlays and composed rollback. Full jobs
+then fail a resource comparison; native36 identifies partner rawHP133->5 with
+same actual7-bit HP5, identical energy and ALIVE status, rather than resource
+loss. The health observer is corrected to compare7-bit health; hurt-state high
+bit may naturally clear during real withdrawal/return. Other facing/roster,
+returned-body and actual fade windows remain unqualified, so VIS-009 stays I.
+Native36/sourcec14a4ea SHA28edde50cc62457022f8645f8088365ce09fddb0d5aabee7e10c6e0835585b55
+and both failed jobs are retained. No human-ready package or release is claimed.
