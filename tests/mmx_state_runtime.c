@@ -3647,16 +3647,19 @@ static void coop_platform_camera_observe(CpuState *cpu,uint32_t pc) {
     coop_platform_camera_x[seat]=coop_word(body+5);
   }
 }
+static unsigned coop_platform_join_seen;
 static void coop_platform_check(void) {
   bool timing=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
+  bool join_check=getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL;
   if(timing)check(interp_bridge_add_pre_opcode_hook(0x00dea1,coop_platform_camera_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00deac,coop_platform_camera_observe),"platform observes actual native horizontal camera reads");
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);
   check(saved!=NULL,"native moving-platform fixture allocates");
   size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n>0,"native moving-platform fixture saves");
-  for(unsigned scenario=0;scenario<5;++scenario) {
+  for(unsigned scenario=join_check?3:0;scenario<5;++scenario) {
   check(RtlLoadSnapshotFromMemory(saved,n),"native moving-platform case restores");
   unsigned mask=scenario==0?3:scenario&1?1:2;
+  if(join_check)for(unsigned seat=0;seat<2;++seat) {coop_hurt_body(seat)[0x27]=(uint8_t)(128|(seat?9:5));coop_hurt_body(seat)[0x28]=128;}
   if(scenario>=3) {
     unsigned withdrawn=mask==1?1:0;
     for(unsigned i=0;i<90;++i)frame(SNES_PAD_SELECT<<(withdrawn*12));
@@ -3665,6 +3668,7 @@ static void coop_platform_check(void) {
         "sole-rider fixture withdraws the other seat through normal input");
   }
   for(unsigned i=0;i<30;++i)frame(0);
+  unsigned owner=mask==1?0:1,ground_x=coop_word(coop_hurt_body(owner)+5),ground_y=coop_word(coop_hurt_body(owner)+8);
   unsigned d=0;
   for(unsigned slot=0xd18;slot<0x10d8;slot+=64)if(!g_ram[slot]) {d=slot;break;}
   check(d!=0,"native moving-platform fixture has an empty world actor slot");
@@ -3717,6 +3721,40 @@ static void coop_platform_check(void) {
         "original platform does not drag a non-riding player");
   }
   check(g_ram[d] && delta>0,"original platform executes its native motion once");
+  if(join_check) {
+    unsigned seat=owner^1,lives=g_ram[0x1fb3],hp[2];uint8_t energy[2][X2_COOP_ENERGY_BYTES];
+    X2CoopContextCapture(&coop_context,g_ram);
+    for(unsigned p=0;p<2;++p) {hp[p]=coop_hurt_body(p)[0x27]&127;memcpy(energy[p],coop_context.players[p].energy,X2_COOP_ENERGY_BYTES);}
+    uint16_t wx=0,wy=0;const uint8_t *rider=coop_hurt_body(owner);
+    unsigned ox=coop_word(rider+5),oy=coop_word(rider+8),px=coop_word(g_ram+d+5),cy=coop_word(g_ram+0x1e60),cx=coop_word(g_ram+0x1e5d);
+    bool safe=X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_context.players[seat].character,&wx,&wy);
+    int tile=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,ox,oy+13);
+    printf("Native moving-support join prerequisite: roster=%u owner=%u absent=%u rider=%u,%u actor=%u,%u flags=%02x/%02x tile=%02x camera=%u,%u safe=%u ground=%u,%u locks=%02x/%02x/%02x\n",coop_context.players[0].character,owner,seat,ox,oy,px,coop_word(g_ram+d+8),rider[0x2c],g_ram[d+0x2c],tile,cx,cy,safe,ground_x,ground_y,g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63]);
+    check(coop_context.players[seat].status==X2_COOP_ABSENT && !coop_context.players[seat].transport.phase && coop_context.anchor==owner &&
+        !safe && !tile && (rider[0x2c]&4) && (g_ram[d+0x2c]&1) && ox>=cx+76 && ox+76<cx+256 && oy>=cy+28 && oy+17<cy+224 &&
+        !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63] && !rider[0x6e] && !rider[0xa3],"visible actual sole rider has moving support without static safe-ground or a scripted join lock");
+    unsigned blocked=0,candidates=0;
+    for(unsigned request=0;request<32;++request) {
+      candidates+=X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_context.players[seat].character,&wx,&wy);
+      coop_hurt_body(owner)[0x28]=128;frame(SNES_PAD_SELECT<<(seat*12));
+      blocked+=coop_context.players[seat].status==X2_COOP_ABSENT && !coop_context.players[seat].transport.phase;
+      coop_hurt_body(owner)[0x28]=128;frame(0);
+      check((coop_hurt_body(owner)[0x2c]&4) && (g_ram[d+0x2c]&1),"native platform continues to support the sole actual rider during real join requests");
+    }
+    rider=coop_hurt_body(owner);int carried=(int)coop_word(rider+5)-(int)ox,motion=(int)coop_word(g_ram+d+5)-(int)px;
+    check(blocked==32 && !candidates && motion>0 && carried==motion && coop_word(rider+8)==oy,"all distinct Select requests reject moving support while native carry continues");
+    coop_combat_replay("actual refused moving-support rejoin retains canonical rollback");
+    uint8_t *body=coop_hurt_body(owner);coop_place(body,ground_x,ground_y);memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);memset(body+0x1a,0,4);body[4]=body[7]=0;
+    unsigned settled=0;for(;settled<120;++settled) {coop_hurt_body(owner)[0x28]=128;frame(0);if(X2CoopFindLanding(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,coop_context.players[seat].character,&wx,&wy))break;}
+    check(settled<120,"same genuinely absent seat reaches a positive original static-ground landing control");
+    unsigned admitted=0;for(;admitted<32 && coop_context.players[seat].status==X2_COOP_ABSENT;++admitted) {coop_hurt_body(owner)[0x28]=128;frame(SNES_PAD_SELECT<<(seat*12));}
+    check(admitted<32 && coop_context.players[seat].status==X2_COOP_ALIVE && coop_context.players[seat].transport.phase==4,"same real Select request starts enrollment after leaving unsupported moving ground");
+    X2CoopContextCapture(&coop_context,g_ram);bool resources=g_ram[0x1fb3]==lives;
+    for(unsigned p=0;p<2;++p)resources=resources && (coop_hurt_body(p)[0x27]&127)==hp[p] && !memcmp(energy[p],coop_context.players[p].energy,X2_COOP_ENERGY_BYTES);
+    check(resources,"moving-support refusal and actual ground admission preserve injured HP, personal reserves and team lives");
+    printf("Native moving-support join decision: roster=%u owner=%u requests=32 blocked=%u candidates=%u carried=%d/%d ground_settle=%u admitted=%u resources=%u lives=%u/%u\n",coop_context.players[0].character,owner,blocked,candidates,carried,motion,settled,admitted,resources,g_ram[0x1fb3],lives);
+    coop_combat_replay("actual static-ground arrival control retains canonical rollback");coop_platform_join_seen|=1u<<(coop_context.players[0].character*2+owner);
+  }
   if(timing)printf("Native platform camera decision: roster=%u case=%u mask=%u anchor=%u samples=%u late=%u/%u target_mismatch=%u delta=%d\n",coop_context.players[0].character,scenario,mask,coop_context.anchor,camera_samples,late[0],late[1],target_mismatch,delta);
   coop_combat_replay("moving-platform rider ownership survives actual rollback");
   if(timing)check(!late[0] && !late[1] && !target_mismatch,"actual carry reaches all living riders before the original camera reads without moving non-riders");
@@ -4853,7 +4891,7 @@ static void coop_native_check(unsigned roster) {
     bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
     bool charged_pair_focus=getenv("MMX2_CHARGED_PAIR_PROBE")!=NULL;
     bool charged_native_focus=getenv("MMX2_CHARGED_NATIVE_PROBE")!=NULL;
-    bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL;
+    bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL || getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL;
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
     bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
     bool intro_finish_focus=getenv("MMX2_INTRO_FINISH_PROBE")!=NULL;
@@ -5176,6 +5214,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_ZERO_DOOR_LOCK"))check(coop_zero_door_lock_seen==3 && !coop_zero_door_lock_bad,"actual Zero-owned door scripts block real buster and saber Fire in both rosters");
       if(getenv("MMX2_JOIN_CLEARANCE_PROBE"))check(coop_join_clearance_seen==15 && !coop_join_clearance_bad,"actual hazardous Select joins are refused in both seats and rosters with resources intact");
       if(getenv("MMX2_HEAD_CONTACT_PROBE"))check(coop_head_seen==3,"both rosters qualify actual native head-only contact geometry");
+      if(getenv("MMX2_PLATFORM_JOIN_PROBE"))check(coop_platform_join_seen==15,"both seats and rosters refuse moving-support joins with real static-ground admission controls");
       if(getenv("MMX2_ZERO_AUDIO_PROBE"))check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
