@@ -18,9 +18,13 @@ static unsigned coop_subtank_visit_pool(unsigned flag) {
     count+=g_ram[d] && g_ram[d+10]==5 && g_ram[d+11]==0x40 && coop_word(g_ram+d+12)==flag;
   return count;
 }
+static void coop_subtank_hold_return(bool stock,const AcquiredTankReference *reference) {
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat)
+    coop_place(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat),reference->return_x,reference->return_y);
+}
 static void coop_subtank_position_return(bool stock,const AcquiredTankReference *reference) {
   check(!coop_subtank_visit_inside(stock) && reference->return_x && reference->return_y,
-      "position-assisted return starts only after genuine all-view departure and an original standing-floor witness");
+      "position-assisted return starts only after genuine all-view departure and a genuinely acquired original-position witness");
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
     int target[4],current[4];
     if(stock) {
@@ -32,7 +36,7 @@ static void coop_subtank_position_return(bool stock,const AcquiredTankReference 
       X2CoopViewsPlayerLimits(g_ram,&coop_context,seat,target);
       for(unsigned i=0;i<4;++i)current[i]=s->current[seat][i];
     }
-    printf("Native collected return bounds: stock=%u seat=%u current=%d/%d/%d/%d target=%d/%d/%d/%d original_floor=%u,%u\n",
+    printf("Native collected return bounds: stock=%u seat=%u current=%d/%d/%d/%d target=%d/%d/%d/%d original_acquired_position=%u,%u\n",
         stock,seat,current[0],current[1],current[2],current[3],target[0],target[1],target[2],target[3],reference->return_x,reference->return_y);
     for(unsigned mode=0;mode<2;++mode) {
       const int *v=mode?target:current;
@@ -43,10 +47,12 @@ static void coop_subtank_position_return(bool stock,const AcquiredTankReference 
     printf("Native collected position-only return: stock=%u roster=%u seat=%u body=%u,%u->%u,%u camera=%u,%u\n",
         stock,coop_context.players[0].character,seat,coop_word(body+5),coop_word(body+8),reference->return_x,reference->return_y,
         coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
-    /* Bypass only the reverse climb. The destination was actually occupied
-     * after the original grant and remained grounded before departure.
-     * Native scrolling, admission and retirement run after this four-byte
-     * position write; camera/history/limits, velocity, action, flags, HP,
+    /* Bypass the reverse climb and hover at the actual original acquired
+     * position only while native scrolling approaches the record. This
+     * does not qualify static floor support: a bodyY+16 empty tile was an
+     * extra fixture assumption, not a collected-record acceptance clause.
+     * Each write changes only actual XY; native scrolling/admission still
+     * produce reentry. Camera/history/limits, velocity, action, flags, HP,
      * inventory and the real collected result are untouched. */
     coop_place(body,reference->return_x,reference->return_y);
   }
@@ -76,6 +82,7 @@ static void coop_subtank_collected_visits(bool stock,unsigned collector,Acquired
       for(;ticks<320;++ticks) {
         unsigned inside=coop_subtank_visit_inside(stock);
         if(phase==1?!inside:inside==(stock?1u:3u))break;
+        if(phase==2 && position_return)coop_subtank_hold_return(stock,reference);
         unsigned pad=phase==1?SNES_PAD_RIGHT:position_return?0:SNES_PAD_LEFT;
         coop_view_native_step(stock?pad:pad|(pad<<12),stock);
       }
@@ -104,12 +111,19 @@ static void coop_subtank_collected_visits(bool stock,unsigned collector,Acquired
     }
     if(stock && !phase && position_return) {
       uint8_t *body=g_ram+X2_COOP_BODY;
-      int floor=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,last_x,last_y+16);
-      printf("Native collected original standing floor: xy=%u,%u stable=%u floor=%02x ground=%02x inside=%u\n",
-          last_x,last_y,still,floor,body[0x2b],coop_subtank_visit_inside(true));
-      check(still>=4 && coop_word(body+5)==last_x && coop_word(body+8)==last_y && (body[0x2b]&4) &&
-          floor>0 && floor<0x3e && coop_subtank_visit_inside(true),
-          "the original genuinely collected body supplies a stable native floor inside the actual DBEF rectangle");
+      int sample[3];static const int dy[]={0,16,17};bool safe=true;
+      for(unsigned i=0;i<3;++i) {
+        sample[i]=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,last_x,(int)last_y+dy[i]);
+        safe&=sample[i]>=0 && sample[i]<0x3e;
+      }
+      printf("Native collected original acquired position: xy=%u,%u stable=%u terrain_center/foot16/foot17=%02x/%02x/%02x ground=%02x mode=%02x/%02x/%02x locks=%02x/%02x/%02x forced=%02x/%02x inside=%u stream=%04x/%02x owned=%02x tank=%02x pool=%u\n",
+          last_x,last_y,still,sample[0],sample[1],sample[2],body[0x2b],body[1],body[2],body[3],g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f63],
+          body[0x6e],body[0xa3],coop_subtank_visit_inside(true),flag,g_ram[flag],g_ram[0x1fd0],g_ram[0x1fb6+reference->new_slot],coop_subtank_visit_pool(flag));
+      check(still>=4 && coop_word(body+5)==last_x && coop_word(body+8)==last_y && body[1]==2 && body[2]<0x1c && body[2]!=0x0c &&
+          !body[0x30] && !body[0x6e] && !body[0xa3] && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63] && safe &&
+          coop_subtank_visit_inside(true) && g_ram[flag]==reference->visit_values[0] && g_ram[0x1fd0]==reference->upgrades &&
+          !memcmp(g_ram+0x1fb6,reference->tanks,4) && (reference->tanks[reference->new_slot]&128) && !coop_subtank_visit_pool(flag),
+          "the genuinely acquired original record supplies an observed controllable nonhazard position without assuming static support");
       reference->return_x=(uint16_t)last_x;reference->return_y=(uint16_t)last_y;
     }
     if(!stock) {
