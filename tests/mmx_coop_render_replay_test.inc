@@ -10,6 +10,23 @@ static void coop_render_cpu_sample(uint64_t out[16]) {
 static void coop_render_replay_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*start=malloc(cap),*expected=malloc(cap),*actual=malloc(cap);
   check(source && start && expected && actual,"renderer future buffers allocate");size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"renderer future source saves");
+  /* Guard the exact netplay boundary: presentation-only PPU history is
+   * excluded even inside a title's execution chunk, guest OAM port state is
+   * retained, and the full local residue still restores the same picture. */
+  PpuRollbackResidue original={0},changed,restored={0};ppu_rb_residue_get(g_ppu,&original);changed=original;
+  size_t pn=RtlNetplaySnapshotToMemory(expected,cap);check(pn,"renderer canonical boundary source saves");
+  changed.wsOamMotionLastLine=123;changed.wsOamMotionX[20]^=17;changed.wsOamMotionSig[20]^=0x12345678;
+  changed.wsOamMotionSeen[2]^=16;changed.wsOamMotionGrace[20]^=3;ppu_rb_residue_set(g_ppu,&changed);
+  size_t qn=RtlNetplaySnapshotToMemory(actual,cap);check(qn,"renderer presentation-only variation saves");
+  same(expected,RtlNetplaySnapshotHashedBytes(pn),actual,RtlNetplaySnapshotHashedBytes(qn),"presentation-only history never changes the canonical guest checksum prefix");
+  check(RtlRollbackLoadFromMemory(actual,qn),"complete netplay snapshot restores its actual local presentation residue");
+  ppu_rb_residue_get(g_ppu,&restored);
+  check(!memcmp(&restored,&changed,sizeof(changed)),"canonicalization preserves exact local PPU history and OAM port restoration");
+  changed.oamBuffer^=1;ppu_rb_residue_set(g_ppu,&changed);
+  qn=RtlNetplaySnapshotToMemory(actual,cap);
+  check(qn && RtlNetplaySnapshotHashedBytes(pn)==RtlNetplaySnapshotHashedBytes(qn) &&
+      memcmp(expected,actual,RtlNetplaySnapshotHashedBytes(pn)),"guest-visible OAM write-port changes remain in the canonical checksum");
+  check(RtlLoadSnapshotFromMemory(source,n),"renderer boundary check restores its untouched native source");
   int prior=snesrecomp_desktop_new_renderer();
   static const char *aspects[]={"native","native","16:9"};static const unsigned renderer[]={0,1,1},width[]={256,256,342};
   for(unsigned item=0;item<4;++item) {
@@ -37,7 +54,7 @@ static void coop_render_replay_check(void) {
         printf("Native renderer future decision: stock=%u roster=%u renderer=%u width=%u steps=16 extra=1..3 canonical=%u first_diff=%zu bytes=%zu/%zu RAM=%u CPU_sample=%u pixels=%016llx/%016llx\n",stock,coop_context.players[0].character,renderer[mode],width[mode],canonical,first,eb,ab,!memcmp(ram_expected,g_ram,sizeof(ram_expected)),!memcmp(cpu_expected,cpu_actual,sizeof(cpu_expected)),(unsigned long long)pixels,(unsigned long long)picture);
         const char *prefix=getenv("MMX2_RENDER_DIFF");
         if(prefix && !canonical)for(unsigned side=0;side<2;++side){char path[1024];check(snprintf(path,sizeof(path),"%s.s%u-r%u-m%u.%s.sav",prefix,stock,coop_context.players[0].character,mode,side?"extra":"base")<(int)sizeof(path),"renderer diagnostic path fits");FILE *f=fopen(path,"wb");size_t bytes=side?an:en;check(f && fwrite(side?actual:expected,1,bytes,f)==bytes && fclose(f)==0,"renderer diagnostic retains the actual differing native state");}
-        if(!stock){same(expected,eb,actual,ab,"extra redraws preserve the actual native canonical future");check(picture==pixels,"extra redraws preserve the actual final gameplay pixels");}
+        same(expected,eb,actual,ab,"extra redraws preserve the actual native canonical future");check(picture==pixels,"extra redraws preserve the actual final gameplay pixels");
       }
     }
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"renderer original control restores its co-op attachment");
