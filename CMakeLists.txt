@@ -95,7 +95,7 @@ if(MMX2_COOP_DEVELOPMENT)
         endforeach()
     endforeach()
     string(SHA256 X2_NETPLAY_SOURCE_SHA256 "${_x2_identity}")
-    target_compile_definitions(MegaManX2SNESRecomp PRIVATE
+    set_property(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/x2_netplay.c" APPEND PROPERTY COMPILE_DEFINITIONS
         X2_NETPLAY_SOURCE_SHA256="${X2_NETPLAY_SOURCE_SHA256}")
 endif()
 

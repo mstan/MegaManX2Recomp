@@ -2186,6 +2186,15 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(active && (owners[(slot-0x1518)/48]&128) && pickup.pass && !small_platform)return false;
   memcpy(ride,p,LARGE_ACTORS);p+=LARGE_ACTORS;
   l->deaths=*p++;l->wipe_lives=*p++;memcpy(l->death_flags,p,7);p+=7;
+  CaptorPass borrowed;
+  borrowed.slot=(uint16_t)get16(&p);borrowed.s=(uint16_t)get16(&p);
+  borrowed.active=*p++;borrowed.anchor=*p++;
+  if(borrowed.active>1 || borrowed.anchor>1)return false;
+  if(borrowed.active) {
+    if(borrowed.slot<0xd18 || borrowed.slot>=0x10d8 || (borrowed.slot-0xd18)%64 ||
+        borrowed.anchor==s->anchor || l->scene || l->menu_owner || l->wipe || l->suspended ||
+        s->players[borrowed.anchor].status!=X2_COOP_ALIVE)return false;
+  } else if(borrowed.slot || borrowed.s || borrowed.anchor)return false;
   if(!X2CoopViewsLoad(p,X2_COOP_VIEW_STATE_BYTES,false))return false;p+=X2_COOP_VIEW_STATE_BYTES;
   unsigned spawn_active=*p++,spawn_count=*p++,spawn_cursor=*p++;
   if(spawn_active>1 || spawn_count>64 || spawn_cursor>spawn_count || (spawn_active && !spawn_count))return false;
@@ -2198,15 +2207,6 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
   if(l->deaths>3 || (!l->wipe && l->wipe_lives) || (l->deaths&(1u<<s->anchor)))return false;
   for(unsigned seat=0;seat<2;++seat)if((l->deaths&(1u<<seat)) && s->players[seat].status!=X2_COOP_FALLEN)return false;
   for(unsigned i=0;i<LARGE_ACTORS;++i)if(ride[i] && (ride[i]&252)!=128)return false;
-  CaptorPass borrowed;
-  borrowed.slot=(uint16_t)get16(&p);borrowed.s=(uint16_t)get16(&p);
-  borrowed.active=*p++;borrowed.anchor=*p++;
-  if(borrowed.active>1 || borrowed.anchor>1)return false;
-  if(borrowed.active) {
-    if(borrowed.slot<0xd18 || borrowed.slot>=0x10d8 || (borrowed.slot-0xd18)%64 ||
-        borrowed.anchor==s->anchor || l->scene || l->menu_owner || l->wipe || l->suspended ||
-        s->players[borrowed.anchor].status!=X2_COOP_ALIVE)return false;
-  } else if(borrowed.slot || borrowed.s || borrowed.anchor)return false;
   X2CoopContext picture;
   if(!X2CoopContextLoad(&picture,p+sizeof(shot_art)+sizeof(completed_orbs)+4+sizeof(queued_orbs)+8+sizeof(visible_orbs),X2CoopContextSize()))return false;
   if(picture.players[0].character!=s->players[0].character)return false;
