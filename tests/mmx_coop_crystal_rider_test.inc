@@ -2,6 +2,28 @@
 static unsigned coop_crystal_rider_slot,coop_crystal_rider_stock,coop_crystal_rider_active;
 static unsigned coop_crystal_rider_top[2],coop_crystal_rider_carry[2],coop_crystal_rider_missing;
 static int coop_crystal_original_top;
+static bool coop_crystal_fire_diagnostic,coop_crystal_fire_stock;
+static unsigned coop_crystal_fire_caster,coop_crystal_fire_entries,coop_crystal_fire_allocations;
+static void coop_crystal_fire_state(const char *phase,unsigned tick) {
+  const uint8_t *b=coop_crystal_fire_stock?g_ram+X2_COOP_BODY:coop_hurt_body(coop_crystal_fire_caster);
+  unsigned active=0,crystals=0;
+  for(unsigned i=0;i<9;++i) {
+    const uint8_t *p=coop_crystal_fire_stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(coop_crystal_fire_caster,X2_COOP_SHOTS+i*64);
+    if(p[0]){active|=1u<<i;if(p[10]==7)crystals|=1u<<i;}
+  }
+  printf("Native Crystal fire gate: phase=%s tick=%u stock=%u caster=%u current=%u entry=%u allocation=%u world=%u action=%02x/%02x/%02x held=%04x edge=%04x weapon=%02x count35=%02x limit67=%02x global1F1E=%02x A5=%02x AA=%02x lock7D=%02x lock3D=%02x charge59=%02x frozen1F45=%02x pool=%03x crystals=%03x reserve=%04x\n",
+      phase,tick,coop_crystal_fire_stock,coop_crystal_fire_caster,coop_context.current,coop_crystal_fire_entries,coop_crystal_fire_allocations,coop_world_updates,
+      b[1],b[2],b[3],coop_word(b+0x36),coop_word(b+0x3a),b[0x33],b[0x35],b[0x67],g_ram[0x1f1e],b[0xa5],b[0xaa],b[0x7d],b[0x3d],b[0x59],g_ram[0x1f45],active,crystals,
+      coop_crystal_energy(coop_crystal_fire_caster,coop_crystal_fire_stock));
+}
+static void coop_crystal_fire_observe(CpuState *cpu,uint32_t pc) {
+  if(!coop_crystal_fire_diagnostic || cpu->D!=X2_COOP_BODY ||
+      (!coop_crystal_fire_stock && coop_context.current!=coop_crystal_fire_caster))return;
+  if((pc&0x7fffff)==0x08b79a) {
+    ++coop_crystal_fire_entries;
+    if(coop_crystal_fire_entries==1)coop_crystal_fire_state("native-entry",0);
+  } else if(cpu->X>=X2_COOP_SHOTS && cpu->X<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((cpu->X-X2_COOP_SHOTS)%64))++coop_crystal_fire_allocations;
+}
 static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_crystal_rider_active || cpu->D!=coop_crystal_rider_slot)return;
   unsigned seat=coop_crystal_rider_stock?0:coop_context.current;
@@ -14,6 +36,9 @@ static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
 static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) {
   check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe),"real Crystal support result observation registers");
+  bool diagnostic=getenv("MMX2_CRYSTAL_FIRE_DIAGNOSTIC")!=NULL;
+  if(diagnostic)check(interp_bridge_add_pre_opcode_hook(0x08b79a,coop_crystal_fire_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00daff,coop_crystal_fire_observe),"Crystal emission diagnostic observes existing native fire and allocation gateways");
   /* Reuse the accepted platform fixture's native descriptor initialization
    * in the already active scene. The authored class10/sub00 descriptor is
    *29:D911; only approach/placement is bypassed. Native code supplies HP,
@@ -54,8 +79,11 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       X2CoopControllerSetRoutingEnabled(true);
     }
     unsigned block=0,emitted=0,reserve=coop_crystal_energy(caster,stock),initial_hp=g_ram[enemy+0x27]&127;
+    coop_crystal_fire_stock=stock;coop_crystal_fire_caster=caster;coop_crystal_fire_entries=coop_crystal_fire_allocations=0;coop_crystal_fire_diagnostic=diagnostic;
+    if(diagnostic)coop_crystal_fire_state("before-input",0);
     for(unsigned tick=0;tick<120 && !block;++tick) {
       coop_hit_frame(enemy,!emitted?SNES_PAD_Y<<(stock?0:caster*12):0,stock,true);
+      if(diagnostic && tick<8 && !emitted)coop_crystal_fire_state("after-input",tick);
       for(unsigned i=0;i<9;++i) {
         const uint8_t *p=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
         if(p[0] && p[10]==7)emitted=1;
@@ -64,6 +92,8 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
         if(p[0] && p[10]==7 && p[1]==8 && coop_word(p+0x38)==enemy)block=X2_COOP_SHOTS+i*64;
       }
     }
+    if(diagnostic && !emitted)coop_crystal_fire_state("failure",120);
+    coop_crystal_fire_diagnostic=false;
     printf("Native Crystal creation: stock=%u roster=%u caster=%u emitted=%u block=%04x reserve=%04x->%04x enemyHP=%u->%u\n",stock,coop_context.players[0].character,caster,emitted,block,reserve,coop_crystal_energy(caster,stock),initial_hp,g_ram[enemy+0x27]&127);
     if(!emitted) {
       const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
