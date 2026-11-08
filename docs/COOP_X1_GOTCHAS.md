@@ -331,3 +331,10 @@ Zero in both rosters despite passing its original X trigger. Same-build original
 native/P1 co-op and448-wide P2 controls complete rescue/Sigma. Stop unchanged
 entry reruns; preserve qualified wide ownership and retain distinct fortress
 paths/full width acceptance for the repair.202PASS/38I/44U=82open.
+
+
+E143 qualifies G035's extra-head enemy-contact subset in both seats/rosters:
+native X/co-op X miss8 actual head-band opportunities; imported-shape native
+Zero/co-op Zero each take2 damage at1 head-only opportunity. Peer HP/lives,
+actual rollback and Windows tails pass. G051 spike/crush paths retain DMG-011 U;
+this neither closes the full row nor supplies an authored terrain result.

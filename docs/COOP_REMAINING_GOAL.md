@@ -674,3 +674,14 @@ P1 native and448-wide P2 controls complete rescue/Sigma with matched scene
 replay. Preserve the qualified wide behavior, defer native P2 admission/entry
 and remaining distinct fortress scope to repair qualification, and stop unchanged
 entry reruns. Current202PASS/38I/44U=82open. Continue independent U first.
+
+
+## E143 current checkpoint
+
+DMG-011 head-only enemy geometry now passes both seats/rosters against native
+X/imported-shape Zero controls, with real source contacts, peer HP/lives,
+canonical rollback and full Windows tails. Distinct spikes/crush stay U.
+Stop unchanged head-only reruns; next reuse accepted compositor/body-removal
+controls for VIS-018 native/wide clipping and genuinely hidden body states.
+Keep its independent-view portion explicit and preserve all deferred repairs.
+Current202PASS/38I/44U=82open; no whole-row closure or release readiness.

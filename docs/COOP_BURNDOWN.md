@@ -7495,3 +7495,44 @@ raw jobs/logs/results, screenshots and current-build input/scene states. Remove
 redundant profile executable/DLL copies after their private hosts exit; the
 shared frozen QA binary remains. Continue independent U before deferred fixes
 and final controller/owner/package/release gates. No release readiness.
+
+
+## E143: Actual head-only enemy contact uses each character's geometry
+
+DMG-011 head-only subset passes on Windows, both seats/rosters. Reuse the
+original loaded enemy0D18/class11 (hex), box06:C2FE, incoming damage2. Player
+position/previous position, velocity, health and protection prerequisites
+isolate geometry; no enemy, collision, damage or hurt result is assigned.
+Detached native X and imported-shape native Zero use the already-qualified
+original X3 collision bounds. The actual08:D865 call observes each tested
+body, with every accepted opportunity inside the interval between native
+X topY-15 and Zero topY-23.
+
+Sourceeff2d70, frozen mmx_head_band_eff2d70.exe, SHA256
+7721cee06ffbe5d4e9613bf384057c848c53e84e94dbf70b62c8beadfeec36cc;
+head-contact-band-build/result.json0. Twelve lanes cover native X, native
+Zero shape and actual co-op for each seat/roster. X retains HP across8 real
+head-band opportunities, while native Zero takes2 damage at its first true
+head-only opportunity. Co-op X/Zero exactly match their respective controls.
+Separated teammate HP stays unchanged, both remain ALIVE, team lives stay2;
+four co-op actual canonical rollback checks and the full fresh-process/reset/
+plugin/resume tail pass. Two common completion markers. No energy, authored
+spike/crush, full hurt-sequence or broader geometry acceptance is inferred.
+
+The first source0557dd1/QA3fc3cc9f3fd1ca1e76027c4248b7423c8a86e6b31980f49cac16d9c4690d42b7
+builds0 but head-contact-result.json1 rejects its longer setup: native X has
+12 clear opportunities, then ordinary full-body contact at tick15; native
+Zero has the intended head-only hit at tick3. This is not a product defect.
+The accepted reassessment stops after8 tested-seat native opportunities and
+requires every one to remain inside the extra-head band. It retains the
+original native collision outcome and never assigns its result. Stop unchanged
+head-only reruns. Remove the first rejected frozen binary; keep raw exact
+jobs/logs/results and the qualified eff2d70 binary/helper. No captures/video
+or owner ROM/save/profile changes; disposable test profiles are cleaned by
+the existing wrapper. Production9929f22 and framework pins remain unchanged.
+
+Counts202PASS/38I/44U=82open. Distinct spike/crush terrain/solid paths keep
+DMG-011 U. The bounded focus review selects VIS-018 clipping/hidden-body
+behavior next using existing frozen-frame/OAM/X3/body-removal controls, without
+new rooms or handler searches. Retain experimental independent-view coverage
+explicitly; a unified-view pass alone cannot close that whole criterion.
