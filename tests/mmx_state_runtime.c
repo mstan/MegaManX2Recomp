@@ -4268,14 +4268,14 @@ static void coop_door_view_observe(CpuState *cpu,uint32_t pc) {
   check(coop_door_view.queried && coop_context.current==1 && coop_context.anchor==1,
       "actual native door admits the remote entrant with existing authored view history");
   unsigned x=(unsigned)coop_door_view.view.x,y=(unsigned)coop_door_view.view.y;
+  check(x!=coop_door_view.old_x || y!=coop_door_view.old_y,
+      "real independent door approach separates entrant and old world camera origins");
   bool limits=true;static const unsigned targets[]={0x1e6e,0x1e70,0x1e78,0x1e7e};
   for(unsigned i=0;i<4;++i)limits&=coop_word(g_ram+0x1e66+i*2)==coop_door_view.current[i] &&
       coop_word(g_ram+targets[i])==coop_door_view.limits[i];
   printf("Native independent door adoption: roster=%u old=%u,%u entrant=%u,%u current=%u,%u previous=%u,%u limits=%u owner=%u\n",
       coop_context.players[0].character,coop_door_view.old_x,coop_door_view.old_y,x,y,
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e7a),coop_word(g_ram+0x1e7c),limits,coop_context.anchor);
-  check(x!=coop_door_view.old_x || y!=coop_door_view.old_y,
-      "real independent door approach separates entrant and old world camera origins");
   check(limits && coop_word(g_ram+0x1e5d)==x && coop_word(g_ram+0x1e7a)==x &&
       coop_word(g_ram+0x1e60)==y && coop_word(g_ram+0x1e7c)==y,
       "scripted remote entry adopts current and previous camera origins plus actual current and target limits");
@@ -4330,26 +4330,6 @@ static void coop_door_entry_check(unsigned boss_kind) {
     if(handoff) {
       X2CoopViewsConfigure(true);memset(&coop_door_view,0,sizeof(coop_door_view));coop_door_view.active=1;
       check(coop_context.anchor==0,"independent entrant starts remotely from the actual original world owner");
-      /* The native ground-level arrival avoids02:F142's one-way camera
-       * minimum strip (Y112..159). Move only P1 inside the authored room;
-       * P2 stays quiet and keeps its actual camera history. */
-      unsigned before_x=coop_word(coop_hurt_body(0)+5),lives=g_ram[0x1fb3],steps=0;
-      frame(0);X2CoopView owner=X2CoopViewsForPlayer(g_ram,&coop_context,0,false);
-      X2CoopView entrant=X2CoopViewsForPlayer(g_ram,&coop_context,1,false);
-      for(;steps<120 && owner.x==entrant.x && owner.y==entrant.y;++steps) {
-        if(coop_word(g_ram+0x1e6e)>=coop_word(g_ram+0x1e70))break;
-        frame(SNES_PAD_LEFT);
-        owner=X2CoopViewsForPlayer(g_ram,&coop_context,0,false);
-        entrant=X2CoopViewsForPlayer(g_ram,&coop_context,1,false);
-        if(coop_context.players[0].status!=X2_COOP_ALIVE || coop_context.players[1].status!=X2_COOP_ALIVE || g_ram[0x1f28])break;
-      }
-      printf("Native independent door approach: roster=%u left_frames=%u P1=%u->%u P2=%u old=%d,%d entrant=%d,%d bounds=%u..%u targets=%u..%u lives=%u/%u\n",
-          coop_context.players[0].character,steps,before_x,coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(1)+5),
-          owner.x,owner.y,entrant.x,entrant.y,coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),coop_word(g_ram+0x1e6e),coop_word(g_ram+0x1e70),g_ram[0x1fb3],lives);
-      check(steps<120 && coop_word(coop_hurt_body(0)+5)<before_x && (owner.x!=entrant.x || owner.y!=entrant.y) &&
-          coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE &&
-          (coop_hurt_body(0)[0x27]&127) && (coop_hurt_body(1)[0x27]&127) && g_ram[0x1fb3]==lives && !g_ram[0x1f28],
-          "ordinary P1 Left and quiet P2 establish distinct living camera histories before native remote entry");
     }
     if(zero_lock)coop_zero_lock_prepare(zero,getenv("MMX2_ZERO_DOOR_LOCK"));
     unsigned other=seat^1,lives=g_ram[0x1fb3],replayed=0,transported=0,returned=0,last_phase=255,art[7]={0},preempted=0;
@@ -4661,26 +4641,8 @@ static void coop_boss_check(bool rematch) {
   g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=rematch?3:0;
   g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint;
   check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"original checkpoint prerequisite hook registers");
-  uint8_t *door_arrival=NULL,door_arrival_y[2]={0};
-  if(getenv("MMX2_INDEPENDENT_DOOR_PROBE")) {
-    check(!rematch && stage==2 && checkpoint==2 && boss_kind==0x23,
-        "independent door approach retains its original-positive stage2 checkpoint2 encounter");
-    /* Native06:A4C5 -> stage directory30 -> checkpoint190 ->06:A655.
-     * Its body starts at6016/0 and falls through02:F142 (Y112..159),
-     * permanently setting target-min5888 equal to target-max5888. Use the
-     * original-positive floorY175 as the BODY arrival only. All native
-     * camera/current/target fields in this record stay unchanged. */
-    door_arrival=g_snes->cart->rom+6u*32768u+(0xa65bu&32767u);
-    check(coop_word(door_arrival)==0 && coop_word(door_arrival-2)==6016,
-        "body-only doorway prerequisite matches the actual native checkpoint arrival");
-    memcpy(door_arrival_y,door_arrival,2);door_arrival[0]=175;door_arrival[1]=0;
-  }
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   for(unsigned i=0;i<3000 && (g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x9d9]!=2);++i)frame(0);
-  if(door_arrival) {
-    memcpy(door_arrival,door_arrival_y,2);
-    check(!memcmp(door_arrival,door_arrival_y,2),"body-only doorway prerequisite restores the native ROM bytes immediately after loading");
-  }
   check(coop_checkpoint<0 && g_ram[0x1fb4]==checkpoint,"original boss loader selects its authored checkpoint");
   if(!rematch) {coop_door_entry_check(boss_kind);if(getenv("MMX2_SCRIPT_REJOIN_PROBE") || getenv("MMX2_ZERO_DOOR_LOCK") || getenv("MMX2_INDEPENDENT_DOOR_PROBE"))goto restore_source;}
   unsigned door_seeded=0,door_returned=0,door_seat=0;
