@@ -5667,6 +5667,8 @@ int main(int argc,char **argv) {
         else check(!coop_zero_audio_missing,"actual Zero saber emits its native attack sound in both rosters");
       }
       if(getenv("MMX2_BURNER_CONTINUATION_PROBE"))check(coop_continuation_distinct[0] && coop_continuation_distinct[1],"the actual Burner workload reaches a suspended native pass in both rosters");
+      if(getenv("MMX2_BURNER_FINITE_PROBE"))check((coop_suspend_seen[0]&0x2f000)==0x2f000 && (coop_suspend_seen[1]&0x2f000)==0x2f000,
+          "both rosters retain all five actual E103 terrain and live owned-object continuation futures through explicit native cuts");
       if(getenv("MMX2_NATIVE_SUSPEND_PROBE"))check(coop_suspend_seen[0]==991 && coop_suspend_seen[1]==991,
           "both rosters retain every requested actual controller/contact/draw/solid/item suspension and its complete canonical/picture/PCM future");
       if(getenv("MMX2_BURNER_OWNER_PROBE")) {check(!coop_burner_owner_bad,"charged Burner movement and native trails retain creator ownership in both rosters");check(coop_burner_wall_positive==3,"original and co-op charged Burner reaches actual native wall contact");}
