@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"FAIL %d: %s\n",__LINE__,#x);exit(1);}}while(0)
 uint8_t g_ram[0x20000];
+unsigned char g_snesrecomp_last_hdmaen;
+int snes_frame_counter;
 static Snes machine;Snes *g_snes=&machine;
 static Cart cart;
 static X2CoopContext context;
