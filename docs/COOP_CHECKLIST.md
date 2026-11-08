@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 228 passed, 56 open**
-(20 acceptance items awaiting known repairs; 36 partial/unverified).
+**284 co-op acceptance items: 229 passed, 55 open**
+(19 acceptance items awaiting known repairs; 36 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -35,7 +35,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 14 | 4 | 2 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 0 | 3 |
 | WPN: Native X2 weapons and special effects | 33 | 25 | 8 | 5 | 3 |
-| DMG: Contact, capture, damage and death | 17 | 12 | 5 | 1 | 4 |
+| DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 14 | 6 | 0 | 6 |
 | CAM: Shared and independent camera policy | 16 | 9 | 7 | 3 | 4 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 15 | 1 | 0 | 1 |
@@ -43,7 +43,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 21 | 9 | 8 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **228** | **56** | **20** | **36** |
+| **Total** | **284** | **229** | **55** | **19** | **36** |
 
 ## Next implementation/evaluation queue
 
@@ -56,7 +56,8 @@ original audio, including ready07 and both-roster movement/spatial delivery.
 E172 qualifies VIS-010 dash fidelity and CAM-015/016 actual native pans/history.
 E173 qualifies WPN-015 charged Wheel, but reopens DMG-011 for the distinct
 class51 P2 pinch omission; retained class39/head/spike subcases remain accepted.
-Current228PASS/20I/36U=56open. E163 qualifies WPN-032 native Giga
+E174 repairs/qualifies that caller and its four actual finite cuts, reclosing
+DMG-011. Current229PASS/19I/36U=55open. E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
 E156-E162 retain the other measured closures in
@@ -73,8 +74,9 @@ retain exact160-frame voice/PCM, real switch eligibility/cancellation and privat
 charge ownership. Remaining movement/spatial audio stays ZER-012. Native17 door
 reaches admission but rejects equal-origin setup before adoption qualification.
 The active913 engine retains the measured claw57/54/57. E171 isolated48 timing
-qualifies57/57/57 and full18 exact continuation futures, while strict body-capsule
-654-versus765 remains open. No active/shared-engine promotion is claimed.
+qualifies57/57/57 and full18 exact continuation futures. E174 restores the native
+body-capsule765 sequence; combined timing/device qualification remains open.
+No active/shared-engine promotion is claimed.
 Bubble's corrected allocation/retirement oracle is accepted.
 
 E165 qualifies the repaired native256 P2 final-Zero entry subset in both rosters:
@@ -87,10 +89,14 @@ E169 completes the native21 beam-kind/facing gates and affected finite-state,
 render-purity and independent-view regressions. All eight Buster jobs retain
 96/96 native models and zero different pictures per roster. Wheel/Chain facing0
 also retain exact pixels; their remaining damage/cancellation scope stays open.
-The current strict body-capsule comparison still reproduces654 rather than765
-updates. Supplemental timing remains an isolated, unaccepted engine candidate.
+E174 fixes the strict body-capsule comparison at765 updates. Supplemental timing
+remains isolated while the AOT/device admission correction is qualified.
 
-Continue Chain qualification and the class51 pinch repair, remaining
+E174 also qualifies the restored native body-capsule Giga/765-call sequence and
+ordinary paired Giga regression. Isolated timing now requires corrected AOT
+admission before its first actual physical touch; the engine remains unadopted.
+
+Continue Chain and independent-world qualification, remaining
 armor/effect/lifecycle fidelity, forces/obstacles and independent view admission,
 pans/history/pool bounds, plus native cadenceREL-012. The failed D637 visit,
 low-roof/force/weather/capture variants named in the evidence stay retired until
@@ -133,7 +139,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **NAT-010** (PASS) Select X/original X3 Zero collision geometry whenever the projected character changes. Evidence/gap: E02 X1: G035.
 - [x] **NAT-011** (PASS) Capture/restore both contexts transactionally with stable seat/character identity. Evidence/gap: E02 X1: G001,G071.
 - [x] **NAT-012** (PASS) Checked native enemy/body contact restores its caller and preserves successful results. Evidence/gap: E02 X1: G006,G016.
-- [x] **NAT-013** (PASS) Save/load and rollback can interrupt every suspended native controller/object/contact continuation. E166 native15/source2e7f5c6/engine91301ef3 qualifies18 real finite cuts in both rosters: controller/contact/large-solid/small-item passes1/2 and the actual owner draw pass. Requested bounds return fully unwound before unfinished-frame publication; real cursor/stack/context validate, malformed pending deadlines/execution records reject before live writes, and each resumed frame completes exactly once with its saved inputs. Ordinary save/load and rollback both retain the entire eight-frame canonical future, composed picture and actual prefix-plus-resumed PCM. E103 five terrain/owned-object identities per roster retain their accepted coverage. Actual generated caller variants/after-call blocks/return ABI are preserved; no clock/APU/Cx4 normalization or alternate slow profile. Baseline/continuation child0, two markers and full fresh/reset/plugin/resume tails. X1: G001,G071.
+- [x] **NAT-013** (PASS) Save/load and rollback can interrupt every suspended native controller/object/contact continuation. E166 qualifies18 real finite cuts across controller/contact/draw/large-solid/small-item paths in both rosters. E174 native30/sourcef0971be/engine91301ef3 reruns all18 and adds four actual class51 RTS-predicate cuts (05:93B5 passes1/2, both rosters), returning at05:93B8/S012D. All22 retain full eight-frame canonical/picture/prefix-plus-resumed PCM futures, ordinary save/load and rollback, saved inputs/one-time frame completion and invalid-state prewrite rejection. E103 five terrain/owned-object identities per roster retain their accepted coverage. Actual generated caller variants/after-call blocks/return ABI are preserved; no clock/APU/Cx4 normalization or alternate slow profile. Baseline/continuation jobs0/two markers/full fresh/reset/plugin/resume tails. X1: G001,G071.
 - [ ] **NAT-014** (U) Native AI/environment helpers apply personal forces without replaying shared AI/timers/allocators. Evidence/gap: E33 adds original class45 height-map support05:87AF for both players while its shared floor actor/height-map generation runs once; actual stage8 return, boss fight/result and rollback pass both rosters/OSes. Other personal forces/mechanisms remain. E152 tracks the demonstrated class39 lateral-crush omission under DMG-011; related05:93B5 is a source-only force lead, without an additional native verdict. X1: G002,G011,G064.
 - [x] **NAT-015** (PASS) Exclude one-shot story/upgrade actors from inappropriate generic contact retries. Evidence: E106 reuses E16-E19/E39 actual class4D capsule contacts/grants/demos and E08/E57-E62 final-Zero/native story roles. Capsule allocation/contact selects eligible X before the generic retry path; the final-Zero coordinate/scene boundary is separate and accepts either living entrant without duplicating the story actor. These handlers remain unchanged. Death/interruption and actual Hunter awards retain SCN-016/STY-009..012. X1: G058,G059.
 
@@ -276,7 +282,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **DMG-008** (PASS) A survivor keeps damaging bosses across teammate death without permanent player-dead immunity. Evidence/gap: E53/E54 qualify all eight normal-boss encounter setups on Windows/Linux: either actual native hostile-contact victim, both rosters,0/10/100-frame attack delays, native survivor projectile damage, unchanged lives/private inventory/ownership and actual death/result rollback. Seven parents and class34 X-first supply native parent contact. Class34 Zero-first phase also omits parent contact in detached stock (zero actual calls, HP1 after240 frames); E31's initialized native grenade supplies the actual death while that boss stays active. Its source contact is witnessed and survivor shots reduce32 to31 HP. Parent-contact behavior in that phase, ordinary hurt behavior and full boss patterns/routes remain separately unverified. X1: G048,G079.
 - [x] **DMG-009** (PASS) Either actual pit fatality follows the native level-bottom zone while its survivor continues. Evidence/gap: E22 original and either co-op victim reach fatal HP0 at update44/Y800; both rosters/OSes preserve survivor movement/lives, reject Select revival and match actual rollback. Death sounds/orbs remain DMG-010. X1: G051,G052.
 - [x] **DMG-010** (PASS) Sequential/overlapping pit deaths retain both sounds/orbs and spend one retry life. Evidence/gap: E23 both first victims, delays0/10/100, both rosters/OSes: each emits one native sound/all48 orbs, one life spent, both regain control after native retry, overlapping-state rollback matches. Death-body art and emitter colors remain LIF-013/VIS-013. X1: G052.
-- [ ] **DMG-011** (I) Spikes/crush/head-only contact use actual character collision geometry in either seat. E173 reopens the contract for distinct native class51: genuine constructor/downward phase and original X/imported-Zero pinch controls reach actual05:93B5 and HP5->0. Co-op P1 matches, but P2 in both rosters retains HP5/ALIVE through8 real side-mask03 contacts, with both source controllers updating once. Its separate RTS predicate caller is not covered by class39's tail; default repair and current-build mid-predicate continuation qualification are pending. E157 class39 lateral/underside pinch, E143 head-only geometry and E151 native3F spike subcases remain accepted, including their private resources/lives and canonical rollback. No collision/phase/damage/death result is supplied. X1: G035,G051.
+- [x] **DMG-011** (PASS) Spikes/crush/head-only contact use actual character collision geometry in either seat. E174 native30/sourcef0971be/engine91301ef3 qualifies the repaired class51 predicate05:93B5..93CA for either native victim, both rosters, actual original X/imported-Zero positives, separated controls, private resources/lives and rollback. Only its21-byte predicate/fatal call is repeated; native AI/timers/allocators update once and the original RTS executes once. Class39 regression also passes. Four new actual mid-predicate cuts plus the existing18 retain exact full canonical/picture/PCM futures and prewrite rejection. All relevant jobs finish0/two markers/full tails. E157 class39 lateral/underside pinch, E143 head-only geometry and E151 native3F spike coverage are retained. No collision/phase/damage/death result is supplied. X1: G035,G051.
 - [ ] **DMG-012** (U) Ground shock/stun affects each eligible grounded body and releases both on the native countdown. Evidence/gap: Authored X2 stun remains. X1: G013.
 - [ ] **DMG-013** (U) Native wind obeys each body's facing/height and advances the source timer once. Evidence/gap: Authored X2 force remains. X1: G002,G011.
 - [ ] **DMG-014** (U) Water/current/vortex/conveyor forces affect eligible bodies without replaying world updates. Evidence/gap: Native force and arrival/in-play flags remain. X1: G011,G012.

@@ -9011,3 +9011,48 @@ its unchanged765/131/hash/grant/endpoint gate is running. Rejected physical-draw
 candidateba4a530 is reverted in the isolated integration; native upload policy
 is retained. Coherent timing4/d032a86/engine48 is building, not adopted. Shared
 pins and active engine913 remain; no human-ready package or release is claimed.
+
+
+## E174: Class51 and its suspended RTS return qualify; capsule Giga timing restored
+
+Native30/sourcef0971be706688d61a6de9867b3b952a90533f53a, engine91301ef3,
+supported regeneration/build0, frozenSHA256
+de9dd05ac486c07af91f2886dce034fdda823cea510b330c90a6550984cc80a0,
+finishes baseline, class51 pinch, class39 pinch regression, new class51 finite
+cuts, existing18 finite cuts, and original body-capsule control0/two markers/
+full fresh-reset-plugin-resume tails. Class51 now gives original fatal behavior
+for either victim/roster, with one native AI/world update and private resources/
+lives/rollback retained. Only the original21-byte predicate/JSL is repeated;
+its RTS and class39's original JML each retain their actual return policy.
+DMG-011 recloses. Current229PASS/19I/36U=55open;284active/64OUT.
+
+Four new actual requests at05:93B5 (both passes/rosters) each return pending at
+05:93B8/S012D on the first attempt. The unchanged oracle retains complete8-frame
+canonical/picture/prefix-plus-resumed PCM, ordinary+rollback restoration,
+saved-input/one-frame publication and prewrite rejection. Together with the
+rerun18 this gives22 current native cuts; no new state fields or weakened oracle.
+
+Native29/source4390c57/frozenSHA61b6fdc067a12cb14f32df20011e773b60cd8e92a83e8c45caceec3112ee29e5
+restores exactly765 body-capsule display calls in BOTH co-op rosters, actual131
+countdown-state hashfe6e323a5b120c3c, grant04 and1551/1183/action00/02 endpoint.
+Ordinary simultaneous native Giga also finishes0/two markers/full tails,
+retaining one shared owner. Original native30 control independently retains765
+and now passes its genuine effect/award observation too. Native capsule1F4F
+reservation was falsely blocked by the multiplayer Giga guard; the live anchored
+X movie exception restores its actual111 paused calls, without timer/clock/result
+padding. This resolves the capsule subset of REL-012, not its remaining cadence/
+cost/combined-profile gate.
+
+The isolated timing48 candidate is NOT adopted. A bounded source audit found
+that AOT aggregate charges precede actual4204/4206 device writes and4214 reads,
+while plain generated memory helpers do not classify them. Existing LLE does
+classify actual accesses before charging each opcode. Engine4237fa37, isolated
+atG:/Temp/Codex/mmx2-coop-supplemental-aot-engine, keeps supplemental work on the
+existing balanced LLE path until a real physical touch, then permits physical
+AOT. Exact saved native locals/PC/entryS/hrv and real returned landing are kept;
+no clock refund or new continuation fields. Seventy-one existing pure emitter
+functions pass via direct execution; this is not the full pytest suite.
+Supported regeneration/native22-cut/cadence/device/PCM/cost qualification is
+queued on that engine. Engine48 binaries4/5 are retained as superseded failing
+architecture candidates, not gameplay acceptance or delivery. Shared pins and
+active engine913 remain. No human-ready package or release is claimed.
