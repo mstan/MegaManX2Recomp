@@ -32,6 +32,7 @@ void X2CoopContextCapture(X2CoopContext *s,const uint8_t r[0x20000]) {
   memcpy(p->energy,r+X2_COOP_ENERGY,sizeof(p->energy));
   for (unsigned i=1;i<sizeof(p->energy);i+=2) p->energy[i]&=63;
   p->shot_command=r[0x1f1e];
+  p->projectile_mask=r[0x1f64];
 }
 bool X2CoopContextInit(X2CoopContext *s,const uint8_t r[0x20000],unsigned character) {
   if (!s || !r || character>1) return false;
@@ -57,6 +58,7 @@ static bool select_context(X2CoopContext *s,uint8_t r[0x20000],unsigned seat,uns
   }
   s->current=(uint8_t)seat;
   r[0x1f1e]=p->shot_command;
+  r[0x1f64]=p->projectile_mask;
   return true;
 }
 bool X2CoopContextSelect(X2CoopContext *s,uint8_t r[0x20000],unsigned seat) {
@@ -81,12 +83,12 @@ void X2CoopApplyActions(uint8_t body[X2_COOP_BODY_BYTES],uint16_t actions,uint16
   putword(body+0x3a,actions&~previous);
 }
 enum { PLAYER_BYTES=X2_COOP_BODY_BYTES+X2_COOP_AUX_BYTES+X2_COOP_SHOT_BYTES+X2_COOP_ENERGY_BYTES+4,
-       STATE_BYTES=8+(PLAYER_BYTES+40)*2 };
+       STATE_BYTES=8+(PLAYER_BYTES+41)*2 };
 size_t X2CoopContextSize(void) { return STATE_BYTES; }
 size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
   if (!out || capacity<STATE_BYTES || !X2CoopContextValid(s)) return 0;
   uint8_t *b=out;
-  memcpy(b,"X2CC",4);b[4]=10;b[5]=s->initialized;b[6]=s->current;b[7]=s->anchor;b+=8;
+  memcpy(b,"X2CC",4);b[4]=11;b[5]=s->initialized;b[6]=s->current;b[7]=s->anchor;b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&s->players[seat];
     memcpy(b,p->body,sizeof(p->body));b+=sizeof(p->body);
@@ -98,6 +100,7 @@ size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
     b[3]=p->zero_animation.flags;b[4]=p->zero_animation.pose;b[5]=p->zero_animation.valid;b+=6;
     *b++=p->shot_command;
     *b++=p->weapon_lock;
+    *b++=p->projectile_mask;
     putword(b,p->previous_actions);b+=2;
     const X2ZeroCombat *z=&p->zero_combat;
     const uint16_t words[]={z->charge,z->slash,z->projectile,z->hits,z->burst_offset,z->shot_mask,z->held_vy};
@@ -112,7 +115,7 @@ size_t X2CoopContextSave(const X2CoopContext *s,void *out,size_t capacity) {
 bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
   if (!s || !data || size!=STATE_BYTES) return false;
   const uint8_t *b=data;
-  if(memcmp(b,"X2CC",4) || b[4]!=10) return false;
+  if(memcmp(b,"X2CC",4) || b[4]!=11) return false;
   X2CoopContext next={0};next.initialized=b[5];next.current=b[6];next.anchor=b[7];b+=8;
   for(unsigned seat=0;seat<2;++seat) {
     X2CoopPlayer *p=&next.players[seat];
@@ -125,6 +128,7 @@ bool X2CoopContextLoad(X2CoopContext *s,const void *data,size_t size) {
     p->zero_animation.flags=b[3];p->zero_animation.pose=b[4];p->zero_animation.valid=b[5];b+=6;
     p->shot_command=*b++;
     p->weapon_lock=*b++;
+    p->projectile_mask=*b++;
     p->previous_actions=(uint16_t)(b[0]|b[1]<<8);b+=2;
     X2ZeroCombat *z=&p->zero_combat;
     uint16_t *words[]={&z->charge,&z->slash,&z->projectile,&z->hits,&z->burst_offset,&z->shot_mask,&z->held_vy};

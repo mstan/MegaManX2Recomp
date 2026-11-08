@@ -8,13 +8,14 @@ static unsigned word(const uint8_t *p) {return p[0]|(unsigned)p[1]<<8;}
 static int owned(unsigned a) {
   return (a>=X2_COOP_BODY && a<X2_COOP_AUX+X2_COOP_AUX_BYTES) ||
          (a>=X2_COOP_SHOTS && a<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES) ||
-         (a>=X2_COOP_ENERGY && a<X2_COOP_ENERGY+X2_COOP_ENERGY_BYTES) || a==0x1f1e;
+         (a>=X2_COOP_ENERGY && a<X2_COOP_ENERGY+X2_COOP_ENERGY_BYTES) || a==0x1f1e || a==0x1f64;
 }
 int main(void) {
   static uint8_t ram[0x20000],original[0x20000],payload[8192],again[8192];
   X2CoopContext state;
   for (unsigned roster=0;roster<2;++roster) {
     for(unsigned i=0;i<sizeof(ram);++i) ram[i]=(uint8_t)(i*71+i/256);
+    ram[0x1f64]=0x40;
     memcpy(original,ram,sizeof(ram));
     CHECK(!X2CoopContextInit(&state,ram,2));
     CHECK(X2CoopContextInit(&state,ram,roster));
@@ -27,28 +28,35 @@ int main(void) {
     X2CoopPlayer *p=&state.players[1];
     memset(p->body,0x22,sizeof(p->body));memset(p->auxiliaries,0x33,sizeof(p->auxiliaries));
     memset(p->shots,0x44,sizeof(p->shots));memset(p->energy,0x15,sizeof(p->energy));
-    p->status=X2_COOP_ALIVE;p->shot_command=0xa5;p->weapon_lock=3;
+    p->status=X2_COOP_ALIVE;p->shot_command=0xa5;p->weapon_lock=3;p->projectile_mask=0x40;
     CHECK(X2CoopContextSelect(&state,ram,1));
     CHECK(state.current==1 && ram[X2_COOP_BODY]==0x22 && ram[X2_COOP_SHOTS]==0x44);
     CHECK(ram[0x1f1e]==0xa5);
+    CHECK(ram[0x1f64]==0x40);
     for(unsigned i=0;i<sizeof(ram);++i) if(!owned(i)) CHECK(ram[i]==original[i]);
     for(unsigned i=0;i<16;++i)
       CHECK(ram[X2_COOP_ENERGY+i]==(0x15|((i&1)?original[X2_COOP_ENERGY+i]&192:0)));
     ram[X2_COOP_BODY+0x27]=17;ram[X2_COOP_SHOTS+9]=77;
+    /* The same native slot bit may be live in both private pools. Retiring
+     * P2's slot must preserve P1's allocation and survive canonical state. */
+    ram[0x1f64]&=(uint8_t)~0x40;
     /* Acquisition while P2 is projected must not disappear when P1 returns. */
     ram[X2_COOP_ENERGY+1]|=128;
     CHECK(X2CoopContextSelect(&state,ram,0));
     CHECK(!memcmp(ram+X2_COOP_BODY,original+X2_COOP_BODY,X2_COOP_BODY_BYTES));
     CHECK(ram[0x1f1e]==original[0x1f1e]);
+    CHECK(ram[0x1f64]==0x40 && state.players[1].projectile_mask==0);
     CHECK(ram[X2_COOP_ENERGY+1]&128);
     CHECK(X2CoopContextSelect(&state,ram,1));
     CHECK(ram[X2_COOP_BODY+0x27]==17 && ram[X2_COOP_SHOTS+9]==77);
+    CHECK(ram[0x1f64]==0);
     CHECK(state.players[0].character==roster && state.players[1].character==(roster^1));
     X2CoopContextCapture(&state,ram);
     size_t size=X2CoopContextSave(&state,payload,sizeof(payload));
     CHECK(size==X2CoopContextSize());
     X2CoopContext restored={0};
     CHECK(X2CoopContextLoad(&restored,payload,size));
+    CHECK(restored.players[0].projectile_mask==0x40 && restored.players[1].projectile_mask==0);
     CHECK(X2CoopContextSave(&restored,again,sizeof(again))==size);
     CHECK(!memcmp(payload,again,size));
     /* Active beams retain subpixel flight and phase through current-build

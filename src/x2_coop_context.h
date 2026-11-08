@@ -33,6 +33,7 @@ typedef struct X2CoopPlayer {
   X2ZeroCombat zero_combat;
   uint8_t shot_command;             /* $1F1E, native per-seat fire latch */
   uint8_t weapon_lock;              /* weapon-only INC/DEC of $1F45 */
+  uint8_t projectile_mask;          /* $1F64, native per-pool Bubble slot bits */
   X2CoopTransport transport;
 } X2CoopPlayer;
 typedef struct X2CoopContext {

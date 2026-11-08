@@ -165,7 +165,8 @@ static bool begin_door_scene(void) {
   if(p->character==X2_COOP_ZERO)X2ZeroCombatCancel(&p->zero_combat,g_ram);
   memset(g_ram+X2_COOP_AUX,0,X2_COOP_AUX_BYTES);
   memset(g_ram+X2_COOP_SHOTS,0,X2_COOP_SHOT_BYTES);
-  g_ram[X2_COOP_BODY+0xe]=1;p->shot_command=p->weapon_lock=0;
+  g_ram[X2_COOP_BODY+0xe]=1;p->shot_command=p->weapon_lock=p->projectile_mask=0;
+  g_ram[0x1f64]=0;
   X2CoopTransport *t=&p->transport;bool initialize=!t->phase;
   /* A native door/story can preempt voluntary arrival. Reverse the same
    * column/morph without popping a partly formed body into another pose. */
@@ -528,7 +529,8 @@ static void settle_deaths(void) {
     }
     memset(&p->zero_combat,0,sizeof(p->zero_combat));
     memset(p->auxiliaries,0,sizeof(p->auxiliaries));memset(p->shots,0,sizeof(p->shots));
-    p->shot_command=p->weapon_lock=0;life.hold[seat]=life.armed[seat]=0;
+    p->shot_command=p->weapon_lock=p->projectile_mask=0;life.hold[seat]=life.armed[seat]=0;
+    if(seat==context->current)g_ram[0x1f64]=0;
   }
 }
 /* The extra corpse runs the complete existing player controller, including
@@ -757,7 +759,7 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
   memset(&p->zero_combat,0,sizeof(p->zero_combat));
   memset(&p->transport,0,sizeof(p->transport));
   if(p->character==X2_COOP_ZERO)X2ZeroAnimationStart(&animations,assets,0x49,&p->zero_animation);
-  p->previous_actions=0;p->shot_command=p->weapon_lock=0;p->status=X2_COOP_ALIVE;
+  p->previous_actions=0;p->shot_command=p->weapon_lock=p->projectile_mask=0;p->status=X2_COOP_ALIVE;
   reset_shot_art(seat,weapon);
   life.enrolled[seat]=1;life.hold[seat]=life.armed[seat]=0;
 }
@@ -1554,7 +1556,7 @@ static X2CoopRegisters getregs(const uint8_t **p) {
 }
 size_t X2CoopRuntimeStateSave(void *data,size_t capacity) {
   size_t size=X2CoopRuntimeStateSize();if(!data || capacity<size)return 0;
-  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=19;p[5]=context!=NULL;p+=8;
+  uint8_t *p=data;memset(p,0,size);memcpy(p,"X2RS",4);p[4]=20;p[5]=context!=NULL;p+=8;
   if(!context)return size;
   X2CoopContext copy=*context;X2CoopContextCapture(&copy,g_ram);
   if(!X2CoopContextSave(&copy,p,X2CoopContextSize()))return 0;
@@ -1591,7 +1593,7 @@ static bool decode(const void *data,size_t size,X2CoopContext *s,
                    X2CoopController *c,NativePass *t,NativePass *o,NativePass *hit,NativePass *sprite,NativePass *platform,Lifecycle *l,uint8_t ride[LARGE_ACTORS]) {
   if(!data || size!=X2CoopRuntimeStateSize())return false;
   const uint8_t *p=data;
-  if(memcmp(p,"X2RS",4) || p[4]!=19 || p[5]>1 || p[6] || p[7] ||
+  if(memcmp(p,"X2RS",4) || p[4]!=20 || p[5]>1 || p[6] || p[7] ||
       (p[5]!=0)!=(context!=NULL))return false;
   if(!p[5]) {
     for(size_t i=8;i<size;++i)if(p[i])return false;

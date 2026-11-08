@@ -14,10 +14,10 @@ import time
 
 # Current-build wire layout from x2_coop_context.c and x2_coop_runtime.c.
 # Execution snapshots are build-specific; no legacy decoding is required.
-RUNTIME_HEADER = b'X2RS\x13'
-CONTEXT_HEADER = b'X2CC\x0a'
-PLAYER_BYTES = 1390
-CONTEXT_BYTES = 2788
+RUNTIME_HEADER = b'X2RS\x14'
+CONTEXT_HEADER = b'X2CC\x0b'
+PLAYER_BYTES = 1391
+CONTEXT_BYTES = 2790
 RUNTIME_CORE_BYTES = 253
 
 
@@ -41,7 +41,7 @@ def current_roster(driver, profile):
     data = save_current(driver, profile, 11).read_bytes()
     magic = RUNTIME_HEADER + b'\x01\0\0' + CONTEXT_HEADER + b'\x01'
     offset = data.find(magic)
-    assert offset >= 0 and data.find(magic, offset + 1) < 0, 'Expected one active X2RS19/X2CC10 co-op payload'
+    assert offset >= 0 and data.find(magic, offset + 1) < 0, 'Expected one active X2RS20/X2CC11 co-op payload'
     scene = data[offset + CONTEXT_BYTES + 180]
     players = []
     for seat in range(2):

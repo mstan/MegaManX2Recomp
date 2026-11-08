@@ -5,7 +5,7 @@ static uint32_t coop_continuation_keys[2][96];
 static void coop_continuation_sample(uint8_t *state,size_t rs,unsigned tick,unsigned lane) {
   if(!state)return;
   unsigned roster=coop_context.players[0].character;
-  check(X2CoopRuntimeStateSave(state,rs)==rs && state[4]==19,"actual current native continuation fields serialize");
+  check(X2CoopRuntimeStateSave(state,rs)==rs && state[4]==20,"actual current native continuation fields serialize");
   const uint8_t *p=state+8+X2CoopContextSize();
   unsigned flags[7]={p[24],0,0,0,0,0,0},pc[7]={0x9430,0xc31d,0,0,0,0,0};p+=26;
   for(unsigned kind=1;kind<6;++kind,p+=27){flags[kind]=p[26];if(kind>1)pc[kind]=coop_word(p+24);}
