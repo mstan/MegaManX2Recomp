@@ -104,6 +104,10 @@ static bool zero_intro_arrival(void) {
       (g_ram[X2_COOP_BODY+2]==0x5a || !g_ram[X2_COOP_BODY+2]);
 }
 static bool native_pilot_pose(const uint8_t *body) {
+  /* X2 sequences7C/7D start at the second/final records of bike graph7B:
+   * [8,00,68], [8,00,6A], [8,80,69]. Their native poses therefore use this
+   * same original-Zero helmet presenter, including either direct tail entry.
+   * X3 has no vehicle graph to alias; keep the native cadence and bike art. */
   return body[0x16]==0x6a || body[0x16]==0x6b ||
       (!body[0x16] && (body[0x17]&127)>=0x68 && (body[0x17]&127)<=0x6c);
 }

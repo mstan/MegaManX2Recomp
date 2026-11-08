@@ -49,7 +49,23 @@ int main(int argc,char **argv) {
        X2ZeroGeometrySelect(&geometry,false);
     ok=ok && X2ZeroCombatInstallBounds(rom,(size_t)size,a);
     X2ZeroCombatRemoveBounds(rom);
-    sha256_compute(rom,(size_t)size,digest);ok=ok && !memcmp(digest,expected,32);free(rom);
+    sha256_compute(rom,(size_t)size,digest);ok=ok && !memcmp(digest,expected,32);
+    /* Original X2 group0 directory2F:A222, selected through2F:A000.
+     * These entries are actual interior records, not guessed Zero aliases.
+     * The native vehicle presenter handles every pose in either tail with
+     * the same original X3 idle helmet/shoulders used by qualified7B. */
+    unsigned root=0x2f*32768;
+    unsigned base=rom[root+0x2000]|(unsigned)rom[root+0x2001]<<8;
+    const uint8_t *pilot=rom+root+(base&32767);
+    unsigned p7b=pilot[0x7b*2]|(unsigned)pilot[0x7b*2+1]<<8;
+    unsigned p7c=pilot[0x7c*2]|(unsigned)pilot[0x7c*2+1]<<8;
+    unsigned p7d=pilot[0x7d*2]|(unsigned)pilot[0x7d*2+1]<<8;
+    static const uint8_t native_pilot_records[]={8,0,0x68,8,0,0x6a,8,128,0x69,0xfd,0xff};
+    ok=ok && base==0xa222 && p7b==0x13b && p7c==p7b+3 && p7d==p7b+6 &&
+        !memcmp(pilot+p7b,native_pilot_records,sizeof(native_pilot_records)) &&
+        !map.offsets[0x7b] && !map.offsets[0x7c] && !map.offsets[0x7d];
+    printf("native_zero_pilot_tails: 7B=%04x 7C=%04x 7D=%04x original_Zero_presenter_pose=00\n",p7b,p7c,p7d);
+    free(rom);
     if(!ok){X2ZeroAssetsFree(a);return 1;}
     printf("native_sequences=%u exact_zero_graphs=%u resolved_zero_graphs=%u\n",map.native_sequences,map.exact,map.matched);
     printf("animation_offsets=");for(unsigned i=0;i<map.native_sequences;++i)printf("%s%04x",i?",":"",map.offsets[i]);puts("");
