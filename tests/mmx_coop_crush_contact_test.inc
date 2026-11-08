@@ -67,6 +67,32 @@ static void coop_crush_contact_check(void) {
       coop_charged_native_frame(0,8);
       check(g_ram[d] && g_ram[d+1]==2 && coop_word(g_ram+d+0x20)==0xd164,"original class39 constructor supplies the live native crush-enabled solid and its original rectangle");
       if(pinch)check(g_ram[twin] && g_ram[twin+1]==2 && coop_word(g_ram+twin+0x20)==0xd164,"second original constructor supplies its independent native solid");
+      if(pinch) {
+        /* C8EC activates the authored route only after the original player-X
+         * threshold. Move the whole formation and camera for that prerequisite;
+         * native CA2A supplies the active phase. No phase/contact flag is set. */
+        unsigned activation=coop_word(g_snes->cart->rom+0x30000+0x516e)+16;
+        unsigned camera_x=coop_word(g_ram+0x1e5d),camera_y=coop_word(g_ram+0x1e60);
+        coop_place(g_ram+0x1e58,activation-112,camera_y);memcpy(g_ram+0x1e7a,g_ram+0x1e5d,2);memcpy(g_ram+0x1e7c,g_ram+0x1e60,2);
+        for(unsigned p=0;p<players;++p) {uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(p);coop_place(b,activation+p*32,floor_y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);}
+        for(unsigned i=0;i<2;++i) {unsigned slot=i?twin:d;coop_place(g_ram+slot,activation+64,floor_y-128);memcpy(g_ram+slot+0x22,g_ram+slot+5,2);memcpy(g_ram+slot+0x24,g_ram+slot+8,2);}
+        unsigned activated=0;
+        for(;activated<8 && (!g_ram[d+2] || !g_ram[twin+2]);++activated) {
+          for(unsigned p=0;p<players;++p)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(p))[0x28]=128;
+          coop_charged_native_frame(0,8);
+        }
+        check(activated<8 && g_ram[d] && g_ram[twin] && g_ram[d+2] && g_ram[twin+2],"both original blocks reach their actual native active phase before lateral-pinch evaluation");
+        coop_place(g_ram+0x1e58,camera_x,camera_y);memcpy(g_ram+0x1e7a,g_ram+0x1e5d,2);memcpy(g_ram+0x1e7c,g_ram+0x1e60,2);
+        for(unsigned p=0;p<players;++p) {uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(p);coop_place(b,home_x[seat^1],floor_y);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);}
+        for(unsigned i=0;i<2;++i) {unsigned slot=i?twin:d;coop_place(g_ram+slot,home_x[seat],floor_y-128);memcpy(g_ram+slot+0x22,g_ram+slot+5,2);memcpy(g_ram+slot+0x24,g_ram+slot+8,2);}
+        for(unsigned settle=0;settle<8;++settle) {
+          for(unsigned p=0;p<players;++p)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(p))[0x28]=128;
+          coop_charged_native_frame(0,8);
+        }
+        for(unsigned p=0;p<players;++p) {const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(p);check((b[0x2b]&4) && coop_word(b+8)==floor_y && (b[0x27]&127)==(stock || p==seat?5:9),"returned pinch formation genuinely regains native ground without injury or a supplied support flag");}
+        check(g_ram[d] && g_ram[twin] && g_ram[d+2] && g_ram[twin+2] && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63],"active pinch source retains both native blocks and ordinary unlocked gameplay");
+        printf("Native pinch activation: stock=%u roster=%u seat=%u lane=%u contact=%u updates=%u modes=%u/%u returned_y=%u\n",stock,coop_context.players[0].character,seat,lane,contact,activated,g_ram[d+2],g_ram[twin+2],floor_y);
+      }
       /* Translate only the constructed actor and an already grounded body.
        * Never clear class2C's suppression bit or supply a crush/result flag. */
       v=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);coop_place(v,home_x[contact?seat:seat^1],floor_y);memcpy(v+0x22,v+5,2);memcpy(v+0x24,v+8,2);
