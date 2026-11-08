@@ -64,12 +64,14 @@ static void coop_view_resource_prepare(void) {
   }
   for(unsigned settle=0;settle<8;++settle)frame(0);
   coop_native_idle_state("resource-source",tick,false);
+  /* The ordinary rectangle ends at Y+16. The native floor query samples
+   * the next pixel, Y+17; Y+16 is correctly clear above a flat floor. */
   int floor[2];for(unsigned seat=0;seat<2;++seat)floor[seat]=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,
-      coop_word(coop_hurt_body(seat)+5),coop_word(coop_hurt_body(seat)+8)+16);
-  printf("Native resource checkpoint: ticks=%u body=%u,%u/%u,%u camera=%u,%u palette=%u ground=%02x/%02x\n",tick,
+      coop_word(coop_hurt_body(seat)+5),coop_word(coop_hurt_body(seat)+8)+17);
+  printf("Native resource checkpoint: ticks=%u body=%u,%u/%u,%u camera=%u,%u palette=%u ground=%02x/%02x floor=%02x/%02x\n",tick,
       coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8),
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1f1a],
-      coop_hurt_body(0)[0x2b],coop_hurt_body(1)[0x2b]);
+      coop_hurt_body(0)[0x2b],coop_hurt_body(1)[0x2b],floor[0],floor[1]);
   check(tick<3000 && coop_native_idle_ready() && g_ram[0x1fb4]==1 && coop_word(coop_hurt_body(0)+5)>2304 &&
       (coop_hurt_body(0)[0x2b]&4) && (coop_hurt_body(1)[0x2b]&4) &&
       floor[0]>0 && floor[0]<0x3e && floor[1]>0 && floor[1]<0x3e,
