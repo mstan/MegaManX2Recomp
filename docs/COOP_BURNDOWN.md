@@ -9056,3 +9056,63 @@ Supported regeneration/native22-cut/cadence/device/PCM/cost qualification is
 queued on that engine. Engine48 binaries4/5 are retained as superseded failing
 architecture candidates, not gameplay acceptance or delivery. Shared pins and
 active engine913 remain. No human-ready package or release is claimed.
+
+
+## E175: Charged Slicer qualifies; corrected timing retains native cadence with measured host cost
+
+Native32/source05583a7148823e48ae1acdc18daa34fb67916148, engine91301ef3,
+frozenSHA2568821159ed54fae51773d0ca5d210d1f619467b9002ab20342ba78b35ab1d73c8,
+finishes batch32-slicer-{damage,cancel0,cancel64}-local child0/two markers/full
+fresh-reset-plugin-resume tails. Windows original/co-op controls stay matched
+on this PC with disposable muted profiles. Charged class14 lowers native
+Cocoon HP31->30; all512 completed-world samples match9-slot/24-field models,
+targetHP/mode, counters/reserves, private counterpart and active/late rollback.
+Live/charged samples are86/245 X-first and84/220 Zero-first, equal to each
+matched original;128 late samples retain natural retirement. Facings0/64
+retain original active-R10->10 refusal,96/96 models/pictures per roster,
+failuremask00 and debit0280. WPN-018 passes; WPN-019 terrain/split-shot ownership
+stays separate. Current230PASS/18I/36U=54open;284active/64OUT unchanged.
+
+Native31/sourceb89ae8a/frozenSHA
+cac5a6644ba4ae1c0549d1262156d7ceb23192c115c7545418b2611aed97c3a0
+rejects Chain's original contact again at the one native tick2 assist:
+HP32->32, no co-op verdict. Stop that candidate without more clock/geometry
+variants. The visible-retry route also rejects original hit selection. A
+subsequent concrete observer defect is corrected byd4a2508: normal Fire uses
+06:AF22[body59>>1] at08:B862..B86A, then weapon0 branches08:B881..B885->B926
+before the laterAF61 special table. AF61's class1 filter was wrong; AF22
+supplies normal class00. All actual visibility/record/return-stack/HP-drop/
+hitflag checks remain. This source fix justifies one same-route prerequisite
+rerun. Collected-SubTank, native capture, paired-shot/presentation and held-charge
+withdrawal candidates remain prepared test-only work, without pass credit.
+
+Timing6/titlea3cc14e/engine4237fa37 builds after supported regeneration,
+frozenSHA256c57f2c0db9911774a28c75b153d2b5789f5e7be3a64c67e8667caa3660a23c3d.
+SERVER baseline,18 finite cuts,4 class51 cuts, original/both-roster capsule765,
+claw/quiet cadence, movement/ready/compound audio, independent native views,
+render purity, ordinary Giga and class39 pinch finish0/two markers/full tails.
+Full canonical/picture/prefix-plus-resumed PCM acceptance stays unchanged.
+Claw is57/57/57 both rosters versus matched current913 native32 control57/54/57,
+which retains its expected final cadence failure. Quiet is600/600/600 for both
+profiles/rosters. Uninstrumented same-SERVER co-op windows cost3146/3196ms per
+600 quiet frames versus2889/2863ms current; claw329/330ms per64 versus270/271ms.
+Raw samples and host telemetry are retained. Restored cadence costs roughly
+9-12% more host CPU in quiet and22% in claw; measured throughput remains above
+real time. This is not a host-throughput win or a universal cost estimate.
+
+E103's natural-frame Burner interruption prerequisite now observes no suspended
+passes and rejects its final reachability check. Preceding owner/model decisions
+report zero mismatches; the failed full job is not accepted. Testa50694d reuses
+actual lane8/right/tick32 held Fire and the existing explicit finite oracle for
+C31D passes1/2, D107 passes1/2 andD0A0 pass2 in each roster, requiring actual
+live auxiliary and normal0E flame pools. The complete8-frame canonical/picture/
+prefix-plus-resumed PCM, ordinary+rollback, input/frame and prewrite checks stay
+intact. No new timing engine, clock/result seed or normalization is introduced.
+
+Timing7/titlecf269f952eaad34cbdee5fce670dd5cd1a785c85 uses the same4237 engine;
+production sources/routing hooks are byte-identical to timing6. Build0, frozenSHA
+202b9aa556c85e6a7f0e5e606aa27240fae1ab01b77f60b60256137d80b71191.
+New10 finite cuts and prepared gameplay candidates are running, not accepted.
+Supplemental timing remains isolated pending these affected continuations.
+Active913/shared pins remain unchanged. No human-ready package, owner handoff
+or release is claimed.

@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 229 passed, 55 open**
-(19 acceptance items awaiting known repairs; 36 partial/unverified).
+**284 co-op acceptance items: 230 passed, 54 open**
+(18 acceptance items awaiting known repairs; 36 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -34,7 +34,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 14 | 4 | 2 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 0 | 3 |
-| WPN: Native X2 weapons and special effects | 33 | 25 | 8 | 5 | 3 |
+| WPN: Native X2 weapons and special effects | 33 | 26 | 7 | 4 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 14 | 6 | 0 | 6 |
 | CAM: Shared and independent camera policy | 16 | 9 | 7 | 3 | 4 |
@@ -43,7 +43,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 21 | 9 | 8 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **229** | **55** | **19** | **36** |
+| **Total** | **284** | **230** | **54** | **18** | **36** |
 
 ## Next implementation/evaluation queue
 
@@ -57,7 +57,9 @@ E172 qualifies VIS-010 dash fidelity and CAM-015/016 actual native pans/history.
 E173 qualifies WPN-015 charged Wheel, but reopens DMG-011 for the distinct
 class51 P2 pinch omission; retained class39/head/spike subcases remain accepted.
 E174 repairs/qualifies that caller and its four actual finite cuts, reclosing
-DMG-011. Current229PASS/19I/36U=55open. E163 qualifies WPN-032 native Giga
+DMG-011. E175 qualifies WPN-018 charged Slicer damage, both-facing native art
+and active-effect switch refusal. Current230PASS/18I/36U=54open.
+E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
 E156-E162 retain the other measured closures in
@@ -253,7 +255,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **WPN-015** (PASS) Spin Wheel: charged timing, damage, geometry, art/palette and cancellation match native. E168-E170 qualify actual class13/native linked wheel primitives and both-facing pictures. E173 native28/sourcef4a0dd8/engine91301ef3 qualifies512 completed native world updates in both X seats: all9 slots/24 fields, actual hostile HP32->31, target modes, owner counters and reserve match original exactly, with private counterpart isolation and active/late rollback. One real contact assist and sampling at actual CE73/CF4E avoid hardware-frame retry/partial-update bias; no product change is needed for the earlier apparent root-retirement difference. Both-facing active R matches original8->8 refusal, all96 models/pictures remain exact, debit0400; all three jobs finish0/two markers/full tails. X1: G008,G031,G032.
 - [x] **WPN-016** (PASS) Spin Wheel: Native terrain/block destruction, contact and retirement run once. Evidence: E149 Windows sourcef04dc5b uses actual class64 column records and a legally grounded caster, with real47-update walking/turnaround before native Fire. Original quiet opens0; original Fire and co-op X-only match first clear89,6 consumed blocks/cells,231 active updates,64 late retired samples and reserve1C00->1B00 in both X seats/rosters. Both simultaneous real Wheels emit/spend/retire, with5 native blocks/cells cleared at78. Every consumed block has exactly one original CBE5 descriptor increment and matching collision-cell clear; unconsumed cells stay unchanged, with no unmatched clear or disappearance counted as destruction. Solo final terrain remains an exact original comparison; changed dual terrain need not preserve a solo trajectory. Both private reserves/team lives, actual first-mutation/active-child rollback and full fresh/reset/plugin/resume pass. Inventory/position/protection prepare approach only; no projectile/hit/death/tile result supplied. Body holds isolate this weapon check, not player fall/landing. Stop unchanged Wheel destruction reruns. X1: G008,G011,G023.
 - [x] **WPN-017** (PASS) Sonic Slicer: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
-- [ ] **WPN-018** (I) Sonic Slicer: charged timing, damage, geometry, art/palette and cancellation match native. Evidence: E113 matched original/co-op world and RNG, actual C8 charge: all9 slots/24 fields match for96 world updates and total hold/release debit0280 matches. Charged class14 loses arc detail; P1 first mismatch13 is153 missing native pixels,27 different pictures. P2 has28 differences including existing VIS-014 at0. Native/private images confirm the defect. Defer repair and remaining damage/cancellation acceptance. E162 qualifies all96 original/private pictures and9-slot/24-field models in both X seats with exact debit and full tails; the separate broader damage/cancellation requirements remain pending. X1: G008,G031,G032.
+- [x] **WPN-018** (PASS) Sonic Slicer: charged timing, damage, geometry, art/palette and cancellation match native. E175 native32/source05583a7/engine91301ef3 qualifies actual original then both X seats: real charged class14 lowers native targetHP31->30; all512 completed-world samples retain exact9-slot/24-field models, HP/mode, owner counters/reserves, private counterpart isolation and active/late rollback. Both facing0/64 active-R jobs retain original10->10 refusal, all96 native models/pictures, zero differences and exact0280 debit per roster. All three jobs finish0/two markers/full fresh/reset/plugin/resume tails. E162 native linked-primitive art is retained; separate terrain/split-shot ownership WPN-019 remains unverified. X1: G008,G031,G032.
 - [ ] **WPN-019** (U) Sonic Slicer: Native wall/terrain reactions and split shots retain shooter ownership. Evidence/gap: E125 original grounded Fire emits two class0B blades and four velocity reversals, but the native-query observer is unobserved and a read-only class13 boundary search provides no qualifying witness. No co-op comparison runs or wall pass follows. Stop this default-ground/hook setup; require a positively established original terrain contact before retrying. Existing E113 charged-family models stay accepted separately; authored interaction/coexistence remains required. X1: G008,G011,G023.
 - [x] **WPN-020** (PASS) Strike Chain: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
 - [ ] **WPN-021** (I) Strike Chain: charged timing, damage, geometry, art/palette and cancellation match native. Evidence: E114 actual native shoulder/C8 release emits class15 from a matched world/RNG; all9 slots/24 fields match96 native updates and paired total debit0100 in both X seats. Hook detail is missing: P1 first12 loses42 native pixels,36 different pictures; P2 has37 including known VIS-014 at0. Independent native/private image confirms a shape loss away from view edges. Defer repair and remaining damage/cancellation acceptance; this does not qualify latched creator forces WPN-022. X1: G008,G031,G032.
