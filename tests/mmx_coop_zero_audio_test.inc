@@ -3,7 +3,7 @@
 #include "snes/apu.h"
 typedef struct CoopZeroAudioTrace {
   unsigned commands[256],arguments[256],spc_commands[256],applied_commands[256],frames;
-  uint64_t ports,samples;
+  uint64_t ports,samples,sample_end;
 } CoopZeroAudioTrace;
 static unsigned coop_zero_audio_missing,coop_zero_audio_overlap_seen;
 static void coop_zero_audio_begin(CoopZeroAudioTrace *t) {
@@ -21,6 +21,7 @@ static void coop_zero_audio_frame(CoopZeroAudioTrace *t,unsigned input,unsigned 
 }
 static unsigned coop_zero_audio_finish(CoopZeroAudioTrace *t,unsigned zero,const char *label,bool capture) {
   AudioTraceStats end;audio_trace_get_stats(&end);uint64_t oldest,total;
+  if(t->sample_end)end.produced=t->sample_end;
   AudioTracePortEvent *events=malloc(AUDIO_TRACE_PORT_RING*sizeof(*events));
   check(events!=NULL,"actual Zero audio event buffer allocates");
   unsigned count=audio_trace_copy_port_events(t->ports,AUDIO_TRACE_PORT_RING,events,&oldest,&total);
@@ -49,6 +50,63 @@ typedef struct CoopChargeVoice {unsigned source,gain,pitch;int left,right;} Coop
 static CoopChargeVoice coop_zero_charge_voice(void) {
   RtlApuLock();const DspChannel *v=&g_snes->apu->dsp->channel[0];
   CoopChargeVoice out={v->srcn,v->gain,v->pitch,v->volumeL,v->volumeR};RtlApuUnlock();return out;
+}
+typedef struct CoopChargeCompound {
+  Apu *reference;
+  ApuPortWrite writes[APU_PORT_QUEUE_LEN];
+  uint64_t clocks[96];
+  CoopChargeVoice voices[96];
+  uint32_t tail,count;
+} CoopChargeCompound;
+static CoopChargeCompound *coop_zero_charge_compound_begin(CoopZeroAudioTrace *t) {
+  CoopChargeCompound *c=calloc(1,sizeof(*c));check(c!=NULL,"native compound audio comparison allocates");
+  RtlApuLock();Apu *live=g_snes->apu,*a=apu_init();
+  check(a && !live->dsp->shadow && !live->dsp->output_filter && !a->dsp->shadow && !a->dsp->output_filter,
+      "compound reference snapshots the actual original native SPC/DSP without output replacements");
+  /* Existing private probe snapshot pattern: retain every real driver, BRR,
+   * timer, envelope and queue field; only rebind the new allocation's pointers. */
+  Spc *spc=a->spc;Dsp *dsp=a->dsp;*a=*live;a->spc=spc;a->dsp=dsp;
+  *spc=*live->spc;spc->apu=a;*dsp=*live->dsp;dsp->apu_ram=a->ram;
+  c->reference=a;c->tail=live->portQTail;audio_trace_sample_clocks(&t->samples,NULL);RtlApuUnlock();return c;
+}
+static void coop_zero_charge_compound_frame(CoopChargeCompound *c,CoopZeroAudioTrace *t,unsigned tick) {
+  RtlApuLock();const Apu *live=g_snes->apu;
+  unsigned count=live->portQTail-c->tail;
+  if(tick>=96 || count>APU_PORT_QUEUE_LEN || count>APU_PORT_QUEUE_LEN-c->count)
+    check(false,"native compound interval retains every actual queued port write");
+  while(c->tail!=live->portQTail)c->writes[c->count++]=live->portQueue[c->tail++&(APU_PORT_QUEUE_LEN-1)];
+  c->clocks[tick]=live->portClock;const DspChannel *v=&live->dsp->channel[0];
+  c->voices[tick]=(CoopChargeVoice){v->srcn,v->gain,v->pitch,v->volumeL,v->volumeR};
+  audio_trace_sample_clocks(&t->sample_end,NULL);RtlApuUnlock();
+}
+static unsigned coop_zero_charge_compound_finish(CoopChargeCompound *c,unsigned frames,unsigned roster,const char *label) {
+  const char *prefix=getenv("MMX2_ZERO_AUDIO_PREFIX");char path[1024];
+  snprintf(path,sizeof(path),"%s.roster%u-%s.wav",prefix,roster,label);
+  FILE *f=fopen(path,"rb");check(f && !fseek(f,0,SEEK_END),"compound reference opens the retained actual native PCM");
+  long bytes=ftell(f);check(bytes>=44 && !((bytes-44)&3) && !fseek(f,44,SEEK_SET),"compound PCM retains its existing native stereo WAV layout");
+  size_t samples=(size_t)(bytes-44)/4;int16_t *actual=malloc(samples*4),*expected=malloc(samples*4);
+  check(actual && expected && fread(actual,4,samples,f)==samples,"compound comparison retains all actual native samples");fclose(f);
+  RtlApuLock();extern uint64_t g_apu_timer0_total_ticks;uint64_t ticks=g_apu_timer0_total_ticks;
+  Apu *a=c->reference;
+  check(c->count<=APU_PORT_QUEUE_LEN-apu_portQueueDepth(a),"compound input replay fits the existing native port queue");
+  for(unsigned i=0;i<c->count;++i)a->portQueue[a->portQTail++&(APU_PORT_QUEUE_LEN-1)]=c->writes[i];
+  dsp_trimSamples(a->dsp,0);size_t produced=0;unsigned voices=0,charge=0,finite=0;
+  for(unsigned tick=0;tick<frames;++tick) {
+    if(c->clocks[tick]<a->portClock || c->clocks[tick]-a->portClock>UINT32_MAX)
+      check(false,"compound reference advances to the exact actual native APU clock");
+    apu_runCycles(a,(uint32_t)(c->clocks[tick]-a->portClock));
+    const DspChannel *v=&a->dsp->channel[0];const CoopChargeVoice *seen=&c->voices[tick];
+    voices+=seen->source==v->srcn && seen->gain==v->gain && seen->pitch==v->pitch && seen->left==v->volumeL && seen->right==v->volumeR;
+    charge+=v->gain && v->srcn==0x16;finite+=v->gain && v->srcn!=0x16;
+    unsigned n=dsp_available(a->dsp);if(n>samples-produced)check(false,"original compound driver produces only the actual native sample interval");
+    if(dsp_getSamples(a->dsp,expected+produced*2,n)!=n)check(false,"original compound driver retains every native output sample");produced+=n;
+  }
+  g_apu_timer0_total_ticks=ticks;RtlApuUnlock();
+  printf("Actual native charge priority: roster=%u phase=%s writes=%u exact_voices=%u/%u charge_frames=%u finite_frames=%u exact_PCM=%u samples=%zu\n",
+      roster,label,c->count,voices,frames,charge,finite,(unsigned)(produced==samples && !memcmp(actual,expected,samples*4)),samples);
+  check(voices==frames && produced==samples && !memcmp(actual,expected,samples*4),
+      "all actual compound voice states and complete PCM match the original driver at exact native port phases and pans");
+  apu_free(a);free(actual);free(expected);free(c);return voices;
 }
 static void coop_zero_charge_reference(unsigned command,unsigned pan,CoopChargeVoice *out,unsigned *low,unsigned *high) {
   /* The reference owns a separate original APU. Keep its diagnostic timer
@@ -124,26 +182,34 @@ static void coop_zero_audio_overlap(unsigned zero) {
     check(t.commands[2]==1 && t.commands[0x7d]==1 &&
         coop_zero_audio_charging(0) && coop_zero_audio_charging(1),
         "both actual charging inputs emit their original cues and retain private native charge ownership");
-    unsigned command=remain==zero?0x7d:2,pan=coop_zero_audio_pan(remain),low,high;CoopChargeVoice reference;
-    coop_zero_charge_reference(command,pan,&reference,&low,&high);
-    coop_zero_audio_begin(&t);unsigned audible=0,correct=0;bool retained=true;
+    unsigned command=remain==zero?0x7d:2,pan=coop_zero_audio_pan(remain),release_pan=coop_zero_audio_pan(stop),low,high;CoopChargeVoice reference;
+    unsigned latest=order^1;
+    coop_zero_charge_reference(latest==zero?0x7d:2,coop_zero_audio_pan(latest),&reference,&low,&high);
+    CoopChargeVoice initial=coop_zero_charge_voice();
+    check(initial.gain && initial.source==reference.source && initial.left==reference.left && initial.right==reference.right && initial.pitch>=low && initial.pitch<=high,
+        "actual pre-release charge is audible at its original cue pitch and latest owner's native source pan");
+    coop_zero_audio_begin(&t);CoopChargeCompound *compound=coop_zero_charge_compound_begin(&t);
+    unsigned audible=0;bool retained=true;
     for(unsigned tick=0;tick<96;++tick) {
       unsigned input=held;if(cancel && !tick)input|=(SNES_PAD_Y|SNES_PAD_R)<<(stop*12);
       coop_zero_audio_frame(&t,input,zero);
+      coop_zero_charge_compound_frame(compound,&t,tick);
       if(tick==3)check(!coop_zero_audio_charging(stop) &&
           (!cancel || coop_hurt_body(stop)[0x33]),"actual release or native weapon-cycle clears only the tested charge");
       if(tick>=48) {
         CoopChargeVoice voice=coop_zero_charge_voice();audible+=voice.gain && voice.source==reference.source;
-        correct+=voice.gain && voice.source==reference.source && voice.left==reference.left && voice.right==reference.right && voice.pitch>=low && voice.pitch<=high;
       }
       retained=retained && coop_zero_audio_charging(remain);
     }
     snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-remain",order,stop,cancel);coop_zero_audio_finish(&t,zero,label,true);
+    check((!t.commands[1] || t.arguments[1]==release_pan) && (!t.commands[4] || t.arguments[4]==release_pan) &&
+        (!t.commands[5] || t.arguments[5]==release_pan),"actual native release shot cues retain the released player's source pan");
+    unsigned correct=coop_zero_charge_compound_finish(compound,96,coop_context.players[0].character,label);
     printf("Actual charge overlap: roster=%u order=%u stopped=%u cancel=%u remain=%u cue=%02x pan=%02x requests=%u SPC_reads=%u stop3=%u native_voice=%u/%u reference=%02x/%d:%d pitch=%u..%u\n",
         coop_context.players[0].character,order,stop,cancel,remain,command,pan,t.commands[command],t.spc_commands[command],t.commands[3],audible,correct,reference.source,reference.left,reference.right,low,high);
-    check(retained && t.commands[command] && t.arguments[command]==pan && t.applied_commands[command] &&
-        (remain!=order || t.spc_commands[command]) && !t.commands[3] && correct>=40,
-        "one player's stop transfers the correct original cue/source pan through the native SPC and leaves the held partner audible at original native pitch/volume");
+    check(retained && t.commands[command]==1 && t.arguments[command]==pan && t.applied_commands[command] &&
+        (remain!=order || t.spc_commands[command]) && !t.commands[3] && correct==96,
+        "one player's stop transfers the correct original cue/source pan and preserves actual native release-sound priority with the partner still charging");
     if(!order && !stop && !cancel)coop_combat_replay("actual surviving charge and native audio ownership retain canonical rollback");
     coop_zero_audio_begin(&t);for(unsigned tick=0;tick<48;++tick)coop_zero_audio_frame(&t,0,zero);
     snprintf(label,sizeof(label),"overlap-order%u-stop%u-cancel%u-last-release",order,stop,cancel);coop_zero_audio_finish(&t,zero,label,true);
