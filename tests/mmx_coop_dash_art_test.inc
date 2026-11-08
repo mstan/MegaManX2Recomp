@@ -18,7 +18,27 @@ static void coop_dash_draw_observe(CpuState *cpu,uint32_t pc) {
     coop_dash_queued.camera[1]=cpu_read16(cpu,cpu->DB,0x6623);return;
   }
   if(at==0x00d2aa){coop_dash_completed=coop_dash_queued;return;}
-  if(at==0x7e2073){coop_dash_displayed=coop_dash_completed;return;}
+  if(at==0x7e2073) {
+    coop_dash_displayed=coop_dash_completed;
+    if(X2CoopRuntimeActive()) {
+      /* Production's D42A redirect ends the hook chain after retaining its
+       * real private descriptor. Observe the actual completed list only
+       * when native OAM DMA presents it, using this same D291/D2AA camera.
+       * An empty list stays invalid and still fails the pixel/model gate. */
+      coop_dash_displayed.valid=0;
+      const X2CoopWorldDrawList *list=X2CoopRuntimeVisibleWorld();
+      check(list && list->count<=128,"co-op dash reads the actual finite DMA-visible native list");
+      for(unsigned i=0;i<list->count;++i) {
+        const X2CoopWorldDraw *entry=&list->actors[i];unsigned d=coop_word(entry->address);
+        if(d<0x1818 || d>=0x1d18 || (d-0x1818)%32 || entry->body[10]!=0x0b)continue;
+        check(!coop_dash_displayed.valid && entry->owner==(coop_dash_other^1)+1 &&
+            X2CoopRuntimePrivateDraw(entry),"actual flame admission retains its unique creator and private native resources");
+        memcpy(coop_dash_displayed.body,entry->body,32);coop_dash_displayed.valid=1;++coop_dash_flame_draws;
+      }
+    }
+    return;
+  }
+  if(X2CoopRuntimeActive())return;
   unsigned d=(cpu->D+cpu->X)&65535;
   if(d>=0x1818 && d<0x1d18 && !((d-0x1818)%32) && g_ram[d+10]==0x0b) {
     check(!coop_dash_queued.valid,"bounded dash source submits one actual flame per list");
