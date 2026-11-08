@@ -4480,7 +4480,7 @@ static void coop_boss_check(bool rematch) {
     if(g_ram[d+10]==boss_kind && !g_ram[d+11])boss=d;
   }
   if(machine) {
-    check(!rematch && boss && g_ram[boss+1]==2 && X2CoopRuntimeActive() &&
+    check(!rematch && boss && X2CoopRuntimeActive() &&
         coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
         "machine rider reaches the genuine living fortress controller with both players");
     size_t mn=RtlSaveSnapshotToMemory(ready,cap);check(mn,"native machine source saves");

@@ -48,6 +48,25 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
           X2ZeroGeometrySelect(&shape,lane==1),"machine positive selects original X or verified X3 Zero geometry");
       X2CoopControllerSetRoutingEnabled(true);
     }
+    /* Original03:D240 waits for cameraX0A80 before native phase6 and its
+     * movement/countdown enter the living controller. Use actual approach
+     * input to reach that camera bound; never assign its phase or camera. */
+    unsigned approach=0;
+    for(;approach<256;++approach) {
+      if(g_ram[machine+1]==2 && coop_word(g_ram+machine+0x20)==0xdb5f)break;
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)
+        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
+      coop_charged_native_frame(SNES_PAD_LEFT|(stock?0:SNES_PAD_LEFT<<12),8);
+    }
+    printf("Native machine authored entry: roster=%u lane=%u updates=%u mode=%u/%u box=%04x camera=%u,%u player=%u,%u\n",
+        coop_context.players[0].character,lane,approach,g_ram[machine+1],g_ram[machine+2],coop_word(g_ram+machine+0x20),
+        coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8));fflush(stdout);
+    check(approach<256,"original camera-bound approach reaches native living machine before rider qualification");
+    for(unsigned settle=0;settle<8;++settle) {
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat)
+        (stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x28]=128;
+      coop_charged_native_frame(0,8);
+    }
     unsigned mx=coop_word(g_ram+machine+5),my=coop_word(g_ram+machine+8);
     printf("Native machine prerequisite: roster=%u lane=%u mask=%u machine=%04x state=%u/%u box=%04x xy=%u,%u camera=%u,%u\n",
         coop_context.players[0].character,lane,mask,machine,g_ram[machine+1],g_ram[machine+2],coop_word(g_ram+machine+0x20),mx,my,
