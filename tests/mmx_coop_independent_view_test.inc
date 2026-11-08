@@ -276,10 +276,35 @@ static void coop_visit_register(void) {
 static void coop_visit_walk(unsigned input,unsigned tick,bool stock,unsigned caster) {
   unsigned pad=input|((tick%48)<16?SNES_PAD_B:0);coop_view_native_step(pad<<(stock?0:caster*12),stock);
 }
-static bool coop_visit_approach(bool stock,unsigned caster,unsigned record) {
-  coop_retry_wanted=record;coop_retry_record=(CoopRetryRecord){0};
+static bool coop_visit_approach(bool stock,unsigned caster,CoopRetryRecord reference) {
+  coop_retry_wanted=reference.rom;coop_retry_record=(CoopRetryRecord){0};
   for(unsigned tick=0;tick<300 && !coop_retry_record.rom;++tick){coop_retry_sample();if(!coop_retry_record.rom)coop_visit_walk(SNES_PAD_RIGHT,tick,stock,caster);}
-  coop_retry_sample();return coop_retry_record.rom!=0;
+  coop_retry_sample();
+  if(!coop_retry_record.rom) {
+    unsigned flag=reference.ram;const X2CoopViewState *history=X2CoopViewsState();
+    X2CoopView views[2]={X2CoopViewsForPlayer(g_ram,&coop_context,0,false),X2CoopViewsForPlayer(g_ram,&coop_context,1,false)};
+    printf("Native visit approach failure: roster=%u stock=%u caster=%u current=%u anchor=%u record=29:%04x flag=%04x bytes=%02x/%02x/%02x/%02x/%02x seen=%u canonical=%u,%u views=%d,%d/%d,%d history=%u/%u/%u/%u stage=%u mode=%02x/%02x resume=%06x D=%04x S=%04x\n",
+        coop_context.players[0].character,stock,caster,coop_context.current,coop_context.anchor,reference.rom,flag,
+        g_ram[flag],g_ram[flag+1],g_ram[flag+2],g_ram[flag+3],g_ram[flag+4],X2CoopViewsSeen(flag),
+        coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),views[0].x,views[0].y,views[1].x,views[1].y,
+        history->initialized,history->stage,history->valid,history->camera_valid,g_ram[0x1fad],g_ram[0xd1],g_ram[0xd2],interp_bridge_lle_resume_pc(),g_cpu.D,g_cpu.S);
+    for(unsigned seat=0;seat<2;++seat) {
+      const X2CoopPlayer *p=&coop_context.players[seat];const uint8_t *b=seat==coop_context.current?g_ram+X2_COOP_BODY:p->body;
+      printf("Native visit approach body: seat=%u character=%u status=%u HP=%02x mode=%02x/%02x/%02x/%02x xy=%u,%u byte2A=%02x transport=%u\n",
+          seat,p->character,p->status,b[0x27],b[0],b[1],b[2],b[3],coop_word(b+5),coop_word(b+8),b[0x2a],p->transport.phase);
+    }
+    for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d]) {
+      unsigned i=(d-0xd18)/64,f=coop_word(g_ram+d+12),r=f>=0xfa00 && f<=0xfffb?coop_word(g_ram+f+3):0;
+      int dx=(int)coop_word(g_ram+d+5)-(int)coop_word(g_ram+0x1e5d),dy=(int)coop_word(g_ram+d+8)-(int)coop_word(g_ram+0x1e60);
+      int vx=(int)coop_word(g_ram+d+5)-views[caster].x,vy=(int)coop_word(g_ram+d+8)-views[caster].y;
+      printf("Native visit approach slot: slot=%04x mode=%02x/%02x/%02x/%02x class=%02x/%02x HP=%02x visible=%02x xy=%u,%u pointer=%04x record=29:%04x canonical_visible=%u caster_visible=%u alloc_return=%06x parent=%04x birth_flag=%04x birth_record=%04x\n",
+          d,g_ram[d],g_ram[d+1],g_ram[d+2],g_ram[d+3],g_ram[d+10],g_ram[d+11],g_ram[d+0x27],g_ram[d+14],coop_word(g_ram+d+5),coop_word(g_ram+d+8),f,r,
+          dx>=32 && dx<=224 && dy>=32 && dy<=192,vx>=32 && vx<=224 && vy>=32 && vy<=192,
+          coop_visit_alloc[i].caller,coop_visit_alloc[i].parent,coop_visit_alloc[i].stream,coop_visit_alloc[i].record);
+    }
+    fflush(stdout);
+  }
+  return coop_retry_record.rom!=0;
 }
 static unsigned coop_visit_leave(CoopRetryRecord r,bool stock,unsigned caster) {
   unsigned tick=0,last_hp=0,started_live=coop_visit_count(r,NULL);for(;tick<380;++tick){unsigned slot=0,count=coop_visit_count(r,&slot);
@@ -367,7 +392,7 @@ static void coop_independent_visit_check(void) {
       memset(coop_visit_alloc,0,sizeof(coop_visit_alloc));
       X2CoopControllerSetRoutingEnabled(true);
     }
-    coop_view_native_step(0,stock);check(coop_visit_approach(stock,caster,reference.rom),"the actual original-hit candidate genuinely allocates and becomes visible");
+    coop_view_native_step(0,stock);check(coop_visit_approach(stock,caster,reference),"the actual original-hit candidate genuinely allocates and becomes visible");
     CoopRetryRecord r=coop_retry_record;
     check(coop_retry_same(r,reference),"visit lane allocates the exact original Buster-hit record without supplying a flag");
     check(coop_visit_count(r,NULL)==1 && (g_ram[r.ram]&1),"the selected record occupies exactly one finite native actor slot");
