@@ -40,14 +40,91 @@ static unsigned coop_bubble_precharge_fail;
  * an isolated caster. Observe each real native pass before projection changes
  * and validate its actual shared-history inputs and owned retirement instead. */
 static struct {
-  unsigned active,inflight,seat,s,pending,bad;
+  unsigned active,inflight,seat,s,pending,bad,charged,object,object_s,object_active,seed,energy,parent_count;
   unsigned passes[2],births[2],timers[2],retired[2],rng[2];
+  unsigned charged_births[2],charged_rng[2],delays[2],segments[2],geometry[2],charged_retired[2];
   uint8_t before[X2_COOP_SHOT_BYTES],other[X2_COOP_SHOT_BYTES],other_mask;
+  uint8_t object_before[64],birth_before[X2_COOP_SHOT_BYTES];
+  uint16_t other_energy;
 } coop_bubble_trace;
 static unsigned coop_bubble_rng_previous(unsigned seed) {
   /* Inverse of the original $08:CB42 byte-mixing step at $09D6/$09D7. */
   unsigned hi=seed>>8,lo=((seed&255)-hi)&255;
   return lo|(((hi-(lo*3>>8))*171&255)<<8);
+}
+static unsigned coop_bubble_rom_word(CpuState *cpu,unsigned address) {
+  return cart_read(g_snes->cart,cpu->DB,(uint16_t)address)|
+      (unsigned)cart_read(g_snes->cart,cpu->DB,(uint16_t)(address+1))<<8;
+}
+static unsigned coop_bubble_position(const uint8_t *b,unsigned a){return b[a]|(unsigned)b[a+1]<<8|(unsigned)b[a+2]<<16;}
+static bool coop_bubble_parent(unsigned d){return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
+static void coop_bubble_charged_object(CpuState *cpu,unsigned seat) {
+  const uint8_t *a=coop_bubble_trace.object_before,*b=g_ram+coop_bubble_trace.object;
+  unsigned energy_now=coop_word(g_ram+X2_COOP_ENERGY+2)&0x3fff;
+  if(a[10]!=17){if(energy_now!=coop_bubble_trace.energy)coop_bubble_trace.bad|=1024;return;}
+  if(a[11] && energy_now!=coop_bubble_trace.energy)coop_bubble_trace.bad|=1024;
+  if(!a[11]) {
+    unsigned births=0;
+    for(unsigned i=0;i<9;++i){const uint8_t *old=coop_bubble_trace.birth_before+i*64,*child=g_ram+X2_COOP_SHOTS+i*64;
+      if(old[0] || !child[0] || child[10]!=17 || !child[11])continue;
+      ++births;++coop_bubble_trace.charged_births[seat];unsigned seed=coop_word(g_ram+0x9d6);
+      bool matches=child[0x37]==(seed&63) && coop_bubble_rng_previous(seed)==coop_bubble_trace.seed;
+      coop_bubble_trace.charged_rng[seat]+=(unsigned)matches;
+      if(!matches || coop_bubble_trace.charged_births[seat]==1)
+        printf("Bubble actual charged birth: roster=%u seat=%u parent=%04x child=%u RNG=%04x->%04x delay=%u/%u matches=%u\n",
+            coop_context.players[0].character,seat,coop_bubble_trace.object,i,coop_bubble_trace.seed,seed,child[0x37],seed&63,matches);
+      if(!matches || child[11]>7 || child[0x18]!=child[11]*2 ||
+          coop_word(child+0xc)!=coop_bubble_trace.object || coop_word(child+5)!=((coop_word(b+5)+8)&65535) ||
+          coop_word(child+8)!=((coop_word(b+8)+16)&65535))coop_bubble_trace.bad|=512;
+    }
+    unsigned energy=coop_word(g_ram+X2_COOP_ENERGY+2)&0x3fff;
+    unsigned expected=coop_bubble_trace.energy>births*32?coop_bubble_trace.energy-births*32:0;
+    if(births>1 || energy!=expected)coop_bubble_trace.bad|=1024;
+    if((a[1]==4 && b[0]) || (!a[1] && (b[1]!=2 || b[0x37])) ||
+        (a[1]==2 && b[0] && b[0x37]!=(uint8_t)(a[0x37]+births)))coop_bubble_trace.bad|=1024;
+    if(b[0] && (coop_word(b+5)!=coop_word(g_ram+X2_COOP_BODY+5) ||
+        coop_word(b+8)!=coop_word(g_ram+X2_COOP_BODY+8)))coop_bubble_trace.bad|=4096;
+    return;
+  }
+  if(a[1]==10){unsigned parent=coop_word(a+0xc);++coop_bubble_trace.charged_retired[seat];
+    if(b[0] || !coop_bubble_parent(parent) || g_ram[parent+0x37]!=(uint8_t)(coop_bubble_trace.parent_count-1))coop_bubble_trace.bad|=2048;return;}
+  if(!b[0] || b[10]!=17 || b[11]!=a[11] || b[0x38]!=a[0x38] || coop_word(b+0xc)!=coop_word(a+0xc)){
+    coop_bubble_trace.bad|=2048;return;
+  }
+  unsigned parent=coop_word(a+0xc);if(!coop_bubble_parent(parent)){coop_bubble_trace.bad|=4096;return;}
+  unsigned x=coop_bubble_position(a,4),y=coop_bubble_position(a,7),pointer=coop_word(a+0x39);
+  unsigned timer=a[0x37],duration=a[0x3b],flags=a[0x12],vx=coop_word(a+0x1a),vy=coop_word(a+0x1c),mode=a[1],phase=a[2];
+  if(!a[1]) {
+    pointer=coop_bubble_rom_word(cpu,0xb84f+(a[11]-1)*2);mode=2;phase=0;
+    duration=cart_read(g_snes->cart,cpu->DB,(uint16_t)pointer);flags=cart_read(g_snes->cart,cpu->DB,(uint16_t)(pointer+1));
+    vx=coop_bubble_rom_word(cpu,pointer+2);vy=coop_bubble_rom_word(cpu,pointer+4);pointer=(pointer+6)&65535;
+    if(coop_word(b+0x20)!=0xb83d || coop_word(b+0x31)!=0x9d7a)coop_bubble_trace.bad|=4096;
+  }else if(a[1]==2) {
+    const uint8_t *p=g_ram+parent;
+    x=(x+((uint32_t)(uint16_t)(coop_word(p+5)-coop_word(p+0x22))<<8))&0xffffff;
+    y=(y+((uint32_t)(uint16_t)(coop_word(p+8)-coop_word(p+0x24))<<8))&0xffffff;
+    if(!phase){++coop_bubble_trace.delays[seat];timer=(timer-1)&255;if(!timer)phase=2;}
+    else if(phase==2){++coop_bubble_trace.segments[seat];duration=(duration-1)&255;
+      if(!duration){duration=cart_read(g_snes->cart,cpu->DB,(uint16_t)pointer);
+        if(!duration)mode=10;
+        else{flags=cart_read(g_snes->cart,cpu->DB,(uint16_t)(pointer+1));vx=coop_bubble_rom_word(cpu,pointer+2);vy=coop_bubble_rom_word(cpu,pointer+4);pointer=(pointer+6)&65535;}}
+      x=(x+(int16_t)vx)&0xffffff;y=(y-(int16_t)vy)&0xffffff;
+    }else if(phase!=4)coop_bubble_trace.bad|=4096;
+  }else{
+    /* Native contact/burst animation owns these states; contact qualification
+     * separately requires a real hostile hit. No orbit step executes here. */
+    if(a[1]==4 || a[1]==6 || (a[1]==8 && !a[2])){mode=8;phase=2;}
+    else if(a[1]==8 && a[2]==2)mode=(int8_t)a[0xf]<0?10:8;
+    else coop_bubble_trace.bad|=4096;
+  }
+  ++coop_bubble_trace.geometry[seat];
+  if(coop_bubble_position(b,4)!=x || coop_bubble_position(b,7)!=y || b[0x37]!=timer || b[0x3b]!=duration ||
+      b[0x12]!=flags || coop_word(b+0x1a)!=vx || coop_word(b+0x1c)!=vy || coop_word(b+0x39)!=pointer || b[1]!=mode || b[2]!=phase){
+    if(!(coop_bubble_trace.bad&8192))printf("Bubble charged first native step mismatch: roster=%u seat=%u slot=%04x pass=%u before=%u/%u after=%u/%u expected=%u/%u xyz=%06x,%06x/%06x,%06x delay=%u/%u duration=%u/%u script=%04x/%04x velocity=%04x,%04x/%04x,%04x\n",
+        coop_context.players[0].character,seat,coop_bubble_trace.object,coop_bubble_trace.passes[seat],a[1],a[2],b[1],b[2],mode,phase,
+        coop_bubble_position(b,4),coop_bubble_position(b,7),x,y,b[0x37],timer,b[0x3b],duration,coop_word(b+0x39),pointer,coop_word(b+0x1a),coop_word(b+0x1c),vx,vy);
+    coop_bubble_trace.bad|=8192;
+  }
 }
 static void coop_bubble_native_trace(CpuState *cpu,uint32_t pc) {
   if(!coop_bubble_trace.active || !X2CoopRuntimeActive())return;
@@ -58,11 +135,24 @@ static void coop_bubble_native_trace(CpuState *cpu,uint32_t pc) {
     memcpy(coop_bubble_trace.before,g_ram+X2_COOP_SHOTS,X2_COOP_SHOT_BYTES);
     memcpy(coop_bubble_trace.other,coop_context.players[seat^1].shots,X2_COOP_SHOT_BYTES);
     coop_bubble_trace.other_mask=coop_context.players[seat^1].projectile_mask;
+    coop_bubble_trace.other_energy=(uint16_t)(coop_word(coop_context.players[seat^1].energy+2)&0x3fff);
     for(unsigned i=0;i<9;++i){const uint8_t *b=g_ram+X2_COOP_SHOTS+i*64;
       if(b[0] && b[10]==8 && !b[1])coop_bubble_trace.pending|=1u<<i;}
     return;
   }
   if(!coop_bubble_trace.inflight || seat!=coop_bubble_trace.seat)return;
+  if(coop_bubble_trace.charged && at==0x00d0f0 && coop_bubble_parent(cpu->D)){
+    coop_bubble_trace.object=cpu->D;coop_bubble_trace.object_s=cpu->S;coop_bubble_trace.object_active=1;
+    memcpy(coop_bubble_trace.object_before,g_ram+cpu->D,64);
+    memcpy(coop_bubble_trace.birth_before,g_ram+X2_COOP_SHOTS,X2_COOP_SHOT_BYTES);
+    coop_bubble_trace.seed=coop_word(g_ram+0x9d6);coop_bubble_trace.energy=coop_word(g_ram+X2_COOP_ENERGY+2)&0x3fff;
+    unsigned parent=coop_word(g_ram+cpu->D+0xc);coop_bubble_trace.parent_count=coop_bubble_parent(parent)?g_ram[parent+0x37]:0;return;
+  }
+  if(coop_bubble_trace.charged && at==0x00d0af && coop_bubble_trace.object_active){
+    if(cpu->S!=(uint16_t)(coop_bubble_trace.object_s+2) || cpu->D!=coop_bubble_trace.object)coop_bubble_trace.bad|=16384;
+    else coop_bubble_charged_object(cpu,seat);
+    coop_bubble_trace.object_active=0;return;
+  }
   if(at==0x08c9b9) {
     if(cpu->D<X2_COOP_SHOTS || cpu->D>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES || (cpu->D-X2_COOP_SHOTS)%64)return;
     unsigned slot=(cpu->D-X2_COOP_SHOTS)/64,bit=1u<<slot;const uint8_t *b=g_ram+cpu->D;
@@ -87,8 +177,9 @@ static void coop_bubble_native_trace(CpuState *cpu,uint32_t pc) {
   ++coop_bubble_trace.passes[seat];unsigned mask=0,live=0;
   for(unsigned i=0;i<9;++i) {
     const uint8_t *before=coop_bubble_trace.before+i*64,*b=g_ram+X2_COOP_SHOTS+i*64;
-    if(b[0] && b[10]==8) {
-      ++live;unsigned bit=b[0x38];
+    if(b[0] && (b[10]==8 || (b[10]==17 && !b[11])))++live;
+    if(b[0] && (b[10]==8 || (b[10]==17 && b[11]))) {
+      unsigned bit=b[0x38];
       if((bit && ((bit&1) || (bit&(bit-1)) || (mask&bit))) || (!bit && b[1]!=10))coop_bubble_trace.bad|=4;
       mask|=bit;
     }
@@ -102,12 +193,15 @@ static void coop_bubble_native_trace(CpuState *cpu,uint32_t pc) {
   }
   if(mask!=g_ram[0x1f64] || live!=g_ram[X2_COOP_BODY+0x35])coop_bubble_trace.bad|=128;
   if(coop_bubble_trace.other_mask!=coop_context.players[seat^1].projectile_mask ||
+      coop_bubble_trace.other_energy!=(coop_word(coop_context.players[seat^1].energy+2)&0x3fff) ||
       memcmp(coop_bubble_trace.other,coop_context.players[seat^1].shots,X2_COOP_SHOT_BYTES))coop_bubble_trace.bad|=256;
   coop_bubble_trace.inflight=0;
 }
 static void coop_bubble_trace_register(void) {
   check(interp_bridge_add_pre_opcode_hook(0x00d0a0,coop_bubble_native_trace) &&
       interp_bridge_add_pre_opcode_hook(0x00d0c1,coop_bubble_native_trace) &&
+      interp_bridge_add_pre_opcode_hook(0x00d0f0,coop_bubble_native_trace) &&
+      interp_bridge_add_pre_opcode_hook(0x00d0af,coop_bubble_native_trace) &&
       interp_bridge_add_pre_opcode_hook(0x08c9b9,coop_bubble_native_trace),"Bubble observes existing native pass and pose-upload boundaries before owner restoration");
 }
 static void coop_bubble_owner_check(unsigned enemy) {
@@ -186,6 +280,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
       continue;
     }
     unsigned active[2]={0},other_changed=0,peak[2]={0},initial_hp=g_ram[enemy+0x27]&127,hit=0;
+    memset(&coop_bubble_trace,0,sizeof(coop_bubble_trace));coop_bubble_trace.active=dual;coop_bubble_trace.charged=dual;
     if(enemy)check(initial_hp && g_ram[enemy],"charged shield target retains its genuine native HP through preparation");
     coop_item_probe_slot=~0u;coop_world_updates=0;
     for(unsigned tick=0;tick<960;++tick) {
@@ -221,7 +316,7 @@ static void coop_bubble_owner_check(unsigned enemy) {
         active[seat]+=sample.mask!=0;unsigned count=coop_pool_count(sample.mask);if(count>peak[seat])peak[seat]=count;
         const BubbleOwnerSample *reference=expected+(dual?seat:caster)*960+tick;
         if(!lane)expected[caster*960+tick]=sample;
-        else if(!enemy) {
+        else if(!enemy && !dual) {
           if(memcmp(&sample,reference,sizeof(sample))) {
             printf("Bubble owner mismatch: roster=%u lane=%u seat=%u tick=%u mask=%03x/%03x energy=%04x/%04x weapon=%u/%u xy0=%d,%d/%d,%d\n",
                 coop_context.players[0].character,lane,seat,tick,sample.mask,reference->mask,sample.energy,reference->energy,
@@ -238,10 +333,12 @@ static void coop_bubble_owner_check(unsigned enemy) {
       }
       if(lane==1 && tick==60)other_changed=coop_hurt_body(caster^1)[0x33]!=0;
       if(lane && tick==100) {
-        unsigned world=coop_world_updates;coop_combat_replay("active creator-owned Bubble state survives actual rollback");coop_world_updates=world;
+        unsigned world=coop_world_updates,observing=coop_bubble_trace.active;coop_bubble_trace.active=0;
+        coop_combat_replay("active creator-owned Bubble state survives actual rollback");coop_bubble_trace.active=observing;coop_world_updates=world;
       }
     }
     coop_item_probe_slot=0;
+    coop_bubble_trace.active=0;
     printf("Bubble owner decision: roster=%u lane=%u stock=%u dual=%u caster=%u active=%u/%u peak=%u/%u other_changed=%u final_weapon=%u final_energy=%04x final_mask=%03x native_hit=%u native_HP=%u/%u\n",
         coop_context.players[0].character,lane,stock,dual,caster,active[0],active[1],peak[0],peak[1],other_changed,
         (stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster))[0x33],expected[caster*960+959].energy,expected[caster*960+959].mask,hit,initial_hp,enemy?g_ram[enemy+0x27]&127:0);
@@ -256,6 +353,15 @@ static void coop_bubble_owner_check(unsigned enemy) {
     if(dual) {
       coop_bubble_sample(&last,1,false);
       check(active[1] && peak[1]>1 && !last.energy && !last.mask,"both genuinely simultaneous shields retain private motion, depletion and retirement");
+      for(unsigned seat=0;seat<2;++seat){
+        printf("Bubble charged shared-history decision: roster=%u seat=%u passes=%u births=%u RNG_matches=%u delay_updates=%u script_updates=%u geometry=%u retired=%u oracle_bad=%x\n",
+            coop_context.players[0].character,seat,coop_bubble_trace.passes[seat],coop_bubble_trace.charged_births[seat],coop_bubble_trace.charged_rng[seat],
+            coop_bubble_trace.delays[seat],coop_bubble_trace.segments[seat],coop_bubble_trace.geometry[seat],coop_bubble_trace.charged_retired[seat],coop_bubble_trace.bad);
+        check(coop_bubble_trace.passes[seat]>=900 && coop_bubble_trace.charged_births[seat]>1 &&
+            coop_bubble_trace.charged_births[seat]==coop_bubble_trace.charged_rng[seat] && coop_bubble_trace.delays[seat] &&
+            coop_bubble_trace.segments[seat] && coop_bubble_trace.geometry[seat] && coop_bubble_trace.charged_retired[seat] && !coop_bubble_trace.bad,
+            "simultaneous charged Bubble follows its actual native RNG, source geometry, reserve, private-pool cadence and retirement");
+      }
     }
     if(lane==1)check(other_changed,"counterpart really changes its own weapon during the active shield");
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Bubble comparison restores co-op attachment");

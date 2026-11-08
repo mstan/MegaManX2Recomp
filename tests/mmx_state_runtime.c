@@ -4917,7 +4917,7 @@ static void coop_native_check(unsigned roster) {
       interp_bridge_add_pre_opcode_hook(0x00cfd1,coop_item_update_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"native shared world/item-update observation registers");
   if(getenv("MMX2_FIRST_CONTACT_PROBE"))coop_first_scan_register();
-  if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE"))coop_bubble_trace_register();
+  if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE") || getenv("MMX2_BUBBLE_OWNER_PROBE"))coop_bubble_trace_register();
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"game runtime attaches verified original Zero resources");
   if(getenv("MMX2_FIRST_CONTACT_PROBE"))coop_first_scan_register_after();
   for(unsigned i=0;i<120 && coop_context.players[1].status==X2_COOP_ABSENT;++i)frame(0);
