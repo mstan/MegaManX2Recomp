@@ -4917,6 +4917,7 @@ static void coop_native_check(unsigned roster) {
       interp_bridge_add_pre_opcode_hook(0x00cfd1,coop_item_update_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"native shared world/item-update observation registers");
   if(getenv("MMX2_FIRST_CONTACT_PROBE"))coop_first_scan_register();
+  if(getenv("MMX2_INDEPENDENT_VISIT_PROBE"))coop_visit_register();
   if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE") || getenv("MMX2_BUBBLE_OWNER_PROBE"))coop_bubble_trace_register();
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"game runtime attaches verified original Zero resources");
   if(getenv("MMX2_FIRST_CONTACT_PROBE"))coop_first_scan_register_after();
@@ -4980,7 +4981,7 @@ static void coop_native_check(unsigned roster) {
     bool pool_focus=getenv("MMX2_POOL_PRESSURE_PROBE")!=NULL;
     bool overlap_visual_focus=getenv("MMX2_OVERLAP_VISUAL_PROBE")!=NULL;
     bool render_replay_focus=getenv("MMX2_RENDER_REPLAY_PROBE")!=NULL;
-    bool independent_focus=getenv("MMX2_INDEPENDENT_VIEW_PROBE")!=NULL;
+    bool independent_focus=getenv("MMX2_INDEPENDENT_VIEW_PROBE")!=NULL || getenv("MMX2_INDEPENDENT_VISIT_PROBE")!=NULL;
     bool suspend_focus=getenv("MMX2_NATIVE_SUSPEND_PROBE")!=NULL;
     bool dash_art_focus=getenv("MMX2_DASH_ART_PROBE")!=NULL;
     bool stage_reset_focus=getenv("MMX2_STAGE_RESET_PROBE")!=NULL;
@@ -5064,7 +5065,8 @@ static void coop_native_check(unsigned roster) {
     if(dash_art_focus)coop_dash_art_check();
     if(overlap_visual_focus)coop_overlap_visual_check();
     if(render_replay_focus)coop_render_replay_check();
-    if(independent_focus)coop_independent_native_check();
+    if(getenv("MMX2_INDEPENDENT_VIEW_PROBE"))coop_independent_native_check();
+    if(getenv("MMX2_INDEPENDENT_VISIT_PROBE"))coop_independent_visit_check();
     if(rewind_focus)coop_rewind_ui_check();
     if(bubble_focus && !getenv("MMX2_BUBBLE_BOSS_PROBE"))coop_bubble_owner_check(0);
     if(getenv("MMX2_STORY_EXIT_CHECK"))coop_boss_check(false);
@@ -5382,6 +5384,7 @@ int main(int argc,char **argv) {
         check(!coop_rewind_ui_fail,"co-op rewind renders every retained history entry at its oldest selection");
       }
       if(getenv("MMX2_INDEPENDENT_VIEW_PROBE"))check(coop_view_native_seen==3 && !coop_view_native_bad,"both actual independent X seats retain source pictures, native separation and rollback without presentation writes");
+      if(getenv("MMX2_INDEPENDENT_VISIT_PROBE"))check(coop_visit_seen==3,"both independent X seats retain the one native record's allocation, culling, visits and reentry");
       if(getenv("MMX2_BUBBLE_PRECHARGE_PROBE")) {
         printf("Bubble simultaneous held-input failure mask: %02x\n",coop_bubble_precharge_fail);
         check(!coop_bubble_precharge_fail,"two held Bubble charges retain matched native reserves and each owner's actual shared-RNG lifecycle in both rosters");
