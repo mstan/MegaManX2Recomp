@@ -3,7 +3,8 @@
 static unsigned coop_giga_pair_failures;
 static unsigned coop_giga_rom(unsigned address,unsigned bytes) {
   size_t p=((address>>16)&127)*32768+(address&32767),size=g_snes->cart->romImageSize;
-  check((address&65535)>=32768 && p<=size && bytes<=size-p,"native Giga arrangement lies in the actual ROM");
+  if(!((address&65535)>=32768 && p<=size && bytes<=size-p))
+    check(false,"native Giga arrangement lies in the actual ROM");
   unsigned value=0;for(unsigned i=0;i<bytes;++i)value|=(unsigned)g_snes->cart->rom[p+i]<<(i*8);
   return value;
 }
