@@ -1,5 +1,12 @@
 # Finish the remaining Mega Man X2 X/Zero co-op burndown
 
+**2026-11-07 continuation handoff:** the owner paused this full-burndown goal
+and requested a new session ending at prepared human validation, with up to
+five parallel subagents subject to runtime capacity. Use
+[COOP_HUMAN_VALIDATION_HANDOFF.md](COOP_HUMAN_VALIDATION_HANDOFF.md) for that
+continuation's current checkpoint, authorization, remaining queue and stopping
+condition. This file retains the broader acceptance/release requirements.
+
 Prepared at owner request. This file does not activate a goal by itself.
 When the owner activates the referencing `/goal`, carry out these instructions.
 
