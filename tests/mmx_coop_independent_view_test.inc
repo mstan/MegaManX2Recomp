@@ -36,10 +36,15 @@ static void coop_view_resource_palette(unsigned phase) {
   static const unsigned destination[3]={16,32,64};
   bool equal=phase<2 && g_ram[0x1f1a]==phase && !g_ram[0xa1];
   const uint8_t *rom=g_snes->cart->rom;
-  for(unsigned group=0;equal && group<3;++group)for(unsigned i=0;i<16;++i) {
-    unsigned a=5u*32768u+(source[phase][group]&32767u)+i*2;
-    equal&=(g_ppu->cgram[destination[group]+i]&32767)==(coop_word(rom+a)&32767);
+  unsigned different=0,first=~0u,expected=0,actual=0,shadow=0,upload=0;
+  for(unsigned group=0;phase<2 && group<3;++group)for(unsigned i=0;i<16;++i) {
+    unsigned a=5u*32768u+(source[phase][group]&32767u)+i*2,index=destination[group]+i;
+    unsigned want=coop_word(rom+a)&32767,got=g_ppu->cgram[index]&32767;
+    if(want!=got){++different;if(first==~0u){first=index;expected=want;actual=got;
+      shadow=coop_word(g_ram+0x300+index*2);upload=coop_word(g_ram+0x500+index*2);}}
   }
+  equal&=!different;
+  if(!equal)printf("Native resource palette first difference: count=%u index=%u ROM=%04x CGRAM=%04x RAM0300=%04x RAM0500=%04x\n",different,first,expected,actual,shadow,upload);
   printf("Native resource palette: roster=%u expected=%u actual=%u pending=%u native48=%u\n",coop_context.players[0].character,phase,g_ram[0x1f1a],g_ram[0xa1],equal);
   check(equal,"actual native palette upload matches all48 authored source colors after its NMI completion");
 }
