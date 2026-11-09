@@ -60,6 +60,30 @@ Read these existing records rather than rebuilding the inventory:
   delegation paragraph and full-release endpoint are superseded here; use the
   current item ledger and the explicit authorization below.
 
+## Current follow-up checkpoint (E192)
+
+The current ledger is246PASS/7I/31U=38open. Actual physical seat isolation and
+the normal-window/audio observation workflow qualify REL-005/007; combined
+sourceac059f7/engine4237 additionally qualifies corrected Zero weapon origins
+and real low-roof stop/restart/escape in VIS-004/ZER-011. Wall-stopped variants,
+weapon damage/latches, other scene paths, missing content, real-peer and final
+release clauses stay separately open.
+
+The updated frozen GUI is52a345a8acfd3fe98dfce6f68d258d133356fbc8cf0052309868e0e9c23d5ac6.
+Native60/source8260f9f verifies both Zero roof seats/current save/rollback;
+actual GUI44 origin/control casts and active saves verify muzzle binding.
+Five matched margin frames retain the complete native image and WRAM/VRAM,
+changing only the intended gutters. Details are in E192 of COOP_BURNDOWN.md.
+
+The private guide advances to three targeted retests, preserving the completed
+eight-question records. It supplies an actual naturally stopped roof source,
+a current unlocked weapon source and an already-admitted story room. Each
+Start selects the source/roster automatically; no precision setup is asked of
+the owner. New step histories include the exact candidate identity. No prior
+failure is overwritten by an agent or a broader Pass label. Read the private
+observation histories before deciding follow-up. Earlier interface/build/count
+checkpoints below are historical.
+
 ## Current human interface: guided quick playtest (E190)
 
 `Validation.ps1` now opens eight sequential local questions. Each presents
