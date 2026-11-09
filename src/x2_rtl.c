@@ -351,8 +351,10 @@ void X2ConfigureWsBgMargins(void) {
    * authored edge strip instead of wrapping an unpopulated VRAM page. The
    * hardware phase may differ by a whole512-pixel map, so express the world
    * boundary in that same phase before the per-line compositor reads it.
-   * Only validated level streams participate; BG object canvases stay native. */
-  if (g_ws_active && g_ppu && g_ram[0xd1] == 4 && g_ram[0xd2] == 4 &&
+   * Validated streams also become visible during the native retry fade-in,
+   * before submode4 starts player control. Cover that arrival phase as well;
+   * only validated level streams participate, so BG object canvases stay native. */
+  if (g_ws_active && g_ppu && g_ram[0xd1] == 4 &&
       (g_ppu->bgmode & 0x37) == 1 &&
       (g_ram[0x1e5d] | g_ram[0x1e5e] << 8) < g_ppu->extraLeftCur) {
     static const unsigned origins[2] = {0x1e5d,0x1e9d};
