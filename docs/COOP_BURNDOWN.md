@@ -9852,3 +9852,63 @@ qualification-only. No prepared owner package/selector/controller or release
 is claimed. E185 is durably commented centrally; remote push helper reported
 another sync in progress, so synchronization must finish through the normal
 helper without deleting locks or restarting the database.
+
+## E187: Charged Burner damage qualifies; representative human handoff gate
+
+WPN-024 I->PASS. Current242PASS/8I/34U=42open,284active/64historicalOUT.
+Native57/source d16f3808214e6aee7bd74e2c4ec3a7b3043d3d37/engine4237,
+frozen `mmx_repair_batch57_d16f380.exe`, SHA256
+5265421c4370e96810c51328892b7921825feeb9a74d7b4265c89ebbd890da61.
+`batch57-burner-routed` finishes child0/two markers/full fresh/reset/plugin/
+offline-cleanup/resume tails. Original and co-op casts in both X seats earn
+actual native D865 overlap at world2, charged aura class17/BA39, targetrow16
+(hex). The target takes native6damage32->26;11 live/charged samples and128
+late retired samples match. All512 native9-slot/24-field/HP/mode/counter/
+debit/lifecycle samples have zero mismatch. Both active/retired canonical
+futures, counterpart inventory/empty pool and the retained private resource
+checks pass. E162's96-frame native art/palette/model/0400-debit controls and
+E102/native34 movement/wall/actual switch-refusal controls are reused. The
+older left-world-edge cancel0 divergence is not relabeled a full job pass.
+
+The missing original witness was an observation prerequisite: detaching
+co-op disables compiled-entry routing, so D79A/D865 opcode hooks were not
+observable in that original lane. d16f380 retains the existing native routes
+for this specific original contact check. No extra projectile/body position,
+phase or damage result is supplied; the contact assist moves only the existing
+target at the actual post-update signed-box overlap boundary. The earlier
+hex-row correction is retained. No new production Burner repair was required.
+
+Other native56/57 findings are bounded setup/diagnostic decisions, not new
+co-op failures or passes. Native56's genuine lower-room ladder source finishes
+child0/two markers/full tails:36 native follow steps yield camera3432/1024,
+living target3493/1074/HP4 and actual Up immediately enters body02/24/00 at
+3448/1086. The separate full caller-refusal/occupied-pool case is prepared.
+The exact native final SPC return also qualifies; native57's protected original
+machine rider then has96 starts/96 completed updates,96 top/aligned/carry,
+zero motion and HP5 preserved. A later separated-nonrider setup still rejects.
+The roof's real commands/camera now admit clear grounded entry88/180 after
+the separate source-distance approach, but the original release does not stop
+inside the narrow corridor; it reaches native20/01. Do not require that
+artificial original stop before demonstrating the actual Zero behavior.
+
+Native57 mixed-XY setup reaches actual upper-viewY576 rather than its assumed
+512; that is a position-to-camera setup error, not evidence of rectangular
+union failure. Shared-pool stress genuinely reaches15 live actors and483
+native refusals in distant views1120/760 and1648/760, with seven actual column
+blocks; its assumed ten-block/named-east pending combination rejects. Neither
+candidate supplies a demonstrated gameplay defect. Native56 resource scratch
+controls positively change2027/6279 actual pixels and match real CGRAM-port
+redraws, proving copied data is consumed; the selected resource-specific pixels
+remain unused in those masks. A bounded source-pixel query is prepared rather
+than repeating unchanged zero-sensitivity comparisons.
+
+For prepared-validation readiness retain the complete feature scope, including
+experimental independent cameras, with the expedited functional/human gate in
+COOP_HUMAN_VALIDATION_HANDOFF.md. Representative gameplay in both rosters,
+private controls/resources and current-build save/load/rollback remain required.
+Extra exact pixel/frame parity and exhaustive native cuts are diagnostic unless
+they establish an actual functional/determinism failure. Use runnable human
+scenarios for visual judgments, complex interactions and rare edge cases;
+keep their individual ledger items open until observed. Demonstrated gameplay,
+state, input and resource failures still require fixes. No prepared/staged result
+counts as delivered acceptance and no release is claimed.

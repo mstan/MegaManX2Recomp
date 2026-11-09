@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 241 passed, 43 open**
-(9 acceptance items awaiting known repairs; 34 partial/unverified).
+**284 co-op acceptance items: 242 passed, 42 open**
+(8 acceptance items awaiting known repairs; 34 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -34,7 +34,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 16 | 2 | 0 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 0 | 3 |
-| WPN: Native X2 weapons and special effects | 33 | 28 | 5 | 3 | 2 |
+| WPN: Native X2 weapons and special effects | 33 | 29 | 4 | 2 | 2 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 14 | 6 | 0 | 6 |
 | CAM: Shared and independent camera policy | 16 | 11 | 5 | 2 | 3 |
@@ -43,7 +43,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 26 | 4 | 3 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **241** | **43** | **9** | **34** |
+| **Total** | **284** | **242** | **42** | **8** | **34** |
 
 ## Next implementation/evaluation queue
 
@@ -69,7 +69,8 @@ E183 qualifies WPN-006 full native charged Crystal field/cancellation.
 E184 identifies WPN-033 noncreator frozen-block support as a measured implementation gap.
 E185 qualifies NET-026 original/remote first admission and retains native visit history.
 E186 qualifies NET-008 real rewind compositor and SDL pad modal flow.
-Current241PASS/9I/34U=43open.
+E187 qualifies WPN-024 charged Burner damage with retained art/movement/cancellation controls.
+Current242PASS/8I/34U=42open.
 E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
@@ -275,7 +276,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [ ] **WPN-021** (I) Strike Chain: charged timing, damage, geometry, art/palette and cancellation match native. Evidence: E114 actual native shoulder/C8 release emits class15 from a matched world/RNG; all9 slots/24 fields match96 native updates and paired total debit0100 in both X seats. Hook detail is missing: P1 first12 loses42 native pixels,36 different pictures; P2 has37 including known VIS-014 at0. Independent native/private image confirms a shape loss away from view edges. Defer repair and remaining damage/cancellation acceptance; this does not qualify latched creator forces WPN-022. X1: G008,G031,G032.
 - [ ] **WPN-022** (U) Strike Chain: A latched chain moves/locks only its creator and releases on contact/hurt/withdrawal. Evidence/gap: E117 source-binds normal01:9816/019990 and charged01:A6A4/01:A7FD pull paths. Two stage1 wall assists reject original prerequisites: X176 produces only3 live updates/no phase6 latch; X144 fails original floor eligibility before Fire. No charged/co-op latch result or defect follows. Stop these placement/clock variants; unused probe removed49be080. X1: G008,G011,G023.
 - [x] **WPN-023** (PASS) Speed Burner: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
-- [ ] **WPN-024** (I) Speed Burner: charged timing, damage, geometry, art/palette and cancellation match native. Evidence/gap: E124 right-facing original/co-op C8/class17 casts match all9-slot/24-field models for96 updates and total debit0400 in both X seats. P1 pictures all match; P2 differs only at frame0, missing84 pre-emission charge pixels, the existing VIS-014 defect. The native/private picture confirms it without the E114 left-world-bound position difference. This adds a repair criterion, not an independent defect or pass. Reuse E102 movement/wall/cancellation ownership; remaining damage and full-fidelity acceptance stays required with the repair. Stop unchanged Burner charged-art reruns. E162 qualifies all96 original/private pictures and9-slot/24-field models in both X seats with exact debit and full tails; the separate broader damage/cancellation requirements remain pending. X1: G008,G031,G032.
+- [x] **WPN-024** (PASS) Speed Burner: charged timing, damage, geometry, art/palette and cancellation match native. E162 qualifies all96 original/private pictures and9-slot/24-field models with exact0400 debit in both X seats, repairing the earlier charge-art gap through the accepted lifecycle rendering fix. E102 retains actual movement/wall/cancellation ownership; native34 cancel64 supplies full model/picture/R-refusal controls. E187/native57 adds genuine original/co-op charged aura overlap, HP32->26,11 actual live/charged samples,128 late retired samples and all512 native pool/HP/mode/counter/debit/lifecycle samples with zero mismatch in both rosters, plus counterpart resources/empty pool and active/retired rollback. Child0/two markers/full tails. The target-only alignment runs at actualD865; original routing is enabled after detachment so the same native boundary is observable. Extra left-world-edge parity caveats remain recorded without claiming the failed old cancel0 job passed. X1: G008,G031,G032.
 - [x] **WPN-025** (PASS) Speed Burner: charged movement, representative native wall contact, trails and cancellation stay with their creator. Evidence: E102 Windows sourceb6dcda6/QA b767876bfb3496ee3aa742f527275d7a059109e10a4b16726e198495273df55e. Real201-world charge/release, both rosters/facings and all four simultaneous cancellation masks. Native reversal ends only its creator at world210/7 dash/9 trail samples; the counterpart matches its uncancelled control (19..48 dash/21..50 trail samples). Zero charged-phase model mismatches; original wall flags/quiet-owner controls, natural termination and rollback pass. Native parity excludes the separately qualified X8 shared-screen clamp; exact quiet-owner parity continues there. Ordinary initial-fire/preparation differences and independent charged art/damage fidelity stay outside this ownership closure (WPN-024 awaits the E124/VIS-014 repair). X1: G008,G011,G023.
 - [x] **WPN-026** (PASS) Magnet Mine: normal selection/fire spends only shooter energy and retains shared unlock bits. Evidence/gap: E02 X1: G004,G005.
 - [x] **WPN-027** Magnet Mine: charged timing, damage, geometry, art/palette and cancellation match native. E116 qualifies actual C8/class16 and512-world original/co-op models, reserve, owner counters and native HP/lifecycle in free-flight/contact/hurt lanes, both X seats. Free flight retires after303 live samples; genuine hurt retains the same Mine, retirement clears counters and actual R selects buster. Active-Mine withdrawal clears only its creator and retains reserves/survivor/lives;14 rollback checks and fresh/reset/plugin tails pass. E113 post-emission art/paired debit0400 and active R refusal remain accepted. E162 resolves the last fidelity blocker: all96 actual original/private pictures and all9-slot/24-field native models match in both X seats, including P2 pre-emission particles, with exact0400 debit and full fresh/reset/plugin/resume tails. No whole auxiliary-effect family pass follows. X1: G008,G031,G032.
@@ -798,3 +799,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E185:** NET-026 passes native52 original/remote scan90 timing, one birth/24 native updates, flags/resources/rollback and affected NET-025 visit/cull/death/reentry in both rosters. Frozen Crystal support now passes creator/noncreator/both riders, standing, occupied pools, withdrawal and four actual finite helper cuts; caller-refusal target11 remains independently unverified, so WPN-033 stays I. Native50 resource jobs pass bounded source/pixel controls but lack resource-sensitive compared pixels; NET-030 stays I. Current240PASS/10I/34U=44open;284active/64OUT.
 
 - **E186:** NET-008 passes actual charged/menu2/6 history, keyboard and real SDL virtual-pad modal flow, full512x448 composition, oldest canonical/future and guest input isolation in both rosters. Native53/source0221956/engine4237, SHA6a810319d82b6b0ced0380089e634ecb184cb86a509290a650edb7a53e93e2b2, child0/two markers/full tails. Native52 ladder proves real D911 admission but rejects its first ladderless viewport; a specific authored3448/1080 point is now prepared. Machine source advances through declared transfers but final sampledPC leaves the uploader before a frame-wait witness; actual final-return observation remains pending. Resource sensitivity iszero in the chosen samples; positive scratch-API validation is prepared before more scenes. Prior-column Wheel destruction is not a roof criterion; replace that unnecessary gate with an explicit earlier-route position bypass and real region commands/clear healthy roof entry. Current241PASS/9I/34U=43open;284active/64OUT.
+
+- **E187:** WPN-024 passes actual charged Burner native6damage/full512 models/lifetimes in both X seats with retained E162 art/debit and E102/native34 motion/switch controls. Native57/source d16f380/engine4237 SHA5265421c4370e96810c51328892b7921825feeb9a74d7b4265c89ebbd890da61, child0/two markers/full tails. Full feature scope remains, including independent cameras; prepared-validation readiness now uses representative functional checks plus runnable human scenarios, with extra exact-parity/cut matrices diagnostic unless they establish functional defects. Counts remain evidence-based:242PASS/8I/34U=42open;284active/64OUT.

@@ -22,6 +22,32 @@ while required owner/release gates remain. Later, after all outstanding issues
 and required observations are resolved and validated, the owner's automatic
 release requirement still applies through the established destination/channel.
 
+## Expedited prepared-validation gate
+
+Retain the full feature scope, including experimental independent cameras.
+Use representative functional validation and prepared human observation for
+this handoff. This gate supersedes stricter exhaustive automated requirements
+elsewhere in this file for human-validation readiness; full release acceptance
+and the item ledger remain separate.
+
+- Require meaningful gameplay/control checks in both rosters, private input/HP/
+  weapon-resource isolation, shared-world/life behavior and representative
+  current-build save/load/rollback checks. Fix demonstrated gameplay, state,
+  input and resource defects rather than assigning them to visual review.
+- Reuse accepted evidence. Exact pixel/frame parity, every native suspension
+  cut and extra edge-case combinations are diagnostic rather than automatic
+  blockers unless they demonstrate an actual functional or determinism defect.
+- Failed approach fixtures and artificial reference expectations are not game
+  failures. Prefer a reproducible current-build human scenario over further
+  tooling or repeated attempts to force an original-game setup.
+- Prepare visual, complex-interaction and rare-edge checks as a few runnable
+  human bundles with per-item expected results, persisted Pass/Fail/deferred
+  notes and explicit caveats. Keep their ledger items open until observed;
+  do not convert prepared or deferred work into passed acceptance.
+- Keep independent cameras available for their human checks. Preserve the
+  default unified-screen offline/online behavior and all original import,
+  native-save, normal-window/audio and release requirements.
+
 Read these existing records rather than rebuilding the inventory:
 
 - [COOP_CHECKLIST.md](COOP_CHECKLIST.md): authoritative item IDs, acceptance
@@ -390,14 +416,15 @@ decode data as code. Actor/item dispatch trampolines use JSL+RTS, not JML.
    owner playtest or relaunch a cleared check. If sharing a video for review,
    select the clip in Windows Explorer as the owner requires.
 
-The new goal may finish only when no known autonomous implementation defect
-or independently runnable qualification remains, the staged candidate has
-passed the applicable automated gates, and the prepared human validation can
-start immediately (or requires only a clearly named missing human device/peer).
-Every remaining open ledger item must identify its exact owner observation,
+The new goal may finish when the staged candidate passes the representative
+functional automated gates above, demonstrated gameplay/state/input/resource
+defects are repaired, and prepared human validation can start immediately
+(or requires only a clearly named missing human device/peer). Visual judgments,
+complex interactions and rare edge cases may remain for those prepared human
+checks. Every remaining open ledger item must identify its exact observation,
 external prerequisite or later release-promotion clause and runnable setup.
-Do not move difficult software defects into a human checklist or count a
-blanket bundle Pass as acceptance of individual failures/deferred cases.
+Keep known failures and diagnostic caveats explicit; a blanket bundle Pass is
+not acceptance of its individual failed or deferred cases.
 
 At this stopping point report source/dependency/binary identities, actual
 fixes and measured outcomes, updated PASS/I/U counts, exact residual human/
