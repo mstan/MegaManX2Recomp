@@ -194,7 +194,9 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       eligible+=abs((int)coop_word(b+5)-(int)coop_word(p+5))<=8 && abs(dy-coop_crystal_original_top)<=10;
       if(coop_crystal_rider_top[rider] && !landed){landed=tick+1;start_x=coop_word(b+5);block_x=coop_word(p+5);}
       if(landed) {
-        retained+=abs(dy-coop_crystal_original_top)<=2 && (b[0x2b]&4);
+        /* Native CD29 sets absolute0A04 (body2C) for actor support;
+         * ordinary terrain uses2B. The next9436 fold reads their union. */
+        retained+=abs(dy-coop_crystal_original_top)<=2 && ((b[0x2b]|b[0x2c])&4);
         if(tick+1>=landed+12)break;
       }
     }
