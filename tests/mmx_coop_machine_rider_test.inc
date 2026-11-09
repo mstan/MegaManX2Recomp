@@ -232,7 +232,10 @@ static void coop_machine_observe(CpuState *cpu,uint32_t pc) {
 }
 static bool coop_machine_spc_cursor(const unsigned begin[6],const unsigned end[6],unsigned *position) {
   unsigned pc=interp_bridge_lle_resume_pc()&0x7fffff;
-  if(pc<0x0083d0 || pc>0x008456 || g_cpu.D || coop_word(g_ram+0x10)!=0x8000 || g_cpu.Y>=0x8000)return false;
+  /* 838F/839E already initialized Y/bank12 before83B2..83CE's native
+   * request/ready handshake. At83C8, Y is the next stream's genuine start;
+   * X can still beFFFF until8413 loads that stream's first block count. */
+  if(pc<0x0083b2 || pc>0x008456 || g_cpu.D || coop_word(g_ram+0x10)!=0x8000 || g_cpu.Y>=0x8000)return false;
   unsigned source=(unsigned)g_ram[0x12]*32768+g_cpu.Y,prefix=0;
   for(unsigned i=0;i<6;++i) {
     if(source>=begin[i] && source<=end[i]) {*position=prefix+source-begin[i];return true;}
@@ -245,7 +248,7 @@ static void coop_machine_release_frame(bool stock,unsigned machine) {
   /* Native02:CD6C has queued ordinary control before CD76 requests music1B.
    * Only this already-running, genuinely earned upload is a prerequisite;
    * every ordinary world step keeps the existing16-hardware-frame guard. */
-  if(pc<0x0083d0 || pc>0x008456 || coop_machine_intro_owner(machine)!=3 || !coop_machine_live_in_intro(stock,machine)) {
+  if(pc<0x0083b2 || pc>0x008456 || coop_machine_intro_owner(machine)!=3 || !coop_machine_live_in_intro(stock,machine)) {
     coop_charged_native_frame(0,8);return;
   }
   const uint8_t *rom=g_snes->cart->rom;size_t size=g_snes->cart->romImageSize;
