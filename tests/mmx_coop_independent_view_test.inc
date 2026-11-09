@@ -529,9 +529,12 @@ static void coop_independent_native_check(void) {
   check(RtlLoadSnapshotFromMemory(source,n),"independent candidate restores exactly the original input source");
   coop_view_resource_stock=false;
   X2CoopViewsConfigure(true);X2Display_SetPresentationSeat((int)x);coop_view_native_step(0,false);
-  unsigned stationary=coop_word(coop_hurt_body(other)+5),split=0,compared=0,differences=0,opaque=0,phases=0,sensitive=0,opposite_sensitive=0,opposite_controls=0;
+  unsigned stationary=coop_word(coop_hurt_body(other)+5),split=0,compared=0,differences=0,opaque=0,phases=0,sensitive=0,opposite_sensitive=0,opposite_controls=0,native_x_body=0;
   for(unsigned tick=0;tick<=(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP;++tick) {
     check(coop_context.players[x].status==X2_COOP_ALIVE && coop_context.players[other].status==X2_COOP_ALIVE,"real independent route retains both actual players");
+    const X2CoopWorldDrawList *world=X2CoopRuntimeVisibleWorld();
+    for(unsigned i=0;i<world->count;++i)if(coop_word(world->actors[i].address)==X2_COOP_BODY &&
+        world->actors[i].owner==x+1 && world->actors[i].body[0xe])++native_x_body;
     int vx[2],vy[2];for(unsigned seat=0;seat<2;++seat)check(X2CoopRuntimePresentationView(seat,&vx[seat],&vy[seat]),"both native independent seats have actual view histories");
     unsigned distance=(unsigned)abs(vx[0]-vx[1]);if(distance>split)split=distance;
     if(!(tick%COOP_VIEW_STEP)) {
@@ -602,6 +605,7 @@ static void coop_independent_native_check(void) {
     check(sensitive && (!opposite_controls || opposite_sensitive),"actual compared source pixels positively distinguish the observed resource bytes, including applicable opposite-phase spans");
   }
   unsigned drift=(unsigned)abs((int)coop_word(coop_hurt_body(other)+5)-(int)stationary);
+  check(native_x_body,"actual DMA-visible independent primitives include the native X body as well as its armor");
   printf("Native independent view decision: roster=%u Xseat=%u split=%u stationary_drift=%u compared=%u nonblack=%u different=%u phase_mask=%08x failures=%x\n",coop_context.players[0].character,x,split,drift,compared,opaque,differences,phases,coop_view_native_bad);
   if(split<64 || drift>8 || compared<4096*COOP_VIEW_SAMPLES || opaque<4096)coop_view_native_bad|=4u<<(coop_context.players[0].character*3);
   coop_view_native_seen|=1u<<coop_context.players[0].character;

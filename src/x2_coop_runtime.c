@@ -496,7 +496,9 @@ static void view_capture_boundary(CpuState *cpu,uint32_t pc) {
   if(!X2CoopViewsIndependent())return;
   if(at!=0x00d42a || world_queued.count>=128)return;
   unsigned d=(cpu->D+cpu->X)&65535;
-  if(d>0x1fe0 || !g_ram[d] || !g_ram[d+0xe] || shot_address(d) || weapon_auxiliary(d,g_ram+d) || private_dash(d,g_ram+d))return;
+  /* Native D49C admits the player by +0E; its byte0 is normally zero.
+   * Other actor pools retain their separate allocation/liveness byte. */
+  if(d>0x1fe0 || (d!=X2_COOP_BODY && !g_ram[d]) || !g_ram[d+0xe] || shot_address(d) || weapon_auxiliary(d,g_ram+d) || private_dash(d,g_ram+d))return;
   if(auxiliary_address(d) && (context->players[context->current].status!=X2_COOP_ALIVE ||
       context->players[context->current].transport.phase))return;
   X2CoopWorldDraw *entry=&world_queued.actors[world_queued.count++];
