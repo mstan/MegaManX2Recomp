@@ -149,6 +149,10 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     if(stock) {
       check(X2CoopContextSelect(&coop_context,g_ram,caster),"charged Mine original projects the same X owner");
       coop_context.anchor=(uint8_t)caster;check(X2CoopRuntimeDetach(),"charged Mine functional control uses detached original code");
+      /* The Burner approach observes native D79A/D865 opcodes. Detachment
+       * disables compiled-entry routing; retain original execution with
+       * those existing native boundaries observable, as other originals do. */
+      if(damage_only && weapon==16)X2CoopControllerSetRoutingEnabled(true);
     }
     unsigned shift=stock?0:caster*12;
     uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
