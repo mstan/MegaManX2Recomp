@@ -9912,3 +9912,9 @@ scenarios for visual judgments, complex interactions and rare edge cases;
 keep their individual ledger items open until observed. Demonstrated gameplay,
 state, input and resource failures still require fixes. No prepared/staged result
 counts as delivered acceptance and no release is claimed.
+
+## E188: real Crystal caller refusal completed
+
+Native58 title04ccf2a7ec85bd2cc978ec0bf414166ac07c9e84, engine4237fa3790816d498d1759a7dc73c016c3b155de, EXEe91df53c1a6e82e5580ff942c5d3725d2980911754f674a1acea6ecedcafe601. SERVER batch58-crystal-caller finishes child0 with both fresh/resume completion markers and both rosters. Actual authored checkpoint3/D911 target freezes HP4->3 with reserve1C00->1B00, naturally reaches phase8/static3496,1098 after41 creation/settle updates. Teammate catches land8/retain13/resolved13 atdy-34. Actual creator Up enters native initialized2A/01; during refusal the other rider retains12/resolves12 while42 completed worlds, block updates, parent updates and each controller update remain42. Actual counterpart Fire occupies matching10D8 and independently debits256. Target11/pass2 is captured first attempt in each roster; canonical, composed picture, complete PCM, both576-byte pools, ordinary save and rollback comparisons all pass, with private HP/all18 reserves/team lives unchanged. Reuse E185 helper/rider coverage. WPN-033 closes;243PASS/7I/34U=41open.
+
+The separate batch58-chain-damage job proves the original offensive BA17 overlap and native bossHP32->31 (live2/charged2/retired128), selected-meter mismatches0. It then rejects original casterHP16->8 across its512-world approach before any co-op comparison. That is a reference-fixture health prerequisite, not an observed co-op regression; WPN-021 remains open and goes to the prepared representative weapon scene under the expedited gate. No additional exact-parity matrix is required for human readiness.

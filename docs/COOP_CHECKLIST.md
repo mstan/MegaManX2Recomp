@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 242 passed, 42 open**
-(8 acceptance items awaiting known repairs; 34 partial/unverified).
+**284 co-op acceptance items: 243 passed, 41 open**
+(7 acceptance items awaiting known repairs; 34 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -34,7 +34,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 16 | 2 | 0 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 0 | 3 |
-| WPN: Native X2 weapons and special effects | 33 | 29 | 4 | 2 | 2 |
+| WPN: Native X2 weapons and special effects | 33 | 30 | 3 | 1 | 2 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 14 | 6 | 0 | 6 |
 | CAM: Shared and independent camera policy | 16 | 11 | 5 | 2 | 3 |
@@ -43,7 +43,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 26 | 4 | 3 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **242** | **42** | **8** | **34** |
+| **Total** | **284** | **243** | **41** | **7** | **34** |
 
 ## Next implementation/evaluation queue
 
@@ -70,7 +70,7 @@ E184 identifies WPN-033 noncreator frozen-block support as a measured implementa
 E185 qualifies NET-026 original/remote first admission and retains native visit history.
 E186 qualifies NET-008 real rewind compositor and SDL pad modal flow.
 E187 qualifies WPN-024 charged Burner damage with retained art/movement/cancellation controls.
-Current242PASS/8I/34U=42open.
+Current243PASS/7I/34U=41open; E188 closes the remaining WPN-033 caller-refusal branch.
 E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
@@ -286,7 +286,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **WPN-031** (PASS) Giga Crush damages the shared world once and retains native boss response. Evidence/gap: E33 compares144 actual casts (36 original references,108 co-op) across a native enemy and all eight normal bosses, both rosters/casters, simultaneous requests and Windows/Linux. Terminal HP, sampled HP decreases and retirement match each original prerequisite; native1/2/0-HP boss responses are retained. One effect runs and active/result rollback passes. Shared AI/scheduler loops are unchanged and never replayed; only the original class45 floor lookup is additionally applied to the counterpart. Full campaign/fortress/other boss-phase coverage remains in MAP/BOS/STY. X1: G002,G008.
 - [x] **WPN-032** Giga Crush presentation/audio/current-state replay works in both roster assignments. E121 qualifies paired original/co-op230 native updates, effect phases/radius/intensity, target outcome and attributed sound delivery for both casters/rosters, neutral09 attribution and active-effect rollback. E163 repairs actual D834 auxiliary submission ownership: native class0/group83 rays now appear in all four quadrants on the retained37/39/41 frames. Actual P2-X ray OAM matches100/104/100 original pieces (tile/attributes/size/Y), with only uniform cameraX+4; aligned outer native RGB140/189/255 samples412/506/300 differ0. All four paired caster/roster cases retain effect/commands equality, active replay and full fresh/reset/plugin/resume tails. Whole-scene pixels are not asserted because partner/HUD/body/framing differ; real parity frames may legitimately hide rays. Reuse E34 Zero poses. Native cadence remains separate REL-012. X1: G031,G071.
 
-- [ ] **WPN-033** (I) Applicable native X2 friendly projectiles that test/move a player retain their creator/actual riders, support flags and standing pose without replaying the projectile world update. E184 proves missing noncreator support. E185 integrates the owned-support continuation and two review corrections as8e6e086/a0a0c71/72d7a04, format23. Native52/source739914e/engine4237 passes actual original/creator/noncreator and simultaneous riders in both rosters, grounded original Zero standing graphs, living nonrider exclusion, actual Select withdrawal, private resources and once-per-world block/shared-parent updates. Actual Fire fills the displaced counterpart slot and debits its own256 units; both complete576-byte owner pools remain exact at CC7F/pass2 and CD2E/pass2 suspended rollback/canonical/picture/PCM futures in both rosters. Full job child0/two markers/full tails; this does not close the native8F77 caller-refusal branch. Existing support footprints have no authored ladder, so genuine ladder action/caller11 remains independently unqualified. Native checkpoint3/D911 lower-room prerequisite is prepared for that decision. X1: G002,G023.
+- [x] **WPN-033** (PASS) Applicable native X2 friendly projectiles retain their creator/actual riders, support flags and standing pose without replaying the projectile world update. E185 qualifies original/creator/noncreator/both riders, standing, nonrider exclusion, withdrawal, occupied pools and helper cuts. E188/native58 completes the genuine authored lower-room ladder caller-refusal branch in both rosters: actual freeze HP4->3/debit256, phase8 static support, teammate catch/retention and real creator Up enters initialized2A/01 while native8F77 refuses the creator. Shared world/block/parent advance42/42 once, counterpart actual Fire occupies matching10D8/debit256, and target11/pass2 preserves canonical state, composed picture, full PCM, both576-byte pools, ordinary save/load, rollback, private HP/all18 meters and shared lives. Child0/two completion markers. X1: G002,G023.
 
 ### DMG — Contact, capture, damage and death
 
@@ -801,3 +801,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E186:** NET-008 passes actual charged/menu2/6 history, keyboard and real SDL virtual-pad modal flow, full512x448 composition, oldest canonical/future and guest input isolation in both rosters. Native53/source0221956/engine4237, SHA6a810319d82b6b0ced0380089e634ecb184cb86a509290a650edb7a53e93e2b2, child0/two markers/full tails. Native52 ladder proves real D911 admission but rejects its first ladderless viewport; a specific authored3448/1080 point is now prepared. Machine source advances through declared transfers but final sampledPC leaves the uploader before a frame-wait witness; actual final-return observation remains pending. Resource sensitivity iszero in the chosen samples; positive scratch-API validation is prepared before more scenes. Prior-column Wheel destruction is not a roof criterion; replace that unnecessary gate with an explicit earlier-route position bypass and real region commands/clear healthy roof entry. Current241PASS/9I/34U=43open;284active/64OUT.
 
 - **E187:** WPN-024 passes actual charged Burner native6damage/full512 models/lifetimes in both X seats with retained E162 art/debit and E102/native34 motion/switch controls. Native57/source d16f380/engine4237 SHA5265421c4370e96810c51328892b7921825feeb9a74d7b4265c89ebbd890da61, child0/two markers/full tails. Full feature scope remains, including independent cameras; prepared-validation readiness now uses representative functional checks plus runnable human scenarios, with extra exact-parity/cut matrices diagnostic unless they establish functional defects. Counts remain evidence-based:242PASS/8I/34U=42open;284active/64OUT.
+
+- **E188:** WPN-033 completes actual native ladder caller-refusal and occupied counterpart-pool cases in both rosters. Native58/source04ccf2a/engine4237 SHAe91df53c1a6e82e5580ff942c5d3725d2980911754f674a1acea6ecedcafe601, SERVER child0/two completion markers, exact canonical/picture/PCM and ordinary save/rollback futures. Chain now proves actual original BA17 contact and boss32->31, but the512-world original fixture loses casterHP16->8 before reaching co-op; that prerequisite failure is not a demonstrated co-op regression. WPN-021 stays open for representative/human validation. Current243PASS/7I/34U=41open;284active/64OUT.
