@@ -60,7 +60,25 @@ Read these existing records rather than rebuilding the inventory:
   delegation paragraph and full-release endpoint are superseded here; use the
   current item ledger and the explicit authorization below.
 
-## Current follow-up checkpoint (E192)
+## Current follow-up checkpoint (E193)
+
+Current ledger remains246PASS/7I/31U=38open. Source9818b17/engine4237 fixes a
+finite-stage left gutter during native death/retry arrival: background streams
+are already validated in submode2, before normal control in submode4. The
+existing edge extension now covers that visible arrival interval. Eight matched
+GUI captures preserve the native image, right gutter and complete WRAM/VRAM;
+both players respawn at HP16 and current save/load passes. See E193 in
+COOP_BURNDOWN.md for the bounded native route and exact comparison.
+
+Current GUI SHA256 is b3f70266c8b5a399699d54f5273d9f323c00821bd93f325753937d66546c73e5.
+The verified private QA archive SHA256 is
+19a1dcb92d2b6c69869933d808c79645f91e2d612924a8707aa8f69cc6322ade.
+The guide now has one optional ready-to-watch respawn setup, with no manual
+death or positioning required. Earlier local guide questions, original results
+and prior candidate states are retained privately. No live owner game was
+restarted or commanded for the update. Other release/peer/scene clauses stay open.
+
+## Earlier follow-up checkpoint (E192)
 
 The current ledger is246PASS/7I/31U=38open. Actual physical seat isolation and
 the normal-window/audio observation workflow qualify REL-005/007; combined
