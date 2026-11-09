@@ -89,6 +89,8 @@ static bool coop_suspend_pcm_same(const char *golden,const char *prefix,const ch
 }
 static void coop_native_suspend_source_check(unsigned prepared_source) {
   bool prepared_slab=prepared_source==1,prepared_burner=prepared_source==2,prepared_crystal=prepared_source>=3;
+  X2CoopContext caller_resources=coop_context;unsigned caller_lives=g_ram[0x1fb3];
+  if(prepared_source==4)X2CoopContextCapture(&caller_resources,g_ram);
   uint8_t expected_pools[2][X2_COOP_SHOT_BYTES];
   const size_t cap=2u*1024u*1024u;
   uint8_t *source=malloc(cap),*ready=malloc(cap),*start=malloc(cap),*pending=malloc(cap),*expected=malloc(cap),*actual=malloc(cap);
@@ -173,6 +175,14 @@ static void coop_native_suspend_source_check(unsigned prepared_source) {
             borrow[28] && !memcmp(logical.players[owner^1].shots+offset,borrow+28,64) &&
             memcmp(logical.players[owner].shots+offset,borrow+28,64) && g_ram[X2_COOP_SHOTS+offset+10]==7,
             "actual midborrow state keeps the genuine occupied counterpart slot separate from the live creator actor");
+        if(prepared_source==4) {
+          const uint8_t *creator=logical.players[owner].body,*rider=logical.players[owner^1].body;
+          check(owner==coop_crystal_finite_owner && logical.players[owner].character==X2_COOP_X &&
+              logical.players[owner].status==X2_COOP_ALIVE && logical.players[owner^1].status==X2_COOP_ALIVE &&
+              creator[1]==2 && coop_crystal_refuses(creator) && rider[1]==2 && !coop_crystal_refuses(rider) &&
+              (creator[0x27]&127) && (rider[0x27]&127) && logical.players[owner].shots[offset+1]==8,
+              "actual caller8F77/pass2 borrows the eligible living teammate only after its genuine X creator's native ladder refusal");
+        }
       }
       size_t pn=RtlRollbackSaveToMemory(pending,cap);check(pn,"returned pending hardware frame saves its native cursor and timing");
       const char *prefix=getenv("MMX2_NATIVE_SUSPEND_PREFIX");check(prefix!=NULL,"finite native evidence reuses the existing QA directory");
@@ -204,6 +214,7 @@ static void coop_native_suspend_source_check(unsigned prepared_source) {
       check(RtlRollbackLoadFromMemory(start,bn),"uninterrupted native baseline restores its exact frame source");
       audio_trace_get_stats(&audio);uint64_t audio_start=audio.produced;
       frame(input&0xffffff);for(unsigned tick=0;tick<8;++tick)frame(!prepared_crystal && tick<4?SNES_PAD_Y:0);
+      if(prepared_source==4)coop_crystal_private_check(&caller_resources,caller_lives);
       size_t en=RtlNetplaySnapshotToMemory(expected,cap);uint64_t picture=coop_suspend_picture();
       coop_suspend_pcm(golden,audio_start);
       if(prepared_crystal){X2CoopContext logical=coop_context;X2CoopContextCapture(&logical,g_ram);for(unsigned seat=0;seat<2;++seat)memcpy(expected_pools[seat],logical.players[seat].shots,X2_COOP_SHOT_BYTES);}
@@ -218,6 +229,7 @@ static void coop_native_suspend_source_check(unsigned prepared_source) {
         RtlRunFrame(SNES_PAD_SELECT|(SNES_PAD_START<<12));
         check(!X2NativeFramePending(NULL) && snes_frame_counter==frame_before+1,"resumed slice completes the same frame exactly once");
         CaptureSimulationFrame(1);for(unsigned tick=0;tick<8;++tick)frame(!prepared_crystal && tick<4?SNES_PAD_Y:0);
+        if(prepared_source==4)coop_crystal_private_check(&caller_resources,caller_lives);
         size_t an=RtlNetplaySnapshotToMemory(actual,cap);
         size_t eh=RtlNetplaySnapshotHashedBytes(en),ah=RtlNetplaySnapshotHashedBytes(an),difference=0;
         while(difference<eh && difference<ah && expected[difference]==actual[difference])++difference;

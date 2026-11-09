@@ -1,7 +1,7 @@
 /* WPN-033: real Crystal Hunter contact must create the native support. */
 static unsigned coop_crystal_rider_slot,coop_crystal_rider_stock,coop_crystal_rider_active,coop_crystal_rider_enemy;
 static unsigned coop_crystal_pool_active,coop_crystal_pool_owner,coop_crystal_pool_allocations,coop_crystal_pool_returns,coop_crystal_finite_owner;
-static unsigned coop_crystal_caller_unready;
+static unsigned coop_crystal_caller_unready,coop_crystal_caller_seen;
 static void coop_native_suspend_source_check(unsigned prepared_source);
 static bool coop_native_idle_ready(void);
 static unsigned coop_crystal_ladder_active,coop_crystal_ladder_slot,coop_crystal_ladder_flag,coop_crystal_ladder_births;
@@ -128,7 +128,24 @@ static void coop_crystal_standing(unsigned seat,bool stock) {
     check(found,"the actual retained Zero standing pose and timer belong to its original native-idle graph");
   }
 }
-static void coop_crystal_occupied_cuts(unsigned caster,unsigned block) {
+static bool coop_crystal_refuses(const uint8_t *b) {
+  return b[2]==0x24 || b[2]==0x26 || b[2]==0x28 || b[2]==0x2a;
+}
+static void coop_crystal_rider_hooks(void) {
+  const uint32_t pcs[]={0x08cce7,0x08cd2e,0x08cd49,0x018dd4,0x089430,0x0894c1,0x00ce73,0x00cf4e,0x00daff,0x00d1cd,0x00d1f1};
+  for(unsigned i=0;i<sizeof(pcs)/sizeof(pcs[0]);++i)
+    check(interp_bridge_add_pre_opcode_hook(pcs[i],coop_crystal_rider_observe),"Crystal qualification observes native support, resolved carry, allocation and once-per-world updates");
+  check(interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_approach_guard) &&
+      interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_approach_guard),"Crystal approach observes actual initialized controller readiness");
+}
+static void coop_crystal_private_check(const X2CoopContext *expected,unsigned lives) {
+  X2CoopContext actual=coop_context;X2CoopContextCapture(&actual,g_ram);
+  for(unsigned seat=0;seat<2;++seat)check((actual.players[seat].body[0x27]&127)==(expected->players[seat].body[0x27]&127) &&
+      !memcmp(actual.players[seat].energy,expected->players[seat].energy,X2_COOP_ENERGY_BYTES),
+      "native Crystal caller setup preserves both private HP and all18 energy bytes apart from each actual Fire debit");
+  check(g_ram[0x1fb3]==lives,"native Crystal caller setup preserves team lives");
+}
+static void coop_crystal_occupied_cuts(unsigned caster,unsigned block,bool caller) {
   unsigned other=caster^1;coop_crystal_finite_owner=caster;
   uint8_t *shot=coop_hurt_owned_shot(other,block);
   check(!shot[0],"the actual counterpart pool offers the matching unoccupied slot before native Fire");
@@ -152,6 +169,11 @@ static void coop_crystal_occupied_cuts(unsigned caster,unsigned block) {
   for(unsigned seat=0;seat<2;++seat)check((fired.players[seat].body[0x27]&127)==(resources.players[seat].body[0x27]&127) &&
       !memcmp(fired.players[seat].energy,resources.players[seat].energy,X2_COOP_ENERGY_BYTES),"genuine occupied-slot Fire changes only its original personal Crystal energy debit");
   check(g_ram[0x1fb3]==lives,"genuine occupied-slot Fire preserves team lives");
+  if(caller) {
+    check(coop_crystal_refuses(coop_hurt_body(caster)),"genuine creator ladder refusal survives the counterpart's actual Fire");
+    coop_crystal_standing(other,false);
+    coop_native_suspend_source_check(4);return;
+  }
   coop_native_suspend_source_check(3);
   /* 08:9730..973F needs Up and C418's actual ladder12 at X/X+8/X-8.
    * No terrain/action/result is supplied merely to manufacture caller8F77. */
@@ -184,10 +206,123 @@ static void coop_crystal_occupied_cuts(unsigned caster,unsigned block) {
       !memcmp(absent.players[seat].energy,fired.players[seat].energy,X2_COOP_ENERGY_BYTES),"native finite support and actual withdrawal preserve both private HP and all18 energy bytes");
   check(g_ram[0x1fb3]==lives,"native finite support and actual withdrawal preserve lives");
 }
+static void coop_crystal_caller_finish(unsigned caster,unsigned enemy,unsigned owner,bool independent) {
+  unsigned other=caster^1;const unsigned lx=3448,ly=1080;
+  /* The original source has only approached an unconsumed authored enemy.
+   * Reattach before Fire: the actual creator must acquire its own native
+   * frozen-weapon lock, rather than importing an already frozen stock shot. */
+  X2CoopContextCapture(&coop_context,g_ram);coop_place(coop_hurt_body(other),lx,ly);
+  check(X2CoopContextSelect(&coop_context,g_ram,owner),"caller fixture restores the configured world owner before actual co-op Fire");
+  coop_context.anchor=(uint8_t)owner;X2CoopViewsConfigure(independent);
+  check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"authored unfrozen target returns to both actual initialized player contexts");
+  coop_crystal_rider_hooks();coop_crystal_fire_stock=false;coop_crystal_fire_caster=caster;
+  for(unsigned seat=0;seat<2;++seat) {
+    check(X2CoopContextSelect(&coop_context,g_ram,seat),"caller Crystal prerequisite selects each actual inventory");
+    for(unsigned i=0;i<16;i+=2){g_ram[X2_COOP_ENERGY+i]=0;g_ram[X2_COOP_ENERGY+i+1]=0xdc;}
+  }
+  check(X2CoopContextSelect(&coop_context,g_ram,caster),"caller prerequisite selects actual X Crystal Hunter");
+  g_ram[X2_COOP_BODY+0x33]=2;g_ram[X2_COOP_BODY+0x67]=g_snes->cart->rom[0x32f57];
+  check(X2CoopContextSelect(&coop_context,g_ram,owner),"caller prerequisite restores actual world ownership");
+  X2CoopContext resources=coop_context;X2CoopContextCapture(&resources,g_ram);unsigned lives=g_ram[0x1fb3];
+  coop_crystal_recovered_controller=false;coop_crystal_ready_action=~0u;unsigned recovery=0;
+  for(;recovery<160;++recovery) {
+    for(unsigned seat=0;seat<2;++seat)coop_place(coop_hurt_body(seat),lx,ly);
+    coop_place(g_ram+enemy,3496,1080);frame(0);
+    const uint8_t *b=coop_hurt_body(caster);
+    if(coop_crystal_recovered_controller && b[2]==coop_crystal_ready_action && coop_crystal_fire_ready(b))break;
+  }
+  coop_crystal_fire_state("ladder-native-recovery",recovery);
+  check(recovery<160,"actual X reaches a recovered native Fire controller beside the authored ladder");
+  coop_crystal_private_check(&resources,lives);
+  unsigned reserve=coop_crystal_energy(caster,false),block=0,emitted=0,creation=0;
+  check(g_ram[enemy] && g_ram[enemy+1]==2 && (g_ram[enemy+0x27]&127)==4,"authored target retains native unfrozen eligibility before the real Crystal contact");
+  for(;creation<120 && !block;++creation) {
+    /* Explicit position-only approach/aim bypass until real native freeze.
+     * Preserve body28: the reused aim helper's protection is unnecessary
+     * here, and neither action, velocity, ground nor health is assigned. */
+    coop_place(g_ram+enemy,3496,1080);
+    uint8_t prior28[2]={coop_hurt_body(0)[0x28],coop_hurt_body(1)[0x28]};
+    coop_hit_place(enemy,false,true);
+    for(unsigned seat=0;seat<2;++seat){coop_place(coop_hurt_body(seat),lx,ly);coop_hurt_body(seat)[0x28]=prior28[seat];}
+    frame(emitted?0:SNES_PAD_Y<<(caster*12));
+    for(unsigned i=0;i<9;++i) {
+      const uint8_t *p=coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
+      if(p[0] && p[10]==7)emitted=1;
+      if(p[0] && p[10]==7 && p[1]==8 && coop_word(p+0x38)==enemy)block=X2_COOP_SHOTS+i*64;
+    }
+  }
+  printf("Crystal ladder actual freeze: roster=%u creator=%u world_owner=%u recovery=%u creation=%u emitted=%u block=%04x enemy=%04x HP=%u reserve=%04x->%04x weapon_lock=%u\n",
+      coop_context.players[0].character,caster,owner,recovery,creation,emitted,block,enemy,g_ram[enemy+0x27]&127,reserve,coop_crystal_energy(caster,false),coop_context.players[caster].weapon_lock);fflush(stdout);
+  check(block && emitted && (g_ram[enemy+0x27]&127)==3 && coop_crystal_energy(caster,false)+256==reserve,
+      "actual native Crystal Fire and contact freeze the authored target with its original HP reaction and personal256 debit");
+  --resources.players[caster].energy[1];coop_crystal_private_check(&resources,lives);
+  uint8_t *p=coop_hurt_owned_shot(caster,block);unsigned settling=0;
+  while(creation<120 && p[0] && p[10]==7 && p[1]==8 && !coop_crystal_support_settled(p,enemy)) {
+    for(unsigned seat=0;seat<2;++seat)coop_place(coop_hurt_body(seat),lx,ly);
+    frame(0);++creation;++settling;p=coop_hurt_owned_shot(caster,block);
+  }
+  printf("Crystal ladder native settled support: roster=%u creator=%u ticks=%u settle=%u mode=%02x/%02x/%02x XY=%u,%u prior=%u,%u floor=%02x link=%04x parent=%02x/%02x HP=%u\n",
+      coop_context.players[0].character,caster,creation,settling,p[1],p[2],p[3],coop_word(p+5),coop_word(p+8),coop_word(p+0x22),coop_word(p+0x24),p[0x2b],coop_word(p+0x38),g_ram[enemy+1],g_ram[enemy+2],g_ram[enemy+0x27]&127);fflush(stdout);
+  check(coop_crystal_support_settled(p,enemy),"actual native fall and bounce settle the linked support beside the authored ladder");
+  coop_crystal_private_check(&resources,lives);
+  coop_crystal_rider_slot=block;coop_crystal_rider_enemy=enemy;coop_crystal_rider_stock=0;
+  memset(&coop_crystal_rider_native,0,sizeof(coop_crystal_rider_native));
+  memset(coop_crystal_rider_top,0,sizeof(coop_crystal_rider_top));memset(coop_crystal_rider_carry,0,sizeof(coop_crystal_rider_carry));
+  /* Only the pre-contact body XY approach is bypassed. The accepted original
+   * resolved top is -34; fall, catch, subsequent standing and all support
+   * flags/velocities/poses remain native, including the imported Zero graph. */
+  coop_place(coop_hurt_body(other),coop_word(p+5),coop_word(p+8)-80);
+  coop_crystal_rider_active=1;unsigned landed=0,retained=0;
+  for(unsigned tick=0;tick<80;++tick) {
+    coop_place(coop_hurt_body(caster),lx,ly);frame(0);p=coop_hurt_owned_shot(caster,block);
+    const uint8_t *b=coop_hurt_body(other);int dy=(int)coop_word(b+8)-(int)coop_word(p+8);
+    if(coop_crystal_rider_top[other] && !landed)landed=tick+1;
+    if(landed){retained+=abs(dy+34)<=2 && ((b[0x2b]|b[0x2c])&4);if(tick+1>=landed+12)break;}
+    if(!coop_crystal_support_settled(p,enemy))break;
+  }
+  printf("Crystal ladder real teammate: roster=%u creator=%u rider=%u landed=%u retained=%u top=%u/%u carry=%u/%u resolved=%u/%u body=%02x/%02x/%02x XY=%u,%u relativeY=%d\n",
+      coop_context.players[0].character,caster,other,landed,retained,coop_crystal_rider_top[0],coop_crystal_rider_top[1],coop_crystal_rider_carry[0],coop_crystal_rider_carry[1],coop_crystal_rider_native.resolved[0],coop_crystal_rider_native.resolved[1],
+      coop_hurt_body(other)[1],coop_hurt_body(other)[2],coop_hurt_body(other)[3],coop_word(coop_hurt_body(other)+5),coop_word(coop_hurt_body(other)+8),(int)coop_word(coop_hurt_body(other)+8)-(int)coop_word(p+8));fflush(stdout);
+  check(landed && retained>=8 && coop_crystal_rider_native.resolved[other] && !coop_crystal_rider_top[caster] && !coop_crystal_rider_carry[caster],
+      "the eligible teammate genuinely catches and retains native Crystal support while the separated creator receives no contact");
+  coop_crystal_standing(other,false);
+  /* Freeze and genuine teammate standing precede the actual creator Up.
+   * Native24 initializes its own animation and naturally transitions to2A;
+   * no authored action, phase, terrain or support result is supplied. */
+  coop_place(coop_hurt_body(caster),lx,ly);unsigned up=0;
+  for(;up<8;++up){frame(SNES_PAD_UP<<(caster*12));if(coop_crystal_refuses(coop_hurt_body(caster)))break;}
+  unsigned initialize=0;
+  for(;initialize<80 && (coop_hurt_body(caster)[2]!=0x2a || !coop_hurt_body(caster)[3]);++initialize)frame(0);
+  unsigned resolved=coop_crystal_rider_native.resolved[other],refused_retained=0;
+  for(unsigned tick=0;tick<12;++tick) {
+    frame(0);p=coop_hurt_owned_shot(caster,block);const uint8_t *b=coop_hurt_body(other);
+    refused_retained+=coop_crystal_refuses(coop_hurt_body(caster)) && abs((int)coop_word(b+8)-(int)coop_word(p+8)+34)<=2 && ((b[0x2b]|b[0x2c])&4);
+  }
+  coop_crystal_rider_active=0;const uint8_t *creator=coop_hurt_body(caster);
+  printf("Crystal native caller-refusal decision: roster=%u creator=%u other=%u Up=%u initialize=%u action=%02x/%02x/%02x XY=%u,%u held=%04x edge=%04x retained=%u resolved=%u worlds=%u/%u block_updates=%u parent_updates=%u controllers=%u/%u owner_lock=%u\n",
+      coop_context.players[0].character,caster,other,up,initialize,creator[1],creator[2],creator[3],coop_word(creator+5),coop_word(creator+8),coop_word(creator+0x36),coop_word(creator+0x3a),refused_retained,coop_crystal_rider_native.resolved[other]-resolved,
+      coop_crystal_rider_native.worlds,coop_crystal_rider_native.completed,coop_crystal_rider_native.parent,coop_crystal_rider_native.enemy,coop_crystal_rider_native.controllers[0],coop_crystal_rider_native.controllers[1],coop_context.players[caster].weapon_lock);fflush(stdout);
+  check(up<8 && initialize<80 && creator[1]==2 && creator[2]==0x2a && creator[3] && refused_retained>=8 &&
+      coop_crystal_rider_native.resolved[other]-resolved>=8 && !coop_crystal_rider_top[caster] && !coop_crystal_rider_carry[caster],
+      "actual creator Up enters its native support refusal while the independently eligible teammate retains genuine native carry");
+  check(coop_crystal_rider_native.worlds==coop_crystal_rider_native.completed &&
+      coop_crystal_rider_native.parent==coop_crystal_rider_native.completed && coop_crystal_rider_native.enemy==coop_crystal_rider_native.completed &&
+      coop_crystal_rider_native.controllers[0]==coop_crystal_rider_native.completed && coop_crystal_rider_native.controllers[1]==coop_crystal_rider_native.completed,
+      "ladder refusal preserves exactly one native block, shared parent and each player's controller update per completed world");
+  for(unsigned seat=0;seat<2;++seat)check(coop_context.players[seat].status==X2_COOP_ALIVE && !coop_context.players[seat].transport.phase,
+      "genuine caller refusal retains both ordinary living seats without a transport bypass");
+  coop_crystal_standing(other,false);coop_crystal_private_check(&resources,lives);
+  coop_crystal_approach_protection=false;for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x88]&=127;
+  coop_crystal_occupied_cuts(caster,block,true);
+  coop_crystal_caller_seen|=1u<<coop_context.players[0].character;
+  printf("Crystal genuine ladder caller COMPLETE: roster=%u creator=%u eligible_teammate=%u native8F77/pass2 occupied_private_pools canonical/PCM/pictures/save/rollback\n",coop_context.players[0].character,caster,other);fflush(stdout);
+}
 static void coop_crystal_ladder_source(void) {
   /* One original lower-room candidate. Native checkpoint3 at06:A4C5+$20C
    * owns X3328..4096/Y1024..1536; checkpoint2 still owns upper Y256. */
-  if(coop_context.players[0].character!=X2_COOP_X)return;
+  bool caller=getenv("MMX2_CRYSTAL_CALLER_PROBE")!=NULL;
+  if(!caller && coop_context.players[0].character!=X2_COOP_X)return;
+  unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1,owner=coop_context.anchor;
   const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"original ladder candidate preserves its caller");
   size_t sn=RtlSaveSnapshotToMemory(saved,cap);check(sn,"original ladder candidate saves its active source");
   bool independent=X2CoopViewsIndependent();
@@ -204,9 +339,10 @@ static void coop_crystal_ladder_source(void) {
       coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8),
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c));fflush(stdout);
   check(ready<3000,"unmodified checkpoint3 genuinely initializes both ordinary living grounded controls");
-  check(coop_context.anchor==0,"original ladder candidate retains its actual X world owner");
+  check(coop_context.anchor==owner,"original ladder candidate retains its initialized configured world owner");
   for(;ready<3000 && !X2CoopRuntimeDetach();++ready)frame(0);
   check(ready<3000,"ladder candidate reaches a quiescent original X source within the existing initialization budget");
+  if(caller){check(X2CoopContextSelect(&coop_context,g_ram,caster),"authored original prerequisite selects its actual X reference seat");coop_context.anchor=(uint8_t)caster;}
   X2CoopControllerSetRoutingEnabled(true);X2CoopViewsConfigure(true);coop_crystal_fire_stock=true;
   coop_crystal_ladder_flag=0;coop_crystal_ladder_slot=coop_crystal_ladder_births=0;
   for(unsigned col=0;col<256;++col) {
@@ -270,6 +406,10 @@ static void coop_crystal_ladder_source(void) {
       coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,g_ram[X2_COOP_BODY+0x7e]);fflush(stdout);
   check(approach<320 && moved && g_ram[d] && g_ram[d+1]==2 && (g_ram[d+0x27]&127)==4 && !(g_ram[X2_COOP_BODY+0x7e]&16),
       "native camera follow preserves the authored eligible target beside the authentic C418 ladder within the original approach budget");
+  if(caller) {
+    coop_crystal_caller_finish(caster,d,owner,independent);
+    check(RtlLoadSnapshotFromMemory(saved,sn),"genuine Crystal caller restores its untouched source gameplay");X2CoopViewsConfigure(independent);free(saved);return;
+  }
   coop_place(g_ram+X2_COOP_BODY,lx,ly);unsigned up=0;
   for(;up<8;++up){frame(SNES_PAD_UP);unsigned action=g_ram[X2_COOP_BODY+2];if(action==0x24 || action==0x26 || action==0x28 || action==0x2a)break;}
   printf("Crystal genuine lower-room Up: ticks=%u player=%02x/%02x/%02x XY=%u,%u target=%04x/%02x HP=%u flags7E=%02x held=%04x edge=%04x\n",up,g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],
@@ -283,20 +423,8 @@ static void coop_crystal_ladder_source(void) {
   check(RtlLoadSnapshotFromMemory(saved,sn),"original ladder prerequisite restores untouched source gameplay");X2CoopViewsConfigure(independent);free(saved);
 }
 static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) {
-  if(getenv("MMX2_CRYSTAL_LADDER_SOURCE")){coop_crystal_ladder_source();return;}
-  check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
-        interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe) &&
-        interp_bridge_add_pre_opcode_hook(0x08cd49,coop_crystal_rider_observe) &&
-        interp_bridge_add_pre_opcode_hook(0x018dd4,coop_crystal_rider_observe) &&
-        interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_rider_observe) &&
-        interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_rider_observe) &&
-        interp_bridge_add_pre_opcode_hook(0x00ce73,coop_crystal_rider_observe) &&
-        interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_crystal_rider_observe),"real Crystal support, resolved carry and actual native cadence observation registers");
-  check(interp_bridge_add_pre_opcode_hook(0x00daff,coop_crystal_rider_observe) &&
-      interp_bridge_add_pre_opcode_hook(0x00d1cd,coop_crystal_rider_observe) && interp_bridge_add_pre_opcode_hook(0x00d1f1,coop_crystal_rider_observe),
-      "Crystal qualification reuses actual native allocation and parent-update boundaries");
-  check(interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_approach_guard) &&
-      interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_approach_guard),"Crystal approach observes initialized controller readiness at existing boundaries without blocking recovery");
+  if(getenv("MMX2_CRYSTAL_LADDER_SOURCE") || getenv("MMX2_CRYSTAL_CALLER_PROBE")){coop_crystal_ladder_source();return;}
+  coop_crystal_rider_hooks();
   bool diagnostic=getenv("MMX2_CRYSTAL_FIRE_DIAGNOSTIC")!=NULL;
   if(diagnostic)check(interp_bridge_add_pre_opcode_hook(0x08b79a,coop_crystal_fire_observe) &&
       interp_bridge_add_pre_opcode_hook(0x08b6e7,coop_crystal_fire_observe) &&
@@ -471,7 +599,7 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       if(both) {
         check(landed && retained>=8 && coop_crystal_rider_top[0] && coop_crystal_rider_top[1] && coop_crystal_rider_native.resolved[0] && coop_crystal_rider_native.resolved[1],
             "the actual native frozen support simultaneously catches and carries both real riders");
-        coop_crystal_standing(rider^1,false);coop_crystal_occupied_cuts(caster,block);
+        coop_crystal_standing(rider^1,false);coop_crystal_occupied_cuts(caster,block,false);
       } else check(!coop_crystal_rider_top[rider^1] && !coop_crystal_rider_carry[rider^1],"the separated living nonrider receives no native Crystal contact or carry");
       coop_combat_replay("actual frozen enemy support and rider ownership survive rollback");
     }
