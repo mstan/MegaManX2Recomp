@@ -9487,3 +9487,43 @@ controllers and3B floors at380 calls, then its48-color ROM/CGRAM check fails.
 None establishes a new co-op defect or pass. Native44's source-backed landing/
 Crystal readiness corrections and first palette mismatch diagnostic are bounded
 follow-up preparations; their jobs are not accepted by the Silk result.
+
+## E181: Original prerequisites select the next bounded evaluations
+
+Native44 identity remains E180's dae7278/4237/b98ac3ec. Four other jobs
+finish child1 at original prerequisites, with no co-op acceptance inferred:
+
+- Charged Crystal:179 real BG1 raster samples change, but original full field
+  does not retire within512 physical frames; R at181 has no observed BEE5 entry.
+  This is distinct from the accepted181-update shared freeze. Source9EAE loads
+  the later240-count timer while98D6..98EB skips alternate worlds; the next
+  bounded full-lifetime comparison must account for that source cadence and
+  observe an actual controller-read R, without setting a timer/phase/flag.
+- Ordinary Crystal: fresh actual Fire now emits class07, reserve1C00->1B00,
+  then links/freezes eligible D911 with HP4->3 at31. Original rider has two
+  actual top/carry observations and reaches relativeY-34, but retained=0.
+  Test9f1859b corrects its terrain-only2B check to native support2B|2C:
+  CD29 sets absolute0A04/body2C and9436 folds both. Height, actual contact,
+  retention count, resources and rollback remain strict; runtime pending.
+- Machine: the released16-update support prerequisite now succeeds. Original
+  intro later rejects live control; no failed body was printed. Test0ec987c
+  adds failure-only mode/HP/support/actual28/88/8A context. No causation or
+  invulnerability repair is inferred from the unobserved failed state.
+- Resources: both actual idle bodies stand on3B at380 calls. Seven native
+  palette colors differ from raw ROM, first index71: ROM7BDD, CGRAM6379,
+  native0300 shadow6379, pendingA1=0. It rejects before independent pixels;
+  source attribution must precede changing the static palette prerequisite.
+
+Native45/source202339b5c46f007145e48850b1bc64accccd0385/engine4237,
+SHA52fccffb9d3aac46c5327453593ca3076f2541ea74b0046f652efefa75f935a5,
+`batch45-weather` finishes child1. Its explicit XY/previousXY/velocity hover
+bypasses standing/travel solely for the raster comparison, including actual
+Select withdrawal; it does not qualify terrain, enrollment or wind forces.
+Original native weather stays state8/4/backdrop0D58/main1B/sub04/math13 with
+scroll8/163, but active=0 because the test required main19 exactly. The extra
+native BG2 bit is not absence of weather. Teste9df01b permits that bit while
+retaining all other native state/backdrop/subscreen/math and strict pixel,
+resource and canonical/RAM/CPU-purity gates; runtime pending. First-admission
+prepared4568666 separately requires actual F0A3 region commands and original
+unconsumed DBEF admission before any remote-only comparison. Neither preparation
+is a measured pass. Current237PASS/11I/36U=47open;284active/64OUT.
