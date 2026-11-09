@@ -9571,3 +9571,52 @@ first-admission oracle rejects before a co-op verdict. Machine's actual original
 intro at149 updates retains HP16/world4/4 but reaches body02/1E/04 and parent
 00/06; its ordinary-control predicate excludes that state, with no hurt/death
 or damage demonstrated. These source prerequisites remain separate decisions.
+
+## E183: Full charged Crystal field and native cancellation qualify
+
+Native48/sourcebebb30ae646c048eddd103ee33a3704626ec8222/engine4237,
+frozen `mmx_repair_batch48_bebb30a.exe`, SHA256
+3c085b946d39aa3b637224c7e7d7bec1ae687b77f7473d182e2882c70c4fe574,
+`batch48-crystal-field` child0/two common markers/full fresh-reset-plugin-
+offline-cleanup-resume tails on Windows SERVER. WPN-006 passes.
+
+Both actual original/co-op X seats naturally allocate one class10 controller,
+produce179 positive native BG1 distortion pictures and retire after663 physical
+frames. Every frame matches all nine-slot/32-field descriptors,30 effective
+queue/effect bytes, both native WRAM HDMA tables,128 BG palette colors and every
+256x224 BG1 pixel. Actual held+fresh-edge R is read at completed94C3 and refused
+while active; after natural retirement actual R switches2->4. Private HP/all
+nine meter/fraction pairs, native debit, shared lives and counterpart selection
+remain correct; active and retired canonical rollbacks pass. Native9CEE leaves
++30=6 throughout allocation, so nativeD7B6 skips direct enemy attack-box damage;
+the source-defined charged result is the raster/time field, not OBJ flight or
+a direct-damage projectile. E156's181-update shared freeze/dual orders remain
+accepted and were not repeated.
+
+Native47/source26e0c16/SHAaea5c1d8b90b7325c08e5e26d20192db1ec8d287c377a2d904d8459a6eb1b543
+established that its661 differing samples contained ONLY raw1F45; shots, HDMA,
+palette and BG1 pixels were already exact. Runtime weapon_latch deliberately
+virtualizes weapon INC/DEC into each caster's weapon_lock and ORs it with the
+shared scene/capture reservation at nativeBEE8. The corrected oracle compares
+that actual effective native read for this one field; all other bytes, all
+pixels and full lifetime comparisons remain unchanged. It does not write or
+select simulation state to manufacture equality. Native48 has zero differences
+and one real active-R refusal per original/co-op/X-seat lane.
+
+Native47 resource spans now pass all48 original colors:41 literal source plus
+one coherent seven-color class33/sub1E animation frame, actual controller1818,
+source05:EA2C. Its original Left route moves368/pans383 from2576 to2193 while
+palette1 remains1; the actual nativeFD77 predicate is bodyX<2304, not cameraX.
+It rejects before independent pixels. The next bounded raster-only approach
+must let nativeFD77/FDDF/B1A8/NMI earn phase0 without supplying phase/colors/
+camera/limits. No production resource-cache patch or whole NET-030 pass follows.
+
+Native47 one-shot original first admission genuinely occurs at scan90/eligible90
+with zero lag, one DD55 return/one birth in1518, and16 earlier negative scans.
+Its old outside-unallocated assertion incorrectly continued after birth into
+native live culling;0dd4023 limits only that negative to pre-admission. Native48
+then preserves24 once-per-scan native item updates and unconsumed ownership,
+but the original lane fails private HP/reserve conservation. This is still an
+original setup prerequisite, not an independent co-op entry verdict. Machine
+and ordinary Crystal follow-up gates remain independently pending.
+Current239PASS/10I/35U=45open;284active/64historicalOUT unchanged.
