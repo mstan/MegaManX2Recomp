@@ -4,33 +4,40 @@ static CoopMineSample coop_charged_contact_sample(unsigned caster,bool stock,uns
   sample.energy=(uint16_t)(coop_word(energy+weapon-2)&0x3fff);return sample;
 }
 enum {COOP_CHARGED_CONTACT_TICKS=512};
-/* A hardware frame can stop inside the native world update. Apply this
- * contact approach once at CE73 and observe the completed world at its CF4E
- * return, without repeatedly placing shots between native actor passes. */
+/* A hardware frame can stop inside the native world update. Observe the
+ * CE73..CF4E interval. Free-flight approaches use its entry; creator-following
+ * Burner uses the actual offensive overlap entry after its owned update. */
 static struct {
   unsigned active,pending,complete,starts,enemy,caster,stock,weapon,approached;
   CoopMineSample sample[COOP_CHARGED_CONTACT_TICKS];
   uint8_t hp[COOP_CHARGED_CONTACT_TICKS],mode[COOP_CHARGED_CONTACT_TICKS],counters[COOP_CHARGED_CONTACT_TICKS][2];
 } coop_charged_contact;
-static bool coop_charged_burner_approach(void) {
+static bool coop_charged_burner_approach(CpuState *cpu) {
   unsigned caster=coop_charged_contact.caster,enemy=coop_charged_contact.enemy;
-  bool stock=coop_charged_contact.stock!=0;uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(caster);
-  const uint8_t *e=g_ram+enemy,*rom=g_snes->cart->rom;
-  if(body[2]!=0x5c && body[2]!=0x5e)return false;
-  for(unsigned i=0;i<9;++i) {
-    const uint8_t *a=stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(caster,X2_COOP_SHOTS+i*64);
-    if(!a[0] || a[10]!=0x17 || !coop_word(a+0x20))continue;
-    const uint8_t *eb=rom+0x30000+(coop_word(e+0x20)&32767),*ab=rom+0x30000+(coop_word(a+0x20)&32767);
-    int ex=(int)coop_word(e+5)+(e[0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]),ey=(int)coop_word(e+8)+(int8_t)eb[1];
-    int x=ex-(a[0x11]&64?-(int8_t)ab[0]:(int8_t)ab[0]),y=ey-(int8_t)ab[1];
-    /* Native02:B0CD->B10C copies the creator's actual X/Y to this aura on
-     * every active update; B11B checks real action5C/5E. Approach with that
-     * owner using the two live native volumes, never position the aura. */
-    printf("Native charged Burner body approach: stock=%u roster=%u caster=%u world=%u action=%02x/%02x aura=%u box=%04x target=%04x/%04x body=%u,%u approach=%d,%d\n",
-        stock,coop_context.players[0].character,caster,coop_charged_contact.complete,body[2],body[3],i,coop_word(a+0x20),enemy,coop_word(e+0x20),coop_word(body+5),coop_word(body+8),x,y);
-    coop_place(body,(unsigned)x,(unsigned)y);return true;
-  }
-  return false;
+  bool stock=coop_charged_contact.stock!=0;
+  if(cpu->D!=enemy || (!stock && coop_context.current!=caster) || (cpu->DB&127)!=6 ||
+      cpu->X<X2_COOP_SHOTS || cpu->X>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES || (cpu->X-X2_COOP_SHOTS)%64)return false;
+  unsigned caller=((g_ram[(cpu->S+1)&65535]+((unsigned)g_ram[(cpu->S+2)&65535]<<8)+1)&65535)|
+      ((unsigned)g_ram[(cpu->S+3)&65535]<<16);
+  const uint8_t *body=g_ram+X2_COOP_BODY,*a=g_ram+cpu->X,*rom=g_snes->cart->rom;
+  uint8_t *e=g_ram+enemy;
+  /* D7B6 admits only an actual offensive30=0 shot, then D7BB calls D865.
+   * Require that real caller, initialized BA39 aura and genuine5C/5E owner.
+   * B0CD has already toggled30 and B10C copied the native creator position.
+   * Never move that creator/aura before their physics or overwrite a result. */
+  if((caller&0x7fffff)!=0x08d7bf || (body[2]!=0x5c && body[2]!=0x5e) ||
+      !a[0] || a[1]!=2 || a[10]!=0x17 || a[0x30] || coop_word(a+0x20)!=0xba39 ||
+      !e[0] || e[0x28]!=16 || !coop_word(e+0x20))return false;
+  const uint8_t *eb=rom+0x30000+(coop_word(e+0x20)&32767),*ab=rom+0x30000+(coop_word(a+0x20)&32767);
+  int ax=(int)coop_word(a+5)+(a[0x11]&64?-(int8_t)ab[0]:(int8_t)ab[0]),ay=(int)coop_word(a+8)+(int8_t)ab[1];
+  int x=ax-(e[0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]),y=ay-(int8_t)eb[1];
+  printf("Native charged Burner contact entry: stock=%u roster=%u caster=%u world=%u caller=%06x action=%02x/%02x aura=%04x box=%04x target=%04x/%04x response_row=%u target_xy=%u,%u approach=%d,%d\n",
+      stock,coop_context.players[0].character,caster,coop_charged_contact.complete,caller,body[2],body[3],cpu->X,coop_word(a+0x20),
+      enemy,coop_word(e+0x20),e[0x28],coop_word(e+5),coop_word(e+8),x,y);
+  /* D875..D88B next reads these two actual positions; D8BD..D93A applies
+   * exactly the signed offsets above. Change only this existing enemy's XY.
+   * Its row16/class17 response is01 at06:F3A4; native overlap/damage decide. */
+  coop_place(e,(unsigned)x,(unsigned)y);return true;
 }
 static bool coop_charged_silk_approach(void) {
   unsigned caster=coop_charged_contact.caster,pieces=0,flight=0;bool stock=coop_charged_contact.stock!=0;
@@ -48,8 +55,11 @@ static bool coop_charged_silk_approach(void) {
   coop_hit_place(coop_charged_contact.enemy,stock,true);return true;
 }
 static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
-  (void)cpu;if(!coop_charged_contact.active || coop_charged_contact.complete>=COOP_CHARGED_CONTACT_TICKS)return;
-  if((pc&0x7fffff)==0x00ce73) {
+  if(!coop_charged_contact.active || coop_charged_contact.complete>=COOP_CHARGED_CONTACT_TICKS)return;
+  if((pc&0x7fffff)==0x08d865) {
+    if(coop_charged_contact.weapon==16 && coop_charged_contact.pending && !coop_charged_contact.approached &&
+        coop_charged_burner_approach(cpu))coop_charged_contact.approached=1;
+  } else if((pc&0x7fffff)==0x00ce73) {
     check(!coop_charged_contact.pending,"charged contact begins one actual native world interval");
     coop_charged_contact.pending=1;++coop_charged_contact.starts;
     /* Chain's original control has only12 live completions. Its A6CE..A72F
@@ -57,14 +67,7 @@ static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
      * Cocoon row16/class15 is native damage01. Tick16 was after retirement. */
     if(coop_charged_contact.weapon==6) {
       if(!coop_charged_contact.approached && coop_charged_silk_approach())coop_charged_contact.approached=1;
-    } else if(coop_charged_contact.weapon==16) {
-      /* Unlike the free-flying families, B11B keeps this aura only while its
-       * creator really has action5C/5E. Ground/wall/reverse termination can
-       * precede tick16. Use the first real active native aura, not an assumed
-       * projectile age. Keep one approach and all512 completed-world samples. */
-      if(!coop_charged_contact.approached && coop_charged_burner_approach())
-        coop_charged_contact.approached=1;
-    } else {
+    } else if(coop_charged_contact.weapon!=16) {
       unsigned contact_tick=coop_charged_contact.weapon==12?2:16;
       if(coop_charged_contact.complete==contact_tick)
         coop_hit_place(coop_charged_contact.enemy,coop_charged_contact.stock,true);
@@ -93,6 +96,8 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
   if(damage_only)check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_charged_contact_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_charged_contact_observe),
       "charged damage reuses actual native world entry and completed return boundaries");
+  if(weapon==16)check(interp_bridge_add_pre_opcode_hook(0x08d865,coop_charged_contact_observe),
+      "charged Burner uses the existing actual native offensive-overlap entry after its owned update");
   /* WPN-015/018/021 retain their already qualified art/control jobs. Slicer's
    * native class14 has its B9F1 box and active flight at tick16; the existing
    * Cocoon row16/class14 response is01. Reuse this one hostile-contact lane,
@@ -187,7 +192,7 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
     if(damage_only)check(coop_charged_contact.starts==TICKS && coop_charged_contact.complete==TICKS,
         "charged damage retains every one of its512 actual consecutive native world completions");
     if(weapon==16)check(coop_charged_contact.approached,
-        "original charged Burner contact approach finds its genuine active native aura before any damage verdict");
+        "original charged Burner genuinely enters offensive overlap with its initialized aura before any damage verdict");
     if(weapon==6)check(coop_charged_contact.approached,
         "original charged Silk genuinely releases eight native material2 pieces into offensive flight before contact");
     printf("Charged special functional decision: weapon=%u family=%02x roster=%u stock=%u caster=%u contact=%u live=%u charged=%u retired=%u HP=%u/%u mismatch=%u replayed=%u\n",weapon,family,coop_context.players[0].character,stock,caster,contact,live,charged,retired,initial,min_hp,mismatch,replayed);
