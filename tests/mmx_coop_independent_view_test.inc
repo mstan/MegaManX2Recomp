@@ -15,6 +15,7 @@ static bool coop_view_resource_stock;
 static int coop_view_resource_hover_seat=-1;
 enum { COOP_RESOURCE_WEST_X=2304-32,COOP_RESOURCE_WEST_Y=384-17 };
 static CoopNativeViewPicture coop_view_resource_still[COOP_VIEW_SAMPLES];
+static uint16_t coop_view_chr_before[4416/2];
 static void coop_view_resource_protect(CpuState *cpu,uint32_t pc) {
   if(!coop_view_resource_span && !coop_view_chr_span)return;
   unsigned at=pc&65535;
@@ -150,6 +151,8 @@ static void coop_view_chr_prepare(void) {
       coop_word(coop_hurt_body(0)+5)<4672 && coop_word(coop_hurt_body(1)+5)<4672 &&
       r[0]==2 && r[3]==0x16 && r[4]==1 && (coop_word(r+5)&8191)==4672 && coop_word(r+1)==640,
       "actual normal intro checkpoint supplies both living controllers west of its authored CHR plane");
+  check(!g_ram[0x50] && !g_ram[0xa4],"the original CHR0 source has no unfinished upload before the native boundary");
+  memcpy(coop_view_chr_before,g_ppu->vram+0x2700,sizeof(coop_view_chr_before));
 }
 static void coop_view_chr_upload(void) {
   const uint8_t *rom=g_snes->cart->rom,*list=rom+6u*32768+(0x9db0&32767);
@@ -158,12 +161,16 @@ static void coop_view_chr_upload(void) {
    * Require the completed4416-byte2B:AD60 ->VRAM2700 upload, not just1F19. */
   bool source=coop_word(list)==4416 && coop_word(list+2)==0x2700 &&
       coop_word(list+4)==0xad60 && list[6]==0x2b && !coop_word(list+9);
-  unsigned different=0,first=0;
-  for(unsigned i=0;i<4416;i+=2)if(g_ppu->vram[0x2700+i/2]!=coop_word(rom+0x2bu*32768+(0xad60&32767)+i)){if(!different)first=i;++different;}
+  unsigned different=0,first=0,changed=0;
+  for(unsigned i=0;i<4416;i+=2) {
+    changed+=g_ppu->vram[0x2700+i/2]!=coop_view_chr_before[i/2];
+    if(g_ppu->vram[0x2700+i/2]!=coop_word(rom+0x2bu*32768+(0xad60&32767)+i)){if(!different)first=i;++different;}
+  }
+  printf("Native CHR source contrast: roster=%u actual_changed_words=%u/%u\n",coop_context.players[0].character,changed,4416/2);
   printf("Native CHR upload: roster=%u phase=%u list=06:9DB0 source=%u bytes=4416 different_words=%u first_VRAM=%04x expected=%04x actual=%04x queueA4=%u admission1F38=%u\n",
       coop_context.players[0].character,g_ram[0x1f19],source,different,0x2700+first/2,
       coop_word(rom+0x2bu*32768+(0xad60&32767)+first),g_ppu->vram[0x2700+first/2],g_ram[0xa4],g_ram[0x1f38]);
-  check(source && g_ram[0x1f19]==1 && !different,"actual original CHR boundary completes every source-defined native queued VRAM word");
+  check(source && g_ram[0x1f19]==1 && !different && changed,"actual original CHR boundary changes its earlier source and completes every native queued VRAM word");
 }
 static bool coop_view_resource_west_visible(bool stock,unsigned owner) {
   int x=coop_word(g_ram+0x1e5d),y=coop_word(g_ram+0x1e60);
