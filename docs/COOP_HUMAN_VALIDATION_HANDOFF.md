@@ -60,6 +60,52 @@ Read these existing records rather than rebuilding the inventory:
   delegation paragraph and full-release endpoint are superseded here; use the
   current item ledger and the explicit authorization below.
 
+## Current prepared-validation checkpoint (2026-11-08, E189)
+
+The original81-open starting state below is historical. The current ledger is
+**243 PASS /7 I /34 U =41 open**;39 closures were followed by E188's real
+Crystal caller-refusal closure, for40 net closures since this handoff.
+
+The private station is `G:/Temp/Codex/mmx2-coop-human-validation`. Its selector
+has five bundles and per-ID/roster/scene observations. The frozen Windows GUI
+candidate is title a8814ebd3363757864dcde4ad3ee5ffb7b834cbf, engine4237fa3790816d498d1759a7dc73c016c3b155de,
+EXE SHA25604c133e77dd0eeef45b128990d95dd44e71ff4c578515a513ad44e56857044c0.
+The package dependency closure and portable private QA archive are verified;
+ROMs, cached ROM paths, owner selections, native saves and loading mods are
+excluded. This TRACE-enabled local-preparation candidate is not a release.
+
+Both grounded rosters actually load in that GUI, retain HP16/16 and save current
+GUI masters. Twenty real native Right inputs per seat move only that seat:
+P1 X128->152 while P2 remains135; P2 X135->159 while P1 remains152, in both
+rosters. The running host identifies the connected DualSense and assigns P2;
+physical presses/reconnect are the first human observations, not an automated
+physical-controller pass.
+
+Native59's six source exports finish child0/two completion markers each. All12
+roster states then actually load, save and round-trip in the frozen GUI: admitted
+lower roof, released Serges machine, unlocked weapons, stage4 force-route entry,
+intro checkpoint1 route and stage7 checkpoint1 Chaser route. These are prepared
+sources, not mechanism passes. The machine still has four real full-HP cannons;
+the owner must defeat them to earn the later ledge. Route sources do not claim
+that the claw, rising boundary or Chaser interaction has already been reached.
+
+Wind, stun/shock, currents/conveyors, dual captures and unvisited map-wrap
+sources remain explicitly setup-deferred where absent. NAT-014 is limited to
+its actual supplied mechanism; a rising boundary is not wind. Online cards
+retain experimental independent cameras and use the real lobby, with actual
+compatible LAN/WAN peers still human prerequisites. Delivery-only criteria stay
+open. Keep individual caveats; neither a prepared card nor one bundle Pass
+closes these41 items. Review private observations before any follow-up work.
+
+To reopen the selector without automatically launching another game:
+`powershell.exe -NoProfile -STA -File G:/Temp/Codex/mmx2-coop-human-validation/Validation.ps1 -NoAutoOpen`.
+Start with bundle5 / Local input, then use scene/roster selection and Open/restart.
+The backend preserves masters by copying consumed resume inputs. Keep normal
+window/audio for the human handoff; no further background launches once the
+owner begins playing. Private run copies, profiles and retained master/evidence
+storage are listed in the station; clean disposable data after useful results
+and recordings are retained.
+
 ## Safe stopping point and exact starting state
 
 - Worktree: `G:/Temp/Codex/mmx2-coop`; branch: `feat/x2-coop`.
