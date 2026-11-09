@@ -295,7 +295,7 @@ static void coop_view_resource_scratch(Ppu *copy,Dma *dma,const Ppu *original,co
   g_ppu=live;g_snes->ppu=snes_ppu;g_dma=live_dma;g_snes->dma=snes_dma;
 }
 static void coop_view_resource_reference(CoopNativeViewPicture *out,unsigned sample,bool stationary,uint8_t *before,uint8_t *after,size_t cap) {
-  static Ppu original,copy;static Dma original_dma,copy_dma;
+  static Ppu original,copy,port_control;static Dma original_dma,copy_dma;
   static uint32_t unchanged[256*224],different[256*224];
   original=*g_ppu;original_dma=*g_dma;coop_view_native_picture(out,-1);
   check(!original.renderVram,"native original sensitivity reference reads its actual copied VRAM");
@@ -303,6 +303,35 @@ static void coop_view_resource_reference(CoopNativeViewPicture *out,unsigned sam
   uint8_t *buffer=calloc(224,original.renderPitch);check(buffer!=NULL,"resource sensitivity allocates one disposable native raster buffer");
   coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,0,NULL,NULL,buffer,unchanged);
   check(!memcmp(unchanged,out->pixels,sizeof(unchanged)),"unchanged copied PPU and native HDMA redraw the exact original resource picture");
+  if(!stationary && !sample) {
+    /* The optimized PPU reads VRAM bits and CGRAM directly; its only color
+     * cache is the5-bit brightness multiplier. Validate this scratch path
+     * independently on one actually visible final-line palette index, using
+     * another color already present in the native PPU. Real CGRAM-port writes
+     * on a non-machine PPU must give the same pixels as a direct copied word.
+     * Never change a resource phase, live PPU, game result or acceptance mask. */
+    unsigned at=kPpuExtraLeftRight+128,pixel=copy.bgBuffers[0].data[at],index=pixel&255;
+    uint16_t color=PpuPixelColor(&copy,pixel,at);unsigned rgb=copy.brightnessMult[color&31]<<16|
+        copy.brightnessMult[(color>>5)&31]<<8|copy.brightnessMult[(color>>10)&31];
+    check(rgb==(out->pixels[223*256+128]&0xffffff),"existing PPU raster identifies the actual original visible palette word at128,223");
+    unsigned other=0;
+    for(;other<128;++other) {
+      unsigned c=original.cgram[other],v=copy.brightnessMult[c&31]<<16|
+          copy.brightnessMult[(c>>5)&31]<<8|copy.brightnessMult[(c>>10)&31];
+      if(v!=rgb)break;
+    }
+    check(other<128,"scratch control has another actually observed native background color");
+    port_control=original;port_control.cgram[index]=original.cgram[other];
+    coop_view_resource_scratch(&copy,&copy_dma,&port_control,&original_dma,0,NULL,NULL,buffer,different);
+    unsigned changed=0;for(unsigned i=0;i<256*224;++i)changed+=(out->pixels[i]&0xffffff)!=(different[i]&0xffffff);
+    port_control=original;ppu_write(&port_control,0x21,(uint8_t)index);
+    ppu_write(&port_control,0x22,(uint8_t)original.cgram[other]);ppu_write(&port_control,0x22,(uint8_t)(original.cgram[other]>>8));
+    coop_view_resource_scratch(&copy,&copy_dma,&port_control,&original_dma,0,NULL,NULL,buffer,unchanged);
+    printf("Native sensitivity API control: roster=%u CHR=%u pixel=128,223 layer=%u CGRAM=%u color=%04x RGB=%06x other_CGRAM=%u other_color=%04x direct_pixels=%u port_RGB=%06x\n",
+        coop_context.players[0].character,coop_view_chr_span,(pixel>>8)&15,index,color,rgb,other,original.cgram[other],changed,unchanged[223*256+128]&0xffffff);
+    check(changed && !memcmp(different,unchanged,sizeof(different)) && (unchanged[223*256+128]&0xffffff)!=rgb,
+        "copied native resource changes are visible and exactly match the real CGRAM-port raster without cache invalidation");
+  }
   const uint16_t *words=NULL,*colors=NULL;unsigned animation=~0u;
   if(coop_view_chr_span) {
     if(out->chr==1)words=coop_view_chr_before;
@@ -318,12 +347,15 @@ static void coop_view_resource_reference(CoopNativeViewPicture *out,unsigned sam
     coop_view_resource_control[stationary][sample]=true;
     coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,0,words,colors,buffer,different);
     for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256;++x) {
-      unsigned i=y*256+x;bool changed=(unchanged[i]&0xffffff)!=(different[i]&0xffffff);
+      unsigned i=y*256+x;bool changed=(out->pixels[i]&0xffffff)!=(different[i]&0xffffff);
       coop_view_resource_mask[stationary][sample][i]=(uint8_t)changed;full+=changed;
       if(x>=32 && x<224 && y>=48 && y<192)central+=changed;
     }
     if(colors && !central) {
       coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,1,NULL,NULL,buffer,unchanged);
+      unsigned pixel=copy.bgBuffers[0].data[kPpuExtraLeftRight+128],index=pixel&255;
+      printf("Native animation current BG2 source: stationary=%u sample=%u pixel=128,223 layer=%u CGRAM=%u color=%04x RGB=%06x tilebase=%04x tilemap=%04x\n",
+          stationary,sample,(pixel>>8)&15,index,copy.cgram[index],unchanged[223*256+128]&0xffffff,PPU_bgTileAdr(&copy,1),PPU_bgTilemapAdr(&copy,1));
       coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,1,NULL,colors,buffer,different);
       unsigned bg2=0;for(unsigned y=48;y<192;++y)for(unsigned x=32;x<224;++x)bg2+=(unchanged[y*256+x]&0xffffff)!=(different[y*256+x]&0xffffff);
       printf("Native animation sensitivity layer: stationary=%u sample=%u BG1_full=%u BG1_mask=%u BG2_mask=%u frame=05:%04x other=05:%04x\n",
