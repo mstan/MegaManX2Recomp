@@ -19,7 +19,7 @@ typedef struct IndependentFrame {
   int x,y,dx,dy;
   unsigned stage,events,count;
   ResourceEvent event[256];
-  uint8_t phase[2][8192];
+  uint8_t phase[3][8192];
   PpuExtraObject objects[EXTRA_PIECES];
   uint16_t pixels[WORLD_PIECES][256];
 } IndependentFrame;
@@ -33,6 +33,7 @@ static const uint8_t *cache_rom;
 static uint8_t chr[16][65536],chr_valid[16][2048],chr_ready[16];
 static Palette palettes[RESOURCE_PHASES];
 static uint8_t palette_ready[RESOURCE_PHASES];
+static uint8_t lift_chr[1024],lift_chr_ready;
 static unsigned word(const uint8_t *p){return p[0]|(unsigned)p[1]<<8;}
 static bool rom_read(unsigned a,unsigned n,unsigned *v){
   size_t p=((a>>16)&127)*32768+(a&32767);
@@ -88,9 +89,10 @@ static const Palette *prepare_palette(unsigned phase){
 }
 static void prepare_events(void){
   frame.events=0;
-  bool first_phase[2]={true,true};
+  bool first_phase[3]={true,true,true};
   memset(frame.phase[0],frame.ram[0x1f19],8192);
   memset(frame.phase[1],frame.ram[0x1f1a],8192);
+  memset(frame.phase[2],frame.ram[0x1f18],8192);
   for(unsigned col=0;col<256;++col){
     unsigned first=word(frame.ram+0xf800+col*2),end=word(frame.ram+0xf802+col*2);
     if(first<0xfa02 || end>0xfffc || end<first || (end-first)%5)continue;
@@ -98,12 +100,12 @@ static void prepare_events(void){
       unsigned a=word(frame.ram+flag+3),kind,id,param,y,x;
       if(a<32768 || !rom_read(0x290000|a,1,&kind) || (kind&15)!=2 ||
          !rom_read(0x290000|((a+3)&65535),1,&id) ||
-         (id!=0x16 && id!=0x17 && id!=0x19 && id!=0x1a) ||
+         (id<0x15 || id>0x1a) ||
          !rom_read(0x290000|((a+4)&65535),1,&param) ||
          !rom_read(0x290000|((a+1)&65535),2,&y) ||
          !rom_read(0x290000|((a+5)&65535),2,&x))continue;
       x&=8191;y&=8191;
-      if(id==0x16 || id==0x17){unsigned kind=id-0x16;
+      if(id<=0x17){unsigned kind=id==0x15?2:id-0x16;
         if(first_phase[kind]){memset(frame.phase[kind],param>>4,8192);first_phase[kind]=false;}
         memset(frame.phase[kind]+x,param&15,8192-x);
       }else if(frame.events<256)
@@ -112,16 +114,71 @@ static void prepare_events(void){
   }
 }
 static unsigned resource_phase(unsigned kind,int x,int y){
-  unsigned phase=x>=0 && x<8192?frame.phase[kind][x]:frame.ram[kind?0x1f1a:0x1f19];
+  unsigned phase=x>=0 && x<8192?frame.phase[kind][x]:frame.ram[kind==2?0x1f18:kind?0x1f1a:0x1f19];
   /* Native $01:FD1F uses high/low nibbles on the two sides of each
    * controller. Loaded records retain their authored column ordering. */
   for(unsigned i=0;i<frame.events;++i){const ResourceEvent *e=&frame.event[i];
-    if(e->kind==0x19+kind && x>=(int)e->x-128 && x<(int)e->x+128)
+    if(e->kind==(kind==2?0x18:0x19+kind) && x>=(int)e->x-128 && x<(int)e->x+128)
       phase=y<e->y?e->phase>>4:e->phase&15;
   }
-  if(kind && ((frame.stage==4 && (frame.ram[0x1fc9]&64)) ||
+  if(kind==1 && ((frame.stage==4 && (frame.ram[0x1fc9]&64)) ||
              (frame.stage==6 && (frame.ram[0x1fc3]&64))))phase+=5;
   return phase;
+}
+/* The stage-two lift's file is absent from the native OBJ cache until the
+ * anchor crosses its class-$15 resource controller. A remote view must use
+ * that controller's original file without uploading over the anchor's VRAM.
+ * This is the bounded $34/group-$36 resource, not a replacement OBJ loader. */
+static bool lift_resource(const uint8_t *b,unsigned *destination,unsigned *attributes,
+                          unsigned *tile_base,uint16_t colors[256]){
+  if(frame.stage!=2 || b[0x16]!=0x36)return false;
+  unsigned phase=resource_phase(2,(int)word(b+5),(int)word(b+8));
+  unsigned a=resource_list(0x2ab2d4,phase),key=0;
+  for(unsigned i=0;a && i<64;++i,a+=6){
+    if(!rom_read(a,1,&key) || key==255)return false;
+    if(key==0x34)break;
+  }
+  if(!a || key!=0x34)return false;
+  unsigned target,palette,offset,layout,run;
+  if(!rom_read(a+1,2,&target) || !rom_read(a+3,2,&palette) ||
+     !rom_read(a+5,1,&offset) ||
+     !rom_read(0x2afb02+key*2,2,&layout) ||
+     !rom_read(0x2afb02+layout,2,&run))return false;
+  /* $00:AE17 copies this file in one final DMA record. Preserve its actual
+   * placement, palette and priority, rather than assigning new sprite art. */
+  if((run&255)*16!=sizeof(lift_chr) || !(run&0x8000))return false;
+  unsigned base=target>>4,attr=((target>>12)&1)|(offset>>3)|0x20;
+  if(phase==frame.ram[0x1f18] && b[0x18]==(base&255) &&
+     (b[0x11]&63)==attr && frame.ram[0x18234]==(base&255) &&
+     frame.ram[0x18334]==attr)return false; /* Keep live native art/animation. */
+  if(!lift_chr_ready){
+    unsigned source,length;
+    if(!rom_read(0x06fa01+key*5,3,&source) ||
+       !rom_read(0x06fa04+key*5,2,&length) || length!=sizeof(lift_chr))return false;
+    unsigned written=0;
+    /* Original $00:B25E: MSB-first literal/back-reference groups, with a
+     * six-bit length and ten-bit distance into the already decoded file. */
+    while(written<length){
+      unsigned flags;if(!rom_read(source,1,&flags))return false;
+      if((++source&65535)==0)source+=32768;
+      for(unsigned mask=128;mask && written<length;mask>>=1){
+        unsigned value;if(!rom_read(source,1,&value))return false;
+        if((++source&65535)==0)source+=32768;
+        if(flags&mask){
+          unsigned lo;if(!rom_read(source,1,&lo))return false;
+          if((++source&65535)==0)source+=32768;
+          unsigned count=value>>2,distance=((value&3)<<8)|lo;
+          if(!count || !distance || distance>written || count>length-written)return false;
+          while(count--){lift_chr[written]=lift_chr[written-distance];++written;}
+        }else lift_chr[written++]=(uint8_t)value;
+      }
+    }
+    lift_chr_ready=1;
+  }
+  if(!X2NativePalette(frame.rom,frame.size,palette,offset,colors))return false;
+  *destination=(target&255)|((((target>>8)+((run>>8)&127))&255)<<8);
+  *tile_base=base&255;*attributes=attr;
+  return *destination<32768 && *destination*2+sizeof(lift_chr)<=65536;
 }
 static unsigned tile_pixel(const uint16_t *v,unsigned a,unsigned x,unsigned y,unsigned bpp){
   unsigned value=0;
@@ -234,21 +291,27 @@ static void world_objects(const Ppu *p){
     uint16_t colors[256];memcpy(colors,p->cgram,sizeof(colors));
     if(art)X2NativePalette(frame.rom,frame.size,0x40+context->players[owner].body[0x33],48,colors);
     if(zero_orb)X2NativePalette(frame.rom,frame.size,0x100,0,colors);
+    unsigned lift_destination=0,body_attributes=b[0x11],body_tile=b[0x18],lift_attributes;
+    bool lift=lift_resource(b,&lift_destination,&lift_attributes,&body_tile,colors);
+    if(lift)body_attributes=(body_attributes&0xc0)|lift_attributes;
     for(unsigned piece=0;piece<n && used<WORLD_PIECES && frame.count<EXTRA_PIECES;++piece){
       unsigned packed;if(!rom_read(a+1+piece*4,4,&packed))break;
-      unsigned flags=packed&255,side=flags&32?16:8,attributes=(flags&0xdf)|(b[0x11]&63);
+      unsigned flags=packed&255,side=flags&32?16:8,attributes=(flags&0xdf)|(body_attributes&63);
       int x=(int8_t)(packed>>8),y=(int8_t)(packed>>16);
       if(b[0x11]&64){x=-x-(int)side;attributes^=64;}
       if(b[0x11]&128){y=-y-(int)side;attributes^=128;}
       x+=(int)word(b+5)-frame.x;y+=(int)word(b+8)-frame.y;
       if(x+(int)side<=-(int)p->extraLeftCur || x>=256+p->extraRightCur || y+(int)side<=0 || y>=224)continue;
-      unsigned tile=((packed>>24)+b[0x18])&255;
+      unsigned tile=((packed>>24)+body_tile)&255;
       unsigned base=((attributes&1)?PPU_objTileAdr2(p):PPU_objTileAdr1(p))+tile*16;
       uint16_t *pixels=frame.pixels[used];memset(pixels,0,256*sizeof(*pixels));
       for(unsigned dy=0;dy<side;++dy)for(unsigned dx=0;dx<side;++dx){
         unsigned tx=attributes&64?side-1-dx:dx,ty=attributes&128?side-1-dy:dy;
         unsigned adr=(base+(ty/8)*256+(tx/8)*16)&32767,pixel=0;
-        if(art && adr>=0x6000 && adr<0x7000){
+        if(lift && adr>=lift_destination && adr<lift_destination+sizeof(lift_chr)/2){
+          unsigned at=(adr-lift_destination)*2+(ty&7)*2;
+          for(unsigned plane=0;plane<4;++plane)pixel|=((lift_chr[at+(plane/2)*16+plane%2]>>(7-(tx&7)))&1)<<plane;
+        }else if(art && adr>=0x6000 && adr<0x7000){
           unsigned at=(adr-0x6000)*2+(ty&7)*2;
           for(unsigned plane=0;plane<4;++plane)pixel|=((art->tiles[at+(plane/2)*16+plane%2]>>(7-(tx&7)))&1)<<plane;
         }else pixel=tile_pixel(p->vram,adr,tx&7,ty&7,4);
@@ -278,6 +341,7 @@ static bool begin_independent_frame(Ppu *p,int seat,int extra_dx,int extra_dy){
     cache_stage=frame.stage;cache_rom=frame.rom;
     memset(chr_ready,0,sizeof(chr_ready));memset(chr_valid,0,sizeof(chr_valid));
     memset(palette_ready,0,sizeof(palette_ready));memset(palettes,0,sizeof(palettes));
+    lift_chr_ready=0;
   }
   prepare_events();
   for(size_t i=0;i<p->extraObjectCount && frame.count<EXTRA_PIECES;++i){
