@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 243 passed, 41 open**
-(7 acceptance items awaiting known repairs; 34 partial/unverified).
+**284 co-op acceptance items: 244 passed, 40 open**
+(9 acceptance items awaiting known repairs; 31 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -32,8 +32,8 @@ No complete campaign acceptance or release-ready package is claimed.
 | NAT: Native context, input and ownership | 15 | 14 | 1 | 0 | 1 |
 | LIF: Enrollment, withdrawal and restart | 17 | 16 | 1 | 0 | 1 |
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
-| VIS: Bodies, native art, HUD and raster behavior | 18 | 16 | 2 | 0 | 2 |
-| ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 0 | 3 |
+| VIS: Bodies, native art, HUD and raster behavior | 18 | 15 | 3 | 1 | 2 |
+| ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 1 | 2 |
 | WPN: Native X2 weapons and special effects | 33 | 30 | 3 | 1 | 2 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 14 | 6 | 0 | 6 |
@@ -42,8 +42,8 @@ No complete campaign acceptance or release-ready package is claimed.
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 26 | 4 | 3 | 1 |
-| REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **243** | **41** | **7** | **34** |
+| REL: Launcher, controls, platforms and delivery | 16 | 7 | 9 | 1 | 8 |
+| **Total** | **284** | **244** | **40** | **9** | **31** |
 
 ## Next implementation/evaluation queue
 
@@ -70,7 +70,7 @@ E184 identifies WPN-033 noncreator frozen-block support as a measured implementa
 E185 qualifies NET-026 original/remote first admission and retains native visit history.
 E186 qualifies NET-008 real rewind compositor and SDL pad modal flow.
 E187 qualifies WPN-024 charged Burner damage with retained art/movement/cancellation controls.
-Current243PASS/7I/34U=41open; E188 closes the remaining WPN-033 caller-refusal branch.
+Current244PASS/9I/31U=40open. E191 accepts REL-005/007, reopens Zero normal-weapon origin coverage in VIS-004 and identifies the low-clearance controller gap in ZER-011.
 E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
@@ -204,7 +204,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **VIS-001** (PASS) Draw original Zero without corrupting X's native body CHR uploads. Evidence/gap: E02 X1: G031.
 - [x] **VIS-002** (PASS) Draw native X correctly when he is P2 and Zero is P1. Evidence/gap: E02 X1: G031.
 - [x] **VIS-003** (PASS) Buster pixels, opaque coverage and position match an independent detached stock capture. Evidence/gap: E02 X1: G031.
-- [x] **VIS-004** (PASS) The36 normal projectile cases retain art/palette/position while the other seat changes weapons. Evidence/gap: E02 X1: G031,G036.
+- [ ] **VIS-004** (I) The36 normal projectile cases retain art/palette/position while the other seat changes weapons. E191 independently identifies a Zero muzzle-adapter defect: native X3 left-facing signed X was supplied with the wrong native mirror convention, and later Chain bindings still used X2 table offsets. Native X art/resource isolation evidence is retained; corrected Zero origins require actual qualification. Source ac059f7 covers the shared table consumers without moving body-centered effects. X1: G031,G036.
 - [x] **VIS-005** (PASS) X keeps his live native charge palette through240 checked frames in each roster. Evidence/gap: E02 X1: G036.
 - [x] **VIS-006** (PASS) Keep the approved four HP/weapon columns, original badges and empty buster columns. Evidence/gap: E02 X1: G041.
 - [x] **VIS-007** (PASS) Partial/full HP pixels match the native20-case reference. Evidence/gap: E02 X1: G041.
@@ -232,7 +232,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **ZER-008** (PASS) Preserve checked airborne combo timing for the second burst. Evidence/gap: E04 X1: G030.
 - [x] **ZER-009** (PASS) Use original air body/blade art and recover native landing deterministically. Evidence/gap: E03,E04 X1: G030.
 - [x] **ZER-010** (PASS) Keep held charge through eligible native jump/landing recovery. Evidence/gap: E60 Windows actual held thresholds21/81/141/201, both Zero seats/rosters:35 airborne updates,50px rise, natural landing40, continuous charge retention, original8/18 first-beam release, HP/lives/both players and ascent/landing rollback pass. X1: G030.
-- [ ] **ZER-011** (U) Dash through a real low passage without forcing an invalid standing shape. Evidence/gap: Earlier stage1 corridor searches were rejected prerequisites. E137 supplies solid-obstruction join refusal, with usable roof clearance still unqualified (E148); E139 still cannot establish a native dash from its prepared original source: native grounded idle (ground04) yields ordinary run04/02 under24 Left+A samples. Both E139 attempts stop before entrance/Zero comparison. E140 reuses verified Right+A and genuinely establishes original dash14/01/B045, then one entrance bypass at1384/943 yields only1px native movement, idle by tick5 and no exit in80 samples. It stops before Zero comparison. No co-op verdict or retained stopped-slide proof. E148 requires original-X/dash clearance before Zero, but all sampled heads read native solid34; both attempts stop in the original control. No Zero comparison or gameplay defect follows. Stop1384,943 for all slide/standing-gate variants; actual low-clearance traversal remains required. X1: G029.
+- [ ] **ZER-011** (I) Dash through a real low passage without forcing an invalid standing shape. Evidence/gap: Earlier stage1 corridor searches were rejected prerequisites. E137 supplies solid-obstruction join refusal, with usable roof clearance still unqualified (E148); E139 still cannot establish a native dash from its prepared original source: native grounded idle (ground04) yields ordinary run04/02 under24 Left+A samples. Both E139 attempts stop before entrance/Zero comparison. E140 reuses verified Right+A and genuinely establishes original dash14/01/B045, then one entrance bypass at1384/943 yields only1px native movement, idle by tick5 and no exit in80 samples. It stops before Zero comparison. No co-op verdict or retained stopped-slide proof. E148 requires original-X/dash clearance before Zero, but all sampled heads read native solid34; both attempts stop in the original control. No Zero comparison or gameplay defect follows. Stop1384,943 for all slide/standing-gate variants; actual low-clearance traversal remains required. X1: G029.
 - [x] **ZER-012** (PASS) Original charge/beam/saber/movement sounds have correct owner, phase and spatial position. E159/E167 and E171 native26/source6bc22c6/engine91301ef3 qualify charge7D, beam05, saber7E, actual08 jump/09 ground-contact/0A dash and periodic ready07 in both rosters. Actual native callers, queue writes and SPC reads retain owner/pan; independent original-X3/imported-X2 SPC comparisons retain exact waveforms. The source-correct ready07 uses native09CC phase after beam issue and stops on saber consumption; original pending-shot and actual two-beam/idle/saber controls pass. All16 compound charge/order/release/cancellation cases retain160/160 original-driver voice states and exact complete PCM, private partner cue/pan/no-stop ownership and actual native switch eligibility. All three audio jobs finish0/two markers/full fresh/reset/plugin/resume tails; affected baseline/18-cut continuation/render-purity/independent-view regressions pass. E104's missing saber and later missing readiness cue are repaired. X1: G034,G082.
 - [x] **ZER-013** (PASS) Identify native player sequence79 and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E34 explicitly adapts original Zero30 forward burst, following X1 Hadouken presentation precedent. Native X2 events/timing and imported X3 records remain original. Both seats/facings/OSes pass original pose pixels and actual composed rollback. X1: G029,G030,G035.
 - [x] **ZER-014** (PASS) Identify native player sequence7A and qualify original X3 Zero graph/pose behavior in both seats. Evidence/gap: E34 explicitly adapts original Zero34 recovery, following X1 Hadouken presentation precedent. Native X2 events/timing and imported X3 records remain original. Both seats/facings/OSes pass original pose pixels and actual composed rollback. X1: G029,G030,G035.
@@ -519,9 +519,9 @@ These56 generic route/content audits are outside the co-op task. Applicable co-o
 - [x] **REL-002** (PASS) Real provider starts either roster and native P2 debug movement is isolated from P1. Evidence/gap: E02 X1: G003,G073.
 - [x] **REL-003** (PASS) Provider disable restores stock behavior and original patched ROM data. Evidence/gap: E02 X1: G001,G073.
 - [ ] **REL-004** (U) Final public catalog exposes exactly approved co-op/source options and no unsupported variants. Evidence/gap: Development activation is not final-package acceptance. X1: G073.
-- [ ] **REL-005** (U) Owner's actual controller drives only its assigned player while the other uses keyboard. Evidence/gap: No physical-controller handoff yet. X1: G003,G074.
+- [x] **REL-005** (PASS) Actual controller drives only its assigned player while the other uses keyboard. E191 qualifies physical P2 controls with X and Zero, keyboard P1 and ordinary movement/jump/dash isolation in the frozen Windows GUI. Reassignment/reconnect remains separate REL-006. X1: G003,G074.
 - [ ] **REL-006** (U) Reassignment/reconnect clears old held input; unassigned devices cannot drive the other seat. Evidence/gap: Mapper/debug tests are not physical device ownership. X1: G003,G074.
-- [ ] **REL-007** (U) Normal-window/audio prepared tests offer reproducible switches, expectations and persisted owner observations. Evidence/gap: Owner handoff remains. X1: G074.
+- [x] **REL-007** (PASS) Normal-window/audio prepared tests offer reproducible switches, expectations and persisted observations. E191 completes the actual eight-question Windows workflow across prepared scenes/rosters with per-question scope, verdict history and local persistence. Existing per-ID failures remain retained separately; preparing or passing a question does not pass unrelated contracts. X1: G074.
 - [x] **REL-008** (PASS) A clean non-ASCII install starts, finds game/source paths and preserves settings. Evidence: E84 real Windows SERVER desktop host in a fresh CJK/non-BMP install directory containing its EXE/DLLs/ROMs/catalog; full UTF-8 X3 path activates original Zero. Native mode4/4/body2 and actual Right move4000 to4024; screenshot shows both characters. Two clean launches/exits rewrite config while preserving scale4, normal window, muted QA audio, co-op roster/feature and UTF-8 donor path. Uses identified unchanged desktop host via --no-launcher/relative ROM; final public catalog/package/controls remain separate gates. Owned remote copies cleaned after evidence retrieval. X1: G074.
 - [ ] **REL-009** (U) The delivered Windows package includes co-op/runtime dependencies and works without development library paths. Evidence/gap: Delivered Windows co-op package has not yet been validated in isolation; no duplicate Linux package pass. X1: G074.
 - [ ] **REL-010** (U) Native progress/saves/settings survive enable/disable, restart and replacement deliveries. Evidence/gap: Disposable snapshots are a separate contract. X1: G073,G074.
@@ -803,3 +803,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E187:** WPN-024 passes actual charged Burner native6damage/full512 models/lifetimes in both X seats with retained E162 art/debit and E102/native34 motion/switch controls. Native57/source d16f380/engine4237 SHA5265421c4370e96810c51328892b7921825feeb9a74d7b4265c89ebbd890da61, child0/two markers/full tails. Full feature scope remains, including independent cameras; prepared-validation readiness now uses representative functional checks plus runnable human scenarios, with extra exact-parity/cut matrices diagnostic unless they establish functional defects. Counts remain evidence-based:242PASS/8I/34U=42open;284active/64OUT.
 
 - **E188:** WPN-033 completes actual native ladder caller-refusal and occupied counterpart-pool cases in both rosters. Native58/source04ccf2a/engine4237 SHAe91df53c1a6e82e5580ff942c5d3725d2980911754f674a1acea6ecedcafe601, SERVER child0/two completion markers, exact canonical/picture/PCM and ordinary save/rollback futures. Chain now proves actual original BA17 contact and boss32->31, but the512-world original fixture loses casterHP16->8 before reaching co-op; that prerequisite failure is not a demonstrated co-op regression. WPN-021 stays open for representative/human validation. Current243PASS/7I/34U=41open;284active/64OUT.
+
+- **E191:** Physical controller/keyboard isolation and the prepared normal-window/audio workflow qualify REL-005/007. Independently reproduced source defects reopen Zero muzzle origins in VIS-004 and classify ZER-011 as I. Frozen GUI baseline shows negative-world raw tile fallback at the stage start and valid authored data beyond the locked story room, rather than an inactive-cache defect. Source repairs8517931/b7457bf/ac059f7 are integrated but not yet qualified. Current244PASS/9I/31U=40open; no blanket closure of weapon damage/latch, scene/miniboss, catalog, priority or reconnect contracts.
