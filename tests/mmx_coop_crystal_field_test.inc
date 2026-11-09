@@ -20,6 +20,12 @@ static unsigned coop_crystal_field_cost[9];
 static const uint8_t *coop_crystal_field_body(unsigned owner,bool stock) {
   return stock?g_ram+X2_COOP_BODY:coop_hurt_body(owner);
 }
+static unsigned coop_crystal_field_lock(unsigned owner,bool stock) {
+  /* Runtime weapon_latch preserves the original global scene/capture gate
+   * and ORs the selected player's private weapon-only INC/DEC counter at
+   * native BEE8. Compare that effective native read, not the raw shared byte. */
+  return g_ram[0x1f45]|(stock?0:coop_context.players[owner].weapon_lock);
+}
 static void coop_crystal_field_r_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_crystal_field_observing || cpu->D!=X2_COOP_BODY || (pc&65535)!=0x94c3)return;
   /* Core94C3 precedes this observer. Its first completion projects the
@@ -29,11 +35,12 @@ static void coop_crystal_field_r_observe(CpuState *cpu,uint32_t pc) {
    * This also avoids assuming the compiled94C1 interior is a hook gateway. */
   if(!coop_crystal_field_stock && (!X2CoopRuntimeActive() || X2CoopRuntimeController()->pass))return;
   const uint8_t *b=coop_crystal_field_body(coop_crystal_field_owner,coop_crystal_field_stock);
-  bool active=g_ram[0x1f45] && !g_ram[0x1f2b] && !g_ram[0x1f4f];
+  unsigned lock=coop_crystal_field_lock(coop_crystal_field_owner,coop_crystal_field_stock);
+  bool active=lock && !g_ram[0x1f2b] && !g_ram[0x1f4f];
   if(active && (coop_word(b+0x36)&0x10) && (coop_word(b+0x3a)&0x10)) {
     printf("Native Crystal completed R refusal: stock=%u owner=%u current=%u selected=%u held=%04x edge=%04x field=%u gates=%u/%u\n",
         coop_crystal_field_stock,coop_crystal_field_owner,coop_context.current,b[0x33],
-        coop_word(b+0x36),coop_word(b+0x3a),g_ram[0x1f45],g_ram[0x1f2b],g_ram[0x1f4f]);
+        coop_word(b+0x36),coop_word(b+0x3a),lock,g_ram[0x1f2b],g_ram[0x1f4f]);
     check(b[0x33]==2,
         "actual native controller reads active R and retains Crystal through its field refusal");
     ++coop_crystal_field_r_reads;
@@ -56,7 +63,10 @@ static void coop_crystal_field_sample(CoopCrystalFieldSample *out,unsigned owner
     const uint8_t *p=coop_crystal_field_slot(owner,stock,i);
     for(unsigned f=0;f<sizeof(coop_crystal_field_fields)/sizeof(coop_crystal_field_fields[0]);++f)out->shots[i][f]=p[coop_crystal_field_fields[f]];
   }
-  for(unsigned i=0;i<sizeof(coop_crystal_field_globals)/sizeof(coop_crystal_field_globals[0]);++i)out->globals[i]=g_ram[coop_crystal_field_globals[i]];
+  for(unsigned i=0;i<sizeof(coop_crystal_field_globals)/sizeof(coop_crystal_field_globals[0]);++i) {
+    unsigned address=coop_crystal_field_globals[i];
+    out->globals[i]=address==0x1f45?coop_crystal_field_lock(owner,stock):g_ram[address];
+  }
   memcpy(out->tables,g_ram+0x1c640,sizeof(out->tables));
   memcpy(out->colors,g_ppu->cgram,sizeof(out->colors));
   coop_crystal_field_picture(out->pixels);
@@ -139,7 +149,7 @@ static void coop_crystal_field_lane(CoopCrystalFieldSample *reference,unsigned *
   check(seen && active && raster && geometry && retired && coop_crystal_field_r_reads,
       "actual original field supplies native raster geometry, a controller-read active R refusal and full natural retirement");
   check(live_frames && non_attacking==live_frames,"the native field retains its source-defined non-attacking scan filter throughout allocation");
-  check(coop_crystal_field_body(owner,stock)[0x33]==2 && !g_ram[0x1f32] && !g_ram[0x1f45] && !g_ram[0x1f2b] && !g_ram[0x1f4f],
+  check(coop_crystal_field_body(owner,stock)[0x33]==2 && !g_ram[0x1f32] && !coop_crystal_field_lock(owner,stock) && !g_ram[0x1f2b] && !g_ram[0x1f4f],
       "real active R retains Crystal until its native controller and shared field flags retire");
   for(unsigned seat=0;seat<2;++seat) {
     check((coop_hurt_body(seat)[0x27]&127)==hp[seat],"native Crystal field preserves each player's HP");
