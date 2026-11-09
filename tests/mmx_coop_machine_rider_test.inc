@@ -48,7 +48,7 @@ static unsigned coop_machine_intro_owner(unsigned machine) {
       (g_ram[serges+0x27]&127)==32)return 3;
   return 0;
 }
-static bool coop_machine_live(bool stock,unsigned intro_machine=0) {
+static bool coop_machine_live_in_intro(bool stock,unsigned intro_machine) {
   if(g_ram[0xd0]!=2 || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b])return false;
   if(!stock && !X2CoopRuntimeActive())return false;
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
@@ -66,6 +66,7 @@ static bool coop_machine_live(bool stock,unsigned intro_machine=0) {
   }
   return true;
 }
+static bool coop_machine_live(bool stock) {return coop_machine_live_in_intro(stock,0);}
 static bool coop_machine_fire_ready(bool stock,unsigned shooter) {
   const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(shooter);
   /* DD02 must really release control, and the next native controller must
@@ -238,7 +239,7 @@ static void coop_machine_earn_ledge(bool stock,unsigned machine) {
    * Right path, position hold or health/controller result is supplied here. */
   for(;approach<512 && g_ram[machine+1]!=2;++approach) {
     for(unsigned s=0;s<(stock?1u:2u);++s)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(s))[0x28]=128;
-    bool live=coop_machine_live(stock,machine);
+    bool live=coop_machine_live_in_intro(stock,machine);
     if(!live) {
       printf("Native machine intro live rejection: roster=%u stock=%u updates=%u scene=%02x/%02x locks=%02x/%02x parent=%04x mode=%02x/%02x camera=%u,%u\n",
           coop_context.players[0].character,stock,approach,g_ram[0xd1],g_ram[0xd2],g_ram[0x1f24],g_ram[0x1f2b],machine,g_ram[machine+1],g_ram[machine+2],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
@@ -265,7 +266,7 @@ static void coop_machine_earn_ledge(bool stock,unsigned machine) {
   unsigned release=0;
   uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(shooter);
   for(;release<release_budget && !coop_machine_fire_ready(stock,shooter);++release) {
-    check(coop_machine_live(stock,machine),"only the actual machine/Serges intro or queued native release may precede ordinary Fire readiness");
+    check(coop_machine_live_in_intro(stock,machine),"only the actual machine/Serges intro or queued native release may precede ordinary Fire readiness");
     for(unsigned s=0;s<(stock?1u:2u);++s)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(s))[0x28]=128;
     coop_charged_native_frame(0,8);
   }
