@@ -209,7 +209,13 @@ static void coop_crystal_ladder_source(void) {
   check(ready<3000,"ladder candidate reaches a quiescent original X source within the existing initialization budget");
   X2CoopControllerSetRoutingEnabled(true);X2CoopViewsConfigure(true);coop_crystal_fire_stock=true;
   coop_crystal_ladder_flag=0;coop_crystal_ladder_slot=coop_crystal_ladder_births=0;
-  for(unsigned flag=0xfa00;flag<0xfffc;flag+=3)if(coop_word(g_ram+flag+1)==0xd911){check(!coop_crystal_ladder_flag,"authored D911 has one native stream binding");coop_crystal_ladder_flag=flag;}
+  for(unsigned col=0;col<256;++col) {
+    unsigned first=coop_word(g_ram+0xf800+col*2),end=coop_word(g_ram+0xf802+col*2);
+    if(first<0xfa02 || end>0xfffc || end<first || (end-first)%5)continue;
+    for(unsigned flag=first;flag<end;flag+=5)if(coop_word(g_ram+flag+3)==0xd911) {
+      check(!coop_crystal_ladder_flag,"authored D911 has one native stream binding");coop_crystal_ladder_flag=flag;
+    }
+  }
   check(coop_crystal_ladder_flag && !g_ram[coop_crystal_ladder_flag],"authored D911 is genuinely unconsumed before its native lower-room view entry");
   coop_crystal_ladder_active=1;unsigned approach=0;
   for(;approach<320;++approach) {
