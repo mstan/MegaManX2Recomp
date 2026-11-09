@@ -35,6 +35,20 @@ label = "Zero"
 
 [[option]]
 feature = "coop"
+id = "hud-layout"
+label = "Health and ammo layout"
+description = "Standard places the players side by side. Compact places Zero's inverted meters below X's. Local split always shows only each panel's own character."
+type = "choice"
+default = "standard"
+[[option.choice]]
+value = "standard"
+label = "Standard"
+[[option.choice]]
+value = "compact"
+label = "Compact"
+
+[[option]]
+feature = "coop"
 id = "online-view"
 label = "Online view"
 description = "The host fixes the same view for both players. Window resizing scales the picture. Offline play uses the normal widescreen setting."

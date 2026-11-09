@@ -72,8 +72,10 @@ static uint16_t orb_pixels[DEATH_ORBS][16*16];
  * parts occupy their own actual submissions, independently of nine shots. */
 static uint16_t shot_pixels[128][256*256];
 static PpuExtraObject frame_objects[131+DEATH_ORBS];
-static uint16_t hud_pixels[64*96];
-static bool has_hud;
+static uint16_t hud_pixels[X2_COOP_HUD_COMPACT_WIDTH*X2_COOP_HUD_COMPACT_HEIGHT];
+static uint16_t local_hud_pixels[2][32*96];
+static PpuExtraObject local_hud[2];
+static bool has_hud,compact_hud;
 static int hidden_pilot=-1;
 static bool shot_address(unsigned d) {return d>=X2_COOP_SHOTS && d<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((d-X2_COOP_SHOTS)%64);}
 static bool auxiliary_address(unsigned d) {return d>=X2_COOP_AUX && d<X2_COOP_AUX+X2_COOP_AUX_BYTES && !((d-X2_COOP_AUX)%32);}
@@ -2318,9 +2320,16 @@ static size_t prepare_death_orbs(size_t count) {
 }
 static size_t prepare_hud(size_t count) {
   if(X2CoopHudPresent(g_ppu)) {
-    X2CoopHudRender(g_ppu,&visible,assets,g_snes->cart->rom,g_snes->cart->romImageSize,g_ram[0x1fd1],hud_pixels);
-    frame_objects[count++]=(PpuExtraObject){.x=8-g_ppu->extraLeftCur,.y=0,.width=64,.height=96,.stride=64,
+    const uint8_t *rom=g_snes->cart->rom;size_t size=g_snes->cart->romImageSize;
+    X2CoopHudRenderLayout(g_ppu,&visible,assets,rom,size,g_ram[0x1fd1],-1,compact_hud,hud_pixels);
+    unsigned width=compact_hud?32:64,height=compact_hud?196:96;
+    frame_objects[count++]=(PpuExtraObject){.x=8-g_ppu->extraLeftCur,.y=0,.width=(uint16_t)width,.height=(uint16_t)height,.stride=(uint16_t)width,
         .priority=3,.oamSlot=0,.order=1,.pixels=hud_pixels};has_hud=true;
+    for(unsigned seat=0;seat<2;++seat) {
+      X2CoopHudRenderLayout(g_ppu,&visible,assets,rom,size,g_ram[0x1fd1],(int)seat,false,local_hud_pixels[seat]);
+      local_hud[seat]=(PpuExtraObject){.x=8-g_ppu->extraLeftCur,.y=0,.width=32,.height=96,.stride=32,
+          .priority=3,.oamSlot=0,.order=1,.pixels=local_hud_pixels[seat]};
+    }
   }
   return count;
 }
@@ -2390,6 +2399,10 @@ void X2CoopRuntimePrepareFrame(void) {
   PpuSetExtraObjects(g_ppu,frame_objects,count);
 }
 bool X2CoopRuntimeHasHud(void) {return context && has_hud;}
+void X2CoopRuntimeSetCompactHud(bool compact) {compact_hud=compact;}
+const PpuExtraObject *X2CoopRuntimeLocalHud(unsigned seat) {
+  return context && has_hud && seat<2 && visible.players[seat].status!=X2_COOP_ABSENT?&local_hud[seat]:NULL;
+}
 int X2CoopRuntimeHiddenPilot(void) {return context?hidden_pilot:-1;}
 bool X2CoopRuntimeRenderPalette(uint16_t colors[256]) {
   if(!running() || life.menu_owner)return false;

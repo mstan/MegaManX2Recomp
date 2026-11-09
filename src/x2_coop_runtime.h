@@ -36,6 +36,13 @@ void X2CoopRuntimeLatchFrame(void);
 /* Drawing only; caller saves/restores the real CGRAM around native scanout. */
 bool X2CoopRuntimeRenderPalette(uint16_t colors[256]);
 bool X2CoopRuntimeHasHud(void);
+struct PpuExtraObject;
+/* Presentation-only setting; the standard four-column layout is the default. */
+void X2CoopRuntimeSetCompactHud(bool compact);
+/* Stable per-seat plane prepared with the current frame. Local split omits
+ * the shared HUD and appends this plane without camera translation. NULL
+ * means this seat has no HUD; it never substitutes the other player's bars. */
+const struct PpuExtraObject *X2CoopRuntimeLocalHud(unsigned seat);
 /* Draw-only native intro helmet replacement; restore this OAM word after scanout. */
 int X2CoopRuntimeHiddenPilot(void);
 const X2CoopContext *X2CoopRuntimeVisibleContext(void);

@@ -1198,7 +1198,27 @@ static void coop_hud_check(void) {
     for(unsigned y=0;y<96;++y)for(unsigned x=16;x<32;++x)reserved+=hud->pixels[y*hud->stride+x]!=0 || hud->pixels[y*hud->stride+x+32]!=0;
     printf("native HP HUD: maximum=%u value=%u pixel_differences=%u reserved_pixels=%u\n",cases[c][0],cases[c][1],different,reserved);
     check(!different && !reserved,"partial HP strips match native output while both buster columns stay reserved");
+    for(unsigned seat=0;seat<2;++seat) {
+      const PpuExtraObject *local=X2CoopRuntimeLocalHud(seat);unsigned differences=0;
+      check(local && local->width==32 && local->height==96 && local->stride==32,
+          "local HUD has exactly its own health and ammo columns");
+      for(unsigned y=0;y<96;++y)for(unsigned x=0;x<32;++x)
+        differences+=local->pixels[y*local->stride+x]!=hud->pixels[y*hud->stride+seat*32+x];
+      check(!differences,"each logical seat's HUD preserves its native meter and character badge");
+    }
   }
+  const X2CoopContext *shown=X2CoopRuntimeVisibleContext();X2CoopContext before=*shown;
+  uint16_t compact[32*196],local[2][32*96];
+  X2CoopHudRenderLayout(g_ppu,shown,coop_zero_assets,g_snes->cart->rom,g_snes->cart->romImageSize,
+      g_ram[0x1fd1],-1,true,compact);
+  for(unsigned seat=0;seat<2;++seat)X2CoopHudRenderLayout(g_ppu,shown,coop_zero_assets,
+      g_snes->cart->rom,g_snes->cart->romImageSize,g_ram[0x1fd1],(int)seat,false,local[seat]);
+  unsigned xseat=shown->players[0].character==X2_COOP_X?0:1,x_differences=0,gap=0,bottom=0;
+  for(unsigned y=0;y<96;++y)for(unsigned x=0;x<32;++x)x_differences+=compact[y*32+x]!=local[xseat][y*32+x];
+  for(unsigned y=96;y<100;++y)for(unsigned x=0;x<32;++x)gap+=compact[y*32+x]!=0;
+  for(unsigned y=116;y<196;++y)for(unsigned x=0;x<16;++x)bottom+=compact[y*32+x]!=0;
+  check(!x_differences && !gap && bottom,"compact HUD keeps X upright above Zero's separate inverted meters in either roster");
+  check(!memcmp(shown,&before,sizeof(before)),"HUD layouts leave private gameplay state unchanged");
   check(RtlLoadSnapshotFromMemory(saved,n),"native HUD comparison restores original HP");free(saved);
 }
 static void coop_actual_heart_hud_check(void) {
