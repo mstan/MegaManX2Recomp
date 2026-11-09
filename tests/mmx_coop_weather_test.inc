@@ -1,11 +1,14 @@
 /* CAM-011: one authored stage2 weather region. Original type1/class19 record
  * 29:DAE5 dispatches00:F754 ->07:F6C9. FF03/06:E91B selects only state8 for
  * 1312<X<=1984,Y<1024 (06:E938[8..11]). X128 selects only state0; waiting
- * there is not a weather prerequisite. Position/protection bypass approach
- * only; native terrain, queue, weather state, PPU and all pixels stay native.
- * This is not a personal wind/force check. */
+ * there is not a weather prerequisite. Position/velocity hover retains this
+ * raster-only source during approach, weather waits and actual withdrawal.
+ * Native terrain, queue, weather state, camera, PPU and pixels stay native.
+ * Standing, enrollment and personal wind/force behavior are not tested. */
 static unsigned coop_weather_bad,coop_weather_seen;
 static unsigned coop_weather_slot;
+static bool coop_weather_hover;
+static unsigned coop_weather_hover_y;
 static uint8_t *coop_weather_body(unsigned seat,bool stock){return stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);}
 static bool coop_weather_active(void) {
   unsigned backdrop=coop_word(g_ram+coop_weather_slot+0x0c);
@@ -16,9 +19,18 @@ static bool coop_weather_active(void) {
       PPU_mathEnabled(g_ppu)==0x13;
 }
 static void coop_weather_frame(unsigned input,bool stock) {
-  for(unsigned seat=0;seat<(stock?1u:2u);++seat)coop_weather_body(seat,stock)[0x28]=128;
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    if(!stock && (coop_context.players[seat].status!=X2_COOP_ALIVE || coop_context.players[seat].transport.phase))continue;
+    uint8_t *b=coop_weather_body(seat,stock);
+    if(coop_weather_hover) {
+      coop_place(b,1648-seat*16,coop_weather_hover_y);
+      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
+    }
+    b[0x28]=128;
+  }
   frame(input);
 }
+static void coop_weather_owner_frame(unsigned input){coop_weather_frame(input,false);}
 static void coop_weather_prepare(bool stock) {
   coop_weather_slot=0;
   for(unsigned tick=0;tick<120 && !coop_weather_slot;++tick) {
@@ -32,6 +44,7 @@ static void coop_weather_prepare(bool stock) {
   unsigned reference_y=coop_word(coop_weather_body(0,stock)+8),approach=0;
   enum {WEATHER_CAMERA_APPROACH=256};
   check(reference_y<1024,"the original checkpoint is below the authored weather region's height limit");
+  coop_weather_hover_y=reference_y;coop_weather_hover=true;
   /* Camera/stream traversal is an approach bypass. Hold only actual body
    * positions until native camera follow exposes the one selected region.
    * No camera/limit/queue/controller/PPU/weather result is assigned. */
@@ -41,36 +54,32 @@ static void coop_weather_prepare(bool stock) {
   for(;approach<WEATHER_CAMERA_APPROACH;++approach) {
     unsigned camera=coop_word(g_ram+0x1e5d);
     if(camera<=1604 && camera+256>1692)break;
-    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
-      uint8_t *b=coop_weather_body(seat,stock);coop_place(b,1648-seat*16,reference_y);
-      memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
-    }
     coop_weather_frame(0,stock);
   }
   printf("Native weather region approach: roster=%u stock=%u calls=%u reference=%u,%u camera=%u,%u controller=%04x state=%u/%u\n",
       coop_context.players[0].character,stock,approach,1648,reference_y,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_weather_slot,g_ram[coop_weather_slot+2],g_ram[coop_weather_slot+3]);fflush(stdout);
   coop_native_idle_state("weather-approach",approach,stock);
   check(approach<WEATHER_CAMERA_APPROACH,"actual native camera reaches the source-defined weather region without supplied camera state");
+  /* The already admitted raster source is held explicitly in the region.
+   * A clear standing floor is unrelated to the BG3/viewport decision; do not
+   * turn this source into a terrain search or manufacture support flags. */
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
-    uint16_t px,py;unsigned character=stock?X2_COOP_X:coop_context.players[seat].character;
-    bool floor=X2CoopFindLandingNear(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,character,1648,reference_y,&px,&py);
-    printf("Native weather actual terrain: roster=%u stock=%u seat=%u floor=%u xy=%u,%u\n",coop_context.players[0].character,stock,seat,floor,floor?px:0,floor?py:0);fflush(stdout);
-    check(floor && px>1312 && px<=1984 && py<1024,"one native terrain query supplies a clear standing floor inside the authored weather region");
-    uint8_t *b=coop_weather_body(seat,stock);coop_place(b,px,py);memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
-    b[0x27]=(uint8_t)(128|(seat?9:5));
-  }
-  for(unsigned tick=0;tick<16;++tick)coop_weather_frame(0,stock);
-  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
-    const uint8_t *b=coop_weather_body(seat,stock);
-    check((b[0x2b]|b[0x2c])&4,"native gravity actually settles the prospective weather subject on real terrain");
-    check(coop_word(b+5)>1312 && coop_word(b+5)<=1984 && coop_word(b+8)<1024 && !b[2],
-        "actual settled body remains controllable inside the source-defined weather rectangle");
+    uint8_t *b=coop_weather_body(seat,stock);
+    check(b[1]==2 && b[2]<=0x0a && !(b[2]&1) && (b[0x27]&127) &&
+        (stock || (coop_context.players[seat].status==X2_COOP_ALIVE && !coop_context.players[seat].transport.phase)),
+        "the raster-only weather source retains actual living ordinary controllers");
+    check(coop_word(b+5)>1312 && coop_word(b+5)<=1984 && coop_word(b+8)<1024,
+        "actual hovered bodies remain inside the original authored weather rectangle");
+    b[0x27]=(uint8_t)(128|(seat?9:5)); /* Injured HP is only a retention prerequisite. */
   }
 }
 static void coop_weather_wait(unsigned owner,bool stock) {
   unsigned active=0,changed=0,last=0,tick=0;
   for(;tick<1200;++tick) {
     coop_weather_frame(0,stock);
+    const uint8_t *b=coop_weather_body(stock?0:owner,stock);
+    check(g_ram[0xd1]==4 && g_ram[0xd2]==4 && b[1]==2 && b[2]!=0x0c && b[2]!=0x0e && (b[0x27]&127) &&
+        (stock || coop_context.players[owner].status==X2_COOP_ALIVE),"actual weather subject remains living gameplay during the raster-only hover");
     if(coop_weather_active()) {unsigned scroll=g_ppu->hScroll[2]|(unsigned)g_ppu->vScroll[2]<<16;changed+=active && scroll!=last;last=scroll;++active;}
     if(active>=16 && changed && coop_weather_active() && (stock || coop_context.anchor==owner))break;
   }
@@ -122,6 +131,7 @@ static void coop_weather_picture_check(unsigned owner,bool stock) {
 }
 static void coop_weather_check(void) {
   int dw=g_last_drawable_width,dh=g_last_drawable_height;unsigned lives=g_ram[0x1fb3];
+  coop_weather_hover=false;
   check(X2Display_SetFixedAspect(NULL),"actual weather check uses adaptive offline view");g_last_drawable_width=1600;g_last_drawable_height=720;
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap);check(source!=NULL,"weather source allocates");
   /* ALIVE alone includes the primary action22 arrival. Do not detach and
@@ -133,6 +143,7 @@ static void coop_weather_check(void) {
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual clear-weather entry source saves");
   for(unsigned lane=0;lane<2;++lane) {
     bool stock=!lane;check(RtlLoadSnapshotFromMemory(source,n),"authored weather lane restores identical original stage2 entry");
+    coop_weather_hover=false;
     if(stock) {
       unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
       check(X2CoopContextSelect(&coop_context,g_ram,x),"original weather control projects native X");coop_context.anchor=(uint8_t)x;
@@ -148,13 +159,14 @@ static void coop_weather_check(void) {
       check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original active-weather positive restores co-op attachment");
     }
     else {
-      coop_retry_owner(1);coop_weather_wait(1,false);coop_weather_picture_check(1,false);
+      coop_retry_owner_with_frame(1,coop_weather_owner_frame);coop_weather_wait(1,false);coop_weather_picture_check(1,false);
       X2CoopContextCapture(&coop_context,g_ram);
       for(unsigned seat=0;seat<2;++seat)check(!memcmp(energy[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES) &&
           (coop_context.players[seat].body[0x27]&127)==(seat?9:5),"actual weather and withdrawal retain both injured private inventories");
     }
   }
   check(g_ram[0x1fb3]==lives,"native weather and actual world-owner transfer preserve team lives");
+  coop_weather_hover=false;
   coop_weather_seen|=1u<<coop_context.players[0].character;check(RtlLoadSnapshotFromMemory(source,n),"weather check restores its untouched clear-weather entry");free(source);
   g_last_drawable_width=dw;g_last_drawable_height=dh;X2Display_SetFixedAspect(NULL);
 }

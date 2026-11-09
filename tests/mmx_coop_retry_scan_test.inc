@@ -21,20 +21,21 @@ static void coop_retry_sample(void) {
 }
 /* Ordinary P2 world ownership is reached by a real P1 withdrawal. A P1
  * ground rejoin restores P1 ownership; do not manufacture a two-body owner. */
-static void coop_retry_owner(unsigned owner) {
+static void coop_retry_owner_with_frame(unsigned owner,void (*advance)(unsigned)) {
   if(coop_context.anchor==owner)return;
   check(owner==1 && coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,"P2 retry ownership starts from both living players");
-  unsigned lives=g_ram[0x1fb3],held=0,beam=0;frame(0);
+  unsigned lives=g_ram[0x1fb3],held=0,beam=0;advance(0);
   for(;held<240 && coop_context.players[0].status==X2_COOP_ALIVE;++held) {
     for(unsigned seat=0;seat<2;++seat)if(coop_context.players[seat].status==X2_COOP_ALIVE)coop_hurt_body(seat)[0x28]=128;
-    frame(SNES_PAD_SELECT);
+    advance(SNES_PAD_SELECT);
   }
   check(coop_context.players[0].status==X2_COOP_ABSENT && coop_context.anchor==1,"real P1 Select withdrawal gives P2 native world ownership");
-  for(;beam<180 && coop_context.players[0].transport.phase;++beam){coop_hurt_body(1)[0x28]=128;frame(0);}
-  frame(0);
+  for(;beam<180 && coop_context.players[0].transport.phase;++beam){coop_hurt_body(1)[0x28]=128;advance(0);}
+  advance(0);
   check(beam<180 && coop_context.players[0].status==X2_COOP_ABSENT && coop_context.players[1].status==X2_COOP_ALIVE && coop_context.anchor==1 && g_ram[0x1fb3]==lives,"P2 owns the actual playable world after completed departure without a life charge");
   printf("Native retry P2 owner: roster=%u withdrawal=%u beam=%u owner=%u lives=%u\n",coop_context.players[0].character,held,beam,coop_context.anchor,lives);
 }
+static void coop_retry_owner(unsigned owner) {coop_retry_owner_with_frame(owner,frame);}
 static bool coop_retry_approach(bool stock,unsigned owner) {
   unsigned updates=0;
   for(;updates<300 && !coop_retry_record.rom;++updates){
