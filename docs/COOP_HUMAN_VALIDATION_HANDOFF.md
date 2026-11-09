@@ -60,6 +60,29 @@ Read these existing records rather than rebuilding the inventory:
   delegation paragraph and full-release endpoint are superseded here; use the
   current item ledger and the explicit authorization below.
 
+## Current human interface: guided quick playtest (E190)
+
+`Validation.ps1` now opens eight sequential local questions. Each presents
+short actions and one observable expected result, with Looks right, Problem
+or Skip and an optional note. Start test automatically chooses the matching
+scene/roster, restores a source when needed and resumes play. Chain checks
+select Strike Chain through six ordinary P2 shoulder-button cycles; no attack,
+hit, damage, latch or success result is supplied. Opening/closing the guide
+does not launch, reset or close a game; only its explicit Start/restart action
+changes the owned game. Normal window/audio and the frozen candidate remain.
+
+The detailed41-item backing data and prior per-ID observations are preserved.
+New private step observations retain exact scene, roster, referenced criteria,
+limited scope and verdict history. A question's Looks right never automatically
+passes an entire acceptance contract. Follow-up must read both old observations
+and new step histories, retaining failures and caveats. Other mechanisms and
+real-peer/independent-camera work stay open for separately prepared sessions;
+the short local sequence is not complete campaign coverage. Counts remain
+243PASS/7I/34U=41open. Do not copy private owner notes into this repository.
+
+Use the new guide's Start test button; the old bundle/roster navigation below
+is historical E189 interface detail rather than the current owner workflow.
+
 ## Current prepared-validation checkpoint (2026-11-08, E189)
 
 The original81-open starting state below is historical. The current ledger is
