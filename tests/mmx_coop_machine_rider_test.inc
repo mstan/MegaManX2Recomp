@@ -5,7 +5,7 @@
  * standable phase. Approach/protection/cannon HP1 and hit alignment are
  * prerequisites; actual shots, deaths/count, ledge, landing and carry stay
  * native. This tests this authored caller, not all boss/enemy applicability. */
-static unsigned coop_machine_slot,coop_machine_active,coop_machine_stock;
+static unsigned coop_machine_slot,coop_machine_active,coop_machine_stock,coop_machine_protect,coop_machine_hp_seen;
 static unsigned coop_machine_top[2],coop_machine_aligned[2],coop_machine_carry[2],coop_machine_moved[2],coop_machine_bad;
 static unsigned coop_machine_pending[2],coop_machine_expected[2][2],coop_machine_top_pending[2];
 static unsigned coop_machine_seen,coop_machine_updates,coop_machine_last_world,coop_machine_duplicate;
@@ -197,9 +197,22 @@ static void coop_machine_aim(unsigned gun,bool stock) {
   }
 }
 static void coop_machine_observe(CpuState *cpu,uint32_t pc) {
+  unsigned at=pc&65535;
+  if(coop_machine_protect && (at==0x9428 || (at==0x94c3 && cpu->D==X2_COOP_BODY &&
+      (coop_machine_stock || !X2CoopRuntimeController()->pass)))) {
+    /* Native03:D290 supports through DB8B, restores DB5F, then D2C6
+     * calls D752 against the overlapping hostile body. D752 reads88/8A,
+     * not28. Clear88 before9430's projection/943C's input fold, then arm
+     * both actual bodies only after the final completed94C3 controller.
+     * CC7F/CD2E support/carry do not read these protection bytes. */
+    for(unsigned seat=0;seat<(coop_machine_stock?1u:2u);++seat) {
+      uint8_t *b=coop_machine_stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+      if(at==0x9428)b[0x88]&=127;else b[0x88]|=128;
+    }
+    return;
+  }
   if(!coop_machine_active || cpu->D!=coop_machine_slot)return;
   unsigned seat=coop_machine_stock?0:coop_context.current;
-  unsigned at=pc&65535;
   if(at==0xcce7) {++coop_machine_top[seat];coop_machine_top_pending[seat]=1;}
   if(at==0xcd2e) {
     ++coop_machine_carry[seat];coop_machine_pending[seat]=1;
@@ -218,6 +231,12 @@ static void coop_machine_observe(CpuState *cpu,uint32_t pc) {
     int top=(int)coop_word(g_ram+cpu->D+8)+(g_ram[cpu->D+0x11]&128?-84:84)-8;
     for(seat=0;seat<(coop_machine_stock?1u:2u);++seat) {
       const uint8_t *b=coop_machine_stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+      if(!(coop_machine_hp_seen&(1u<<seat)) && (b[0x27]&127)!=(seat?9u:5u)) {
+        coop_machine_hp_seen|=1u<<seat;
+        printf("Native machine rider first HP change: stock=%u seat=%u completed=%u world=%u body=%02x/%02x/%02x HP=%u/%u protection28/88/8A=%02x/%02x/%02x freeze1F27=%02x xy=%u,%u machine=%04x mode=%02x/%02x box=%04x damage26=%02x\n",
+            coop_machine_stock,seat,coop_machine_updates,coop_world_updates,b[1],b[2],b[3],b[0x27]&127,seat?9u:5u,
+            b[0x28],b[0x88],b[0x8a],g_ram[0x1f27],coop_word(b+5),coop_word(b+8),cpu->D,g_ram[cpu->D+1],g_ram[cpu->D+2],coop_word(g_ram+cpu->D+0x20),g_ram[cpu->D+0x26]);
+      }
       if(coop_machine_top_pending[seat]) {
         coop_machine_aligned[seat]+=abs((int)coop_word(b+8)+13-top)<=2;
         coop_machine_top_pending[seat]=0;
@@ -397,6 +416,8 @@ static void coop_machine_earn_ledge(bool stock,unsigned machine) {
       coop_word(g_ram+machine+0x20)==0xdb5f,"four actual cannon defeats earn the original stationary standable ledge");
 }
 static void coop_machine_rider_check(const void *source,size_t n,unsigned machine) {
+  check(interp_bridge_add_pre_opcode_hook(0x089428,coop_machine_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x0894c3,coop_machine_observe),"machine rider protection reuses native controller entry and final completed return without suppressing input");
   check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_machine_observe) &&
       interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_machine_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00d1d0,coop_machine_observe) &&
@@ -427,12 +448,14 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
         coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
     check(coop_word(g_ram+machine+0x20)==0xdb5f,"native living machine actually selects its authored standable ledge path");
     unsigned lives=g_ram[0x1fb3],old_probe=coop_item_probe_slot;
+    coop_machine_stock=stock;coop_machine_protect=1;coop_machine_hp_seen=0;
     uint8_t energy[2][X2_COOP_ENERGY_BYTES];unsigned start_body[2][2];
     if(!stock)X2CoopContextCapture(&coop_context,g_ram);
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
       uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
       if(!stock)memcpy(energy[seat],coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
       b[0x27]=(uint8_t)(128|(seat?9:5));b[0x28]=128;
+      b[0x88]|=128; /* Cover an already-started hardware tail before9428. */
       if(mask&(1u<<seat)) {
         /* DB8B is {0,+84,53,8}; native feet=bodyY+13. Respect the
          * actual actor's vertical orientation when finding its top.
@@ -496,6 +519,7 @@ static void coop_machine_rider_check(const void *source,size_t n,unsigned machin
       if(bad)coop_machine_bad|=1u<<(coop_context.players[0].character*4+lane-2);
       coop_combat_replay("actual machine rider ownership and native motion retain canonical rollback");
     }
+    coop_machine_protect=0;
   }
   coop_machine_seen|=1u<<coop_context.players[0].character;
   printf("Native earned machine decision: roster=%u seen=%u; DB5F phase4 has native zero displacement, not a moving-platform claim\n",coop_context.players[0].character,coop_machine_seen);
