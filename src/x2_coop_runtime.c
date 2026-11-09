@@ -525,6 +525,17 @@ static void view_beetle_boundary(CpuState *cpu,uint32_t pc) {
     cpu_mirrors_to_p(cpu);
   }
 }
+static void view_lift_boundary(CpuState *cpu,uint32_t pc) {
+  (void)pc;unsigned d=cpu->D;
+  if(!view_ready() || d<0xd18 || d>=0x10d8 || (d-0xd18)%64 ||
+      !g_ram[d] || g_ram[d+10]!=0x2c)return;
+  /* Class2C's DEA0 is a private camera cull before DC95..DCA6 can reach
+   * support or the common draw/cull helper. Its caller consumes only carry.
+   * Keep the original rectangle, retaining a lift visible to either player. */
+  cpu->_flag_C=!X2CoopViewsContains(g_ram,context,word(g_ram+d+5),word(g_ram+d+8),
+      64,320,256,480,X2Display_SimulationMargin(),false);
+  cpu_mirrors_to_p(cpu);
+}
 static void view_capture_boundary(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   unsigned at=pc&0x7fffff;
@@ -2048,6 +2059,7 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
      !interp_bridge_add_pre_opcode_hook(0x08dd02,view_scene_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x07d181,view_beetle_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x07d6b3,view_beetle_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x07debe,view_lift_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x089430,boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x0894c3,boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c690,animation) ||
