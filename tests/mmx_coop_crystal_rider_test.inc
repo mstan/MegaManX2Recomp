@@ -2,6 +2,8 @@
 static unsigned coop_crystal_rider_slot,coop_crystal_rider_stock,coop_crystal_rider_active;
 static unsigned coop_crystal_rider_top[2],coop_crystal_rider_carry[2],coop_crystal_rider_missing;
 static int coop_crystal_original_top;
+static int coop_crystal_original_contact_top;
+static struct {unsigned worlds,completed,parent,entries[2],controllers[2],resolved[2];} coop_crystal_rider_native;
 static bool coop_crystal_fire_diagnostic,coop_crystal_fire_stock;
 static unsigned coop_crystal_fire_caster,coop_crystal_fire_entries,coop_crystal_fire_allocations;
 static bool coop_crystal_approach_protection,coop_crystal_recovered_controller;
@@ -59,17 +61,39 @@ static void coop_crystal_fire_observe(CpuState *cpu,uint32_t pc) {
   } else if(cpu->X>=X2_COOP_SHOTS && cpu->X<X2_COOP_SHOTS+X2_COOP_SHOT_BYTES && !((cpu->X-X2_COOP_SHOTS)%64))++coop_crystal_fire_allocations;
 }
 static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
-  if(!coop_crystal_rider_active || cpu->D!=coop_crystal_rider_slot)return;
+  if(!coop_crystal_rider_active)return;unsigned at=pc&0x7fffff;
   unsigned seat=coop_crystal_rider_stock?0:coop_context.current;
+  if(at==0x00ce73){++coop_crystal_rider_native.worlds;return;}
+  if(at==0x00cf4e){++coop_crystal_rider_native.completed;return;}
+  if((at==0x089430 || at==0x0894c1) && cpu->D==X2_COOP_BODY) {
+    if(at==0x089430)++coop_crystal_rider_native.entries[seat];else ++coop_crystal_rider_native.controllers[seat];
+    return;
+  }
+  if(cpu->D!=coop_crystal_rider_slot)return;
+  if(at==0x018dd4){++coop_crystal_rider_native.parent;return;}
   if((pc&65535)==0xcce7) {
     ++coop_crystal_rider_top[seat];
-    if(coop_crystal_rider_stock)coop_crystal_original_top=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+cpu->D+8);
+    if(coop_crystal_rider_stock)coop_crystal_original_contact_top=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+cpu->D+8);
   }
   if((pc&65535)==0xcd2e)++coop_crystal_rider_carry[seat];
+  if(at==0x08cd49) {
+    /* CCE7 precedes CCEC..CD25's penetration correction. CD49 follows
+     * both actual carry-position writes, before CD4C can restore another
+     * projected caller. Use this resolved native height, not the incoming
+     * overlap, and do not count an entry redirected past the carry body. */
+    ++coop_crystal_rider_native.resolved[seat];
+    if(coop_crystal_rider_stock)coop_crystal_original_top=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+cpu->D+8);
+  }
 }
 static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) {
   check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
-        interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe),"real Crystal support result observation registers");
+        interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x08cd49,coop_crystal_rider_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x018dd4,coop_crystal_rider_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_rider_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_rider_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x00ce73,coop_crystal_rider_observe) &&
+        interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_crystal_rider_observe),"real Crystal support, resolved carry and actual native cadence observation registers");
   check(interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_approach_guard) &&
       interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_approach_guard),"Crystal approach observes initialized controller readiness at existing boundaries without blocking recovery");
   bool diagnostic=getenv("MMX2_CRYSTAL_FIRE_DIAGNOSTIC")!=NULL;
@@ -179,8 +203,9 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
     }
     coop_crystal_rider_slot=block;coop_crystal_rider_stock=stock;coop_crystal_rider_active=1;
+    memset(&coop_crystal_rider_native,0,sizeof(coop_crystal_rider_native));
     memset(coop_crystal_rider_top,0,sizeof(coop_crystal_rider_top));memset(coop_crystal_rider_carry,0,sizeof(coop_crystal_rider_carry));
-    unsigned eligible=0,landed=0,retained=0;int min_dy=999,max_dy=-999;unsigned start_x=0,block_x=0;
+    unsigned eligible=0,landed=0,retained=0,landed_world=0;int min_dy=999,max_dy=-999;unsigned start_x=0,block_x=0;
     for(unsigned tick=0;tick<80;++tick) {
       p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
       if(!p[0] || p[10]!=7 || p[1]!=8)break;
@@ -192,7 +217,7 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
       frame(0);p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(rider);
       int dy=(int)coop_word(b+8)-(int)coop_word(p+8);if(dy<min_dy)min_dy=dy;if(dy>max_dy)max_dy=dy;
       eligible+=abs((int)coop_word(b+5)-(int)coop_word(p+5))<=8 && abs(dy-coop_crystal_original_top)<=10;
-      if(coop_crystal_rider_top[rider] && !landed){landed=tick+1;start_x=coop_word(b+5);block_x=coop_word(p+5);}
+      if(coop_crystal_rider_top[rider] && !landed){landed=tick+1;landed_world=coop_crystal_rider_native.completed;start_x=coop_word(b+5);block_x=coop_word(p+5);}
       if(landed) {
         /* Native CD29 sets absolute0A04 (body2C) for actor support;
          * ordinary terrain uses2B. The next9436 fold reads their union. */
@@ -203,12 +228,25 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     coop_crystal_rider_active=0;p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
     const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(rider);
     printf("Native Crystal rider decision: stock=%u roster=%u caster=%u rider=%u block=%04x top=%u/%u carry=%u/%u landed=%u retained=%u eligible=%u relativeY=%d..%d original_top=%d delta=%d/%d\n",stock,coop_context.players[0].character,caster,rider,block,coop_crystal_rider_top[0],coop_crystal_rider_top[1],coop_crystal_rider_carry[0],coop_crystal_rider_carry[1],landed,retained,eligible,min_dy,max_dy,coop_crystal_original_top,landed?(int)coop_word(b+5)-(int)start_x:0,landed?(int)coop_word(p+5)-(int)block_x:0);
+    if(!landed || retained<8 || !coop_crystal_rider_top[rider] || !coop_crystal_rider_native.resolved[rider]) {
+      unsigned parent=coop_word(p+0x38);bool valid_parent=parent>=0xd18 && parent<0x10d8 && !((parent-0xd18)%64);
+      printf("Native Crystal retention failure: stock=%u caster=%u rider=%u current=%u anchor=%u worlds=%u completed=%u after_landing=%u block_updates=%u controller_entries=%u/%u controller_ends=%u/%u resolved_carry=%u/%u body=%02x/%02x/%02x HP=%u VY=%d support2B/2C/5E=%02x/%02x/%02x flags30/6E/A3=%02x/%02x/%02x shared1F24/1F2B/1F45/1F63=%02x/%02x/%02x/%02x final_relativeY=%d contact_top=%d resolved_top=%d\n",
+          stock,caster,rider,coop_context.current,coop_context.anchor,coop_crystal_rider_native.worlds,coop_crystal_rider_native.completed,
+          landed?coop_crystal_rider_native.completed-landed_world:0,coop_crystal_rider_native.parent,coop_crystal_rider_native.entries[0],coop_crystal_rider_native.entries[1],
+          coop_crystal_rider_native.controllers[0],coop_crystal_rider_native.controllers[1],coop_crystal_rider_native.resolved[0],coop_crystal_rider_native.resolved[1],
+          b[1],b[2],b[3],b[0x27]&127,(int16_t)coop_word(b+0x1c),b[0x2b],b[0x2c],b[0x5e],b[0x30],b[0x6e],b[0xa3],
+          g_ram[0x1f24],g_ram[0x1f2b],g_ram[0x1f45],g_ram[0x1f63],(int)coop_word(b+8)-(int)coop_word(p+8),coop_crystal_original_contact_top,coop_crystal_original_top);
+      printf("Native Crystal retention block: mode=%02x/%02x/%02x visible=%02x support=%02x VY=%d xy=%u,%u prior=%u,%u link=%04x valid_parent=%u parent_mode=%02x/%02x/%02x parent_HP=%u parent_xy=%u,%u\n",
+          p[1],p[2],p[3],p[0xe],p[0x2c],(int16_t)coop_word(p+0x1c),coop_word(p+5),coop_word(p+8),coop_word(p+0x22),coop_word(p+0x24),parent,valid_parent,
+          valid_parent?g_ram[parent+1]:0,valid_parent?g_ram[parent+2]:0,valid_parent?g_ram[parent+3]:0,valid_parent?(g_ram[parent+0x27]&127):0,
+          valid_parent?coop_word(g_ram+parent+5):0,valid_parent?coop_word(g_ram+parent+8):0);fflush(stdout);
+    }
     if(stock) {
-      check(landed && retained>=8 && coop_crystal_rider_top[0],"original native Crystal support genuinely catches and retains its falling rider");
+      check(landed && retained>=8 && coop_crystal_rider_top[0] && coop_crystal_rider_native.resolved[0],"original native Crystal support genuinely catches and retains its falling rider");
       check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original Crystal support control restores co-op attachment");
     } else {
       check(eligible,"co-op rider genuinely crosses the original support height within its native horizontal footprint");
-      if(!landed || retained<8 || !coop_crystal_rider_top[rider])coop_crystal_rider_missing|=1u<<(coop_context.players[0].character*4+lane-1);
+      if(!landed || retained<8 || !coop_crystal_rider_top[rider] || !coop_crystal_rider_native.resolved[rider])coop_crystal_rider_missing|=1u<<(coop_context.players[0].character*4+lane-1);
       coop_combat_replay("actual frozen enemy support and rider ownership survive rollback");
     }
   }
