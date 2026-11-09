@@ -27,16 +27,17 @@ static bool coop_charged_burner_approach(CpuState *cpu) {
    * Never move that creator/aura before their physics or overwrite a result. */
   if((caller&0x7fffff)!=0x08d7bf || (body[2]!=0x5c && body[2]!=0x5e) ||
       !a[0] || a[1]!=2 || a[10]!=0x17 || a[0x30] || coop_word(a+0x20)!=0xba39 ||
-      !e[0] || e[0x28]!=16 || !coop_word(e+0x20))return false;
+      !e[0] || e[0x28]!=0x16 || !coop_word(e+0x20))return false;
   const uint8_t *eb=rom+0x30000+(coop_word(e+0x20)&32767),*ab=rom+0x30000+(coop_word(a+0x20)&32767);
   int ax=(int)coop_word(a+5)+(a[0x11]&64?-(int8_t)ab[0]:(int8_t)ab[0]),ay=(int)coop_word(a+8)+(int8_t)ab[1];
   int x=ax-(e[0x11]&64?-(int8_t)eb[0]:(int8_t)eb[0]),y=ay-(int8_t)eb[1];
-  printf("Native charged Burner contact entry: stock=%u roster=%u caster=%u world=%u caller=%06x action=%02x/%02x aura=%04x box=%04x target=%04x/%04x response_row=%u target_xy=%u,%u approach=%d,%d\n",
+  printf("Native charged Burner contact entry: stock=%u roster=%u caster=%u world=%u caller=%06x action=%02x/%02x aura=%04x box=%04x target=%04x/%04x response_row=%02x target_xy=%u,%u approach=%d,%d\n",
       stock,coop_context.players[0].character,caster,coop_charged_contact.complete,caller,body[2],body[3],cpu->X,coop_word(a+0x20),
       enemy,coop_word(e+0x20),e[0x28],coop_word(e+5),coop_word(e+8),x,y);
   /* D875..D88B next reads these two actual positions; D8BD..D93A applies
    * exactly the signed offsets above. Change only this existing enemy's XY.
-   * Its row16/class17 response is01 at06:F3A4; native overlap/damage decide. */
+   * Native03:AAE7 installs row0x16;06:F3A4 gives delta0337 and class17
+   * response06. Native overlap/damage decide, without supplying that result. */
   coop_place(e,(unsigned)x,(unsigned)y);return true;
 }
 static bool coop_charged_silk_approach(void) {
