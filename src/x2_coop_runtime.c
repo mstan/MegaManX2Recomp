@@ -505,6 +505,25 @@ static void view_scene_boundary(CpuState *cpu,uint32_t pc) {
   context->anchor=(uint8_t)owner;
   begin_door_scene();
 }
+static void view_beetle_boundary(CpuState *cpu,uint32_t pc) {
+  unsigned d=cpu->D;
+  if(!view_ready() || d<0xd18 || d>=0x10d8 || (d-0xd18)%64 ||
+      !g_ram[d] || g_ram[d+10]!=0x22 || g_ram[d+11])return;
+  if((pc&65535)==0xd181) {
+    /* Native wall-cling admission starts the beetle32 pixels above its
+     * target's camera. Its borrowed body must use that same target's view. */
+    X2CoopView v=X2CoopViewsForPlayer(g_ram,context,context->current,false);
+    cpu->A=(uint16_t)v.y;cpu->_flag_Z=cpu->A==0;cpu->_flag_N=(cpu->A&32768)!=0;
+    cpu_mirrors_to_p(cpu);interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xd184);
+  } else {
+    /* D695 has a private camera cull instead of the common D813 helper.
+     * Its sole caller consumes carry at D1C6. Retain the exact native
+     * rectangle and later authored spawn-range check, admitting either view. */
+    cpu->_flag_C=!X2CoopViewsContains(g_ram,context,word(g_ram+d+5),word(g_ram+d+8),
+        64,320,512,768,X2Display_SimulationMargin(),false);
+    cpu_mirrors_to_p(cpu);
+  }
+}
 static void view_capture_boundary(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   unsigned at=pc&0x7fffff;
@@ -2001,6 +2020,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
     if(!interp_bridge_add_pre_opcode_hook(actor_hooks[i],view_actor_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x08dcdd,view_scene_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08dd02,view_scene_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x07d181,view_beetle_boundary) ||
+     !interp_bridge_add_pre_opcode_hook(0x07d6b3,view_beetle_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x089430,boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x0894c3,boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c690,animation) ||
