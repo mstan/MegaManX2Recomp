@@ -85,6 +85,15 @@ static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
     if(coop_crystal_rider_stock)coop_crystal_original_top=(int)coop_word(g_ram+X2_COOP_BODY+8)-(int)coop_word(g_ram+cpu->D+8);
   }
 }
+static bool coop_crystal_support_settled(const uint8_t *p,unsigned enemy) {
+  /* 01:8EA1 first lands/bounces phase4->6; 8ED8 lands phase6->8.
+   * Phase8 (8EFC) omits D919, so its residual VY is no longer integrated.
+   * Require that native floor transition and a completed stationary update,
+   * rather than trying to retain a rider on the initial falling block. */
+  return p[0] && p[10]==7 && p[1]==8 && p[2]==8 && (p[0x2b]&4) &&
+      coop_word(p+5)==coop_word(p+0x22) && coop_word(p+8)==coop_word(p+0x24) &&
+      coop_word(p+0x38)==enemy && g_ram[enemy] && g_ram[enemy+1]==6;
+}
 static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) {
   check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe) &&
@@ -173,7 +182,9 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     unsigned block=0,emitted=0,reserve=coop_crystal_energy(caster,stock),initial_hp=g_ram[enemy+0x27]&127;
     coop_crystal_fire_stock=stock;coop_crystal_fire_caster=caster;coop_crystal_fire_entries=coop_crystal_fire_allocations=0;coop_crystal_fire_diagnostic=diagnostic;
     if(diagnostic)coop_crystal_fire_state("before-input",0);
-    for(unsigned tick=0;tick<120 && !block;++tick) {
+    unsigned creation_ticks=0;
+    for(;creation_ticks<120 && !block;++creation_ticks) {
+      unsigned tick=creation_ticks;
       coop_hit_frame(enemy,!emitted?SNES_PAD_Y<<(stock?0:caster*12):0,stock,true);
       if(diagnostic && tick<8 && !emitted)coop_crystal_fire_state("after-input",tick);
       for(unsigned i=0;i<9;++i) {
@@ -193,9 +204,17 @@ static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) 
     }
     check(emitted && coop_crystal_energy(caster,stock)<reserve,"real native Fire creates class07 and spends its caster reserve");
     check(block,"real original Crystal contact creates its linked frozen-enemy support without supplied result flags");
+    uint8_t *p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);unsigned settling=0;
+    /* Share the existing120 creation budget. Once frozen, stop aiming or
+     * positioning any projectile; floor contact and the bounce run natively. */
+    while(creation_ticks<120 && p[0] && p[10]==7 && p[1]==8 && !coop_crystal_support_settled(p,enemy)) {
+      frame(0);++creation_ticks;++settling;p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
+    }
+    printf("Native Crystal settled source: stock=%u roster=%u caster=%u creation_ticks=%u neutral_settle=%u mode=%02x/%02x/%02x floor=%02x VY=%d xy=%u,%u prior=%u,%u link=%04x parent_mode=%02x/%02x/%02x\n",
+        stock,coop_context.players[0].character,caster,creation_ticks,settling,p[1],p[2],p[3],p[0x2b],(int16_t)coop_word(p+0x1c),coop_word(p+5),coop_word(p+8),coop_word(p+0x22),coop_word(p+0x24),coop_word(p+0x38),g_ram[enemy+1],g_ram[enemy+2],g_ram[enemy+3]);fflush(stdout);
+    check(coop_crystal_support_settled(p,enemy),"actual native Crystal floor contacts and bounce settle the original linked support before rider approach");
     coop_crystal_approach_protection=false;
     for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x88]&=127;
-    uint8_t *p=stock?g_ram+block:coop_hurt_owned_shot(caster,block);
     unsigned bx=coop_word(p+5),by=coop_word(p+8);
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
       uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
