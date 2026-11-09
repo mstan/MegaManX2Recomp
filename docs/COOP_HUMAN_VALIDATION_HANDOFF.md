@@ -79,7 +79,9 @@ GUI masters. Twenty real native Right inputs per seat move only that seat:
 P1 X128->152 while P2 remains135; P2 X135->159 while P1 remains152, in both
 rosters. The running host identifies the connected DualSense and assigns P2;
 physical presses/reconnect are the first human observations, not an automated
-physical-controller pass.
+physical-controller pass. At the final normal-window startup SDL reports no
+joystick, so wake/connect the DualSense before resuming. Its P2 route is
+reserved; do not represent a disconnected device as a completed physical test.
 
 Native59's six source exports finish child0/two completion markers each. All12
 roster states then actually load, save and round-trip in the frozen GUI: admitted
@@ -91,7 +93,12 @@ that the claw, rising boundary or Chaser interaction has already been reached.
 
 Wind, stun/shock, currents/conveyors, dual captures and unvisited map-wrap
 sources remain explicitly setup-deferred where absent. NAT-014 is limited to
-its actual supplied mechanism; a rising boundary is not wind. Online cards
+its actual supplied mechanism; a rising boundary is not wind. Two additional actual GUI pre-door states also round-trip in both rosters:
+stage5/variant4/checkpoint0, both living at3408/3440,Y447, no Hunter collection
+flags, intro actor or parked seat. Native loader/pre-door positioning and real
+P2 Select rejoin prepare the source; no encounter outcome is supplied.
+
+Online cards
 retain experimental independent cameras and use the real lobby, with actual
 compatible LAN/WAN peers still human prerequisites. Delivery-only criteria stay
 open. Keep individual caveats; neither a prepared card nor one bundle Pass
@@ -508,3 +515,9 @@ replacing an older archive only after verification; keep staging/history out.
 If interrupted, preserve committed coherent changes, exact jobs/results,
 ready-to-test items and residual dependencies. Stop safely on the owner's
 request. Preparing this handoff did not resume the paused previous goal.
+
+Final prepared handoff: selector and first package-controls/x-first test opened
+in a normal1280x720 window with normal audio. Current frame2276 remained stable
+across two read-only observations. All24 scene/roster choices are wired; local
+master states remain intact. Physical wake/input, missing content, actual peers
+and later delivery remain explicitly individual prerequisites/observations.
