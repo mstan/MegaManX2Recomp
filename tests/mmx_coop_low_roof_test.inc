@@ -54,6 +54,33 @@ static void coop_roof_route_position(CpuState *cpu,uint32_t pc) {
 static bool coop_roof_upper_targets(void) {
   return coop_word(g_ram+0x1e7e)==1024 && coop_word(g_ram+0x1e6e)==1280 && coop_word(g_ram+0x1e70)==1408;
 }
+static void coop_roof_approach_region(unsigned caster) {
+  if(coop_roof_upper_targets())return;
+  check(!X2CoopRuntimeAttached(),"the earlier EF6F approach remains an original-only position prerequisite");
+  /* DE9E..DEB7 requests bodyX minus the actual right deadzone; DE7F..DE8F
+   * clips each native camera step by1E64. The initial bounds admit this
+   * target. Add one update for the first completed-controller placement and
+   * one for the newly streamed region's next actor update (CE73 actors run
+   * before CF26's streamer). This is earlier-route preparation, not Dash. */
+  unsigned start=coop_word(g_ram+0x1e5d),zone=coop_word(g_ram+0x1e86),rate=coop_word(g_ram+0x1e64);
+  check(rate && zone<1384,"the actual native camera supplies its positive tracking rate and right deadzone");
+  unsigned target=1384-zone;
+  check(target>=coop_word(g_ram+0x1e66) && target<=coop_word(g_ram+0x1e68),
+      "the earlier region approach's native camera target lies within its untouched current bounds");
+  unsigned distance=start>target?start-target:target-start,budget=(distance+rate-1)/rate+2,step=0;
+  coop_roof_route.y=959;coop_roof_route.active=1;coop_roof_route.placements=0;
+  for(;step<budget && !coop_roof_upper_targets();++step) {
+    check(959<=coop_word(g_ram+0x1e6c)+240,"the fixed earlier-route point stays above the actual native fatal boundary");
+    coop_charged_native_frame(0,8);
+    const uint8_t *b=coop_roof_body(caster,true);
+    check(b[1]==2 && (b[0x27]&127) && b[2]!=0x0c,"source-distance-bounded original camera approach preserves the living controller");
+  }
+  coop_roof_route.active=0;
+  printf("Native roof EF6F approach: roster=%u updates=%u/%u start_cameraX=%u wanted_cameraX=%u distance=%u native_tracking=%u actual_cameraX=%u actual_body=%u,%u targets=%u/%u/%u\n",
+      coop_context.players[0].character,step,budget,start,target,distance,rate,coop_word(g_ram+0x1e5d),
+      coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),coop_word(g_ram+0x1e6e),coop_word(g_ram+0x1e70),coop_word(g_ram+0x1e7e));fflush(stdout);
+  check(coop_roof_upper_targets(),"the finite earlier-route camera approach actually earns EF6F before lower-roof admission starts");
+}
 static void coop_roof_admit(unsigned caster,bool stock) {
   unsigned step=0,y=coop_word(coop_roof_body(caster,stock)+8);
   bool upper=coop_roof_upper_targets(),lower=upper && coop_word(g_ram+0x1e78)==1024,entry=false;
@@ -67,7 +94,11 @@ static void coop_roof_admit(unsigned caster,bool stock) {
      * actual body coordinates, never column destruction. Supply no command,
      * tile, camera, limit, action, velocity, support, HP or result byte. */
     unsigned safe=coop_word(g_ram+0x1e6c)+240;
-    if(!lower || (!entry && safe<1183)) {
+    /* Original E09E..E0B0 clamps bodyX to currentXmax+248; E0B3..E0CC
+     * enforces currentXmin+8. A legal target alone does not admit entry while
+     * the original bounds are still panning. Place once only after it fits. */
+    bool x_admits=1456>=coop_word(g_ram+0x1e66)+8 && 1456<=coop_word(g_ram+0x1e68)+248;
+    if(!lower || (!entry && (safe<1183 || !x_admits))) {
       y=upper && safe>=1136?1136:959;
       check(y<=safe,"position-only route bypass stays above the actual native Ymax-plus256 fatal boundary");
       coop_roof_route.y=y;coop_roof_route.active=1;
@@ -136,6 +167,7 @@ static void coop_low_roof_check(void) {
   unsigned setup_lives=g_ram[0x1fb3];
   for(unsigned seat=0;seat<2;++seat)memcpy(setup_energy[seat],seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
   check(interp_bridge_add_pre_opcode_hook(0x0894c3,coop_roof_route_position),"position-only earlier-route bypass uses the existing completed native controller boundary");
+  check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_item_update_observe),"earlier camera preparation reuses actual native world updates for its source-distance bound");
   /* Prepare once with an explicit earlier-column/shaft ROUTE BYPASS. This
    * claims no destruction or earlier route traversal. Both native region
    * commands, original camera follow and the lower roof stay real. No
@@ -144,7 +176,7 @@ static void coop_low_roof_check(void) {
     coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
   check(X2CoopContextSelect(&coop_context,g_ram,xseat),"roof route prerequisite projects the actual original X");coop_context.anchor=(uint8_t)xseat;
   check(X2CoopRuntimeDetach(),"position-only route bypass and native room commands execute original single-player code");X2CoopControllerSetRoutingEnabled(true);
-  coop_roof_admit(xseat,true);coop_roof_resources(xseat,true,setup_hp,setup_energy,setup_lives);
+  coop_roof_approach_region(xseat);coop_roof_admit(xseat,true);coop_roof_resources(xseat,true,setup_hp,setup_energy,setup_lives);
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"actual original lower-room source restores co-op attachment");
   uint8_t *other=coop_hurt_body(xseat^1);coop_place(other,1456,1183);other[4]=other[7]=0;
   memcpy(other+0x22,other+5,2);memcpy(other+0x24,other+8,2);
