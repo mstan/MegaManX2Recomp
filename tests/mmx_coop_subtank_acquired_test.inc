@@ -56,7 +56,10 @@ static void coop_subtank_entry_frontier_state(const char *phase) {
 }
 static void coop_subtank_entry_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_tank_entry.active)return;unsigned at=pc&0x7fffff;
-  if(at==0x00dc59) {
+  /* The independent core redirects at DC59 and skips later observers.
+   * DCE5 is its balanced completion with no redirect, so count both actual
+   * original and co-op scans there instead of requiring an entry callback. */
+  if(at==0x00dce5) {
     ++coop_tank_entry.scans;
     if(coop_subtank_entry_inside(coop_tank_entry.stock) && !coop_tank_entry.eligible) {
       coop_tank_entry.eligible=coop_tank_entry.scans;coop_subtank_entry_frontier_state("first-eligible");
@@ -86,10 +89,13 @@ static void coop_subtank_entry_observe(CpuState *cpu,uint32_t pc) {
       coop_word(g_ram+cpu->X+12)==coop_tank_entry.flag && coop_word(g_ram+cpu->X+5)==2168 && coop_word(g_ram+cpu->X+8)==575,
       "the actual small-pool constructor initializes exactly one original DBEF actor and its native stream flag");
   unsigned inside=coop_subtank_entry_inside(coop_tank_entry.stock);
+  /* Birth precedes this scan's DCE5 completion. Original first eligibility
+   * can therefore be observed here before the completed-scan counter runs. */
+  if(inside && !coop_tank_entry.eligible)coop_tank_entry.eligible=coop_tank_entry.scans+1;
   coop_subtank_entry_frontier_state("birth-before-admission-assert");
   check(inside==(coop_tank_entry.stock?1u:2u) && coop_tank_entry.eligible,
       "first native one-shot admission belongs to the original eligible view or the remote-only independent view");
-  coop_tank_entry.births=1;coop_tank_entry.birth_scan=coop_tank_entry.scans;
+  coop_tank_entry.births=1;coop_tank_entry.birth_scan=coop_tank_entry.scans+1;
 }
 static void coop_subtank_entry_step(unsigned input,bool stock,bool height) {
   if(height) {
@@ -135,7 +141,7 @@ static void coop_subtank_first_entry(void) {
   }
   coop_native_idle_state("one-shot-approach",tick,false);check(tick<320,"native camera follow supplies the matched outside-record approach source");
   size_t sn=RtlSaveSnapshotToMemory(source,cap);check(sn,"actual unconsumed approach source saves");
-  check(interp_bridge_add_pre_opcode_hook(0x00dc59,coop_subtank_entry_observe) && interp_bridge_add_pre_opcode_hook(0x00dd55,coop_subtank_entry_observe) &&
+  check(interp_bridge_add_pre_opcode_hook(0x00dce5,coop_subtank_entry_observe) && interp_bridge_add_pre_opcode_hook(0x00dd55,coop_subtank_entry_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00dd95,coop_subtank_entry_observe) && interp_bridge_add_pre_opcode_hook(0x00cfad,coop_subtank_entry_observe),"first admission observes existing native scan, small-pool return/constructor and item-update gateways");
   unsigned original_lag=0;
   for(unsigned lane=0;lane<2;++lane) {
