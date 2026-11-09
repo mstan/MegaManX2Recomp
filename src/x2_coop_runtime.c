@@ -499,9 +499,10 @@ static void view_scene_boundary(CpuState *cpu,uint32_t pc) {
   for(unsigned i=0;i<4;++i)targets[i]=word(g_ram+addresses[i]);
   context->anchor=(uint8_t)prior;
   X2CoopViewsAdoptPlayer(g_ram,context,owner,false);
-  /* Admission has already authored the encounter's new target limits.
-   * Adopt the entrant's current camera/history, preserving those writes. */
-  for(unsigned i=0;i<4;++i)putword(g_ram+addresses[i],targets[i]);
+  /* Class12 has already authored its new encounter targets at C3B7..C3CC.
+   * Class29 has no such write: retain the entrant's own region limits so
+   * the camera cannot pan back toward the distant former anchor. */
+  if(g_ram[d+10]==0x12)for(unsigned i=0;i<4;++i)putword(g_ram+addresses[i],targets[i]);
   context->anchor=(uint8_t)owner;
   begin_door_scene();
 }
