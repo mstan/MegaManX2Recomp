@@ -353,10 +353,10 @@ static void coop_view_resource_reference(CoopNativeViewPicture *out,unsigned sam
     }
     if(colors && !central) {
       coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,1,NULL,NULL,buffer,unchanged);
-      const Ppu *bg2=&copy;
+      const Ppu *bg2_ppu=&copy;
       unsigned pixel=copy.bgBuffers[0].data[kPpuExtraLeftRight+128],index=pixel&255;
       printf("Native animation current BG2 source: stationary=%u sample=%u pixel=128,223 layer=%u CGRAM=%u color=%04x RGB=%06x tilebase=%04x tilemap=%04x\n",
-          stationary,sample,(pixel>>8)&15,index,copy.cgram[index],unchanged[223*256+128]&0xffffff,PPU_bgTileAdr(bg2,1),PPU_bgTilemapAdr(bg2,1));
+          stationary,sample,(pixel>>8)&15,index,copy.cgram[index],unchanged[223*256+128]&0xffffff,PPU_bgTileAdr(bg2_ppu,1),PPU_bgTilemapAdr(bg2_ppu,1));
       coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,1,NULL,colors,buffer,different);
       unsigned bg2=0;for(unsigned y=48;y<192;++y)for(unsigned x=32;x<224;++x)bg2+=(unchanged[y*256+x]&0xffffff)!=(different[y*256+x]&0xffffff);
       printf("Native animation sensitivity layer: stationary=%u sample=%u BG1_full=%u BG1_mask=%u BG2_mask=%u frame=05:%04x other=05:%04x\n",
