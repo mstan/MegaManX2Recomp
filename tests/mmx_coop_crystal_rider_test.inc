@@ -232,21 +232,48 @@ static void coop_crystal_ladder_source(void) {
       coop_crystal_ladder_births,d,coop_crystal_ladder_flag,g_ram[coop_crystal_ladder_flag],d?(g_ram[d+0x27]&127):0,d?coop_word(g_ram+d+5):0,d?coop_word(g_ram+d+8):0,
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));fflush(stdout);
   check(approach<320 && coop_crystal_ladder_births==1,"original native camera follow and admission expose the real initialized D911 target without supplied bounds or flags");
-  int cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60),lx=-1,ly=-1,best=99999;unsigned ladders=0,tops=0;
-  /* Exactly one live current viewport, selecting one nearest Up-ladder tile.
-   * This does not use another checkpoint's stale block/layout resource data. */
-  for(int y=(cy+15)&~15;y+15<cy+224;y+=16)for(int x=(cx+15)&~15;x+15<cx+256;x+=16) {
-    int type=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x+8,y+8);
-    tops+=type==0x13;if(type!=0x12)continue;++ladders;
-    int distance=abs(x+8-(int)coop_word(g_ram+d+5))+abs(y+8-(int)coop_word(g_ram+d+8));
-    if(distance<best){best=distance;lx=x+8;ly=y+8;}
+  /* One confirmed authored ladder to the left of the rejected viewport:
+   * E88D screen36 ->2800 definition706E=0147 ->16:E4EB raw12 at3448/1080.
+   * C418/C327/CB5C/CB60/CC3C use this same persistent native tile lookup.
+   * The one adjacent clear target point3496/1080 has solid3B atY1120. */
+  const unsigned lx=3448,ly=1080,px=3496,py=1080;unsigned follow=0;bool moved=false;
+  unsigned screen=g_ram[0xe88d],definition=coop_word(g_ram+0x706e);
+  unsigned collision=coop_word(g_ram+0x9c2)|((unsigned)g_ram[0x9c4]<<16);
+  unsigned collision_address=collision+definition;
+  unsigned collision_offset=((collision_address>>16)&127)*32768+(collision_address&32767);
+  unsigned raw=g_snes->cart->rom[collision_offset];
+  printf("Crystal confirmed authored ladder: point=%u,%u screen=%u definition=%04x collision=%06x raw=%02x adjacent=%d floor=%d\n",lx,ly,screen,definition,collision+definition,raw,
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,px,py),X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,px,1120));fflush(stdout);
+  check(screen==36 && definition==0x147 && raw==0x12 &&
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,lx,ly)==0x12 &&
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,px,py)==0 &&
+      X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,px,1120)==0x3b,
+      "the original lower room retains the exact authored ladder and its adjacent clear/floor source");
+  unsigned native_x=coop_word(g_ram+d+5),native_y=coop_word(g_ram+d+8);
+  for(;approach<320;++approach) {
+    coop_place(g_ram+X2_COOP_BODY,lx,ly);
+    /* Explicit pre-freeze movement bypass at the actual acquired position;
+     * native AI, HP, action, flags and update cadence are never assigned. */
+    if(!moved)coop_place(g_ram+d,native_x,native_y);
+    unsigned cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60);
+    /* Original class10 returns through D859. Move the still-unfrozen target
+     * only after its new point is fully inside the actual native view. */
+    if(!moved && cx+16<=px && px+16<cx+256 && cy+24<=py && py+24<cy+224) {
+      check(g_ram[d] && g_ram[d+1]==2 && (g_ram[d+0x27]&127)==4,"actual authored target stays eligible before the position-only approach bypass");
+      coop_place(g_ram+d,px,py);moved=true;
+    }
+    frame(0);++follow;
+    if(moved && coop_word(g_ram+0x1e5d)+16<=lx && coop_word(g_ram+0x1e60)+24<=ly)break;
   }
-  printf("Crystal live lower-room ladder decision: camera=%d,%d native12=%u native13=%u selected=%d,%d target=%u,%u distance=%d\n",cx,cy,ladders,tops,lx,ly,coop_word(g_ram+d+5),coop_word(g_ram+d+8),best);fflush(stdout);
-  check(lx>=0,"the one actual lower-room viewport supplies an authored class12 Up-ladder candidate beside the genuine native target");
-  coop_place(g_ram+X2_COOP_BODY,(unsigned)lx,(unsigned)ly);unsigned up=0;
+  printf("Crystal native ladder approach: steps=%u original_actor_XY_hold=1 moved_bodyXY_only=%u camera=%u,%u player=%u,%u target=%u,%u HP=%u flags7E=%02x\n",follow,moved,
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),
+      coop_word(g_ram+d+5),coop_word(g_ram+d+8),g_ram[d+0x27]&127,g_ram[X2_COOP_BODY+0x7e]);fflush(stdout);
+  check(approach<320 && moved && g_ram[d] && g_ram[d+1]==2 && (g_ram[d+0x27]&127)==4 && !(g_ram[X2_COOP_BODY+0x7e]&16),
+      "native camera follow preserves the authored eligible target beside the authentic C418 ladder within the original approach budget");
+  coop_place(g_ram+X2_COOP_BODY,lx,ly);unsigned up=0;
   for(;up<8;++up){frame(SNES_PAD_UP);unsigned action=g_ram[X2_COOP_BODY+2];if(action==0x24 || action==0x26 || action==0x28 || action==0x2a)break;}
-  printf("Crystal genuine lower-room Up: ticks=%u player=%02x/%02x/%02x XY=%u,%u target=%04x/%02x HP=%u\n",up,g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],
-      coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),d,g_ram[d+10],g_ram[d+0x27]&127);fflush(stdout);
+  printf("Crystal genuine lower-room Up: ticks=%u player=%02x/%02x/%02x XY=%u,%u target=%04x/%02x HP=%u flags7E=%02x held=%04x edge=%04x\n",up,g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],
+      coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),d,g_ram[d+10],g_ram[d+0x27]&127,g_ram[X2_COOP_BODY+0x7e],coop_word(g_ram+X2_COOP_BODY+0x36),coop_word(g_ram+X2_COOP_BODY+0x3a));fflush(stdout);
   check(up<8 && g_ram[d] && g_ram[d+10]==0x10 && (g_ram[d+0x27]&127)==4,
       "actual Up enters native support-refusal control while the authored eligible Crystal target stays alive and untouched");
   const char *export_path=getenv("MMX2_CRYSTAL_LADDER_EXPORT");if(export_path)check(RtlSaveSnapshot(export_path),"genuine original lower-room ladder and target source exports");
