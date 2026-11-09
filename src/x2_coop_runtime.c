@@ -86,10 +86,10 @@ static bool private_dash(unsigned d,const uint8_t *body) {
 }
 static bool weapon_auxiliary(unsigned d,const uint8_t *body) {
   if(d<0xb48 || d>=0xcc8 || (d-0xb48)%32)return false;
-  /* Native auxiliary dispatch F9EA:03->01849D (Chain47),05->018539
+  /* Native auxiliary dispatch F9EA:02->01844B (Slicer41),03->01849D (Chain47),05->018539
    * (Buster54 history),07->018589 (Wheel46). Other auxiliary resources,
    * including armor, charge particles and debris, retain native VRAM. */
-  return (body[10]==3 && body[0x16]==0x47) ||
+  return (body[10]==2 && body[0x16]==0x41) || (body[10]==3 && body[0x16]==0x47) ||
       (body[10]==5 && body[0x16]==0x54) || (body[10]==7 && body[0x16]==0x46);
 }
 bool X2CoopRuntimePrivateDraw(const X2CoopWorldDraw *draw) {
