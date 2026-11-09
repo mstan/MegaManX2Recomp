@@ -479,6 +479,32 @@ static void view_actor_boundary(CpuState *cpu,uint32_t pc) {
   view_actor=(ViewActor){.slot=(uint16_t)d,.s=cpu->S,.active=1,.anchor=context->anchor};
   if(!select_player(seat))abort();context->anchor=(uint8_t)seat;
 }
+static void view_scene_boundary(CpuState *cpu,uint32_t pc) {
+  if(!running() || !X2CoopViewsIndependent() || life.menu_owner)return;
+  unsigned d=cpu->D,at=pc&65535;
+  if(d<0xd18 || d>=0x10d8 || (d-0xd18)%64 || !g_ram[d] || g_ram[d+11] ||
+      (g_ram[d+10]!=0x12 && g_ram[d+10]!=0x29))return;
+  /* These original world actors own a camera/standing script: class12
+   * starts it at01:C3D5, class29 at07:D93D. DD02 is their actual release;
+   * a nearest-seat AI projection cannot restore another player in between. */
+  if(at==0xdd02) {
+    if(life.scene && !(life.scene&(16|32|64)))life.scene|=128;
+    return;
+  }
+  if(life.scene || context->players[context->current^1].status!=X2_COOP_ALIVE)return;
+  if(controller.pass || terrain.pass || objects.pass || contact.pass || draw.pass ||
+      solid.pass || item.active || captor.active)abort();
+  unsigned owner=context->current,prior=view_actor.active?view_actor.anchor:context->anchor;
+  unsigned targets[4];static const unsigned addresses[]={0x1e6e,0x1e70,0x1e78,0x1e7e};
+  for(unsigned i=0;i<4;++i)targets[i]=word(g_ram+addresses[i]);
+  context->anchor=(uint8_t)prior;
+  X2CoopViewsAdoptPlayer(g_ram,context,owner,false);
+  /* Admission has already authored the encounter's new target limits.
+   * Adopt the entrant's current camera/history, preserving those writes. */
+  for(unsigned i=0;i<4;++i)putword(g_ram+addresses[i],targets[i]);
+  context->anchor=(uint8_t)owner;
+  begin_door_scene();
+}
 static void view_capture_boundary(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   unsigned at=pc&0x7fffff;
@@ -1973,6 +1999,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   const unsigned actor_hooks[]={0x00d1cd,0x00d1d0,0x00d1f1,0x00d1f4,0x00d166,0x00d169,0x00d18e,0x00d191};
   for(unsigned i=0;i<sizeof(actor_hooks)/sizeof(actor_hooks[0]);++i)
     if(!interp_bridge_add_pre_opcode_hook(actor_hooks[i],view_actor_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x08dcdd,view_scene_boundary) ||
+     !interp_bridge_add_pre_opcode_hook(0x08dd02,view_scene_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x089430,boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x0894c3,boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c690,animation) ||
