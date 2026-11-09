@@ -60,7 +60,37 @@ Read these existing records rather than rebuilding the inventory:
   delegation paragraph and full-release endpoint are superseded here; use the
   current item ledger and the explicit authorization below.
 
-## Current follow-up checkpoint (E195)
+## Current follow-up checkpoint (E196)
+
+Use targeted co-op smoke sessions to find obvious bugs before an actual local
+or online two-player handoff. Actual netplay validation is deferred for this
+round; retain the feature and independent-camera scope, without claiming a
+peer-play result. The passed combined-combat observation is preserved.
+
+The moving west-background strip and living-survivor white fade are repaired
+and qualified. Production79c01377bb69d2f9bf499bcd048c13b856e11fb9, engine4237;
+GUI SHA256d1ac163dd8191f453adf04eff5461aa7dc808bff90cece72c046b2d4698bd173.
+The verified21-entry private QA archive SHA256 is
+8d2af9d426923bd1ae8cbdae8d1603dedaead328e0e5baf758db4bd669621acd.
+Native regression testa6597b0 additionally repairs its obsolete serialized-view
+observer; production format remains X2RS23/X2CC11, with unchanged state sizes.
+
+The current guide offers two local smoke sessions: move/fight with both heroes
+while the camera scrolls, and play the boss encounter through one-survivor and
+full-team retry behavior. Both current-GUI masters actually save/load with two
+healthy idle unprotected heroes; all four real boss cannons remain intact.
+Only explicit Start/Restart changes the owned game. No live owner game is
+restarted during preparation; normal window/audio and saved settings remain.
+
+Both-roster matched movement images preserve the native center/unaffected
+margins and all WRAM; only the22-pixel parallax strip changes. Actual GUI
+one-survivor progression keeps normal colors/control/countdown; twelve native
+contact-death cases retain the palette guard, native full-team fade/bursts,
+one-life retry and current rollback. See E196 in COOP_BURNDOWN.md. LIF-011 was
+reopened for the concrete failure and requalifies; current247PASS/7I/30U=37open.
+General session labels do not close unvisited mechanics or final release gates.
+
+## Earlier follow-up checkpoint (E195)
 
 Current ledger is247PASS/7I/30U=37open. The completed current-GUI physical
 disconnect/reconnect/released-input checks in both roster roles complete
