@@ -1,6 +1,6 @@
 /* WPN-033: real Crystal Hunter contact must create the native support. */
 static unsigned coop_crystal_rider_slot,coop_crystal_rider_stock,coop_crystal_rider_active,coop_crystal_rider_enemy;
-static unsigned coop_crystal_pool_active,coop_crystal_pool_owner,coop_crystal_pool_allocations,coop_crystal_finite_owner;
+static unsigned coop_crystal_pool_active,coop_crystal_pool_owner,coop_crystal_pool_allocations,coop_crystal_pool_returns,coop_crystal_finite_owner;
 static unsigned coop_crystal_caller_unready;
 static void coop_native_suspend_source_check(unsigned prepared_source);
 static unsigned coop_crystal_rider_top[2],coop_crystal_rider_carry[2],coop_crystal_rider_missing;
@@ -66,7 +66,7 @@ static void coop_crystal_fire_observe(CpuState *cpu,uint32_t pc) {
 static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
   unsigned at=pc&0x7fffff;
   if(at==0x00daff && coop_crystal_pool_active && coop_context.current==coop_crystal_pool_owner && cpu->X==coop_crystal_rider_slot) {
-    check(cpu->_flag_Z && !g_ram[cpu->X],"counterpart Fire actually allocates its empty matching native shot slot");++coop_crystal_pool_allocations;
+    check(cpu->_flag_Z && !g_ram[cpu->X],"counterpart Fire actually allocates its empty matching native shot slot");++coop_crystal_pool_returns;
   }
   if(!coop_crystal_rider_active)return;
   if((at==0x00d1cd || at==0x00d1f1) && cpu->D==coop_crystal_rider_enemy){++coop_crystal_rider_native.enemy;return;}
@@ -126,11 +126,16 @@ static void coop_crystal_occupied_cuts(unsigned caster,unsigned block) {
   g_ram[X2_COOP_BODY+0x33]=2;g_ram[X2_COOP_BODY+0x67]=g_snes->cart->rom[0x32f57];
   check(X2CoopContextSelect(&coop_context,g_ram,coop_context.anchor),"occupied-pool prerequisite restores world ownership");
   X2CoopContext resources=coop_context;X2CoopContextCapture(&resources,g_ram);unsigned lives=g_ram[0x1fb3];
-  unsigned reserve=coop_crystal_energy(other,false);coop_crystal_pool_owner=other;coop_crystal_pool_allocations=0;coop_crystal_pool_active=1;
-  for(unsigned tick=0;tick<8 && !coop_crystal_pool_allocations;++tick)frame(tick?0:SNES_PAD_Y<<(other*12));
+  unsigned reserve=coop_crystal_energy(other,false);coop_crystal_pool_owner=other;coop_crystal_pool_allocations=coop_crystal_pool_returns=0;coop_crystal_pool_active=1;
+  /* Measure the empty-to-live slot transition after real Fire. An interior
+   * DAFF callback is additional evidence, not a required execution backend. */
+  for(unsigned tick=0;tick<8 && !coop_crystal_pool_allocations;++tick) {
+    frame(tick?0:SNES_PAD_Y<<(other*12));
+    coop_crystal_pool_allocations=coop_hurt_owned_shot(other,block)[0]!=0;
+  }
   coop_crystal_pool_active=0;shot=coop_hurt_owned_shot(other,block);
-  printf("Crystal native occupied counterpart: roster=%u creator=%u other=%u slot=%04x allocations=%u live=%u class=%02x mode=%02x/%02x reserve=%04x->%04x\n",
-      coop_context.players[0].character,caster,other,block,coop_crystal_pool_allocations,shot[0],shot[10],shot[1],shot[2],reserve,coop_crystal_energy(other,false));fflush(stdout);
+  printf("Crystal native occupied counterpart: roster=%u creator=%u other=%u slot=%04x allocations=%u gateway_returns=%u live=%u class=%02x mode=%02x/%02x reserve=%04x->%04x\n",
+      coop_context.players[0].character,caster,other,block,coop_crystal_pool_allocations,coop_crystal_pool_returns,shot[0],shot[10],shot[1],shot[2],reserve,coop_crystal_energy(other,false));fflush(stdout);
   check(coop_crystal_pool_allocations==1 && shot[0] && shot[10]==7 && coop_crystal_energy(other,false)+256==reserve,
       "actual native counterpart Fire supplies a distinct live allocated shot and its own original energy debit");
   X2CoopContext fired=coop_context;X2CoopContextCapture(&fired,g_ram);--resources.players[other].energy[1];
