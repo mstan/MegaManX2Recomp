@@ -9680,3 +9680,96 @@ Both cancel0 rosters genuinely refuse R16->16 before that divergence. Native
 BECC..BEF2's refusal path is independent of facing/position; retained E162/E102
 art/movement controls remain accepted. No full cancel0 pass is inferred and
 Burner's separate damage prerequisite is still unqualified.
+
+## E185: Native one-shot timing closes; owned Crystal helper gates qualify
+
+NET-026 I->PASS. Current240PASS/10I/34U=44open,284active and64historicalOUT.
+Native52/source739914e5b3e773193cd633396cb26601bd78fda4/engine4237fa3790816d498d1759a7dc73c016c3b155de,
+frozen `mmx_repair_batch52_739914e.exe`, SHA256
+bd4f0f03a805abebd0cf24101e92bb648039ce2d5d0d224690b08b7c4f764f12.
+Production sources75a40a69c41040be931b8c73afffbdcd98297293dd0eafc38e31edf4e223747a;
+assets5670ff4020763a3e6464d3fda02b5522df2286e1843a3be77a29f472a0b3c160;
+context2790/runtime318583/CPU72/qualification24ae689d, X2RS23/X2CC11.
+
+`batch52-oneshot-entry` and `batch52-independent-visits` finish child0 with
+two completion markers and complete fresh/reset/plugin/offline-cleanup/resume
+tails. Both original and remote-only independent unconsumed DBEF lanes admit
+at scan90/first-eligible90/tick74/lag0, one actual DD55 return and1518 birth,
+matching record/flagFAC0=01. Sixteen actual earlier negative scans,24 native
+once-per-scan item updates, private HP/all meters/lives and rollback pass in
+both rosters. E180/native43 collected award/ownership/reentry is reused; it
+remains a separate already-qualified subcase, not first-admission evidence.
+
+Native50 at1739681 instead measured original90 versus remote116, lag26.
+DC86..DC9D/DCF2..DCF4 admits whole scripted columns: DBEFX2168's column2144
+enters at camera1888, before its exact pixel. Production73c3d35 expresses
+those inclusive scripted columns through the existing half-open view test.
+The broader preliminaryee40cd9 also quantized retrying hostiles; native51
+then admitted D646 before its live-cull rectangle, retired it while retaining
+its visit, and rejected subsequent approach. That regression is repaired by
+retaining the previously qualified retry-actor rectangle. Native52 again
+qualifies genuine original-hit D646 births, living departure/reentry, actual
+Buster retirement, gap/culling and reentry in both rosters; independent cull
+calls298/275 have one actual outside return and zero bad results. No visit,
+collection, actor, camera-limit or award result is supplied.
+
+The owned Crystal repair4dfeb38 and correctionsd434fb2/dc81999 are now
+integrated as8e6e086/a0a0c71/72d7a04. Native52`batch52-crystal-finite`
+finishes child0/two markers/full tails, support failure mask00. Actual native
+freeze/settle and original/creator/noncreator controls, simultaneous riders,
+retained grounded idle/zeroVY and original Zero idle-graph pose/timer, living
+nonrider exclusion, once-per-world block/shared-parent updates, private HP/
+all18 energy bytes/lives and canonical rollback pass in both rosters.
+Actual counterpart Fire changes its matching empty10D8 slot to a distinct
+live class07 and debits1C00->1B00; the optional interiorDAFF callback is1/0
+by roster, not a required allocation backend. No live-slot/result is seeded.
+
+Four actual pending-frame cuts reach CC7F/pass2 and CD2E/pass2, one of each
+per roster. Snapshot/rollback, complete canonical/picture future, actual
+prefix+resumed PCM, both logical576-byte shot pools and the raw borrowed
+slot remain exact. Real90-Select withdrawal removes the other rider while
+the original frozen support stays alive; its body/contact/carry remain
+unchanged afterward. Native8F77 caller-refusal remains unverified: retained
+support points393,904 and350,840 contain no real class12 ladder. WPN-033
+stays I; a native checkpoint3/D911 lower-room candidate is prepared rather
+than supplying a ladder action or claiming nonapplicability. Native51's
+counterpart failure had an actual live class07/debit but no interiorDAFF
+observer return; db895c6 measures the actual empty-to-live Fire result and
+retains the callback separately. The unchanged owned-runtime portion also
+passes the native51 default combined local co-op regression job, child0/two
+markers/full tails; the scripted-frontier correction is separately qualified
+by the actual native52 entry/visit jobs above.
+
+Native50`resource-spans` and`chr-spans` both finish child0/two markers/full
+tails at1739681, frozen SHA256
+5be3ac9e0e764450e5e52be17928bebc8ae5e84242e0c66c160b6bf4a5c4f2c0.
+Original real palette1->0 and both native animated seven-color frames are
+source-qualified; separate original CHR0->1 changes2163/2208 words and
+completes the actual4416-byte upload. Large opposite-span BG1 pixel equality,
+private resources, canonical rendering purity and24-update futures/both
+pictures/history pass in both rosters. However the compared pixels have no
+positive dependency on those changed resources. NET-030 therefore stays I.
+Native52 adds only an original scratch-redraw sensitivity control using
+copied PPU/DMA, actual pre/post CHR words and actually presented animation
+colors inside the existing comparison masks. Source/pixel passes are not
+inflated into full resource-binding acceptance.
+
+Native51 low-roof source fails its original assertion that one Wheel clears
+all five column rows. E149 already proves the actual one-Wheel result is
+three rows/six cells across both columns. The next bounded setup uses a
+subsequent real cast from the genuinely exposed lower native floor, retaining
+one-unit debits, exact native descriptor increments, retirement and actual
+room-limit commands. No roof/terrain/camera/action result is supplied. Native50
+SPC diagnostics prove cursor progress across genuine instrument uploads;
+Serges's native music1B declares exactly3E00 source bytes. The native52
+machine-only prerequisite drains that exact transaction with strict source
+progress and a source-byte bound, preserving the ordinary16-hardware guard
+and512/128 actual-world budgets. These original prerequisites and the new
+ladder/resource decisions remain pending; they grant no additional passes.
+
+Native51/52 EXEs, raw jobs/results/logs and finite PCM/state evidence remain
+in the existing owned QA folders; new bounded build temps live under
+build-coop-title/temp-batch51-* and temp-batch52-*; the default co-op local
+profile temp is build-coop-checks/temp-native51-core. Wrapper-created profiles
+are cleaned. Retain needed evidence and clean disposable temps at handoff.
+No final staged package, owner selector/controller handoff or release is claimed.
