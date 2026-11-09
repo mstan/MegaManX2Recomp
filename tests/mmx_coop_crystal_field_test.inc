@@ -1,6 +1,9 @@
 /* WPN-006: class10 owns a native BG1 HDMA field, not OBJ growth/flight.
  * Reuse the qualified Crystal charge source below; no new scene or emitter. */
-enum { COOP_CRYSTAL_FIELD_LIMIT=512,COOP_CRYSTAL_FIELD_PIXELS=256*224 };
+/* Raster3C=B4 runs before the qualified181-frame shared hold releases.
+ * 9EAE then loads F0;98D6..98EB's80/01 slow mask admits every other world.
+ * Include its240 updates, next mode0C cleanup and four boundary slots. */
+enum { COOP_CRYSTAL_FIELD_LIMIT=4+0xb4+2*(0xf0+1),COOP_CRYSTAL_FIELD_PIXELS=256*224 };
 typedef struct CoopCrystalFieldSample {
   uint8_t shots[9][32],globals[30],tables[0x3c0];
   uint16_t colors[128];
@@ -8,14 +11,22 @@ typedef struct CoopCrystalFieldSample {
 } CoopCrystalFieldSample;
 static void coop_crystal_field_picture(uint32_t *pixels);
 static bool coop_crystal_field_observing,coop_crystal_field_stock;
+static bool coop_crystal_field_r_pending;
 static unsigned coop_crystal_field_owner,coop_crystal_field_r_reads,coop_crystal_field_r_tick;
 static unsigned coop_crystal_field_cost[9];
 static void coop_crystal_field_r_observe(CpuState *cpu,uint32_t pc) {
-  (void)pc;
-  if(coop_crystal_field_observing && cpu->D==X2_COOP_BODY &&
-      (coop_crystal_field_stock || coop_context.current==coop_crystal_field_owner) &&
-      (coop_word(g_ram+X2_COOP_BODY+0x3a)&0x10) && g_ram[0x1f45] &&
-      !g_ram[0x1f2b] && !g_ram[0x1f4f])++coop_crystal_field_r_reads;
+  if(!coop_crystal_field_observing || cpu->D!=X2_COOP_BODY ||
+      (!coop_crystal_field_stock && coop_context.current!=coop_crystal_field_owner))return;
+  const uint8_t *b=g_ram+X2_COOP_BODY;
+  bool active=g_ram[0x1f45] && !g_ram[0x1f2b] && !g_ram[0x1f4f];
+  if((pc&65535)==0x9430) {
+    coop_crystal_field_r_pending=active && (coop_word(b+0x3a)&0x10) && b[0x33]==2;return;
+  }
+  if(coop_crystal_field_r_pending) {
+    check(active && (coop_word(b+0x3a)&0x10) && b[0x33]==2,
+        "actual native controller reads active R and retains Crystal through its field refusal");
+    ++coop_crystal_field_r_reads;coop_crystal_field_r_pending=false;
+  }
 }
 static const uint8_t *coop_crystal_field_body(unsigned owner,bool stock) {
   return stock?g_ram+X2_COOP_BODY:coop_hurt_body(owner);
@@ -56,14 +67,16 @@ static void coop_crystal_field_lane(CoopCrystalFieldSample *reference,unsigned *
     const uint8_t *e=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
     for(unsigned i=0;i<9;++i)energy[seat][i]=(uint16_t)(coop_word(e+i*2)&0x3fff);
   }
-  coop_crystal_field_stock=stock;coop_crystal_field_owner=owner;coop_crystal_field_r_reads=0;coop_crystal_field_observing=true;
+  coop_crystal_field_stock=stock;coop_crystal_field_owner=owner;coop_crystal_field_r_reads=0;coop_crystal_field_r_pending=false;coop_crystal_field_observing=true;
   if(stock)coop_crystal_field_r_tick=~0u;
   unsigned seen=0,active=0,raster=0,geometry=0,retired=0,mismatches=0,first_bad=~0u,frames=0,live_frames=0,non_attacking=0;
   bool active_replay=false;
   for(;frames<COOP_CRYSTAL_FIELD_LIMIT;++frames) {
     unsigned mode=0,live=coop_crystal_field_live(owner,stock,&mode);
     if(stock && coop_crystal_field_r_tick==~0u && live==1 && mode==4 && !g_ram[0x1f2b] && !g_ram[0x1f4f])coop_crystal_field_r_tick=frames;
-    frame(frames==coop_crystal_field_r_tick?SNES_PAD_R<<((stock?0:owner)*12):0);
+    /* The first mode4 hardware frame can be a native slow-mask skip. Hold
+     * the real button only until an actual controller completes its R read. */
+    frame(frames>=coop_crystal_field_r_tick && !coop_crystal_field_r_reads?SNES_PAD_R<<((stock?0:owner)*12):0);
     live=coop_crystal_field_live(owner,stock,&mode);seen|=live!=0;active+=mode==2 && live==1;
     check(live<=1,"one charged Crystal cast occupies one finite native field controller");
     live_frames+=live;
@@ -90,6 +103,11 @@ static void coop_crystal_field_lane(CoopCrystalFieldSample *reference,unsigned *
   coop_crystal_field_observing=false;
   printf("Native charged Crystal field: roster=%u stock=%u owner=%u frames=%u active=%u raster=%u changed_BG1=%u R_tick=%u actual_R_reads=%u retired=%u mismatches=%u first=%u\n",
       coop_context.players[0].character,stock,owner,frames,active,raster,geometry,coop_crystal_field_r_tick,coop_crystal_field_r_reads,retired,mismatches,first_bad);
+  unsigned final_mode=0,final_timer=0;
+  for(unsigned i=0;i<9;++i){const uint8_t *p=coop_crystal_field_slot(owner,stock,i);if(p[0] && p[10]==0x10){final_mode=p[1];final_timer=p[0x3c];}}
+  const uint8_t *final_body=coop_crystal_field_body(owner,stock);
+  printf("Native Crystal final field state: roster=%u stock=%u mode=%02x counter3C=%02x slow=%02x/%02x selected=%u held=%04x edge=%04x\n",
+      coop_context.players[0].character,stock,final_mode,final_timer,g_ram[0x1f32],g_ram[0x1f33],final_body[0x33],coop_word(final_body+0x36),coop_word(final_body+0x3a));
   check(seen && active && raster && geometry && retired && coop_crystal_field_r_reads,
       "actual original field supplies native raster geometry, a controller-read active R refusal and full natural retirement");
   check(live_frames && non_attacking==live_frames,"the native field retains its source-defined non-attacking scan filter throughout allocation");
@@ -108,5 +126,20 @@ static void coop_crystal_field_lane(CoopCrystalFieldSample *reference,unsigned *
   check(g_ram[0x1fb3]==lives,"charged Crystal retains shared team lives");
   if(stock){check(coop_crystal_field_cost[0]>0,"actual original charged field spends its native Crystal reserve");*reference_frames=frames;}
   else {check(frames==*reference_frames && !mismatches && active_replay,"co-op field matches every original descriptor, HDMA table, BG palette and native BG1 picture through retirement");coop_combat_replay("naturally retired Crystal field and private resources survive rollback");}
+  frame(0);unsigned switched=0;
+  for(;switched<4 && coop_crystal_field_body(owner,stock)[0x33]==2;++switched)
+    frame(SNES_PAD_R<<((stock?0:owner)*12));
+  printf("Native Crystal retired R control: roster=%u stock=%u owner=%u input_frames=%u selected=%u\n",
+      coop_context.players[0].character,stock,owner,switched,coop_crystal_field_body(owner,stock)[0x33]);
+  check(coop_crystal_field_body(owner,stock)[0x33]==4,
+      "actual R positively selects the next native weapon after full field retirement");
+  bool preserved=g_ram[0x1fb3]==lives;
+  for(unsigned seat=0;seat<2;++seat) {
+    preserved&=(coop_hurt_body(seat)[0x27]&127)==hp[seat];
+    const uint8_t *e=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+    for(unsigned i=0;i<9;++i)preserved&=(coop_word(e+i*2)&0x3fff)==energy[seat][i]-(seat==owner?coop_crystal_field_cost[i]:0);
+  }
+  check(preserved && (stock || coop_hurt_body(owner^1)[0x33]==2),
+      "post-retirement R preserves both private inventories, HP, lives and the counterpart's selection");
   free(actual);free(quiet);
 }

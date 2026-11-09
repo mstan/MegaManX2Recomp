@@ -11,7 +11,8 @@ static void coop_crystal_time_check(const void *ready,size_t n,unsigned enemy) {
   if(fidelity)check(X2Display_SetFixedAspect("native"),"matched Crystal field raster uses the original native-width view");
   unsigned x=coop_context.players[0].character==X2_COOP_X?0:1,reference_frames=0;
   CoopCrystalFieldSample *reference=fidelity?calloc(COOP_CRYSTAL_FIELD_LIMIT,sizeof(*reference)):NULL;
-  if(fidelity)check(reference && interp_bridge_add_pre_opcode_hook(0x08bee5,coop_crystal_field_r_observe),"Crystal fidelity reuses the actual native active-effect shoulder refusal gate");
+  if(fidelity)check(reference && interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_field_r_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_field_r_observe),"Crystal fidelity observes actual R input and selection across existing controller boundaries");
   unsigned failed=0;
   for(unsigned lane=0;lane<5;++lane) {
     if(fidelity && lane!=0 && lane!=x+1)continue;
