@@ -15,7 +15,12 @@ static bool coop_view_resource_stock;
 static int coop_view_resource_hover_seat=-1;
 enum { COOP_RESOURCE_WEST_X=2304-32,COOP_RESOURCE_WEST_Y=384-17 };
 static CoopNativeViewPicture coop_view_resource_still[COOP_VIEW_SAMPLES];
-static uint16_t coop_view_chr_before[4416/2];
+static uint16_t coop_view_chr_before[4416/2],coop_view_chr_after[4416/2];
+static bool coop_view_chr_after_seen;
+static uint16_t coop_view_animation_colors[2][7];
+static unsigned coop_view_animation_seen;
+static uint8_t coop_view_resource_mask[2][COOP_VIEW_SAMPLES][256*224];
+static bool coop_view_resource_control[2][COOP_VIEW_SAMPLES];
 static void coop_view_resource_protect(CpuState *cpu,uint32_t pc) {
   if(!coop_view_resource_span && !coop_view_chr_span)return;
   unsigned at=pc&65535;
@@ -81,6 +86,17 @@ static unsigned coop_view_resource_animation(unsigned phase,unsigned *source) {
   }
   return 0;
 }
+static void coop_view_resource_capture_animation(void) {
+  if(!coop_view_resource_span || g_ram[0x1f1a]!=1 || g_ram[0xd1]!=4 || g_ram[0xd2]!=4)return;
+  unsigned source=0;
+  if(coop_view_resource_animation(1,&source)) {
+    unsigned frame=source==0xea2c;
+    /* Store actual completed native colors, never manufacture a palette from
+     * the script pointer. The ordinary source approach supplies both frames. */
+    memcpy(coop_view_animation_colors[frame],g_ppu->cgram+71,sizeof(coop_view_animation_colors[frame]));
+    coop_view_animation_seen|=1u<<frame;
+  }
+}
 static void coop_view_resource_palette(unsigned phase) {
   static const unsigned source[2][3]={{0xcf80,0xcfa0,0xcfe0},{0xd600,0xd560,0xd5e0}};
   static const unsigned destination[3]={16,32,64};
@@ -112,14 +128,14 @@ static void coop_view_resource_prepare(void) {
   g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
   unsigned tick=0;
   for(;tick<3000;++tick) {
-    frame(0);
+    frame(0);coop_view_resource_capture_animation();
     /* Native stage_player_ready permits action22. ALIVE can therefore
      * precede the primary arrival and the second body's initialization.
      * Wait for both actual idle/grounded controllers, as the qualified
      * full-armor setup does, before freezing a resource-control source. */
     if(coop_checkpoint<0 && coop_native_idle_ready() && !g_ram[0xa1])break;
   }
-  for(unsigned settle=0;settle<8;++settle)frame(0);
+  for(unsigned settle=0;settle<8;++settle){frame(0);coop_view_resource_capture_animation();}
   coop_native_idle_state("resource-source",tick,false);
   /* The ordinary rectangle ends at Y+16. The native floor query samples
    * the next pixel, Y+17; Y+16 is correctly clear above a flat floor. */
@@ -134,6 +150,7 @@ static void coop_view_resource_prepare(void) {
       floor[0]>0 && floor[0]<0x3e && floor[1]>0 && floor[1]<0x3e,
       "actual native checkpoint supplies living grounded bodies east of the authored palette boundary");
   coop_view_resource_palette(1);
+  check(coop_view_animation_seen==3,"both counterfactual palette frames were actually presented by the native animation controller during the unchanged source approach");
 }
 static void coop_view_chr_prepare(void) {
   /* Unmodified stage0/checkpoint1 (06:A57C) starts4288/512, camera4160/512,
@@ -171,6 +188,7 @@ static void coop_view_chr_upload(void) {
       coop_context.players[0].character,g_ram[0x1f19],source,different,0x2700+first/2,
       coop_word(rom+0x2bu*32768+(0xad60&32767)+first),g_ppu->vram[0x2700+first/2],g_ram[0xa4],g_ram[0x1f38]);
   check(source && g_ram[0x1f19]==1 && !different && changed,"actual original CHR boundary changes its earlier source and completes every native queued VRAM word");
+  memcpy(coop_view_chr_after,g_ppu->vram+0x2700,sizeof(coop_view_chr_after));coop_view_chr_after_seen=true;
 }
 static bool coop_view_resource_west_visible(bool stock,unsigned owner) {
   int x=coop_word(g_ram+0x1e5d),y=coop_word(g_ram+0x1e60);
@@ -258,6 +276,65 @@ static void coop_view_native_picture(CoopNativeViewPicture *out,int seat) {
   memcpy(g_ppu->screenEnabled,enabled,2);memcpy(g_ppu->screenWindowed,windowed,2);
   g_ppu->cgadsub=math;g_ppu->cgwsel=select;
 }
+static void coop_view_resource_scratch(Ppu *copy,Dma *dma,const Ppu *original,const Dma *original_dma,
+    unsigned layer,const uint16_t *words,const uint16_t *colors,uint8_t *buffer,uint32_t *pixels) {
+  /* Reuse the actual title raster/HDMA against copied PPU/DMA and a disposable
+   * pixel surface. No native frame, resource phase, RAM or result is advanced.
+   * Only these copied resource words differ in the counterfactual redraw. */
+  *copy=*original;*dma=*original_dma;
+  if(words)memcpy(copy->vram+0x2700,words,sizeof(coop_view_chr_before));
+  if(colors)memcpy(copy->cgram+71,colors,sizeof(coop_view_animation_colors[0]));
+  copy->screenEnabled[0]=(uint8_t)(1u<<layer);copy->screenEnabled[1]=0;
+  copy->screenWindowed[0]=copy->screenWindowed[1]=0;copy->cgadsub=copy->cgwsel=0;
+  PpuBeginDrawing(copy,buffer,original->renderPitch,original->renderFlags);
+  PpuClearOverlayBindings(copy);
+  Ppu *live=g_ppu,*snes_ppu=g_snes->ppu;Dma *live_dma=g_dma,*snes_dma=g_snes->dma;
+  g_ppu=g_snes->ppu=copy;g_dma=g_snes->dma=dma;
+  X2DrawPpuFrame();
+  for(unsigned row=0;row<224;++row)memcpy(pixels+row*256,buffer+(size_t)row*copy->renderPitch+copy->extraLeftRight*4,256*4);
+  g_ppu=live;g_snes->ppu=snes_ppu;g_dma=live_dma;g_snes->dma=snes_dma;
+}
+static void coop_view_resource_reference(CoopNativeViewPicture *out,unsigned sample,bool stationary,uint8_t *before,uint8_t *after,size_t cap) {
+  static Ppu original,copy;static Dma original_dma,copy_dma;
+  static uint32_t unchanged[256*224],different[256*224];
+  original=*g_ppu;original_dma=*g_dma;coop_view_native_picture(out,-1);
+  check(!original.renderVram,"native original sensitivity reference reads its actual copied VRAM");
+  size_t bn=RtlNetplaySnapshotToMemory(before,cap);check(bn,"resource sensitivity keeps its actual original canonical source");
+  uint8_t *buffer=calloc(224,original.renderPitch);check(buffer!=NULL,"resource sensitivity allocates one disposable native raster buffer");
+  coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,0,NULL,NULL,buffer,unchanged);
+  check(!memcmp(unchanged,out->pixels,sizeof(unchanged)),"unchanged copied PPU and native HDMA redraw the exact original resource picture");
+  const uint16_t *words=NULL,*colors=NULL;unsigned animation=~0u;
+  if(coop_view_chr_span) {
+    if(out->chr==1)words=coop_view_chr_before;
+    else if(out->chr==0 && coop_view_chr_after_seen)words=coop_view_chr_after;
+  } else if(out->palette==1) {
+    for(unsigned i=0;i<2;++i)if((coop_view_animation_seen&(1u<<i)) &&
+        !memcmp(original.cgram+71,coop_view_animation_colors[i],sizeof(coop_view_animation_colors[i])))animation=i;
+    check(animation<2 && coop_view_animation_seen==3,"the original sample retains its actually observed time-matched native animation frame");
+    colors=coop_view_animation_colors[animation^1];
+  }
+  unsigned full=0,central=0;
+  if(words || colors) {
+    coop_view_resource_control[stationary][sample]=true;
+    coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,0,words,colors,buffer,different);
+    for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256;++x) {
+      unsigned i=y*256+x;bool changed=(unchanged[i]&0xffffff)!=(different[i]&0xffffff);
+      coop_view_resource_mask[stationary][sample][i]=(uint8_t)changed;full+=changed;
+      if(x>=32 && x<224 && y>=48 && y<192)central+=changed;
+    }
+    if(colors && !central) {
+      coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,1,NULL,NULL,buffer,unchanged);
+      coop_view_resource_scratch(&copy,&copy_dma,&original,&original_dma,1,NULL,colors,buffer,different);
+      unsigned bg2=0;for(unsigned y=48;y<192;++y)for(unsigned x=32;x<224;++x)bg2+=(unchanged[y*256+x]&0xffffff)!=(different[y*256+x]&0xffffff);
+      printf("Native animation sensitivity layer: stationary=%u sample=%u BG1_full=%u BG1_mask=%u BG2_mask=%u frame=05:%04x other=05:%04x\n",
+          stationary,sample,full,central,bg2,animation?0xea2c:0xea1e,animation?0xea1e:0xea2c);
+    }
+  }
+  printf("Native resource sensitivity: roster=%u CHR=%u stationary=%u sample=%u phase=%u control=%u full_pixels=%u mask_pixels=%u\n",
+      coop_context.players[0].character,coop_view_chr_span,stationary,sample,coop_view_chr_span?out->chr:out->palette,words || colors,full,central);
+  free(buffer);size_t an=RtlNetplaySnapshotToMemory(after,cap);check(an,"resource sensitivity restores its live original canonical state");
+  same(before,RtlNetplaySnapshotHashedBytes(bn),after,RtlNetplaySnapshotHashedBytes(an),"scratch resource-only redraws preserve the complete actual native canonical source");
+}
 static void coop_view_native_replay(unsigned caster,unsigned tick) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*expected=malloc(cap),*actual=malloc(cap);
   check(source && expected && actual,"independent native replay buffers allocate");
@@ -335,6 +412,8 @@ static void coop_independent_native_check(void) {
   coop_view_chr_span=getenv("MMX2_CHR_SPAN_PROBE")!=NULL;
   check(!coop_view_resource_span || !coop_view_chr_span,"palette and nonempty CHR spans use their separate authored originals");
   bool spans=coop_view_resource_span || coop_view_chr_span;
+  coop_view_animation_seen=0;coop_view_chr_after_seen=false;
+  memset(coop_view_resource_mask,0,sizeof(coop_view_resource_mask));memset(coop_view_resource_control,0,sizeof(coop_view_resource_control));
   coop_view_resource_stock=false;
   if(spans)check(interp_bridge_add_pre_opcode_hook(0x089428,coop_view_resource_protect) &&
       interp_bridge_add_pre_opcode_hook(0x0894c3,coop_view_resource_protect),"resource approaches bracket native damage protection around both completed controllers without blocking Fire");
@@ -359,7 +438,10 @@ static void coop_independent_native_check(void) {
   coop_view_resource_stock=true;
   coop_view_native_step(0,true);
   for(unsigned tick=0;tick<=(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP;++tick) {
-    if(!(tick%COOP_VIEW_STEP))coop_view_native_picture(&coop_view_original[tick/COOP_VIEW_STEP],-1);
+    if(!(tick%COOP_VIEW_STEP)) {
+      if(spans)coop_view_resource_reference(&coop_view_original[tick/COOP_VIEW_STEP],tick/COOP_VIEW_STEP,false,before,after,cap);
+      else coop_view_native_picture(&coop_view_original[tick/COOP_VIEW_STEP],-1);
+    }
     if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP) {
       if(coop_view_resource_span && resource_cross_tick==~0u && coop_view_resource_west_visible(true,x)) {
         resource_approach_move=origin-coop_word(g_ram+X2_COOP_BODY+5);
@@ -403,7 +485,7 @@ static void coop_independent_native_check(void) {
     check(X2CoopRuntimeDetach(),"stationary resource control uses original single-player simulation");
     X2CoopViewsConfigure(false);X2Display_SetPresentationSeat(-1);coop_view_native_step(0,true);
     for(unsigned tick=0;tick<=(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP;++tick) {
-      if(!(tick%COOP_VIEW_STEP))coop_view_native_picture(&coop_view_resource_still[tick/COOP_VIEW_STEP],-1);
+      if(!(tick%COOP_VIEW_STEP))coop_view_resource_reference(&coop_view_resource_still[tick/COOP_VIEW_STEP],tick/COOP_VIEW_STEP,true,before,after,cap);
       if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP)coop_view_native_step(0,true);
     }
     if(coop_view_chr_span)check(!g_ram[0x1f19],"stationary original west control retains actual CHR0");
@@ -413,7 +495,7 @@ static void coop_independent_native_check(void) {
   check(RtlLoadSnapshotFromMemory(source,n),"independent candidate restores exactly the original input source");
   coop_view_resource_stock=false;
   X2CoopViewsConfigure(true);X2Display_SetPresentationSeat((int)x);coop_view_native_step(0,false);
-  unsigned stationary=coop_word(coop_hurt_body(other)+5),split=0,compared=0,differences=0,opaque=0,phases=0;
+  unsigned stationary=coop_word(coop_hurt_body(other)+5),split=0,compared=0,differences=0,opaque=0,phases=0,sensitive=0,opposite_sensitive=0,opposite_controls=0;
   for(unsigned tick=0;tick<=(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP;++tick) {
     check(coop_context.players[x].status==X2_COOP_ALIVE && coop_context.players[other].status==X2_COOP_ALIVE,"real independent route retains both actual players");
     int vx[2],vy[2];for(unsigned seat=0;seat<2;++seat)check(X2CoopRuntimePresentationView(seat,&vx[seat],&vy[seat]),"both native independent seats have actual view histories");
@@ -427,7 +509,7 @@ static void coop_independent_native_check(void) {
       X2Display_SetPresentationSeat((int)x);
       size_t an=RtlNetplaySnapshotToMemory(after,cap);check(an,"native display-seat result snapshots");
       same(before,RtlNetplaySnapshotHashedBytes(bn),after,RtlNetplaySnapshotHashedBytes(an),"rendering either actual seat never writes native simulation state");
-      unsigned sample=0,bad=0,visible=0;
+      unsigned sample=0,bad=0,visible=0,moving_sensitive=0,still_sensitive=0,index=tick/COOP_VIEW_STEP;
       for(int row=48;row<192;++row)for(int col=32;col<224;++col) {
         int rx=candidate.x+col-reference->x,ry=candidate.y+row-reference->y;
         if(rx<32 || rx>=224 || ry<48 || ry>=192)continue;
@@ -435,7 +517,11 @@ static void coop_independent_native_check(void) {
         if(coop_view_chr_span && ((candidate.x+col>=4672)?1u:0u)!=reference->chr)continue;
         uint32_t a=candidate.pixels[row*256+col]&0xffffff,b=reference->pixels[ry*256+rx]&0xffffff;
         ++sample;bad+=a!=b;visible+=b!=0;
+        if(spans)moving_sensitive+=coop_view_resource_mask[0][index][ry*256+rx];
       }
+      unsigned current_phase=g_ram[coop_view_chr_span?0x1f19:0x1f1a],moving_phase=coop_view_chr_span?reference->chr:reference->palette;
+      bool moving_opposite=spans && coop_view_resource_control[0][index] && moving_phase!=current_phase;
+      opposite_controls+=moving_opposite;opposite_sensitive+=moving_opposite?moving_sensitive:0;
       if(spans) {
         const CoopNativeViewPicture *east=&coop_view_resource_still[tick/COOP_VIEW_STEP];
         unsigned east_samples=0,east_bad=0;
@@ -444,12 +530,18 @@ static void coop_independent_native_check(void) {
           if(rx<32 || rx>=224 || ry<48 || ry>=192 ||
               (coop_view_chr_span?still.x+col>=4672:still.x+col<2304))continue;
           ++east_samples;east_bad+=(still.pixels[row*256+col]&0xffffff)!=(east->pixels[ry*256+rx]&0xffffff);
+          still_sensitive+=coop_view_resource_mask[1][index][ry*256+rx];
         }
         printf("Native stationary resource span: roster=%u CHR=%u tick=%u source=%d,%d actual=%d,%d global_phase=%u expected_phase=%u compared=%u different=%u\n",
             coop_context.players[0].character,coop_view_chr_span,tick,east->x,east->y,still.x,still.y,
             g_ram[coop_view_chr_span?0x1f19:0x1f1a],coop_view_chr_span?east->chr:east->palette,east_samples,east_bad);
         check((coop_view_chr_span?east->chr==0:east->palette==1) && east_samples>=4096 && !east_bad,
             "stationary independent resource span retains all original source pixels while the remote player crosses its authored phase plane");
+        bool opposite=coop_view_resource_control[1][index] && (coop_view_chr_span?east->chr:east->palette)!=current_phase;
+        opposite_controls+=opposite;opposite_sensitive+=opposite?still_sensitive:0;
+        printf("Native compared resource sensitivity: roster=%u CHR=%u tick=%u moving=%u stationary=%u opposite_phase=%u\n",
+            coop_context.players[0].character,coop_view_chr_span,tick,moving_sensitive,still_sensitive,(moving_opposite?moving_sensitive:0)+(opposite?still_sensitive:0));
+        sensitive+=moving_sensitive+still_sensitive;
       }
       phases|=1u<<(reference->chr&15);phases|=1u<<(16+(reference->palette&15));compared+=sample;differences+=bad;opaque+=visible;
       printf("Native independent source sample: roster=%u Xseat=%u tick=%u source=%d,%d/%d,%d camera=%d,%d/%d,%d split=%u phases=%u/%u native_live=%u/%u compared=%u nonblack=%u different=%u\n",coop_context.players[0].character,x,tick,reference->x,reference->y,candidate.x,candidate.y,vx[0],vy[0],vx[1],vy[1],split,reference->chr,reference->palette,candidate.chr,candidate.palette,sample,visible,bad);
@@ -470,7 +562,10 @@ static void coop_independent_native_check(void) {
       "both independent bodies retain opposite authored CHR spans after the actual original upload control");
   if(spans) {
     check(coop_view_resource_preserved(resource_hp,resource_energy,resource_lives),"independent resource approach preserves both private HP, all eighteen meter bytes and shared lives");
+    printf("Native resource sensitivity decision: roster=%u CHR=%u compared_sensitive=%u opposite_controls=%u opposite_sensitive=%u\n",
+        coop_context.players[0].character,coop_view_chr_span,sensitive,opposite_controls,opposite_sensitive);
     coop_view_native_replay(x,COOP_VIEW_SAMPLES*COOP_VIEW_STEP);
+    check(sensitive && (!opposite_controls || opposite_sensitive),"actual compared source pixels positively distinguish the observed resource bytes, including applicable opposite-phase spans");
   }
   unsigned drift=(unsigned)abs((int)coop_word(coop_hurt_body(other)+5)-(int)stationary);
   printf("Native independent view decision: roster=%u Xseat=%u split=%u stationary_drift=%u compared=%u nonblack=%u different=%u phase_mask=%08x failures=%x\n",coop_context.players[0].character,x,split,drift,compared,opaque,differences,phases,coop_view_native_bad);
