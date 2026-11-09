@@ -9426,3 +9426,64 @@ logs/jobs are retained. Source-backed early machine-platform and collected-
 SubTank return preparations remain queued separately. No repeated old flat
 Right, Left climb, clear-weather wait, clock, target or coordinate variants are
 accepted substitutes. No human-ready package, merge or release is claimed.
+
+## E180: Charged Silk qualifies; collected visit subset retained
+
+Native44/source dae727810314e4d546d01c5f84c9e60af50b3004, engine
+4237fa3790816d498d1759a7dc73c016c3b155de, Windows SERVER frozen
+`mmx_repair_batch44_dae7278.exe`, SHA256
+b98ac3ec28eb172db9920a6fd29ae6413bb13fbaa8aa515dc34e93d01f44f1c0.
+`batch44-silk-damage` and `batch44-silk-cancel` each finish child0,
+two common markers and complete fresh/reset/plugin/offline-cleanup/resume tails.
+
+E162's accepted96-frame native charged Silk geometry/art/palette, all nine
+slot/24-field models and original0300 debit remain unchanged. The new damage
+case uses the same explicit room material2 prerequisite; actual B990/A1B7
+chooses class20. Real held Fire reaches8C/08 collector readiness, continues64
+completed worlds, then releases naturally. Only after eight real offensive
+pieces initialize2/4/1, clear30 and acquire a native attack box does one CE73
+contact-position assist place the existing enemy. No shot/damage/HP/action or
+success result is supplied. All four original/co-op/X-seat cases qualify the
+same first actual contact at world66 and Cocoon HP32->31. Each retains512
+consecutive CF4E completions and every nine-slot/24-field state; original/co-op
+models have zero differences, private peer resources/counters/lives remain
+correct, and each co-op case passes active/late eight-frame canonical rollback.
+
+The second job uses the existing native96-frame renderer/model/debit gate with
+actual R at16. That input intentionally omits Y for one frame, including its
+native release interaction before resumed held Fire; it is not a heldY+R claim.
+Both X seats preserve the actual original switch/refusal, native pictures,
+all nine models and exact reserve debit. Together with E162, these qualify the
+whole WPN-012 contract. Current237PASS/11I/36U=47open;284active/64OUT.
+
+Native43/source c6e1ca17036eb49fa805009404ca9627fb389d7f, frozen SHA256
+bb51b93bb5c89542c3fe267d24fa2c793bd90cc842cf66bd9ffeb3cf46cd8b32,
+`batch43-subtank-return` also finishes child0/two markers/full tails. Genuine
+DBEF grants retain streamFAC0=01, earned40 upgrade/tank80 and zero finite-pool
+instances. Both original references and all four collector/roster cases preserve
+that actual native collected state through one occupied view, both views outside,
+and both views returned, then120 neutral checks at every boundary. Genuine Right
+creates departure; return bypasses the reverse climb and hovers only XY at the
+actually observed acquired2165,575 until ordinary scrolling admits the record.
+No camera/limit/history/velocity/action/ground/flag/award/resource result is set.
+Actual current and target bounds must already permit reentry. Original and all
+co-op returns take20 updates, with all private HP/18 energy bytes, lives and
+canonical/history rollback retained. This qualifies collected-state/reentry,
+not static support or the whole NET-026 entry-timing contract: DBEF is already
+allocated before independent mode starts. A representative unconsumed one-shot
+must still prove no premature allocation and original eligible first admission,
+including a remote-only view. E172's native pans do not measure that frontier.
+
+The other native43 jobs reject original setup prerequisites: machine releases
+from an actual living intro/platform source but its live predicate excluded
+legitimate landing0A; the failed body itself was not printed, so causation is
+unproven. The low-roof approach stays atY991 with native cameraY760/limits512..760,
+below its authored1183 entry; it gains no low-roof/slide verdict. Crystal reaches
+neutral idle/support but an interior9631 opcode witness is absent under original
+AOT; this is not evidence that native Fire is unavailable. Weather genuinely
+activates state8 at178 calls/camera1440,784, then an extra neighboring standing-
+floor prerequisite fails. Resource checkpoint1 genuinely supplies both idle
+controllers and3B floors at380 calls, then its48-color ROM/CGRAM check fails.
+None establishes a new co-op defect or pass. Native44's source-backed landing/
+Crystal readiness corrections and first palette mismatch diagnostic are bounded
+follow-up preparations; their jobs are not accepted by the Silk result.
