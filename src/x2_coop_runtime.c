@@ -1530,6 +1530,14 @@ static void zero_sound_position(CpuState *cpu,uint32_t pc) {
   int pan=dx>=0?dx/2:-((-dx+1)/2);if(pan>127)pan=127;if(pan< -127)pan=-127;
   cpu->Y=(uint8_t)pan;
 }
+static void zero_slide_boundary(CpuState *cpu,uint32_t pc) {
+  if(!running() || life.scene || cpu->D!=X2_COOP_BODY ||
+      context->players[context->current].character!=X2_COOP_ZERO ||
+      context->players[context->current].status!=X2_COOP_ALIVE ||
+      context->players[context->current].transport.phase)return;
+  unsigned next=X2ZeroGeometrySlideHold(&geometry,g_ram,pc);
+  if(next)interp_bridge_pre_opcode_redirect((pc&0xff0000)|next);
+}
 static void boundary(CpuState *cpu,uint32_t pc) {
   if(!context)return;
   unsigned other=context->anchor^1,at=pc&65535;
@@ -1596,6 +1604,7 @@ static void boundary(CpuState *cpu,uint32_t pc) {
     if(g_ram[X2_COOP_BODY+2]==0x42 && g_ram[X2_COOP_BODY+3]>=4 && g_ram[X2_COOP_BODY+3]<=8)
       X2ZeroAnimationAdvance(assets,&p->zero_animation);
     unsigned sound_begin=g_ram[0x9d3]&30;
+    if(!life.scene)X2ZeroGeometrySlideTick(&geometry,g_ram);
     X2ZeroCombatBegin(&p->zero_combat,assets,g_ram);
     /* Zero's original combat queues directly into the same native ring. */
     transfer_partner_charge(sound_begin);
@@ -1955,6 +1964,9 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
      !interp_bridge_add_pre_opcode_hook(0x08c9b9,chr) ||
      !interp_bridge_add_pre_opcode_hook(0x08c31d,terrain_boundary) ||
      !interp_bridge_add_pre_opcode_hook(0x08c325,terrain_boundary))return false;
+  const unsigned slide_hooks[]={0x089cc3,0x089cec,0x089cef,0x089cf2};
+  for(unsigned i=0;i<sizeof(slide_hooks)/sizeof(slide_hooks[0]);++i)
+    if(!interp_bridge_add_pre_opcode_hook(slide_hooks[i],zero_slide_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x008550,zero_sound_position))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xce73,lifecycle) ||
       !interp_bridge_add_pre_opcode_hook(0x00990e,pit_boundary) ||
