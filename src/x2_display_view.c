@@ -130,7 +130,7 @@ static unsigned resource_phase(unsigned kind,int x,int y){
  * that controller's original file without uploading over the anchor's VRAM.
  * This is the bounded $34/group-$36 resource, not a replacement OBJ loader. */
 static bool lift_resource(const uint8_t *b,unsigned *destination,unsigned *attributes,
-                          unsigned *tile_base,uint16_t colors[256]){
+                          unsigned *tile_base,const uint8_t **tiles,uint16_t colors[256]){
   if(frame.stage!=2 || b[0x16]!=0x36)return false;
   unsigned phase=resource_phase(2,(int)word(b+5),(int)word(b+8));
   unsigned a=resource_list(0x2ab2d4,phase),key=0;
@@ -148,10 +148,10 @@ static bool lift_resource(const uint8_t *b,unsigned *destination,unsigned *attri
    * placement, palette and priority, rather than assigning new sprite art. */
   if((run&255)*16!=sizeof(lift_chr) || !(run&0x8000))return false;
   unsigned base=target>>4,attr=((target>>12)&1)|(offset>>3)|0x20;
-  if(phase==frame.ram[0x1f18] && b[0x18]==(base&255) &&
-     (b[0x11]&63)==attr && frame.ram[0x18234]==(base&255) &&
-     frame.ram[0x18334]==attr)return false; /* Keep live native art/animation. */
-  if(!lift_chr_ready){
+  bool native=phase==frame.ram[0x1f18] && frame.ram[0x18234]==(base&255) &&
+              frame.ram[0x18334]==attr;
+  if(native && b[0x18]==(base&255) && (b[0x11]&63)==attr)return false;
+  if(!native && !lift_chr_ready){
     unsigned source,length;
     if(!rom_read(0x06fa01+key*5,3,&source) ||
        !rom_read(0x06fa04+key*5,2,&length) || length!=sizeof(lift_chr))return false;
@@ -175,9 +175,11 @@ static bool lift_resource(const uint8_t *b,unsigned *destination,unsigned *attri
     }
     lift_chr_ready=1;
   }
-  if(!X2NativePalette(frame.rom,frame.size,palette,offset,colors))return false;
+  /* An actor born before the upload can retain stale constructor fields.
+   * Correct those fields locally while keeping completed native animation. */
+  if(!native && !X2NativePalette(frame.rom,frame.size,palette,offset,colors))return false;
   *destination=(target&255)|((((target>>8)+((run>>8)&127))&255)<<8);
-  *tile_base=base&255;*attributes=attr;
+  *tile_base=base&255;*attributes=attr;*tiles=native?NULL:lift_chr;
   return *destination<32768 && *destination*2+sizeof(lift_chr)<=65536;
 }
 static unsigned tile_pixel(const uint16_t *v,unsigned a,unsigned x,unsigned y,unsigned bpp){
@@ -292,7 +294,8 @@ static void world_objects(const Ppu *p){
     if(art)X2NativePalette(frame.rom,frame.size,0x40+context->players[owner].body[0x33],48,colors);
     if(zero_orb)X2NativePalette(frame.rom,frame.size,0x100,0,colors);
     unsigned lift_destination=0,body_attributes=b[0x11],body_tile=b[0x18],lift_attributes;
-    bool lift=lift_resource(b,&lift_destination,&lift_attributes,&body_tile,colors);
+    const uint8_t *lift_tiles=NULL;
+    bool lift=lift_resource(b,&lift_destination,&lift_attributes,&body_tile,&lift_tiles,colors);
     if(lift)body_attributes=(body_attributes&0xc0)|lift_attributes;
     for(unsigned piece=0;piece<n && used<WORLD_PIECES && frame.count<EXTRA_PIECES;++piece){
       unsigned packed;if(!rom_read(a+1+piece*4,4,&packed))break;
@@ -308,9 +311,9 @@ static void world_objects(const Ppu *p){
       for(unsigned dy=0;dy<side;++dy)for(unsigned dx=0;dx<side;++dx){
         unsigned tx=attributes&64?side-1-dx:dx,ty=attributes&128?side-1-dy:dy;
         unsigned adr=(base+(ty/8)*256+(tx/8)*16)&32767,pixel=0;
-        if(lift && adr>=lift_destination && adr<lift_destination+sizeof(lift_chr)/2){
+        if(lift_tiles && adr>=lift_destination && adr<lift_destination+sizeof(lift_chr)/2){
           unsigned at=(adr-lift_destination)*2+(ty&7)*2;
-          for(unsigned plane=0;plane<4;++plane)pixel|=((lift_chr[at+(plane/2)*16+plane%2]>>(7-(tx&7)))&1)<<plane;
+          for(unsigned plane=0;plane<4;++plane)pixel|=((lift_tiles[at+(plane/2)*16+plane%2]>>(7-(tx&7)))&1)<<plane;
         }else if(art && adr>=0x6000 && adr<0x7000){
           unsigned at=(adr-0x6000)*2+(ty&7)*2;
           for(unsigned plane=0;plane<4;++plane)pixel|=((art->tiles[at+(plane/2)*16+plane%2]>>(7-(tx&7)))&1)<<plane;
