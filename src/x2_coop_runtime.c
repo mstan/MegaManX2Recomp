@@ -137,8 +137,10 @@ static bool supplemental_replay(const CpuState *cpu) {
    * likewise updates one owner-bound effect once, even when its pass is2. */
   bool owned=objects.pass==2 && (objects.pc==0xcf80 || objects.pc==0xd0a0 ||
       objects.pc==0xd0c2 || objects.pc==0xd107 || objects.pc==0xd124);
+  /* Owned-platform pass3 carries only the other rider in place of the sole
+   * original carry. Only pass2 repeats work; the outer pool policy stays. */
   return controller.pass>=2 || terrain.pass==2 || owned || contact.pass==2 ||
-      solid.pass==2 || owned_platform.contact.pass>=2 || (item.active && item.contact.pass==2);
+      solid.pass==2 || owned_platform.contact.pass==2 || (item.active && item.contact.pass==2);
 }
 #endif
 /* Stage-clear action1A still draws its native body after gameplay ends.
