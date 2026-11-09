@@ -353,10 +353,11 @@ void X2ConfigureWsBgMargins(void) {
    * boundary in that same phase before the per-line compositor reads it.
    * Validated streams also become visible during the native retry fade-in,
    * before submode4 starts player control. Cover that arrival phase as well;
-   * only validated level streams participate, so BG object canvases stay native. */
+   * only validated level streams participate, so BG object canvases stay native.
+   * Check each layer's own origin: the slower parallax stream can still expose
+   * negative world columns after the foreground has left the stage edge. */
   if (g_ws_active && g_ppu && g_ram[0xd1] == 4 &&
-      (g_ppu->bgmode & 0x37) == 1 &&
-      (g_ram[0x1e5d] | g_ram[0x1e5e] << 8) < g_ppu->extraLeftCur) {
+      (g_ppu->bgmode & 0x37) == 1) {
     static const unsigned origins[2] = {0x1e5d,0x1e9d};
     for (unsigned layer=0;layer<2;++layer) if (WsShadowLayerActive(layer)) {
       int source=g_ram[origins[layer]] | g_ram[origins[layer]+1] << 8;

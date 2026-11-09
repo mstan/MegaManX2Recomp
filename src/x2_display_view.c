@@ -166,9 +166,10 @@ static uint16_t background(const Ppu *p,unsigned layer,int x,int y,int *color){
       wx+=(mode==2 || mode==14)?((nx+frame.dx)>>1)-(nx>>1):frame.dx;
       wy+=(mode==2 || mode==16)?((ny+frame.dy)>>1)-(ny>>1):frame.dy;
     }
-    /* Match the local compositor's finite left-world extension in a remote
-     * view. Native columns and every nonnegative source remain unmodified. */
-    if(x<0 && wx<0 && frame.x<(int)p->extraLeftCur)wx=((wx%32)+32)%32;
+    /* Match the local compositor using this layer's own source. A slower
+     * parallax stream can still cross its finite origin after the foreground
+     * has left the edge. Native columns and nonnegative sources stay exact. */
+    if(x<0 && wx<0)wx=((wx%32)+32)%32;
     if(!stage_tile(layer,wx,wy,&tile))return 0;
     px=wx;py=wy;
     asset_x=layer && (mode==2 || mode==14)?wx*2-128:wx;
