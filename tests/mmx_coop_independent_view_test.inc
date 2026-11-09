@@ -850,7 +850,7 @@ static void coop_visit_mixed_position(CpuState *cpu,uint32_t pc) {
 static void coop_visit_mixed_follow(unsigned phase) {
   unsigned a=coop_visit_mixed.caster,b=a^1;CoopRetryRecord r=coop_visit_mixed.record;
   coop_visit_mixed.xy[a][0]=phase?640:128;coop_visit_mixed.xy[b][0]=phase?1280:128;
-  coop_visit_mixed.xy[a][1]=phase==3?943:672;coop_visit_mixed.xy[b][1]=phase>=2?943:672;
+  coop_visit_mixed.xy[a][1]=phase==3?943:608;coop_visit_mixed.xy[b][1]=phase>=2?943:608;
   unsigned tick=0;
   for(;tick<300;++tick) {
     coop_view_native_step(0,false);
