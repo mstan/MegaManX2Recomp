@@ -15,7 +15,9 @@ static bool coop_weather_active(void) {
   return g_ram[0x1cda3]==8 && g_ram[coop_weather_slot+2]==8 &&
       backdrop>=0xd18 && backdrop<0x10d8 && (backdrop-0xd18)%64==0 && g_ram[backdrop] &&
       g_ram[backdrop+10]==2 && g_ram[backdrop+11]==2 && g_ram[backdrop+1]==2 &&
-      g_ppu->screenEnabled[0]==0x19 && g_ppu->screenEnabled[1]==4 &&
+      /* Native weather permits the independent BG2 enable bit. Original
+       * state8 actually reaches main1B as its backdrop/scroll runs. */
+      (g_ppu->screenEnabled[0]&0x1d)==0x19 && g_ppu->screenEnabled[1]==4 &&
       PPU_mathEnabled(g_ppu)==0x13;
 }
 static void coop_weather_frame(unsigned input,bool stock) {
