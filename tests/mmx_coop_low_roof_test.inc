@@ -40,6 +40,45 @@ static void coop_roof_admission_state(unsigned caster,bool stock,unsigned step,u
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c),
       coop_word(g_ram+0x1e6e),coop_word(g_ram+0x1e70),coop_word(g_ram+0x1e78),coop_word(g_ram+0x1e7e),coop_word(g_ram+0x1e6c)+256,coop_roof_tile(1456,1200));
 }
+static void coop_roof_open_shaft(unsigned caster) {
+  /* Reuse E149's original upper landing, actual walking/turnaround and
+   * normal Wheel. The shaft's EF6F body rectangle lies INSIDE the intact
+   * class64 column; it is not a legal position prerequisite until real
+   * CBE5 destruction has incremented and cleared those five native cells. */
+  coop_charged_native_inventory(8);coop_charged_native_select(8,caster,true);
+  coop_wheel_hold_x=1384;coop_wheel_hold_y=900;
+  coop_wheel_float(caster,true);coop_charged_native_frame(SNES_PAD_RIGHT,8);
+  coop_wheel_float(caster,true);coop_charged_native_frame(0,8);
+  unsigned settled=0;
+  for(;settled<120 && !(g_ram[X2_COOP_BODY+0x2b]&4);++settled)coop_charged_native_frame(0,8);
+  for(unsigned warm=0;warm<60;++warm)coop_charged_native_frame(0,8);
+  unsigned walked=0;
+  for(;walked<120 && coop_word(g_ram+X2_COOP_BODY+5)>1320;++walked)coop_charged_native_frame(SNES_PAD_LEFT,8);
+  for(unsigned tick=0;tick<12;++tick)coop_charged_native_frame(tick<4?SNES_PAD_RIGHT:0,8);
+  uint8_t *b=g_ram+X2_COOP_BODY;
+  check(settled<120 && walked<120 && b[1]==2 && (b[0x27]&127) && (b[0x2b]&4) && (b[0x69]&64) &&
+      coop_word(b+8)==895 && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63],
+      "roof shaft prerequisite reuses the actual original grounded Wheel firing approach");
+  coop_wheel_hold_x=coop_word(b+5);coop_wheel_hold_y=coop_word(b+8);
+  unsigned cells[5],words[5],reserve=coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff,seen=0,live=0;
+  for(unsigned i=0;i<5;++i){cells[i]=coop_wheel_cell(1384,912+i*16);words[i]=coop_word(g_ram+cells[i]);
+    check(coop_roof_tile(1384,912+i*16)==0x34,"native roof shaft still owns each intact original breakable cell before Fire");}
+  for(unsigned tick=0;tick<512;++tick) {
+    coop_wheel_float(caster,true);coop_charged_native_frame(tick?0:SNES_PAD_Y,8);live=0;
+    for(unsigned i=0;i<9;++i){const uint8_t *p=g_ram+X2_COOP_SHOTS+i*64;live+=p[0] && p[10]==0x0a;}
+    seen|=live!=0;
+  }
+  bool cleared=true;
+  for(unsigned i=0;i<5;++i)cleared&=coop_word(g_ram+cells[i])==(uint16_t)(words[i]+1) && !coop_roof_tile(1384,912+i*16);
+  printf("Native roof shaft opening: roster=%u original_X=%u Wheel_seen=%u retired=%u cleared=%u reserve=%04x/%04x camera=%u,%u\n",
+      coop_context.players[0].character,caster,seen,!live,cleared,reserve,coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff,
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+  check(seen && !live && cleared && (coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff)==reserve-0x100,
+      "one actual original Wheel retires after opening all five shaft cells with their native descriptor increments");
+  unsigned cycle=0;
+  for(;cycle<10 && b[0x33];++cycle){coop_charged_native_frame(SNES_PAD_R,8);for(unsigned tick=0;tick<3;++tick)coop_charged_native_frame(0,8);}
+  check(!b[0x33],"actual native shoulder input restores Buster after the shaft-opening prerequisite");
+}
 static void coop_roof_admit(unsigned caster,bool stock) {
   unsigned y=coop_word(coop_roof_body(caster,stock)+8),step=0;
   coop_roof_admission_state(caster,stock,step,y);
@@ -52,8 +91,14 @@ static void coop_roof_admit(unsigned caster,bool stock) {
     check(safe>=y,"native camera admission never crosses its actual fatal lower boundary");
     if(next>1183)next=1183;if(next>safe)next=safe;
     bool advanced=next!=y;y=next;
+    /* 29:D6F2/id00:05 ->02:EF6F requires1376<=X<1408,944<=Y<976:
+     * native target maxY1024 and X1280..1408. Below it,29:D731/id00:21
+     * ->F081 requires the same X and1120<=Y<1152, target minY1024.
+     * Stay in the genuinely opened shaft until BOTH native room commands
+     * have executed. X1456 skips those rectangles and cannot unlock it. */
+    bool unlocked=coop_word(g_ram+0x1e7e)==1024 && coop_word(g_ram+0x1e78)==1024;
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
-      uint8_t *b=coop_roof_body(stock?caster:seat,stock);coop_place(b,1456,y);
+      uint8_t *b=coop_roof_body(stock?caster:seat,stock);coop_place(b,unlocked?1456:1384,y);
       memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
     }
     frame(0);const uint8_t *body=coop_roof_body(caster,stock);
@@ -74,9 +119,10 @@ static void coop_roof_admit(unsigned caster,bool stock) {
   check(step<180,"the original camera and actual healthy grounded entry admit the same authored roof before dash input");
 }
 static void coop_low_roof_check(void) {
-  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*entered=malloc(cap);
-  check(source && entered,"single authored roof comparison allocates its ordinary snapshots");
+  const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*entered=malloc(cap),*caller=malloc(cap);
+  check(source && entered && caller,"single authored roof comparison allocates its ordinary snapshots");
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"roof comparison saves the unchanged E172 grounded source");
+  memcpy(caller,source,n);size_t caller_n=n;
   unsigned roster=coop_context.players[0].character,xseat=roster==X2_COOP_X?0:1;
   check(g_ram[0x1fad]==1,"roof comparison uses the documented stage1 body-room map");
   /* Verify the one authored shape directly; this does not search for another
@@ -92,12 +138,29 @@ static void coop_low_roof_check(void) {
   check(geometry,"single right entrance has genuine full standing clearance");
   check(coop_roof_tile(1392,1200)==0x3b && coop_roof_tile(1456,1200)==0x3b,
       "both authored corridor openings retain native floor");
+  unsigned setup_hp[2]={coop_hurt_body(0)[0x27]&127,coop_hurt_body(1)[0x27]&127},setup_lives=g_ram[0x1fb3];
+  /* Prepare this original world once, before the three unchanged Dash
+   * comparisons. Earlier Wheel inventory/traversal is bypassed; destruction,
+   * both room-limit commands, original camera follow and floor remain native.
+   * Preserve class64's actual authored position and constructor. */
+  for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26] && g_ram[d+10]!=0x64)
+    coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
+  check(X2CoopContextSelect(&coop_context,g_ram,xseat),"roof shaft prerequisite projects the actual original X");coop_context.anchor=(uint8_t)xseat;
+  check(X2CoopRuntimeDetach(),"native Wheel and room-unlock prerequisite execute original single-player code");X2CoopControllerSetRoutingEnabled(true);
+  coop_roof_open_shaft(xseat);coop_roof_admit(xseat,true);
+  check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"actual original lower-room source restores co-op attachment");
+  uint8_t *other=coop_hurt_body(xseat^1);coop_place(other,1456,1183);other[4]=other[7]=0;
+  memcpy(other+0x22,other+5,2);memcpy(other+0x24,other+8,2);memset(other+0x1a,0,4);
+  frame(0);
+  check((coop_hurt_body(0)[0x27]&127)==setup_hp[0] && (coop_hurt_body(1)[0x27]&127)==setup_hp[1] && g_ram[0x1fb3]==setup_lives,
+      "original shaft destruction and native room admission preserve both earlier HP values and shared lives");
+  n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual opened shaft and natively admitted lower room save before Dash comparisons");
   unsigned original_traversed=0;
   for(unsigned lane=0;lane<3;++lane) {
     bool stock=lane==0;unsigned caster=lane<2?xseat:xseat^1;
     check(RtlLoadSnapshotFromMemory(source,n),"roof lane restores the same qualified original dash source");
     check(!coop_hurt_body(0)[0x33] && !coop_hurt_body(1)[0x33],"roof input source retains E172's native buster selection");
-    for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26])
+    for(unsigned d=0xd18;d<0x1518;d+=64)if(g_ram[d] && g_ram[d+0x26] && g_ram[d+10]!=0x64)
       coop_place(g_ram+d,coop_word(g_ram+0x1e5d)+1024,coop_word(g_ram+d+8));
     if(stock) {
       check(X2CoopContextSelect(&coop_context,g_ram,caster),"original roof control projects native X");coop_context.anchor=(uint8_t)caster;
@@ -176,5 +239,5 @@ static void coop_low_roof_check(void) {
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original roof prerequisite restores the co-op attachment");
     else coop_roof_seen|=1u<<(roster*2+caster);
   }
-  check(RtlLoadSnapshotFromMemory(source,n),"single authored roof check restores its original grounded source");free(source);free(entered);
+  check(RtlLoadSnapshotFromMemory(caller,caller_n),"single authored roof check restores its original grounded source");free(source);free(entered);free(caller);
 }
