@@ -9620,3 +9620,63 @@ but the original lane fails private HP/reserve conservation. This is still an
 original setup prerequisite, not an independent co-op entry verdict. Machine
 and ordinary Crystal follow-up gates remain independently pending.
 Current239PASS/10I/35U=45open;284active/64historicalOUT unchanged.
+
+## E184: Noncreator frozen-block support is a measured implementation gap
+
+Native49/source1b8cb051aa29beba985474b5a11baee7ded32f8c/engine4237,
+frozen `mmx_repair_batch49_1b8cb05.exe`, SHA256
+a54734922c3750a1ce39cffb5f7bea4d6175664115adb876aed910f6046600b9,
+`batch49-crystal-rider` finishes child1 at the final both-roster gate.
+WPN-033 moves U->I; no pass credit. Current239PASS/11I/34U=45open.
+
+The original genuinely emits Crystal and freezes native D911. Initial phase4
+falls, phase6 bounces, then source8EDC..8EE4 naturally enters settled phase8;
+8EFC omits motion integration. It settles at98/120 existing creation calls,
+with native floor04/static current-prior XY393,938/linked live frozen parent06.
+No projectile/parent position, phase, floor flag or timer is supplied after
+freeze. Original top/carry13/13, landed21, retained13/13 and native height-34
+provide the required positive. The four creator cases across both rosters also
+retain13 contacts. All four noncreator cases genuinely cross the same height/
+footprint (eligible4) but receive top0/carry0/land0, falling through dy-80..5.
+Canonical subcase rollbacks execute, but the complete job remains failed.
+
+Native48's earlier two contacts were real transient contacts on a falling
+block, not a hardware-frame/cached-ground artifact:32 native world/controller/
+parent completions occur. NativeD9C8 subtracts VY fromY, so negative VY is falling;
+its blockY869->872 outran the rider. The settled original prerequisite resolves
+that fixture failure without weakening the existing>=8 retention requirement.
+
+Generic solid handling cannot project another body into an owned10D8+ slot
+without swapping that body's own shot pool. Prepared isolated4dfeb38 adds a
+pointer-free owned-support continuation, native helper/caller reuse, displaced
+slot preservation and format23 encoding. Source review d434fb2 preserves guest
+clocks for the sole other-rider carry; dc81999 applies the same displaced-slot
+correction to visible frame latching as canonical saving. No production candidate
+has yet been built/adopted; current main runtime remains format22. Standing pose,
+occupied actual pools, native caller refusal and suspended helper/caller state
+still require direct qualification before accepting the full repair.
+
+Other native49 decisions remain rejected original/test prerequisites, not new
+co-op passes: Burner has no accepted D865 offensive-entry witness; original
+one-shot admission/conservation advances, but core DC59 redirect skips the later
+co-op scan observer, requiring balanced DCE5 observation. The palette raster's
+single authorized approach at2272,367 occurs at229 after native camera2260,256;
+subsequent native Left excludes teleport distance (move372/pan502), genuinely
+earns palette1->0 and all48 native phase0 colors, then fails private resource
+conservation. Native damage protection uses body88/8A, whereas its old approach
+used28. Corrected protected-controller preparation and the separate nonempty
+stage0 CHR candidate are prepared for the next original/pixel decisions.
+
+Native48 machine intro completes388 actual updates with parent2/0/count4/DB5B,
+then the16-hardware one-world helper stops in native SPC upload83DF..83FE.
+NativeA/X/Y, source pointer and actual port latches were not retained, so byte
+progress/completion remains unproved;347e844 adds only those failure diagnostics.
+No APU acknowledgement/result, wait budget or profile is changed. Remaining
+WPN-024 R acceptance reuses native34 cancel64 child0/two markers/full tails.
+The failed cancel0 explicitly reaches slot0 field05 original07/private08 at28;
+FACE0's native AD8F path moves left and B10C follows its creator, while the
+unchanged shared-screen constraint enforces the already accepted X8 boundary.
+Both cancel0 rosters genuinely refuse R16->16 before that divergence. Native
+BECC..BEF2's refusal path is independent of facing/position; retained E162/E102
+art/movement controls remain accepted. No full cancel0 pass is inferred and
+Burner's separate damage prerequisite is still unqualified.

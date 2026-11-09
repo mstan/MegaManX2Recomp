@@ -5,7 +5,7 @@ The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
 **284 co-op acceptance items: 239 passed, 45 open**
-(10 acceptance items awaiting known repairs; 35 partial/unverified).
+(11 acceptance items awaiting known repairs; 34 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -34,7 +34,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | RES: Pickups, progression and personal menus | 16 | 16 | 0 | 0 | 0 |
 | VIS: Bodies, native art, HUD and raster behavior | 18 | 16 | 2 | 0 | 2 |
 | ZER: Original X3 Zero combat and animations | 28 | 25 | 3 | 0 | 3 |
-| WPN: Native X2 weapons and special effects | 33 | 28 | 5 | 2 | 3 |
+| WPN: Native X2 weapons and special effects | 33 | 28 | 5 | 3 | 2 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 14 | 6 | 0 | 6 |
 | CAM: Shared and independent camera policy | 16 | 11 | 5 | 2 | 3 |
@@ -43,7 +43,7 @@ No complete campaign acceptance or release-ready package is claimed.
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 24 | 6 | 5 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **239** | **45** | **10** | **35** |
+| **Total** | **284** | **239** | **45** | **11** | **34** |
 
 ## Next implementation/evaluation queue
 
@@ -66,7 +66,8 @@ visit history in both rosters. E179 qualifies full native armor fidelity.
 E180 additionally qualifies WPN-012 charged Silk damage/cancellation.
 E182 qualifies CAM-011 native weather/subscreen composition and actual owner transfer.
 E183 qualifies WPN-006 full native charged Crystal field/cancellation.
-Current239PASS/10I/35U=45open.
+E184 identifies WPN-033 noncreator frozen-block support as a measured implementation gap.
+Current239PASS/11I/34U=45open.
 E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
@@ -282,7 +283,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [x] **WPN-031** (PASS) Giga Crush damages the shared world once and retains native boss response. Evidence/gap: E33 compares144 actual casts (36 original references,108 co-op) across a native enemy and all eight normal bosses, both rosters/casters, simultaneous requests and Windows/Linux. Terminal HP, sampled HP decreases and retirement match each original prerequisite; native1/2/0-HP boss responses are retained. One effect runs and active/result rollback passes. Shared AI/scheduler loops are unchanged and never replayed; only the original class45 floor lookup is additionally applied to the counterpart. Full campaign/fortress/other boss-phase coverage remains in MAP/BOS/STY. X1: G002,G008.
 - [x] **WPN-032** Giga Crush presentation/audio/current-state replay works in both roster assignments. E121 qualifies paired original/co-op230 native updates, effect phases/radius/intensity, target outcome and attributed sound delivery for both casters/rosters, neutral09 attribution and active-effect rollback. E163 repairs actual D834 auxiliary submission ownership: native class0/group83 rays now appear in all four quadrants on the retained37/39/41 frames. Actual P2-X ray OAM matches100/104/100 original pieces (tile/attributes/size/Y), with only uniform cameraX+4; aligned outer native RGB140/189/255 samples412/506/300 differ0. All four paired caster/roster cases retain effect/commands equality, active replay and full fresh/reset/plugin/resume tails. Whole-scene pixels are not asserted because partner/HUD/body/framing differ; real parity frames may legitimately hide rays. Reuse E34 Zero poses. Native cadence remains separate REL-012. X1: G031,G071.
 
-- [ ] **WPN-033** (U) Applicable native X2 friendly projectiles that test/move a player retain their creator/actual riders, support flags and standing pose without replaying the projectile world update. Evidence/gap: E90 identifies actual Crystal class07 frozen-target support/carry callers01:8F77 ->08:CC7F/CD2E. Normal/charged flight is insufficient. Detached original class10 target initialization succeeds, but native Fire still emits no class07; this rejected prerequisite supplies no landing/carry/co-op result. Stop further fixture variants for this attempt; retain U. X1: G002,G023.
+- [ ] **WPN-033** (I) Applicable native X2 friendly projectiles that test/move a player retain their creator/actual riders, support flags and standing pose without replaying the projectile world update. E184 native49/source1b8cb05/engine4237 proves the missing noncreator Crystal support in both rosters. Original class07 contact genuinely freezes eligible D911, naturally falls/bounces and settles within98/120 creation calls, then13 actual top/carry samples retain the original rider. All four co-op creator cases match13; all four noncreator cases cross the native height/footprint but receive zero top/carry and fall through. Current generic solid handling excludes owned10D8+ slots; a borrowed body also needs its own displaced shot preserved. Child1 at the final both-roster gate; original/creator controls and canonical subcases do not grant a whole-row pass. Prepared4dfeb38 adds a serialized owned-support continuation including native caller-refusal behavior, with independent timing/visible-pool corrections d434fb2/dc81999; it is unbuilt/unqualified and not adopted yet. Keep rider/standing pose, genuine refusal, occupied-pool/mid-helper rollback and native-world-once gates explicit. X1: G002,G023.
 
 ### DMG — Contact, capture, damage and death
 
@@ -789,3 +790,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E182:** CAM-011 passes original/native/adaptive moving-weather pixels, both margins, opaque HUD, actual Select owner transfer, both rosters/private resources/full raster purity/rollback. Native46/sourcea0bcd58/engine4237, batch46-weather child0/two markers/full tails; explicit position hover does not claim ground or wind. Charged Crystal original full663/R control now qualifies, but its co-op field mismatch/R observation remains unresolved. Ordinary Crystal, unconsumed admission and machine intro still reject bounded prerequisites without pass credit. Current238PASS/11I/35U=46open;284active/64OUT.
 
 - **E183:** WPN-006 passes full native charged Crystal663-frame field/HDMA/BG1/palette/effective weapon-lock fidelity, actual active R refusal/post-retirement switch, both X seats/private resources/lives/canonical rollback. Native48/sourcebebb30a/engine4237, SHA3c085b946d39aa3b637224c7e7d7bec1ae687b77f7473d182e2882c70c4fe574, child0/two markers/full tails. Native47 proves its earlier sole field difference was the intentionally private1F45 counter, not a raster mismatch. Resource static+animated48-color provenance now passes, but native Left source does not cross its body-X palette predicate; no independent pixel verdict yet. Original unconsumed DBEF admission qualifies zero-lag/one birth/24 native updates, then fails private-resource conservation; no co-op timing verdict follows. Current239PASS/10I/35U=45open;284active/64OUT.
+
+- **E184:** WPN-033 moves U->I without pass credit: native49 original/creator13-contact support controls qualify, all four noncreator cases in both rosters have zero support after actual eligible approach. Raw child1 remains; prepared4dfeb38/format23 ownership repair and two review corrections are not accepted. Other native49 original setup failures remain separate: Burner has no proven offensive-entry witness; one-shot co-op scan counter is skipped by core DC59 redirect; palette0/native colors now qualify but conservation fails. Current239PASS/11I/34U=45open;284active/64OUT.
