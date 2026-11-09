@@ -60,7 +60,33 @@ Read these existing records rather than rebuilding the inventory:
   delegation paragraph and full-release endpoint are superseded here; use the
   current item ledger and the explicit authorization below.
 
-## Current follow-up checkpoint (E194)
+## Current follow-up checkpoint (E195)
+
+Current ledger is247PASS/7I/30U=37open. The completed current-GUI physical
+disconnect/reconnect/released-input checks in both roster roles complete
+REL-006 with the retained mapper coverage. Other contracts remain separate.
+
+The private guide now offers four broad co-op sessions: ordinary stage play,
+combined combat with unlocked abilities, a full boss encounter with death/retry,
+and real-peer online play with shared/experimental independent cameras. Each
+session gathers one overall result plus individual problem notes. Keep basic
+controller microchecks in the preserved history rather than the main flow.
+Use session observations for the behavior actually played; a broad Pass does
+not establish every referenced mechanism or hidden-state acceptance clause.
+
+The existing E193 binary/package are reused. Two additional actual current-GUI
+sources round-trip with both heroes living/HP16, idle input and no scripted
+protection: unlocked combat with reversed hero assignment, and the original
+Serges encounter with all four32HP cannons intact. The boss session is the full
+encounter, not the rejected pre-earned-ledge diagnostic. Ordinary stage play
+reuses an already-verified current source. Online opens the real lobby without
+local debug commands and requires a compatible second PC/player.
+
+Normal window/audio and existing owner saves/settings/observations remain.
+Only explicit Start/Restart changes the owned game; updating the selector does
+not restart an active playtest. See E195 in COOP_BURNDOWN.md.
+
+## Earlier follow-up checkpoint (E194)
 
 The current private guide uses short questions for remaining acceptance work.
 Two physical disconnect/reconnect questions are prepared in the current GUI,

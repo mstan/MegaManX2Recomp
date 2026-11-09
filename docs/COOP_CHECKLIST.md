@@ -1,11 +1,11 @@
 # X2 co-op itemized acceptance burndown
 
-Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
+Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-09.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 246 passed, 38 open**
-(7 acceptance items awaiting known repairs; 31 partial/unverified).
+**284 co-op acceptance items: 247 passed, 37 open**
+(7 acceptance items awaiting known repairs; 30 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -42,8 +42,8 @@ No complete campaign acceptance or release-ready package is claimed.
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 26 | 4 | 3 | 1 |
-| REL: Launcher, controls, platforms and delivery | 16 | 7 | 9 | 1 | 8 |
-| **Total** | **284** | **246** | **38** | **7** | **31** |
+| REL: Launcher, controls, platforms and delivery | 16 | 8 | 8 | 1 | 7 |
+| **Total** | **284** | **247** | **37** | **7** | **30** |
 
 ## Next implementation/evaluation queue
 
@@ -70,7 +70,7 @@ E184 identifies WPN-033 noncreator frozen-block support as a measured implementa
 E185 qualifies NET-026 original/remote first admission and retains native visit history.
 E186 qualifies NET-008 real rewind compositor and SDL pad modal flow.
 E187 qualifies WPN-024 charged Burner damage with retained art/movement/cancellation controls.
-Current246PASS/7I/31U=38open. E191 accepts REL-005/007; E192 qualifies corrected Zero muzzle origins and the real low-roof stop/restart/escape, closing VIS-004/ZER-011.
+Current247PASS/7I/30U=37open. E195 accepts physical hotplug REL-006 and prepares four broad co-op play sessions; general session verdicts retain their individual caveats. E191 accepts REL-005/007; E192 qualifies corrected Zero muzzle origins and the real low-roof stop/restart/escape, closing VIS-004/ZER-011.
 E193 repairs the brief native-arrival left gutter with validated edge extension during submode2. Matched GUI image/memory and current save/load checks pass; counts and other acceptance gaps stay unchanged.
 E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
@@ -521,7 +521,7 @@ These56 generic route/content audits are outside the co-op task. Applicable co-o
 - [x] **REL-003** (PASS) Provider disable restores stock behavior and original patched ROM data. Evidence/gap: E02 X1: G001,G073.
 - [ ] **REL-004** (U) Final public catalog exposes exactly approved co-op/source options and no unsupported variants. Evidence/gap: Development activation is not final-package acceptance. X1: G073.
 - [x] **REL-005** (PASS) Actual controller drives only its assigned player while the other uses keyboard. E191 qualifies physical P2 controls with X and Zero, keyboard P1 and ordinary movement/jump/dash isolation in the frozen Windows GUI. Reassignment/reconnect remains separate REL-006. X1: G003,G074.
-- [ ] **REL-006** (U) Reassignment/reconnect clears old held input; unassigned devices cannot drive the other seat. Evidence/gap: Mapper/debug tests are not physical device ownership. X1: G003,G074.
+- [x] **REL-006** (PASS) Reassignment/reconnect clears old held input; unassigned devices cannot drive the other seat. E195 current-GUI physical disconnect/reconnect/released-direction checks pass in both roster roles, including separate keyboard control after hotplug, completing the missing physical qualification alongside retained mapper coverage. X1: G003,G074.
 - [x] **REL-007** (PASS) Normal-window/audio prepared tests offer reproducible switches, expectations and persisted observations. E191 completes the actual eight-question Windows workflow across prepared scenes/rosters with per-question scope, verdict history and local persistence. Existing per-ID failures remain retained separately; preparing or passing a question does not pass unrelated contracts. X1: G074.
 - [x] **REL-008** (PASS) A clean non-ASCII install starts, finds game/source paths and preserves settings. Evidence: E84 real Windows SERVER desktop host in a fresh CJK/non-BMP install directory containing its EXE/DLLs/ROMs/catalog; full UTF-8 X3 path activates original Zero. Native mode4/4/body2 and actual Right move4000 to4024; screenshot shows both characters. Two clean launches/exits rewrite config while preserving scale4, normal window, muted QA audio, co-op roster/feature and UTF-8 donor path. Uses identified unchanged desktop host via --no-launcher/relative ROM; final public catalog/package/controls remain separate gates. Owned remote copies cleaned after evidence retrieval. X1: G074.
 - [ ] **REL-009** (U) The delivered Windows package includes co-op/runtime dependencies and works without development library paths. Evidence/gap: Delivered Windows co-op package has not yet been validated in isolation; no duplicate Linux package pass. X1: G074.
