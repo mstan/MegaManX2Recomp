@@ -8,7 +8,7 @@ enum {COOP_CHARGED_CONTACT_TICKS=512};
  * CE73..CF4E interval. Free-flight approaches use its entry; creator-following
  * Burner uses the actual offensive overlap entry after its owned update. */
 static struct {
-  unsigned active,pending,complete,starts,enemy,caster,stock,weapon,approached;
+  unsigned active,pending,complete,starts,enemy,caster,stock,weapon,approached,scan_snapshot;
   CoopMineSample sample[COOP_CHARGED_CONTACT_TICKS];
   uint8_t hp[COOP_CHARGED_CONTACT_TICKS],mode[COOP_CHARGED_CONTACT_TICKS],counters[COOP_CHARGED_CONTACT_TICKS][2];
 } coop_charged_contact;
@@ -57,7 +57,32 @@ static bool coop_charged_silk_approach(void) {
 }
 static void coop_charged_contact_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_charged_contact.active || coop_charged_contact.complete>=COOP_CHARGED_CONTACT_TICKS)return;
-  if((pc&0x7fffff)==0x08d865) {
+  if((pc&0x7fffff)==0x08d79a) {
+    if(coop_charged_contact.weapon!=16 || coop_charged_contact.scan_snapshot || cpu->D!=coop_charged_contact.enemy)return;
+    unsigned live=0;
+    for(unsigned i=0;i<9;++i) {
+      const uint8_t *a=g_ram+X2_COOP_SHOTS+i*64;
+      live+=a[0] && a[10]==0x17;
+    }
+    if(!live)return;
+    /* Observe before D79A's HP/30/0E exits. Do not reuse any D865 admission
+     * predicate: this snapshot must also explain why native never calls it. */
+    coop_charged_contact.scan_snapshot=1;
+    unsigned caller=((g_ram[(cpu->S+1)&65535]+((unsigned)g_ram[(cpu->S+2)&65535]<<8)+1)&65535)|
+        ((unsigned)g_ram[(cpu->S+3)&65535]<<16);
+    const uint8_t *b=g_ram+X2_COOP_BODY,*e=g_ram+coop_charged_contact.enemy;
+    const uint8_t *owner=coop_charged_contact.stock?b:coop_hurt_body(coop_charged_contact.caster);
+    printf("Native charged Burner first target scan: stock=%u roster=%u caster=%u current=%u anchor=%u world=%u pending=%u DB=%02x D=%04x X=%04x S=%04x caller=%06x action=%02x/%02x body6e=%02x caster_action=%02x/%02x caster6e=%02x limit1f40=%04x target=%02x/%02x/%02x/%02x HP27=%02x flag30=%02x visible0e=%02x row28=%02x box=%04x xy=%u,%u\n",
+        coop_charged_contact.stock,coop_context.players[0].character,coop_charged_contact.caster,coop_context.current,coop_context.anchor,
+        coop_charged_contact.complete,coop_charged_contact.pending,cpu->DB,cpu->D,cpu->X,cpu->S,caller,
+        b[2],b[3],b[0x6e],owner[2],owner[3],owner[0x6e],coop_word(g_ram+0x1f40),
+        e[0],e[1],e[2],e[3],e[0x27],e[0x30],e[0x0e],e[0x28],coop_word(e+0x20),coop_word(e+5),coop_word(e+8));
+    for(unsigned i=0;i<9;++i) {
+      const uint8_t *a=g_ram+X2_COOP_SHOTS+i*64;
+      if(a[0] && a[10]==0x17)printf("Native charged Burner first scan aura: slot=%04x state=%02x/%02x/%02x/%02x class=%02x flag30=%02x box=%04x xy=%u,%u\n",
+          X2_COOP_SHOTS+i*64,a[0],a[1],a[2],a[3],a[10],a[0x30],coop_word(a+0x20),coop_word(a+5),coop_word(a+8));
+    }
+  } else if((pc&0x7fffff)==0x08d865) {
     if(coop_charged_contact.weapon==16 && coop_charged_contact.pending && !coop_charged_contact.approached &&
         coop_charged_burner_approach(cpu))coop_charged_contact.approached=1;
   } else if((pc&0x7fffff)==0x00ce73) {
@@ -97,8 +122,12 @@ static void coop_charged_mine_check(const void *ready,size_t n,unsigned enemy) {
   if(damage_only)check(interp_bridge_add_pre_opcode_hook(0x00ce73,coop_charged_contact_observe) &&
       interp_bridge_add_pre_opcode_hook(0x00cf4e,coop_charged_contact_observe),
       "charged damage reuses actual native world entry and completed return boundaries");
-  if(weapon==16)check(interp_bridge_add_pre_opcode_hook(0x08d865,coop_charged_contact_observe),
-      "charged Burner uses the existing actual native offensive-overlap entry after its owned update");
+  if(weapon==16) {
+    check(interp_bridge_add_pre_opcode_hook(0x08d79a,coop_charged_contact_observe),
+        "charged Burner observes its first actual target scan without filtering native admission");
+    check(interp_bridge_add_pre_opcode_hook(0x08d865,coop_charged_contact_observe),
+        "charged Burner uses the existing actual native offensive-overlap entry after its owned update");
+  }
   /* WPN-015/018/021 retain their already qualified art/control jobs. Slicer's
    * native class14 has its B9F1 box and active flight at tick16; the existing
    * Cocoon row16/class14 response is01. Reuse this one hostile-contact lane,
