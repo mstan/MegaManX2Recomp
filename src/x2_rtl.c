@@ -347,6 +347,27 @@ void X2ConfigureWsBgMargins(void) {
       (g_ram[0x1e60] | g_ram[0x1e61] << 8) == 0x0318 &&
       g_ram[0x9da] != 0x40)
     WsShadowUseVram(1);
+  /* The real stage start has no negative world columns. Extend a short
+   * authored edge strip instead of wrapping an unpopulated VRAM page. The
+   * hardware phase may differ by a whole512-pixel map, so express the world
+   * boundary in that same phase before the per-line compositor reads it.
+   * Only validated level streams participate; BG object canvases stay native. */
+  if (g_ws_active && g_ppu && g_ram[0xd1] == 4 && g_ram[0xd2] == 4 &&
+      (g_ppu->bgmode & 0x37) == 1 &&
+      (g_ram[0x1e5d] | g_ram[0x1e5e] << 8) < g_ppu->extraLeftCur) {
+    static const unsigned origins[2] = {0x1e5d,0x1e9d};
+    for (unsigned layer=0;layer<2;++layer) if (WsShadowLayerActive(layer)) {
+      int source=g_ram[origins[layer]] | g_ram[origins[layer]+1] << 8;
+      int delta=(g_ppu->hScroll[layer]-source)&511;
+      if (delta>=256)delta-=512;
+      source+=delta;
+      if (source>=g_ppu->extraLeftCur)continue;
+      int boundary=(int)g_ppu->hScroll[layer]-source;
+      if (boundary<0 || boundary>65535-8192)continue;
+      PpuSetWidescreenLayerWorldRepeatBand(g_ppu,(uint8_t)layer,0,224,
+          (uint16_t)boundary,(uint16_t)(boundary+8192),32);
+    }
+  }
   /* The fixed final arena has no authored scenery outside its side walls.
    * Extend only the wall-edge pixels with the existing elastic compositor;
    * retain the native room 1:1 and contain the BG2 boss canvas so its circular
@@ -358,9 +379,17 @@ void X2ConfigureWsBgMargins(void) {
       (g_ram[0x1fae] == 4 || g_ram[0x1fae] == 5) && g_ram[0xd1] == 4 &&
       (g_ppu->bgmode & 7) == 1 &&
       (g_ppu->bgXsc[0] & 0xfc) == 0x50 && (g_ppu->bgXsc[1] & 0xfc) == 0x58 &&
-      !memcmp(g_ram+0x1e68,sigma_bounds,sizeof(sigma_bounds))) {
+      (!memcmp(g_ram+0x1e68,sigma_bounds,sizeof(sigma_bounds)) ||
+       (!memcmp(g_ram+0x1e66,g_ram+0x1e68,2) &&
+        !memcmp(g_ram+0x1e6a,g_ram+0x1e6c,2)))) {
     PpuSetWidescreenLayerElasticSplitBandSlot(g_ppu,0,0,0,224,0,1,255,256);
-    PpuSetWidescreenLayerClamp(g_ppu,2);
+    if (!memcmp(g_ram+0x1e68,sigma_bounds,sizeof(sigma_bounds)))
+      PpuSetWidescreenLayerClamp(g_ppu,2);
+    else
+      /* The earlier locked Zero room has a static BG2 backdrop rather than
+       * Sigma's large boss canvas. Extend its edge, retaining transparency
+       * behind BG1, without exposing adjacent authored rooms. OAM is untouched. */
+      PpuSetWidescreenLayerElasticSplitBandSlot(g_ppu,0,1,0,224,0,1,255,256);
   }
 }
 
