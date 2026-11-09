@@ -60,21 +60,45 @@ static void coop_roof_open_shaft(unsigned caster) {
       coop_word(b+8)==895 && !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63],
       "roof shaft prerequisite reuses the actual original grounded Wheel firing approach");
   coop_wheel_hold_x=coop_word(b+5);coop_wheel_hold_y=coop_word(b+8);
-  unsigned cells[5],words[5],reserve=coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff,seen=0,live=0;
+  unsigned cells[5],words[5],reserve=coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff,casts=0,cleared=0;
   for(unsigned i=0;i<5;++i){cells[i]=coop_wheel_cell(1384,912+i*16);words[i]=coop_word(g_ram+cells[i]);
     check(coop_roof_tile(1384,912+i*16)==0x34,"native roof shaft still owns each intact original breakable cell before Fire");}
-  for(unsigned tick=0;tick<512;++tick) {
-    coop_wheel_float(caster,true);coop_charged_native_frame(tick?0:SNES_PAD_Y,8);live=0;
-    for(unsigned i=0;i<9;++i){const uint8_t *p=g_ram+X2_COOP_SHOTS+i*64;live+=p[0] && p[10]==0x0a;}
-    seen|=live!=0;
+  /* E149's actual single Wheel opens the upper THREE rows of this five-row
+   * column (six cells across both columns). It does not clear all five.
+   * Approach the newly exposed native floor before a subsequent real cast;
+   * neither the remaining cells nor a grounded/support result is supplied. */
+  for(;casts<3 && cleared<5;++casts) {
+    if(casts) {
+      unsigned first=0;while(first<5 && !coop_roof_tile(1384,912+first*16))++first;
+      check(first<5,"another native Wheel has a remaining original shaft floor");
+      coop_wheel_hold_x=1384;coop_wheel_hold_y=912+first*16-18;
+      coop_wheel_float(caster,true);coop_charged_native_frame(0,8);
+      unsigned settle=0;
+      for(;settle<120;++settle) {
+        coop_charged_native_frame(0,8);
+        if((b[0x2b]&4) && coop_word(b+8)==912+first*16-17)break;
+      }
+      check(settle<120,"original physics lands on the next exposed intact shaft floor before another Fire");
+      coop_wheel_hold_x=coop_word(b+5);coop_wheel_hold_y=coop_word(b+8);
+    }
+    unsigned seen=0,live=0,before=cleared;
+    for(unsigned tick=0;tick<512;++tick) {
+      coop_wheel_float(caster,true);coop_charged_native_frame(tick?0:SNES_PAD_Y,8);live=0;
+      for(unsigned i=0;i<9;++i){const uint8_t *p=g_ram+X2_COOP_SHOTS+i*64;live+=p[0] && p[10]==0x0a;}
+      seen|=live!=0;
+    }
+    cleared=0;
+    for(unsigned i=0;i<5;++i) {
+      bool air=!coop_roof_tile(1384,912+i*16);cleared+=air;
+      check(coop_word(g_ram+cells[i])==(uint16_t)(words[i]+air),"every shaft cell retains its actual native one-time destruction response");
+    }
+    printf("Native roof shaft opening: roster=%u original_X=%u cast=%u Wheel_seen=%u retired=%u cleared=%u/5 reserve=%04x/%04x camera=%u,%u\n",
+        coop_context.players[0].character,caster,casts+1,seen,!live,cleared,reserve,coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff,
+        coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+    check(seen && !live && cleared>before && (coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff)==reserve-(casts+1)*0x100,
+        "each original Wheel opens further intact shaft cells, spends its own native unit and retires");
   }
-  bool cleared=true;
-  for(unsigned i=0;i<5;++i)cleared&=coop_word(g_ram+cells[i])==(uint16_t)(words[i]+1) && !coop_roof_tile(1384,912+i*16);
-  printf("Native roof shaft opening: roster=%u original_X=%u Wheel_seen=%u retired=%u cleared=%u reserve=%04x/%04x camera=%u,%u\n",
-      coop_context.players[0].character,caster,seen,!live,cleared,reserve,coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff,
-      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
-  check(seen && !live && cleared && (coop_word(g_ram+X2_COOP_ENERGY+6)&0x3fff)==reserve-0x100,
-      "one actual original Wheel retires after opening all five shaft cells with their native descriptor increments");
+  check(cleared==5,"actual original Wheel casts open all five shaft rows before room admission");
   unsigned cycle=0;
   for(;cycle<10 && b[0x33];++cycle){coop_charged_native_frame(SNES_PAD_R,8);for(unsigned tick=0;tick<3;++tick)coop_charged_native_frame(0,8);}
   check(!b[0x33],"actual native shoulder input restores Buster after the shaft-opening prerequisite");
