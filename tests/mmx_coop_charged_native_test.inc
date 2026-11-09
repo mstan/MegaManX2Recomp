@@ -52,6 +52,7 @@ static unsigned coop_charged_native_frame(unsigned input,unsigned weapon) {
       0x1e5d,0x1e60,0x1e66,0x1e68,0x1e6e,0x1e70,0x1f18,0x1f24,0x1f26,0x1f28,0x1f2b,0x1f35,0x0040,0x1e58};
   uint16_t before[sizeof(words)/sizeof(words[0])]={0},parent_before[8]={0};
   unsigned parent=0,routing_before=0,resume_before=0,d_before=0,s_before=0;uint64_t master_before=0;
+  unsigned a_before=0,x_before=0,y_before=0;uint8_t upload_before[13]={0};
   if(machine_diagnostic) {
     for(unsigned i=0;i<sizeof(words)/sizeof(words[0]);++i)before[i]=(uint16_t)coop_word(g_ram+words[i]);
     for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x61 && !g_ram[d+11]){parent=d;break;}
@@ -60,15 +61,28 @@ static unsigned coop_charged_native_frame(unsigned input,unsigned weapon) {
       parent_before[4]=(uint16_t)coop_word(g_ram+parent+0x20);parent_before[5]=(uint16_t)coop_word(g_ram+parent+0x35);parent_before[6]=g_ram[0x1f53];}
     routing_before=X2CoopControllerRoutingEnabled();resume_before=interp_bridge_lle_resume_pc();
     d_before=g_cpu.D;s_before=g_cpu.S;master_before=g_cpu.master_cycles;
+    /* Native837B loads the ROM stream pointer10..12. 8405..8413 loads a
+     * block byte count into X;83DF..83F9 advances Y/bank12 and decrements X.
+     * 83EB/83FB wait for the actual2140 acknowledgement. PC/master cycles
+     * alone cannot prove byte progress or justify extending this gate. */
+    a_before=g_cpu.A;x_before=g_cpu.X;y_before=g_cpu.Y;memcpy(upload_before,g_ram+0x10,5);
+    RtlApuLock();memcpy(upload_before+5,g_snes->apu->inPorts,4);memcpy(upload_before+9,g_snes->apu->outPorts,4);RtlApuUnlock();
   }
   coop_item_probe_slot=~0u;
   do {frame(input);++hardware;}while(coop_world_updates==world && hardware<16);
   coop_item_probe_slot=prior;
   if(coop_world_updates!=world+1) {
     if(machine_diagnostic) {
+      /* Copy the live latches under their existing lock; never read the
+       * guest bus, run SPC clocks or supply an acknowledgement to diagnose. */
+      uint8_t upload_after[13];memcpy(upload_after,g_ram+0x10,5);
+      RtlApuLock();memcpy(upload_after+5,g_snes->apu->inPorts,4);memcpy(upload_after+9,g_snes->apu->outPorts,4);RtlApuUnlock();
       printf("Native machine world-step rejection: delta=%u world=%u/%u hardware=%u pad=%03x slot=%04x routing=%u/%u attached=%u resume=%06x/%06x D=%04x/%04x S=%04x/%04x master=%llu/%llu\n",
           coop_world_updates-world,world,coop_world_updates,hardware,input,prior,routing_before,X2CoopControllerRoutingEnabled(),X2CoopRuntimeAttached(),
           resume_before,interp_bridge_lle_resume_pc(),d_before,g_cpu.D,s_before,g_cpu.S,(unsigned long long)master_before,(unsigned long long)g_cpu.master_cycles);
+      printf("Native machine SPC byte-progress before/after: A=%04x/%04x X=%04x/%04x Y=%04x/%04x",a_before,g_cpu.A,x_before,g_cpu.X,y_before,g_cpu.Y);
+      for(unsigned i=0;i<5;++i)printf(" %04x:%02x/%02x",0x10+i,upload_before[i],upload_after[i]);
+      for(unsigned i=0;i<4;++i)printf(" in%u:%02x/%02x out%u:%02x/%02x",i,upload_before[5+i],upload_after[5+i],i,upload_before[9+i],upload_after[9+i]);putchar('\n');
       printf("Native machine world-step before/after words:");
       for(unsigned i=0;i<sizeof(words)/sizeof(words[0]);++i)printf(" %04x:%04x/%04x",words[i],before[i],coop_word(g_ram+words[i]));putchar('\n');
       if(parent)printf("Native machine world-step parent: slot=%04x live=%04x/%04x mode=%04x/%04x xy=%u,%u/%u,%u box=%04x/%04x timer35=%04x/%04x cannons=%u/%u\n",
