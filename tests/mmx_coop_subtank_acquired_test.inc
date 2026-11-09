@@ -97,7 +97,14 @@ static void coop_subtank_entry_step(unsigned input,bool stock,bool height) {
     b[8]=575&255;b[9]=575>>8; /* Hover bypass only; X moves by native Right. */
   }
   unsigned before=coop_tank_entry.scans,tick=0;
-  do {frame(input);++tick;}while(coop_tank_entry.scans==before && tick<16);
+  do {
+    /* Entry/flag timing is independent of hostile contact. D752 reads
+     * native88/8A, not28. Matched protection only prepares the approach;
+     * HP/reserves, stream flags, allocation and every result stay native. */
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat)
+      (stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat))[0x88]|=128;
+    frame(input);++tick;
+  }while(coop_tank_entry.scans==before && tick<16);
   check(coop_tank_entry.scans==before+1,"one admission sample completes exactly one actual native stream scan");
 }
 static void coop_subtank_first_entry(void) {
@@ -156,7 +163,17 @@ static void coop_subtank_first_entry(void) {
     unsigned updates=coop_tank_entry.updates;for(unsigned wait=0;wait<24;++wait)coop_subtank_entry_step(0,stock,true);
     check(coop_tank_entry.births==1 && coop_tank_entry.updates==updates+24 && g_ram[flag]==1 && coop_subtank_visit_pool(flag)==1,
         "the one admitted native item advances once per world scan and retains its original unconsumed stream flag");
-    for(unsigned seat=0;seat<(stock?1u:2u);++seat){const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);const uint8_t *e=stock||seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;check((b[0x27]&127)==hp[seat] && !memcmp(e,energy[seat],X2_COOP_ENERGY_BYTES),"first admission preserves every measured private HP and weapon reserve");}
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+      const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+      const uint8_t *e=stock||seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+      bool unchanged=(b[0x27]&127)==hp[seat] && !memcmp(e,energy[seat],X2_COOP_ENERGY_BYTES);
+      if(!unchanged) {
+        unsigned first=0;while(first<X2_COOP_ENERGY_BYTES && e[first]==energy[seat][first])++first;
+        printf("Native one-shot resource rejection: stock=%u seat=%u HP=%u/%u first_energy_byte=%u expected=%02x actual=%02x mode=%02x/%02x/%02x protection88/8A=%02x/%02x xy=%u,%u\n",
+            stock,seat,hp[seat],b[0x27]&127,first,first<X2_COOP_ENERGY_BYTES?energy[seat][first]:0,first<X2_COOP_ENERGY_BYTES?e[first]:0,b[1],b[2],b[3],b[0x88],b[0x8a],coop_word(b+5),coop_word(b+8));
+      }
+      check(unchanged,"first admission preserves every measured private HP and weapon reserve");
+    }
     check(g_ram[0x1fd0]==upgrades && !memcmp(tanks,g_ram+0x1fb6,4) && g_ram[0x1fb3]==lives,"one-shot admission does not supply a collection, inventory or life result");
     coop_tank_entry.active=false;
     if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original first-admission positive restores attachment");
