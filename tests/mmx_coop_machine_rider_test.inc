@@ -25,20 +25,55 @@ static void coop_machine_above_platform(uint8_t *body,unsigned d,int dx) {
   coop_place(body,(unsigned)((int)coop_word(g_ram+d+5)+dx),(unsigned)(coop_machine_platform_top(d)-19));
   memcpy(body+0x22,body+5,2);memcpy(body+0x24,body+8,2);
 }
-static bool coop_machine_live(bool stock) {
+static unsigned coop_machine_intro_owner(unsigned machine) {
+  if(machine<0xd18 || machine>=0x10d8 || (machine-0xd18)%64 ||
+      !g_ram[machine] || g_ram[machine+10]!=0x61 || g_ram[machine+11] ||
+      coop_word(g_ram+machine+0x20)!=0xdb5b || g_ram[0x1f53]!=4 ||
+      g_ram[0x1fad]!=10 || g_ram[0x1fae]!=1 || g_ram[0x1fb4]!=1 ||
+      coop_word(g_ram+0x1e5d)!=0x0a80)return 0;
+  /* Native03:D240..D25A admits the actual0A80 camera, enters00/06 and
+   * calls08:DCDD. Command9E becomes action1E through9611..962D; A73E
+   * initializes grounded phase04. This is the authored standing script. */
+  if(!g_ram[machine+1] && g_ram[machine+2]==6 && !g_ram[0x1cd94])return 1;
+  if(g_ram[machine+1]!=2 || g_ram[machine+2])return 0;
+  unsigned serges=coop_word(g_ram+0x1f1f);
+  if(serges<0xd18 || serges>=0x10d8 || (serges-0xd18)%64 ||
+      !g_ram[serges] || g_ram[serges+10]!=0x63 || g_ram[serges+11])return 0;
+  /* ParentD27F..D28A supplies CD94=1. Actual02:CD0E..CD26 records this
+   * controller in1F1F and starts00/04's native health fill. CD5E..CD6C
+   * then supplies CD94=2 and calls08:DD02 to queue the ordinary00 action. */
+  if(g_ram[0x1cd94]==1 && !g_ram[serges+1] && g_ram[serges+2]==4 &&
+      g_ram[serges+0x33] && g_ram[serges+0x33]<=0x3c && (g_ram[serges+0x27]&127)<=32)return 2;
+  if(g_ram[0x1cd94]==2 && g_ram[serges+1]==2 && !g_ram[serges+2] &&
+      (g_ram[serges+0x27]&127)==32)return 3;
+  return 0;
+}
+static bool coop_machine_live(bool stock,unsigned intro_machine=0) {
   if(g_ram[0xd0]!=2 || g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b])return false;
   if(!stock && !X2CoopRuntimeActive())return false;
   for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
     const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
     /* Native0A dispatches to9979: phase00 initializes landing and phase02
      * performs its ordinary Fire/recovery countdown. It is live control;
-     * death0C, hurt0E and later scripts remain excluded. Actual platform
+     * death0C, hurt0E and unrelated scripts remain excluded. Actual platform
      * support is established separately below, never inferred from mode. */
-    if(b[1]!=2 || b[2]>0x0a || (b[2]&1) ||
-        (b[2]==0x0a && b[3]!=0 && b[3]!=2) || !(b[0x27]&127) || (!stock &&
+    bool ordinary=b[2]<=0x0a && !(b[2]&1) && (b[2]!=0x0a || b[3]==0 || b[3]==2);
+    unsigned owner=intro_machine?coop_machine_intro_owner(intro_machine):0;
+    bool intro=b[2]==0x1e && b[3]==4 && (b[0x5e]&4) &&
+        ((owner && owner<3 && b[0x6e]==0x80) || (owner==3 && !b[0x6e] && b[0xa3]==0x80));
+    if(b[1]!=2 || (!ordinary && !intro) || !(b[0x27]&127) || (!stock &&
         (coop_context.players[seat].status!=X2_COOP_ALIVE || coop_context.players[seat].transport.phase)))return false;
   }
   return true;
+}
+static bool coop_machine_fire_ready(bool stock,unsigned shooter) {
+  const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(shooter);
+  /* DD02 must really release control, and the next native controller must
+   * initialize ordinary idle/fall/landing before any cannon HP prerequisite.
+   * Grounded idle96D1 reaches Fire96DA; fall98CD and landing999B also fire. */
+  return coop_machine_live(stock) && b[3]==2 && !b[0x6e] && !(b[0xa3]&128) &&
+      !g_ram[0x1f63] && !(coop_word(b+0x36)&0x4000) && !(coop_word(b+0x3a)&0x4000) &&
+      ((b[2]==0 && ((b[0x2b]|b[0x2c])&4)) || b[2]==8 || b[2]==0x0a);
 }
 static unsigned coop_machine_cannons(unsigned machine) {
   unsigned mask=0;for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && g_ram[d+10]==0x61 && g_ram[d+11]==2 &&
@@ -203,14 +238,14 @@ static void coop_machine_earn_ledge(bool stock,unsigned machine) {
    * Right path, position hold or health/controller result is supplied here. */
   for(;approach<512 && g_ram[machine+1]!=2;++approach) {
     for(unsigned s=0;s<(stock?1u:2u);++s)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(s))[0x28]=128;
-    bool live=coop_machine_live(stock);
+    bool live=coop_machine_live(stock,machine);
     if(!live) {
       printf("Native machine intro live rejection: roster=%u stock=%u updates=%u scene=%02x/%02x locks=%02x/%02x parent=%04x mode=%02x/%02x camera=%u,%u\n",
           coop_context.players[0].character,stock,approach,g_ram[0xd1],g_ram[0xd2],g_ram[0x1f24],g_ram[0x1f2b],machine,g_ram[machine+1],g_ram[machine+2],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
       for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
         const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
-        printf("Native machine intro body: seat=%u body=%02x/%02x/%02x HP=%u support=%02x/%02x protection28/88/8A=%02x/%02x/%02x xy=%u,%u\n",
-            seat,b[1],b[2],b[3],b[0x27]&127,b[0x2b],b[0x2c],b[0x28],b[0x88],b[0x8a],coop_word(b+5),coop_word(b+8));
+        printf("Native machine intro body: seat=%u body=%02x/%02x/%02x HP=%u support=%02x/%02x protection28/88/8A=%02x/%02x/%02x script6E/A3/A5=%02x/%02x/%02x xy=%u,%u\n",
+            seat,b[1],b[2],b[3],b[0x27]&127,b[0x2b],b[0x2c],b[0x28],b[0x88],b[0x8a],b[0x6e],b[0xa3],b[0xa5],coop_word(b+5),coop_word(b+8));
       }
       fflush(stdout);
     }
@@ -222,7 +257,25 @@ static void coop_machine_earn_ledge(bool stock,unsigned machine) {
       coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),g_ram[0x1f53],coop_word(g_ram+machine+0x20));fflush(stdout);
   check(approach<512 && g_ram[machine] && g_ram[machine+1]==2 && g_ram[0x1f53]==4 &&
       coop_word(g_ram+machine+0x20)==0xdb5b,"native intro finishes with four genuinely live cannons and the original nonstandable body");
+  /* Parent activation starts the separate Serges health-fill intro. CD20's
+   * 3C delay plus CD46's2-count steps through20HP and the release check,
+   * with two controller boundaries, bounds actual control release at128.
+   * Never treat parent activation alone as native Fire readiness. */
+  const unsigned release_budget=0x3c+2*(0x20+1)+2;
+  unsigned release=0;
   uint8_t *body=stock?g_ram+X2_COOP_BODY:coop_hurt_body(shooter);
+  for(;release<release_budget && !coop_machine_fire_ready(stock,shooter);++release) {
+    check(coop_machine_live(stock,machine),"only the actual machine/Serges intro or queued native release may precede ordinary Fire readiness");
+    for(unsigned s=0;s<(stock?1u:2u);++s)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(s))[0x28]=128;
+    coop_charged_native_frame(0,8);
+  }
+  unsigned serges=coop_word(g_ram+0x1f1f);
+  printf("Native machine control release: roster=%u stock=%u updates=%u/%u CD94=%02x serges=%04x mode=%02x/%02x HP=%u timer=%02x body=%02x/%02x/%02x script6E/A3/A5=%02x/%02x/%02x\n",
+      coop_context.players[0].character,stock,release,release_budget,g_ram[0x1cd94],serges,
+      g_ram[serges+1],g_ram[serges+2],g_ram[serges+0x27]&127,g_ram[serges+0x33],
+      body[1],body[2],body[3],body[0x6e],body[0xa3],body[0xa5]);fflush(stdout);
+  check(release<release_budget && coop_machine_fire_ready(stock,shooter),
+      "native Serges intro actually releases and initializes ordinary Fire control before cannon killing hits");
   check(body[0x33]==0,"machine prerequisite uses the actual selected free Buster");
   for(unsigned part=0;part<4;++part) {
     unsigned gun=0;
