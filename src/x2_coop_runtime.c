@@ -2209,6 +2209,12 @@ static bool prepare_zero(void) {
 void X2CoopRuntimeLatchFrame(void) {
   if(!context)return;
   visible=*context;X2CoopContextCapture(&visible,g_ram);
+  /* A hardware boundary may interrupt the sole borrowed carry. Latch each
+   * seat's own pool, as StateSave does, rather than the temporarily lent slot. */
+  if(owned_platform.contact.pass>=2) {
+    unsigned offset=owned_platform.contact.entry.d-X2_COOP_SHOTS;
+    memcpy(visible.players[visible.current].shots+offset,owned_platform.displaced,64);
+  }
   memcpy(visible_art,shot_art,sizeof(shot_art));
   visible_camera[0]=(uint16_t)word(g_ram+0x1e5d);visible_camera[1]=(uint16_t)word(g_ram+0x1e60);
   for(unsigned seat=0;seat<2;++seat) {
