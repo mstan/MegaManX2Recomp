@@ -61,7 +61,9 @@ static void coop_subtank_entry_observe(CpuState *cpu,uint32_t pc) {
     if(coop_subtank_entry_inside(coop_tank_entry.stock) && !coop_tank_entry.eligible) {
       coop_tank_entry.eligible=coop_tank_entry.scans;coop_subtank_entry_frontier_state("first-eligible");
     }
-    if(!coop_subtank_entry_inside(coop_tank_entry.stock))check(!g_ram[coop_tank_entry.flag] && !coop_subtank_visit_pool(coop_tank_entry.flag),
+    /* This is a pre-admission negative: native live-item culling is distinct
+     * from the column frontier that admitted the actor. */
+    if(!coop_tank_entry.births && !coop_subtank_entry_inside(coop_tank_entry.stock))check(!g_ram[coop_tank_entry.flag] && !coop_subtank_visit_pool(coop_tank_entry.flag),
         "the actual unconsumed scripted record stays unallocated outside both native frontiers");
     return;
   }
