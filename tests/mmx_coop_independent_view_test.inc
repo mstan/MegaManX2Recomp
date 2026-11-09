@@ -4,13 +4,14 @@
  * inputs create movement, cameras, allocation, resource phases and pixels.
  * NET030 also bypasses physical backtracking at one authored resource plane;
  * its explicit position/Y-hold prerequisite supplies no phase or upload.
- * This does not cover later rooms, diagonal admission or encounter pans. */
+ * The opt-in NET021 case below adds one diagonal caller; later rooms and
+ * encounter pans remain separate. */
 enum { COOP_VIEW_SAMPLES=6,COOP_VIEW_STEP=64 };
 typedef struct CoopNativeViewPicture {int x,y;unsigned chr,palette;uint32_t pixels[256*224];} CoopNativeViewPicture;
 static CoopNativeViewPicture coop_view_original[COOP_VIEW_SAMPLES];
 static unsigned coop_view_native_seen,coop_view_native_bad;
 static unsigned coop_view_effects_seen;
-static bool coop_view_resource_span,coop_view_chr_span;
+static bool coop_view_resource_span,coop_view_chr_span,coop_view_mixed_xy;
 static bool coop_view_resource_stock;
 static int coop_view_resource_hover_seat=-1;
 enum { COOP_RESOURCE_WEST_X=2304-32,COOP_RESOURCE_WEST_Y=384-17 };
@@ -22,7 +23,7 @@ static unsigned coop_view_animation_seen;
 static uint8_t coop_view_resource_mask[2][COOP_VIEW_SAMPLES][256*224];
 static bool coop_view_resource_control[2][COOP_VIEW_SAMPLES];
 static void coop_view_resource_protect(CpuState *cpu,uint32_t pc) {
-  if(!coop_view_resource_span && !coop_view_chr_span)return;
+  if(!coop_view_resource_span && !coop_view_chr_span && !coop_view_mixed_xy)return;
   unsigned at=pc&65535;
   if(at!=0x9428 && (at!=0x94c3 || cpu->D!=X2_COOP_BODY ||
       (!coop_view_resource_stock && X2CoopRuntimeController()->pass)))return;
@@ -616,7 +617,9 @@ static void coop_independent_native_check(void) {
  * No record/visit/result flag is set. The rejected D637 case is not reused.
  * This horizontal-gap case does not qualify diagonal or one-shot controllers. */
 static unsigned coop_visit_seen;
-static struct {unsigned active,flag,pending,s,d,outside,calls,outside_returns,bad;} coop_visit_cull;
+static struct {unsigned active,flag,pending,s,d,outside,calls,outside_returns,bad,mixed,hp;} coop_visit_cull;
+static struct {CoopRetryRecord record;unsigned caster,births,bad_births,culling,cull_returns,hold,xy[2][2];} coop_visit_mixed;
+static bool coop_visit_inside(int x,int y,bool stock,int seat);
 /* DAE5's free-slot search clears no old actor bytes. Keep the last actual
  * allocator caller and its stream recipe separately: +0C alone can survive
  * reuse by an unstreamed native child. DD51's JSL00:DA70 returns at DD55;
@@ -641,6 +644,10 @@ static void coop_visit_alloc_observe(CpuState *cpu,uint32_t pc) {
         record>=0x8000 && coop_word(g_ram+flag+3)==record,
         "the successful native stream allocation retains its actual WRAM entry and ROM29 recipe");
     coop_visit_alloc[i].stream=flag;coop_visit_alloc[i].record=record;
+    if(coop_view_mixed_xy && record==coop_visit_mixed.record.rom && flag==coop_visit_mixed.record.ram) {
+      ++coop_visit_mixed.births;
+      coop_visit_mixed.bad_births+=!coop_visit_inside((int)coop_visit_mixed.record.x,(int)coop_visit_mixed.record.y,false,-1);
+    }
   }
   (void)pc;
 }
@@ -684,6 +691,12 @@ static bool coop_visit_inside(int x,int y,bool stock,int seat) {
     if(dx>=-64 && dx<320 && dy>=-64 && dy<288)return true;}
   return false;
 }
+static bool coop_visit_cross_xy(int x,int y) {
+  X2CoopView a=X2CoopViewsForPlayer(g_ram,&coop_context,coop_visit_mixed.caster,false),
+      b=X2CoopViewsForPlayer(g_ram,&coop_context,coop_visit_mixed.caster^1,false);
+  return x-a.x>=-64 && x-a.x<320 && !(y-a.y>=-64 && y-a.y<288) &&
+      !(x-b.x>=-64 && x-b.x<320) && y-b.y>=-64 && y-b.y<288;
+}
 static unsigned coop_visit_count(CoopRetryRecord r,unsigned *slot) {
   unsigned count=0;
   for(unsigned d=0xd18;d<0x10d8;d+=64)if(g_ram[d] && coop_word(g_ram+d+12)==r.ram) {
@@ -711,11 +724,14 @@ static void coop_visit_cull_observe(CpuState *cpu,uint32_t pc) {
   if(at==0x00d813){if(d<0xd18 || d>=0x10d8 || (d-0xd18)%64 || !g_ram[d] || coop_word(g_ram+d+12)!=coop_visit_cull.flag ||
       coop_visit_alloc[(d-0xd18)/64].stream!=coop_visit_cull.flag)return;
     coop_visit_cull.pending=1;coop_visit_cull.s=cpu->S;coop_visit_cull.d=d;
-    coop_visit_cull.outside=!coop_visit_inside((int)coop_word(g_ram+d+5),(int)coop_word(g_ram+d+8),false,-1);return;}
+    coop_visit_cull.outside=!coop_visit_inside((int)coop_word(g_ram+d+5),(int)coop_word(g_ram+d+8),false,-1);
+    coop_visit_cull.mixed=coop_view_mixed_xy && coop_visit_mixed.culling && coop_visit_cross_xy((int)coop_word(g_ram+d+5),(int)coop_word(g_ram+d+8));
+    coop_visit_cull.hp=g_ram[d+0x27]&127;return;}
   if(at!=0x00d831 || !coop_visit_cull.pending || d!=coop_visit_cull.d || cpu->S!=coop_visit_cull.s)return;
   coop_visit_cull.pending=0;++coop_visit_cull.calls;
   coop_visit_cull.bad+=(cpu->_flag_C!=0)!=coop_visit_cull.outside;
   coop_visit_cull.outside_returns+=coop_visit_cull.outside && cpu->_flag_C;
+  if(coop_visit_cull.outside && cpu->_flag_C && coop_visit_cull.mixed && coop_visit_cull.hp)++coop_visit_mixed.cull_returns;
 }
 static void coop_visit_register(void) {
   check(interp_bridge_add_pre_opcode_hook(0x00d813,coop_visit_cull_observe) &&
@@ -821,7 +837,108 @@ static void coop_visit_energy(uint16_t out[2][9],bool stock,unsigned caster) {
       (seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy);
     for(unsigned i=0;i<9;++i)out[seat][i]=(uint16_t)(coop_word(e+i*2)&0x3fff);}
 }
+/* NET021 only: extend the accepted D646 caller with one diagonal case.
+ * No new scene, native flags/actors, camera origin or cull result is supplied. */
+static void coop_visit_mixed_position(CpuState *cpu,uint32_t pc) {
+  if(!coop_view_mixed_xy || !coop_visit_mixed.hold || (pc&0x7fffff)!=0x0894c3 ||
+      cpu->D!=X2_COOP_BODY || X2CoopRuntimeController()->pass)return;
+  for(unsigned seat=0;seat<2;++seat) {
+    uint8_t *b=coop_hurt_body(seat);coop_place(b,coop_visit_mixed.xy[seat][0],coop_visit_mixed.xy[seat][1]);
+    memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);
+  }
+}
+static void coop_visit_mixed_follow(unsigned phase) {
+  unsigned a=coop_visit_mixed.caster,b=a^1;CoopRetryRecord r=coop_visit_mixed.record;
+  coop_visit_mixed.xy[a][0]=phase?640:128;coop_visit_mixed.xy[b][0]=phase?1280:128;
+  coop_visit_mixed.xy[a][1]=phase==3?943:672;coop_visit_mixed.xy[b][1]=phase>=2?943:672;
+  unsigned tick=0;
+  for(;tick<300;++tick) {
+    coop_view_native_step(0,false);
+    if(phase<3 && !coop_visit_mixed.culling)check(!coop_visit_mixed.births && !coop_visit_count(r,NULL) && !(g_ram[r.ram]&1),
+        "the authored record never allocates during the position-only outside-view approach");
+    X2CoopView va=X2CoopViewsForPlayer(g_ram,&coop_context,a,false),vb=X2CoopViewsForPlayer(g_ram,&coop_context,b,false);
+    bool upper=va.y==512 && vb.y==512;
+    bool xsplit=(int)r.x-va.x>=-64 && (int)r.x-va.x<320 && (int)r.x-vb.x< -64;
+    if((!phase && upper) || (phase==1 && upper && xsplit) ||
+        (phase==2 && va.y==512 && vb.y==760 && coop_visit_cross_xy((int)r.x,(int)r.y)) ||
+        (phase==3 && coop_visit_inside((int)r.x,(int)r.y,false,(int)a) &&
+         !coop_visit_inside((int)r.x,(int)r.y,false,(int)b) && coop_visit_count(r,NULL)==1))break;
+  }
+  X2CoopView va=X2CoopViewsForPlayer(g_ram,&coop_context,a,false),vb=X2CoopViewsForPlayer(g_ram,&coop_context,b,false);
+  printf("Native mixed XY formation: roster=%u phase=%u ticks=%u record=%u,%u views=%d,%d/%d,%d X_A=%u Y_A=%u X_B=%u Y_B=%u births=%u\n",
+      coop_context.players[0].character,phase,tick,r.x,r.y,va.x,va.y,vb.x,vb.y,
+      (int)r.x-va.x>=-64 && (int)r.x-va.x<320,(int)r.y-va.y>=-64 && (int)r.y-va.y<288,
+      (int)r.x-vb.x>=-64 && (int)r.x-vb.x<320,(int)r.y-vb.y>=-64 && (int)r.y-vb.y<288,coop_visit_mixed.births);
+  check(tick<300,"actual native per-view follow earns the one source-derived diagonal configuration within the accepted route budget");
+  const X2CoopViewState *v=X2CoopViewsState();
+  check(v->stage==1 && v->valid==3 && v->camera_valid==3 &&
+      va.x>=v->current[a][0] && va.x<=v->current[a][1] && va.y>=v->current[a][2] && va.y<=v->current[a][3] &&
+      vb.x>=v->current[b][0] && vb.x<=v->current[b][1] && vb.y>=v->current[b][2] && vb.y<=v->current[b][3],
+      "both observed native origins remain within their actual authored stage1 limits");
+}
+static void coop_independent_mixed_check(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"one mixed XY source allocates");
+  size_t n=RtlSaveSnapshotToMemory(saved,cap);check(n,"one mixed XY case preserves its untouched native source");
+  const char *aspect=X2Display_GetFixedAspect();bool independent=X2CoopViewsIndependent();int presentation=X2Display_PresentationSeat();
+  unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1;
+  const uint8_t *rom=g_snes->cart->rom,*d=rom+0x29u*32768u+(0xd646u&32767u);
+  CoopRetryRecord r={0xd646,0,0,d[3],d[4],coop_word(d+5)&8191,coop_word(d+1)&8191};
+  check(g_ram[0x1fad]==1 && d[0]==3 && r.kind==0x11 && !r.sub && r.x==643 && r.y==880,
+      "mixed XY reuses the accepted native D646 hostile with X at+5 and Y at+1");
+  unsigned column=r.x/32,first=coop_word(g_ram+0xf800+column*2),end=coop_word(g_ram+0xf802+column*2),found=0;
+  check(first>=0xfa02 && end<=0xfffc && end>=first && !((end-first)%5),"D646 uses its existing native WRAM column records");
+  for(unsigned flag=first;flag<end;flag+=5)if(coop_word(g_ram+flag+3)==r.rom){r.ram=flag;++found;}
+  check(found==1 && !(g_ram[r.ram]&1) && !X2CoopViewsSeen(r.ram),"the exact native record starts genuinely unallocated and unvisited");
+  uint8_t flags[5],hp[2]={coop_hurt_body(0)[0x27]&127,coop_hurt_body(1)[0x27]&127};memcpy(flags,g_ram+r.ram,5);
+  uint16_t energy[2][9];coop_visit_energy(energy,false,caster);unsigned lives=g_ram[0x1fb3];
+  memset(&coop_visit_mixed,0,sizeof(coop_visit_mixed));coop_visit_mixed.record=r;coop_visit_mixed.caster=caster;coop_visit_mixed.hold=1;
+  memset(coop_visit_alloc,0,sizeof(coop_visit_alloc));coop_visit_alloc_active=true;
+  memset(&coop_visit_cull,0,sizeof(coop_visit_cull));coop_visit_cull.active=1;coop_visit_cull.flag=r.ram;
+  check(interp_bridge_add_pre_opcode_hook(0x089428,coop_view_resource_protect) &&
+      interp_bridge_add_pre_opcode_hook(0x0894c3,coop_view_resource_protect) &&
+      interp_bridge_add_pre_opcode_hook(0x0894c3,coop_visit_mixed_position),"mixed XY reuses completed-controller position and native approach-protection boundaries");
+  check(X2Display_SetFixedAspect("native"),"mixed XY uses the existing native-width view contract");
+  X2Display_SetPresentationSeat(-1);X2CoopViewsConfigure(true);coop_view_mixed_xy=true;
+  /* First raise BOTH views while recordX is outside. Move horizontally only
+   * after both Y origins are512, then lower just the far-east view to760. */
+  for(unsigned phase=0;phase<3;++phase) {
+    coop_visit_mixed_follow(phase);
+    check(coop_view_resource_preserved(hp,energy,lives),"position-only diagonal approach preserves private HP/all meters/lives");
+  }
+  for(unsigned tick=0;tick<24;++tick) {
+    coop_view_native_step(0,false);
+    check(coop_visit_cross_xy((int)r.x,(int)r.y) && !coop_visit_mixed.births && !coop_visit_count(r,NULL) && !memcmp(flags,g_ram+r.ram,5) && !X2CoopViewsSeen(r.ram),
+        "positive cross-axis membership outside BOTH full rectangles never causes a first allocation or visit");
+  }
+  coop_visit_mixed_follow(3);unsigned slot=0;
+  check(coop_visit_mixed.births==1 && !coop_visit_mixed.bad_births && coop_visit_count(r,&slot)==1 && (g_ram[slot+0x27]&127),
+      "one actual full view admits exactly one genuinely living native stream birth");
+  coop_visit_alloc_active=false;coop_visit_cull.active=0;
+  coop_combat_replay("living diagonal admission retains its complete eight-frame canonical future");
+  coop_visit_alloc_active=true;coop_visit_cull.active=1;coop_visit_mixed.culling=1;
+  coop_visit_mixed_follow(2);
+  unsigned leave=0;for(;leave<380 && coop_visit_count(r,NULL);++leave)coop_view_native_step(0,false);
+  check(leave<380 && coop_visit_mixed.cull_returns==1 && !coop_visit_cull.bad && !coop_visit_count(r,NULL) &&
+      !memcmp(flags,g_ram+r.ram,5) && !X2CoopViewsSeen(r.ram),
+      "the living native hostile actually culls in the mixed XY gap with its original flags and finite pool restored");
+  for(unsigned tick=0;tick<24;++tick){coop_view_native_step(0,false);check(coop_visit_mixed.births==1 && !coop_visit_count(r,NULL) && !memcmp(flags,g_ram+r.ram,5),
+      "mixed XY departure remains absent without a false reentry");}
+  coop_visit_alloc_active=false;coop_visit_cull.active=0;
+  coop_combat_replay("actual mixed-gap cull and visit rearm retain their eight-frame canonical future");
+  coop_visit_alloc_active=true;coop_visit_cull.active=1;coop_visit_mixed.culling=0;
+  coop_visit_mixed_follow(3);
+  check(coop_visit_mixed.births==2 && !coop_visit_mixed.bad_births && coop_visit_count(r,&slot)==1 && (g_ram[slot+0x27]&127) && (g_ram[r.ram]&1),
+      "actual full-view reentry produces exactly one new native living allocation");
+  check(coop_view_resource_preserved(hp,energy,lives),"diagonal admission/cull/reentry preserves both private HP/all meters/lives");
+  printf("Native mixed XY decision: roster=%u record=29:%04x births=%u bad_births=%u live_mixed_cull_returns=%u cull_bad=%u final_live=%u\n",
+      coop_context.players[0].character,r.rom,coop_visit_mixed.births,coop_visit_mixed.bad_births,coop_visit_mixed.cull_returns,coop_visit_cull.bad,coop_visit_count(r,NULL));
+  coop_view_mixed_xy=false;coop_visit_mixed.hold=0;coop_visit_alloc_active=false;coop_visit_cull.active=0;
+  coop_visit_seen|=1u<<coop_context.players[0].character;
+  X2CoopViewsConfigure(independent);X2Display_SetPresentationSeat(presentation);check(X2Display_SetFixedAspect(aspect),"mixed XY restores its caller presentation policy");
+  check(RtlLoadSnapshotFromMemory(saved,n),"mixed XY restores its complete untouched source");PreparePpuFrame();free(saved);
+}
 static void coop_independent_visit_check(void) {
+  if(getenv("MMX2_INDEPENDENT_MIXED_XY_PROBE")){coop_independent_mixed_check();return;}
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*original=malloc(cap);check(source && original,"single native visit candidate source allocates");
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"single native visit candidate source saves");
   unsigned caster=coop_context.players[0].character==X2_COOP_X?0:1,other=caster^1,ground=coop_word(coop_hurt_body(caster)+8),lives=g_ram[0x1fb3];
