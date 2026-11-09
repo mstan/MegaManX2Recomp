@@ -943,12 +943,16 @@ static void settle_deaths(void) {
     if(seat==context->current)g_ram[0x1f64]=0;
   }
 }
-/* The extra corpse runs the complete existing player controller, including
- * its original CHR upload. Only the last native victim may finish retry. */
+/* The extra corpse keeps native timers, bursts and CHR. Its A6FF palette
+ * ramp would whiten the shared0300..04FF while a teammate still plays.
+ * Skip only that call, after native DEC4F/reset3 and before DEC8B; no body
+ * timing or orb work is replaced. Extra controller passes already use the
+ * supplemental budget, so the sole world owner's hardware time is retained.
+ * Only that owner's full-team death may fade the world and finish retry. */
 static void death_boundary(CpuState *cpu,uint32_t pc) {
   if(context && controller.pass==3 && cpu->D==X2_COOP_BODY &&
       context->current!=context->anchor && (life.deaths&(1u<<context->current)))
-    interp_bridge_pre_opcode_redirect((pc&0xff0000)|0xa725);
+    interp_bridge_pre_opcode_redirect((pc&0xff0000)|((pc&65535)==0xa6ff?0xa702:0xa725));
 }
 static void death_orb_spawn(CpuState *cpu,uint32_t pc) {
   (void)pc;unsigned d=cpu->X;
@@ -1979,7 +1983,8 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
   if(!interp_bridge_add_pre_opcode_hook(0xce73,lifecycle) ||
       !interp_bridge_add_pre_opcode_hook(0x00990e,pit_boundary) ||
       !interp_bridge_add_pre_opcode_hook(0x00e0fb,pit_boundary))return false;
-  if(!interp_bridge_add_pre_opcode_hook(0x08a71c,death_boundary))return false;
+  if(!interp_bridge_add_pre_opcode_hook(0x08a6ff,death_boundary) ||
+      !interp_bridge_add_pre_opcode_hook(0x08a71c,death_boundary))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x08a6e3,death_orb_spawn))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x00d42a,death_orb_queue))return false;
   if(!interp_bridge_add_pre_opcode_hook(0x00d2aa,death_orb_queue))return false;

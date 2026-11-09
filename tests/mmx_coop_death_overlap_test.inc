@@ -1,4 +1,18 @@
 /* Extend the existing real-hostile fixture; do not synthesize death flags. */
+static struct {uint8_t before[512];unsigned armed,seat,survivor,private_checks,team_changes;} death_palette;
+static void death_palette_observe(CpuState *cpu,uint32_t pc) {
+  if(cpu->D!=X2_COOP_BODY)return;
+  if((pc&65535)==0xa6fd) {
+    memcpy(death_palette.before,g_ram+0x300,512);death_palette.armed=1;death_palette.seat=coop_context.current;
+    death_palette.survivor=coop_context.players[coop_context.current^1].status==X2_COOP_ALIVE;
+  } else if(death_palette.armed) {
+    check(death_palette.seat==coop_context.current,"native death palette check remains on its actual private body");
+    bool changed=memcmp(death_palette.before,g_ram+0x300,512)!=0;death_palette.armed=0;
+    if(death_palette.survivor) {
+      ++death_palette.private_checks;check(!changed,"an extra corpse cannot whiten the living survivor's shared world palette");
+    } else death_palette.team_changes+=changed;
+  }
+}
 /* Observe the original $00:DA97 first-free allocation without changing it. */
 static unsigned death_bursts[2],death_pool_failures[2],death_skipped[2],death_free_slot;
 static void death_overlap_allocator(CpuState *cpu,uint32_t pc) {
@@ -94,6 +108,8 @@ static unsigned death_overlap_art(DeathOverlapArt *stats) {
   free(state);free(picture);return visible;
 }
 static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) {
+  check(interp_bridge_add_pre_opcode_hook(0x08a6fd,death_palette_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x08a702,death_palette_observe),"existing death phases observe only the native shared-palette call interval");
   check(interp_bridge_add_pre_opcode_hook(0x08a691,coop_pit_effects) &&
       interp_bridge_add_pre_opcode_hook(0x08a6e3,coop_pit_effects),"existing native death sound/orb observer registers for contact fatalities");
   check(interp_bridge_add_pre_opcode_hook(0x08a6cd,death_overlap_allocator) &&
@@ -124,7 +140,7 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
     }
     unsigned anchor_x=coop_word(g_ram+enemy+5),anchor_y=coop_word(g_ram+enemy+8),projectile=0;
     DeathOverlapArt stats={0};unsigned fatal[2]={0},elapsed=0,freeze_visible=0,freeze_at=0,body_last=0;bool returned=false,giga_seen=false,giga_done=false,freeze_replay=false;
-    memset(pit_sounds,0,sizeof(pit_sounds));memset(pit_orbs,0,sizeof(pit_orbs));
+    memset(pit_sounds,0,sizeof(pit_sounds));memset(pit_orbs,0,sizeof(pit_orbs));memset(&death_palette,0,sizeof(death_palette));
     memset(death_bursts,0,sizeof(death_bursts));memset(death_pool_failures,0,sizeof(death_pool_failures));
     memset(death_skipped,0,sizeof(death_skipped));pit_observing=true;
     for(;elapsed<1816;++elapsed) {
@@ -168,6 +184,9 @@ static void coop_death_overlap_check(const void *ready,size_t n,unsigned enemy) 
           coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE) {returned=true;break;}
     }
     pit_observing=false;
+    printf("native death palette scope: roster=%u first=%u delay=%u survivor_checks=%u full_team_changes=%u\n",coop_context.players[0].character,first,delay,death_palette.private_checks,death_palette.team_changes);
+    check(death_palette.team_changes,"the sole native full-team death still performs its real shared palette fade");
+    if(delay==100 && !giga)check(death_palette.private_checks,"the delayed second fatality actually observes the first corpse's palette guard with a living survivor");
     printf("native contact death effects: roster=%u first=%u sounds=%u/%u orbs=%u/%u\n",coop_context.players[0].character,first,pit_sounds[0],pit_sounds[1],pit_orbs[0],pit_orbs[1]);
     printf("native death shared pool: bursts=%u/%u full=%u/%u skipped=%u/%u attempted=%u/%u\n",
         death_bursts[0],death_bursts[1],death_pool_failures[0],death_pool_failures[1],death_skipped[0],death_skipped[1],
