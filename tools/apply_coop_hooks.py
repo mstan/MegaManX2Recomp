@@ -42,12 +42,24 @@ def apply(source):
     output=[f'{MARKER} #define SNESRECOMP_NATIVE_CONTINUATIONS 1\n',
             f'{MARKER} #include "snes/interp_bridge.h"\n']
     pending=0
+    bank=-1
     count=0
     for line in source.splitlines(keepends=True):
         if MARKER in line:
             continue
         output.append(line)
         entry=ENTRY.match(line)
+        if entry:
+            bank=int(entry[1],16)&127
+        # As in X1's apply_zero_hooks.py, replace the loaded muzzle-table
+        # byte before the generated LDA updates A/N/Z. Later native mirror,
+        # spread, collision and owner-bound Chain calculations stay intact.
+        # Runtime opcode hooks cover these same reads in the interpreter.
+        if bank==1:
+            load=re.search(r'uint8 (_v\d+) = cpu_read8\(cpu,.*0xb5f([67])',line)
+            if load:
+                axis=int(load[2]=='7')
+                output.append(f'    {MARKER} {{ extern unsigned X2CoopRuntimeMuzzleOffset(unsigned, unsigned, unsigned, unsigned); {load[1]} = (uint8)X2CoopRuntimeMuzzleOffset(cpu->D, cpu->X, {axis}, {load[1]}); }}\n')
         if entry and int(entry[2],16) in TARGETS.get(int(entry[1],16)&127,set()):
             if pending:
                 raise ValueError('Missing native controller prologue')

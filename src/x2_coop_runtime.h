@@ -18,6 +18,10 @@ bool X2CoopRuntimeAttached(void);
 /* False while native stage initialization or the sole retail team retry owns
  * the actor. Configuration remains attached across those original routines. */
 bool X2CoopRuntimeActive(void);
+/* Shared compiled/interpreted native B5F6/B5F7 load adapter. Actual Zero
+ * creators use imported X3 muzzle offsets; other owners retain the ROM byte.
+ * axis0 is positive X before native mirroring; axis1 is signed Y. */
+unsigned X2CoopRuntimeMuzzleOffset(unsigned object,unsigned native_index,unsigned axis,unsigned original);
 /* Zero outside the native pause menu, otherwise the owning seat plus one. */
 unsigned X2CoopRuntimeMenuOwner(void);
 /* Refuses to abandon a suspended native pass. Reset/load integration must

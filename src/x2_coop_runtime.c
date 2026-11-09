@@ -1915,29 +1915,37 @@ static void zero_projectile(CpuState *cpu,uint32_t pc) {
     cpu_write_a_m(cpu,(uint16_t)value);cpu->_flag_Z=value==0;cpu->_flag_N=(value&128)!=0;cpu_mirrors_to_p(cpu);
   }
 }
-static void zero_muzzle(CpuState *cpu,uint32_t pc) {
-  (void)pc;
+unsigned X2CoopRuntimeMuzzleOffset(unsigned object,unsigned native_index,unsigned axis,unsigned original) {
   if(!running() || context->players[context->current].character!=X2_COOP_ZERO ||
-      cpu->D<X2_COOP_SHOTS || cpu->D>=X2_COOP_SHOTS+X2_COOP_SHOT_BYTES ||
-      (cpu->D-X2_COOP_SHOTS)%64)return;
+      !shot_address(object) || axis>1)return original;
   const X2CoopPlayer *p=&context->players[context->current];
   unsigned pose=X2ZeroCombatPose(&p->zero_combat,assets,p->zero_animation.pose);
   const uint8_t *muzzle=X2ZeroAssetsMuzzle(assets);
   unsigned off=pose<117?muzzle[pose]:0;
   if(!off) {
-    unsigned seq=g_ram[cpu->D+0x3c]/2;
+    /* The native load's index is authoritative. Initial shots use $3C;
+     * Chain's return/latch/link helpers instead use the retained $1F44. */
+    unsigned seq=native_index/2;
     unsigned anim=seq<256?animations.offsets[seq]:0;
-    if(!anim)return;
+    if(!anim)return original;
     pose=X2ZeroAssetsAnimation(assets)[anim+2];off=muzzle[pose];
   }
-  if(!off)return;
-  int dx=(int8_t)muzzle[121+off],dy=(int8_t)muzzle[120+off]-8;
-  if(!(g_ram[cpu->D+0x11]&64))dx=-dx;
-  putword(g_ram+cpu->D+5,word(g_ram+X2_COOP_BODY+5)+dx);
-  unsigned base=word(g_ram+X2_COOP_BODY+8),offset=(uint16_t)dy,sum=base+offset,result=sum&65535;
-  putword(g_ram+cpu->D+8,result);
-  cpu->A=(uint16_t)result;cpu->_flag_C=sum>65535;cpu->_flag_Z=result==0;cpu->_flag_N=(result&32768)!=0;
-  cpu->_flag_V=(~(base^offset)&(base^result)&32768)!=0;cpu_mirrors_to_p(cpu);
+  if(!off)return original;
+  /* Reuse X1's original X3 muzzle conversion: signed Y is relative to
+   * Zero's body anchor, and X3 stores LEFT-facing X. X2's B5F6/B5F7
+   * consumers expect positive X and signed Y, then perform their original
+   * mirroring, sign extension and body addition. Replace only those table
+   * bytes, retaining later native spreads, flight, latch and pull geometry.
+   * Body-centered Crystal/Bubble/Burner/Silk charged effects do not read
+   * this table and must retain their native centers. */
+  return axis?(uint8_t)((int8_t)muzzle[120+off]-8):(uint8_t)(-(int8_t)muzzle[121+off]);
+}
+static void zero_muzzle(CpuState *cpu,uint32_t pc) {
+  unsigned at=pc&65535;
+  unsigned axis=at!=0x88f2 && at!=0x8930 && at!=0x8c0c && at!=0x9b2f && at!=0x9c07;
+  unsigned original=cpu->A&255,value=X2CoopRuntimeMuzzleOffset(cpu->D,cpu->X,axis,original);
+  if(value==original)return;
+  cpu_write_a_m(cpu,(uint16_t)value);cpu->_flag_Z=value==0;cpu->_flag_N=(value&128)!=0;cpu_mirrors_to_p(cpu);
 }
 bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
 #ifdef SNESRECOMP_SUPPLEMENTAL_TIMING
@@ -2036,8 +2044,14 @@ bool X2CoopRuntimeAttach(X2CoopContext *s,const X2ZeroAssets *a) {
       !interp_bridge_add_pre_opcode_hook(0xf716,dash_effect_owner))return false;
   if(!interp_bridge_add_pre_opcode_hook(0xd0a8,zero_projectile) ||
      !interp_bridge_add_pre_opcode_hook(0x08d7b1,zero_projectile) ||
-     !interp_bridge_add_pre_opcode_hook(0x08dad7,zero_projectile) ||
-     !interp_bridge_add_pre_opcode_hook(0x018960,zero_muzzle))return false;
+     !interp_bridge_add_pre_opcode_hook(0x08dad7,zero_projectile))return false;
+  /* Immediately after the actual eight-bit B5F6/B5F7 loads. Compiled
+   * consumers use the same adapter in apply_coop_hooks.py. This includes
+   * the shared892B launch helper and Chain's later owner-bound updates. */
+  const unsigned muzzle_hooks[]={0x0188f2,0x0188fe,0x018930,0x01893c,0x018c0c,0x018c18,
+                                0x0199c5,0x019a87,0x019b2f,0x019c07,0x019c13,0x01a832};
+  for(unsigned i=0;i<sizeof(muzzle_hooks)/sizeof(muzzle_hooks[0]);++i)
+    if(!interp_bridge_add_pre_opcode_hook(muzzle_hooks[i],zero_muzzle))return false;
   if(!X2ZeroCombatInstallBounds(g_snes->cart->rom,g_snes->cart->romImageSize,a))return false;
   memset(&controller,0,sizeof(controller));memset(&terrain,0,sizeof(terrain));
   memset(&objects,0,sizeof(objects));
