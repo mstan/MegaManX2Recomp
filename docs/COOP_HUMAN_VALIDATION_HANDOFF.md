@@ -60,7 +60,28 @@ Read these existing records rather than rebuilding the inventory:
   delegation paragraph and full-release endpoint are superseded here; use the
   current item ledger and the explicit authorization below.
 
-## Current follow-up checkpoint (E193)
+## Current follow-up checkpoint (E194)
+
+The current private guide uses short questions for remaining acceptance work.
+Two physical disconnect/reconnect questions are prepared in the current GUI,
+one with each controller hero. Both starting points actually load, save and
+round-trip, retain both grounded living players at HP16 with idle input, and
+verify isolated ordinary P2 movement. Physical hotplug/released-input behavior
+is the remaining observation; no verdict is supplied by source preparation.
+Earlier questions, scoped verdicts and history are preserved privately.
+
+The unchanged38 open items comprise25 local gameplay/presentation,4 network/
+independent-view and9 launcher/controller/release contracts. Group related
+visible observations into small prepared questions. Keep transient native-state
+and timing checks, known code gaps and final packaging qualification with the
+agent; short human observations do not establish their unexercised clauses.
+Only advertise scenes that have an actual ready-to-act current-GUI source.
+Do not restart or command a live owner game while updating the selector.
+
+The current binary/package identities remain those of E193 below. Preparation
+does not change the246PASS/7I/31U ledger or make the final release complete.
+
+## Earlier follow-up checkpoint (E193)
 
 Current ledger remains246PASS/7I/31U=38open. Source9818b17/engine4237 fixes a
 finite-stage left gutter during native death/retry arrival: background streams
