@@ -31,22 +31,51 @@ static void coop_native_idle_state(const char *name,unsigned ticks,bool stock) {
   }
   fflush(stdout);
 }
+static unsigned coop_view_resource_animation(unsigned phase,unsigned *source) {
+  if(phase!=1 || g_ram[0x1fad]!=1)return 0;
+  const uint8_t *rom=g_snes->cart->rom;size_t bank=5u*32768u;
+  /* Class33/sub1E:01:F200 ->08:C956 selects05:8110 through05:803C.
+   * Header8E/07 names only CGRAM71..77. FramesEA1E/EA2C each last8
+   * native animation calls;00/FFF9 loops. C92B decrements the real timer,
+   * C9A3 writes0300+X andC9B2 requests its NMI upload throughA1. */
+  if(coop_word(rom+bank+0x3c)!=0x8110 || rom[bank+0x110]!=0x8e || rom[bank+0x111]!=7 ||
+      rom[bank+0x112]!=8 || rom[bank+0x115]!=8 || rom[bank+0x118] || coop_word(rom+bank+0x119)!=0xfff9)return 0;
+  for(unsigned d=0x1818;d<0x1d18;d+=32) {
+    unsigned pointer=coop_word(g_ram+d+0x14);
+    if(!g_ram[d] || g_ram[d+10]!=0x33 || g_ram[d+11]!=0x1e || g_ram[d+1]!=4 ||
+        g_ram[d+0x0f]!=0x8e || g_ram[d+0x18]!=7 || g_ram[d+0x13]>8 ||
+        (pointer!=0x8112 && pointer!=0x8115))continue;
+    for(unsigned frame=0;frame<2;++frame) {
+      unsigned a=coop_word(rom+bank+0x113+frame*3);bool equal=a==(frame?0xea2c:0xea1e);
+      for(unsigned i=0;equal && i<7;++i) {
+        unsigned expected=coop_word(rom+bank+(a&32767)+i*2)&32767,index=71+i;
+        equal=(g_ppu->cgram[index]&32767)==expected && (coop_word(g_ram+0x300+index*2)&32767)==expected;
+      }
+      /* The presented NMI palette can precede a live CPU script advance.
+       * Require one whole authored frame, never seven independent colors. */
+      if(equal){*source=a;return d;}
+    }
+  }
+  return 0;
+}
 static void coop_view_resource_palette(unsigned phase) {
   static const unsigned source[2][3]={{0xcf80,0xcfa0,0xcfe0},{0xd600,0xd560,0xd5e0}};
   static const unsigned destination[3]={16,32,64};
   bool equal=phase<2 && g_ram[0x1f1a]==phase && !g_ram[0xa1];
   const uint8_t *rom=g_snes->cart->rom;
+  unsigned animation_source=0,animation=coop_view_resource_animation(phase,&animation_source),animated_colors=0;
   unsigned different=0,first=~0u,expected=0,actual=0,shadow=0,upload=0;
   for(unsigned group=0;phase<2 && group<3;++group)for(unsigned i=0;i<16;++i) {
     unsigned a=5u*32768u+(source[phase][group]&32767u)+i*2,index=destination[group]+i;
+    if(animation && index>=71 && index<78){++animated_colors;continue;}
     unsigned want=coop_word(rom+a)&32767,got=g_ppu->cgram[index]&32767;
     if(want!=got){++different;if(first==~0u){first=index;expected=want;actual=got;
       shadow=coop_word(g_ram+0x300+index*2);upload=coop_word(g_ram+0x500+index*2);}}
   }
   equal&=!different;
   if(!equal)printf("Native resource palette first difference: count=%u index=%u ROM=%04x CGRAM=%04x RAM0300=%04x RAM0500=%04x\n",different,first,expected,actual,shadow,upload);
-  printf("Native resource palette: roster=%u expected=%u actual=%u pending=%u native48=%u\n",coop_context.players[0].character,phase,g_ram[0x1f1a],g_ram[0xa1],equal);
-  check(equal,"actual native palette upload matches all48 authored source colors after its NMI completion");
+  printf("Native resource palette: roster=%u expected=%u actual=%u pending=%u native48=%u static=%u animated=%u controller=%04x animation_source=05:%04x\n",coop_context.players[0].character,phase,g_ram[0x1f1a],g_ram[0xa1],equal,48-animated_colors,animated_colors,animation,animation_source);
+  check(equal,"all48 actual native colors match their static source or the one source-proven seven-color animation frame after NMI completion");
 }
 static void coop_view_resource_prepare(void) {
   /* Unmodified native06:A4C5+$1CE is the original stage1 checkpoint east
