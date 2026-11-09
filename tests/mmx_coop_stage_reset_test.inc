@@ -35,9 +35,20 @@ static void coop_stage_reset_check(void) {
       coop_checkpoint=-1;
       if(stock)g_ram[X2_COOP_BODY+0x27]=0;else for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x27]=0;
     }
-    unsigned elapsed=0;
+    unsigned elapsed=0,beam[2]={0},early_standing=0,missing_beam=0;
     for(;elapsed<2400;++elapsed) {
       frame(0);bool ready=g_ram[0x1fad]==stage && g_ram[0xd1]==4 && g_ram[0xd2]==4 && (!path || g_ram[0x1fb3]+1==lives);
+      if(!stock && g_ram[0x1fad]==stage && g_ram[0xd1]==4 && g_ram[0xd2]==4 && X2CoopRuntimeActive()) {
+        for(unsigned seat=0;seat<2;++seat) {
+          const uint8_t *b=coop_hurt_body(seat);const X2CoopPlayer *p=&coop_context.players[seat];
+          if(p->status==X2_COOP_ALIVE && b[2]==0x22) {
+            ++beam[seat];
+            if(p->character==X2_COOP_ZERO && b[0xe] && !p->zero_animation.valid)++missing_beam;
+          }
+        }
+        early_standing+=coop_hurt_body(0)[2]==0x22 && coop_hurt_body(0)[3]<4 && coop_context.players[1].status==X2_COOP_ALIVE &&
+            coop_hurt_body(1)[0xe] && coop_hurt_body(1)[2]!=0x22;
+      }
       for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
         const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
         ready&=b[1]==2 && (b[0x27]&127) && !b[2] && (b[0x2b]&4) && (stock || (coop_context.players[seat].status==X2_COOP_ALIVE && !coop_context.players[seat].transport.phase));
@@ -45,6 +56,12 @@ static void coop_stage_reset_check(void) {
       if(ready)break;
     }
     check(elapsed<2400,"original stage initializer or one-life retry supplies both controlled grounded actors");
+    if(!stock) {
+      printf("Native party arrival: roster=%u path=%u beam=%u/%u early_standing=%u missing_zero=%u\n",
+          coop_context.players[0].character,path,beam[0],beam[1],early_standing,missing_beam);
+      check(beam[0] && beam[1] && !early_standing && !missing_beam,
+          "both roster members finish native beam arrival without exposing an early standing partner");
+    }
     for(unsigned tick=0;tick<12;++tick)frame(0);
     if(stock) {coop_stage_initial_weapon[path]=g_ram[X2_COOP_BODY+0x33];coop_stage_initial_aux[path]=coop_stage_aux_mask(0,true);}
     for(unsigned seat=0;seat<(stock?1u:2u);++seat) {

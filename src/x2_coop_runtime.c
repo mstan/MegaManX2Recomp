@@ -1347,6 +1347,21 @@ static void vehicle_board(CpuState *cpu,uint32_t pc) {
   if(!select_player(context->anchor))abort();
   X2CoopRegistersRestore(cpu,&solid.result);solid.pass=0;solid.pc=0;
 }
+static void start_enrolled_zero(X2CoopPlayer *p) {
+  unsigned sequence=p->body[2]==0x22?(p->body[3]>=4?0x70:0x6f):0x49;
+  if(!X2ZeroAnimationStart(&animations,assets,sequence,&p->zero_animation))abort();
+  if(p->body[2]==0x22) {
+    /* Enrollment can occur partway through the real beam. These original
+     * graphs have matching pose keys except70's terminal X3 idle sentinel. */
+    unsigned pose=p->body[0x17]&127;
+    if(sequence==0x70 && pose==0x3e && (p->body[0xf]&128))pose=0;
+    for(unsigned i=0;i<8 && p->zero_animation.pose!=pose;++i) {
+      p->zero_animation.timer=1;
+      if(!X2ZeroAnimationAdvance(assets,&p->zero_animation))abort();
+    }
+    if(p->body[0x13])p->zero_animation.timer=p->body[0x13];
+  }
+}
 static void restart_roster(void) {
   unsigned role=context->players[0].character;
   bool retry=life.wipe && life.stage==g_ram[0x1fad] && g_ram[0x1fb3]+1==life.wipe_lives;
@@ -1368,8 +1383,8 @@ static void restart_roster(void) {
   }
   if(role==X2_COOP_ZERO) {
     g_ram[X2_COOP_BODY+0x16]=0;memset(g_ram+X2_COOP_AUX,0,96);
-    X2ZeroAnimationStart(&animations,assets,0x49,&context->players[0].zero_animation);
     X2CoopContextCapture(context,g_ram);
+    start_enrolled_zero(&context->players[0]);
   }
   if(!select_player(0))abort();
   for(unsigned seat=0;seat<2;++seat)reset_shot_art(seat,context->players[seat].body[0x33]);
@@ -1405,7 +1420,17 @@ static void place_player(unsigned seat,unsigned x,unsigned y) {
   memset(&p->zero_animation,0,sizeof(p->zero_animation));
   memset(&p->zero_combat,0,sizeof(p->zero_combat));
   memset(&p->transport,0,sizeof(p->transport));
-  if(p->character==X2_COOP_ZERO)X2ZeroAnimationStart(&animations,assets,0x49,&p->zero_animation);
+  if(source->body[2]==0x22) {
+    /* Safe-floor admission may precede the primary's native beam landing.
+     * Keep that actual action/phase, fall velocity and animation cursor;
+     * an idle replacement exposes a standing partner before arrival ends.
+     * Each original A5DC controller then lands at its own validated column. */
+    memcpy(p->body,source->body,sizeof(p->body));
+    putword(p->body+5,x);putword(p->body+0x22,x);
+    p->body[0x27]=(uint8_t)(hp|128);p->body[0x33]=(uint8_t)weapon;
+    p->body[0x16]=p->character==X2_COOP_X && (g_ram[0x1fd0]&1)?0x18:0;
+  }
+  if(p->character==X2_COOP_ZERO)start_enrolled_zero(p);
   p->previous_actions=0;p->shot_command=p->weapon_lock=p->projectile_mask=0;p->status=X2_COOP_ALIVE;
   reset_shot_art(seat,weapon);
   life.enrolled[seat]=1;life.hold[seat]=life.armed[seat]=0;

@@ -5488,7 +5488,7 @@ static void coop_native_check(unsigned roster) {
     if(silk_focus)coop_silk_item_check();
     if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
     if(pool_focus)coop_pool_pressure_check();
-    if(stage_reset_focus)coop_stage_reset_check();
+    if(stage_reset_focus) {coop_hud_check();coop_stage_reset_check();}
     if(retry_scan_focus)coop_retry_scan_check();
     if(hunter_focus)coop_hunter_award_check();
     if(intro_finish_focus)coop_intro_finish_check();
