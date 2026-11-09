@@ -359,12 +359,14 @@ static bool view_record_wanted(unsigned flag) {
   const uint8_t *r=g_snes->cart->rom+offset;
   unsigned kind=r[0]&15;if(kind>3)return false;
   bool scripted=kind!=3 || r[3]>=0x21 || X2CoopViewsBossClass(r[3]) || g_ram[0x1fad]==12;
-  /* Retail DC86..DC9D/DCF2..DCF4 admits whole 32-pixel columns, including
-   * the right frontier column before this record's exact X enters view.
-   * Quantize the record and express both inclusive column edges through
-   * Contains' half-open interval; live actor culling keeps its own bounds. */
-  return X2CoopViewsContains(g_ram,context,word(r+5)&0x1fe0,word(r+1)&8191,
-      scripted?31:95,scripted?257:321,scripted?32:64,scripted?256:288,
+  /* Scripted admission DC86..DC9D/DCF2..DCF4 includes the whole right
+   * frontier column before this record's exact X enters view. Express its
+   * inclusive columns through Contains' half-open interval. Retrying actors
+   * retain their qualified activation/culling rectangle: admitting them
+   * before that rectangle can retire them while their visit is still held. */
+  unsigned x=word(r+5)&8191;
+  return X2CoopViewsContains(g_ram,context,scripted?x&~31u:x,word(r+1)&8191,
+      scripted?31:64,scripted?257:320,scripted?32:64,scripted?256:288,
       scripted?0:X2Display_SimulationMargin(),false);
 }
 static void view_spawn_begin(void) {
