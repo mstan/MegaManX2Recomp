@@ -230,6 +230,21 @@ static void coop_machine_observe(CpuState *cpu,uint32_t pc) {
     }
   }
 }
+static struct {unsigned armed,end,returned;} coop_machine_spc_exit;
+static void coop_machine_spc_return(CpuState *cpu,uint32_t pc) {
+  if(!coop_machine_spc_exit.armed || (pc&0x7fffff)!=0x008456)return;
+  unsigned stack=(cpu->S+1)&65535,ret=g_ram[stack]|((unsigned)g_ram[(stack+1)&65535]<<8);
+  /* 8465 uploads instruments through8495 (return8497), then writes FFFD
+   * and tail-jumps837B for the final track. Only that final RTS returns8462.
+   * 8447 already acknowledged its zero-count header before844E/8452 set
+   * X/Y8 and FFFE=1. A later NMI may replace the scratch source pointer. */
+  if(ret!=0x8461)return;
+  printf("Native machine SPC final return: track=%02x ready=%02x D=%04x X=%04x Y=%04x A=%04x stack_return=%04x source=%02x:%04x end=%06x\n",
+      g_ram[0xfffd],g_ram[0xfffe],cpu->D,cpu->X,cpu->Y,cpu->A,ret,g_ram[0x12],coop_word(g_ram+0x10),coop_machine_spc_exit.end);fflush(stdout);
+  check(!cpu->D && !cpu->X && cpu->Y==(coop_machine_spc_exit.end&255) && (cpu->A&255)==1 &&
+      g_ram[0xfffd]==0x1b && g_ram[0xfffe]==1,"actual final1B zero-header echo reaches its native return after all declared upload bytes");
+  ++coop_machine_spc_exit.returned;
+}
 static bool coop_machine_spc_cursor(const unsigned begin[6],const unsigned end[6],unsigned *position) {
   unsigned pc=interp_bridge_lle_resume_pc()&0x7fffff;
   /* 838F/839E already initialized Y/bank12 before83B2..83CE's native
@@ -274,16 +289,17 @@ static void coop_machine_release_frame(bool stock,unsigned machine) {
   unsigned position=0;
   check(coop_machine_spc_cursor(begin,end,&position),"actual native SPC cursor belongs to the declared Serges transaction");
   unsigned start=position,remaining=total-position,hardware=0,world=coop_world_updates,prior=coop_item_probe_slot;
+  check(interp_bridge_add_pre_opcode_hook(0x008456,coop_machine_spc_return),"the already-running native uploader observes its exact final return boundary");
+  coop_machine_spc_exit.armed=1;coop_machine_spc_exit.end=end[5];coop_machine_spc_exit.returned=0;
   coop_item_probe_slot=~0u;
   while(hardware<remaining && position<total && coop_world_updates==world) {
     frame(0);++hardware;
     check(coop_world_updates==world || coop_world_updates==world+1,"music prerequisite never skips an actual native world");
     pc=interp_bridge_lle_resume_pc()&0x7fffff;
-    /* 8100/8103 is the native09CE frame wait after returning from gameplay;
-     * an arbitrary PC outside the uploader could instead be an interrupt. */
-    bool returned=(pc==0x008100 || pc==0x008103 || coop_world_updates==world+1) &&
-        g_ram[0xfffd]==0x1b && g_ram[0xfffe]==1;
-    if(returned) {position=total;break;}
+    /* The genuine final return can occur before this hardware frame ends
+     * inside NMI. Only its exact observed native boundary ends the cursor
+     * prerequisite; an arbitrary outside PC or ready byte cannot do so. */
+    if(coop_machine_spc_exit.returned) {position=total;break;}
     unsigned next=0;bool progress=coop_machine_spc_cursor(begin,end,&next) && next>position && next<=total;
     if(!progress)printf("Native machine SPC prerequisite rejection: hardware=%u cursor=%u/%u next=%u PC=%06x X=%04x Y=%04x pointer=%02x:%04x\n",
         hardware,position,total,next,pc,g_cpu.X,g_cpu.Y,g_ram[0x12],coop_word(g_ram+0x10));
@@ -298,6 +314,8 @@ static void coop_machine_release_frame(bool stock,unsigned machine) {
   check(position==total && g_ram[0xfffd]==0x1b,"native Serges upload reaches its final declared track without supplied completion");
   if(coop_world_updates==world)coop_charged_native_frame(0,8);
   else check(coop_world_updates==world+1,"completed native upload supplies exactly one world update");
+  check(coop_machine_spc_exit.returned==1,"the genuine final SPC return and the unchanged ordinary guard finish one native world");
+  coop_machine_spc_exit.armed=0;
 }
 static void coop_machine_earn_ledge(bool stock,unsigned machine) {
   unsigned shooter=coop_context.players[0].character==X2_COOP_X?0:1;
