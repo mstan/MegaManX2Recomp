@@ -41,10 +41,31 @@
 
 #include "mmx_diagnostics_host.h"
 #include "x2_netplay.h"
+#include "x2_coop_view.h"
+#include "x2_display.h"
+#include <stdio.h>
 static int X2DesktopMain(const SnesDesktopHostGame *base,int argc,char **argv);
 #define snesrecomp_desktop_main X2DesktopMain
 #include "desktop/mmx23_host_main.inc"
 #undef snesrecomp_desktop_main
+static void X2LocalSplitBeforeFrame(void) {
+  X2NetplayBeforeFrame();
+  if(!X2NetplayActive()) {
+    X2CoopViewsConfigure(true);X2Display_SetPresentationSeat(0);
+  }
+}
+static void X2LocalSplitPrepare(int dw,int dh,int *w,int *h) {
+  (void)dw;(void)dh;*w=512;*h=224;
+}
+static void X2LocalSplitViewport(int fw,int fh,int dw,int dh,SnesDisplayViewport *out) {
+  X2DisplayViewport view;
+  X2Display_ComputeViewport(fw,fh,dw,dh,false,false,&view);
+  out->x=view.x;out->y=view.y;out->width=view.width;out->height=view.height;
+}
+static int X2LocalSplitPrepareNetplay(int lobby,char *reason,size_t size) {
+  (void)lobby;
+  snprintf(reason,size,"Restart without local split-screen to start online play.");return 0;
+}
 static int X2DesktopMain(const SnesDesktopHostGame *base,int argc,char **argv) {
   SnesDesktopHostGame game=*base;
   /* The shared single-player adapter leaves this at one. Expose both input
@@ -55,5 +76,16 @@ static int X2DesktopMain(const SnesDesktopHostGame *base,int argc,char **argv) {
   game.netplay_ready=X2NetplayReady;
   game.before_run_frame=X2NetplayBeforeFrame;
   game.on_shutdown=X2NetplayShutdown;
+  const char *split=getenv("MMX2_LOCAL_SPLIT");
+  X2Display_SetLocalSplit(split && *split && *split!='0');
+  if(X2Display_LocalSplit()) {
+    /* The512-wide surface is presentation only. Keep the actual PPU and
+     * every native simulation/view frontier at256 pixels. */
+    game.native_widescreen=0;game.frame_width=512;game.frame_height=224;
+    game.prepare_frame=X2LocalSplitPrepare;game.draw_frame=X2Display_DrawLocalSplit;
+    game.compute_viewport=X2LocalSplitViewport;
+    game.before_run_frame=X2LocalSplitBeforeFrame;
+    game.prepare_netplay=X2LocalSplitPrepareNetplay;
+  }
   return MmxDiagnosticDesktopMain(&game,argc,argv);
 }

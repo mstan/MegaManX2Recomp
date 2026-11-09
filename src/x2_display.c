@@ -6,6 +6,9 @@
 #include "widescreen.h"
 static int fixed_width;
 static int presentation_seat=-1;
+static bool local_split;
+void X2Display_SetLocalSplit(bool enabled){local_split=enabled;}
+bool X2Display_LocalSplit(void){return local_split;}
 void X2Display_SetPresentationSeat(int seat){presentation_seat=seat>=0 && seat<2?seat:-1;}
 int X2Display_PresentationSeat(void){return presentation_seat;}
 int X2Display_SimulationMargin(void){return g_ws_active?g_ws_extra+32:0;}

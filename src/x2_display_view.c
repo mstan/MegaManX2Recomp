@@ -13,7 +13,7 @@ extern uint8_t g_ram[0x20000];
 enum { WORLD_PIECES=112, EXTRA_PIECES=256, RESOURCE_PHASES=32 };
 typedef struct ResourceEvent {uint16_t x,y;uint8_t kind,phase;} ResourceEvent;
 typedef struct Palette {uint16_t colors[256];uint8_t valid[256];} Palette;
-static struct {
+typedef struct IndependentFrame {
   const uint8_t *rom;size_t size;
   uint8_t ram[0x20000];
   int x,y,dx,dy;
@@ -22,7 +22,11 @@ static struct {
   uint8_t phase[2][8192];
   PpuExtraObject objects[EXTRA_PIECES];
   uint16_t pixels[WORLD_PIECES][256];
-} frame;
+} IndependentFrame;
+static IndependentFrame independent_frames[2];
+static IndependentFrame *active_frame=&independent_frames[0];
+#define frame (*active_frame)
+static uint8_t split_pixels[512*224*4];
 /* Derived ROM caches have finite capacity and are never simulation state. */
 static unsigned cache_stage=UINT_MAX;
 static const uint8_t *cache_rom;
@@ -257,10 +261,11 @@ static void world_objects(const Ppu *p){
     }
   }
 }
-bool X2Display_BeginIndependentFrame(Ppu *p){
-  int seat=X2Display_PresentationSeat(),x,y;
+static bool begin_independent_frame(Ppu *p,int seat,int extra_dx,int extra_dy){
+  int x,y;
   if(!p || !p->renderBuffer || seat<0 || !X2CoopRuntimePresentationView((unsigned)seat,&x,&y) ||
      !g_snes || !g_snes->cart || (p->bgmode&7)!=1)return false;
+  active_frame=&independent_frames[seat];
   frame.rom=g_snes->cart->rom;frame.size=g_snes->cart->romImageSize;
   memcpy(frame.ram,g_ram,sizeof(frame.ram));frame.x=x;frame.y=y;
   frame.dx=x-(int)word(frame.ram+0x1e5d);frame.dy=y-(int)word(frame.ram+0x1e60);
@@ -275,9 +280,27 @@ bool X2Display_BeginIndependentFrame(Ppu *p){
   for(size_t i=0;i<p->extraObjectCount && frame.count<EXTRA_PIECES;++i){
     const PpuExtraObject *o=&p->extraObjects[i];
     if(o->order==UINT32_MAX && o->width<=16 && o->height<=16)continue;
-    frame.objects[frame.count++]=*o;
+    PpuExtraObject object=*o;
+    /* Runtime prepares private planes once for seat0. Their pixels and
+     * lifetimes are shared; only their view-relative positions differ.
+     * The final native HUD plane stays anchored in each local field. */
+    if(!(X2CoopRuntimeHasHud() && i+1==p->extraObjectCount)) {
+      object.x+=extra_dx;object.y+=extra_dy;
+    }
+    frame.objects[frame.count++]=object;
   }
   world_objects(p);return true;
+}
+bool X2Display_BeginIndependentFrame(Ppu *p){
+  return begin_independent_frame(p,X2Display_PresentationSeat(),0,0);
+}
+bool X2Display_BeginLocalSplitFrame(Ppu *p){
+  int x[2],y[2];
+  if(!X2Display_LocalSplit() || !p || p->extraLeftRight ||
+      !X2CoopRuntimePresentationView(0,&x[0],&y[0]) ||
+      !X2CoopRuntimePresentationView(1,&x[1],&y[1]))return false;
+  return begin_independent_frame(p,0,0,0) &&
+      begin_independent_frame(p,1,x[0]-x[1],y[0]-y[1]);
 }
 static bool window(const Ppu *p,unsigned layer,int x,int extra){
   unsigned flags=(p->windowsel>>(layer*4))&15;
@@ -335,4 +358,29 @@ void X2Display_DrawIndependentLine(Ppu *p,int line){
     }
     out[i]=color(p,screen[0],screen[1],window(p,5,x,p->extraLeftCur),colors[i]?colors[i]:-1,bg_colors);
   }
+}
+void X2Display_DrawLocalSplitLine(Ppu *p,int line){
+  if(line<1 || line>224)return;
+  uint8_t *native=p->renderBuffer;unsigned pitch=p->renderPitch;
+  p->renderPitch=512*4;
+  for(unsigned seat=0;seat<2;++seat){
+    active_frame=&independent_frames[seat];p->renderBuffer=split_pixels+seat*256*4;
+    X2Display_DrawIndependentLine(p,line);
+  }
+  p->renderBuffer=native;p->renderPitch=pitch;
+  /* Keep the host's primary native field coherent for states and rewind. */
+  memcpy(native+(size_t)(line-1)*pitch,split_pixels+(size_t)(line-1)*512*4,256*4);
+}
+void X2Display_CaptureLocalSplitNative(const Ppu *p){
+  if(!X2Display_LocalSplit() || !p || !p->renderBuffer)return;
+  /* Menus, arrivals and shared scripts retain their real native scanout. */
+  for(unsigned y=0;y<224;++y)for(unsigned seat=0;seat<2;++seat)
+    memcpy(split_pixels+((size_t)y*512+seat*256)*4,p->renderBuffer+(size_t)y*p->renderPitch,256*4);
+}
+int X2Display_DrawLocalSplit(uint8_t *dst,size_t pitch,const uint8_t *field,
+                            int width,int height,double alpha){
+  (void)field;(void)alpha;
+  if(!X2Display_LocalSplit() || !dst || width!=512 || height!=224 || pitch<512*4)return 0;
+  for(unsigned y=0;y<224;++y)memcpy(dst+(size_t)y*pitch,split_pixels+(size_t)y*512*4,512*4);
+  return 1;
 }

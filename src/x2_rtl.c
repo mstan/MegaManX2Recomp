@@ -811,6 +811,7 @@ static void x2_patch_ws_interp_obj_windows(void) {
 }
 
 void X2DrawPpuFrame(void) {
+  if(X2Display_LocalSplit())X2Display_SetPresentationSeat(0);
   X2CoopRuntimePrepareFrame();
   uint16_t original_colors[256],draw_colors[256],original_hud[16];
   memcpy(original_colors,g_ppu->cgram,sizeof(original_colors));memcpy(draw_colors,original_colors,sizeof(draw_colors));
@@ -819,7 +820,8 @@ void X2DrawPpuFrame(void) {
   if(palette)memcpy(g_ppu->cgram+144,draw_colors+144,16*sizeof(uint16_t));
   if(hud)for(unsigned i=0;i<16;++i) {original_hud[i]=g_ppu->oam[i*2];g_ppu->oam[i*2]=(g_ppu->oam[i*2]&255)|0xe000;}
   if(pilot>=0) {original_pilot=g_ppu->oam[pilot*2];g_ppu->oam[pilot*2]=(original_pilot&255)|0xe000;}
-  bool independent=X2Display_BeginIndependentFrame(g_ppu);
+  bool split=X2Display_BeginLocalSplitFrame(g_ppu);
+  bool independent=!split && X2Display_BeginIndependentFrame(g_ppu);
   /* Presentation only. IRQs are serviced inside RunOneFrameOfGame while the
    * bridge advances the beam — never mutate g_cpu here. */
   SimpleHdma hdma_chans[8];
@@ -828,13 +830,17 @@ void X2DrawPpuFrame(void) {
     SimpleHdma_Init(&hdma_chans[ch], &g_dma->channel[ch]);
 
   for (int line = 0; line <= 224; line++) {
-    if(independent) {
+    if(split) {
+      ppu_runLineState(g_ppu,line);
+      X2Display_DrawLocalSplitLine(g_ppu,line);
+    } else if(independent) {
       ppu_runLineState(g_ppu,line);
       X2Display_DrawIndependentLine(g_ppu,line);
     } else ppu_runLine(g_ppu, line);
     for (int ch = 0; ch < 8; ch++)
       SimpleHdma_DoLine(&hdma_chans[ch]);
   }
+  if(X2Display_LocalSplit() && !split)X2Display_CaptureLocalSplitNative(g_ppu);
   if(palette)memcpy(g_ppu->cgram+144,original_colors+144,16*sizeof(uint16_t));
   if(hud)for(unsigned i=0;i<16;++i)g_ppu->oam[i*2]=original_hud[i];
   if(pilot>=0)g_ppu->oam[pilot*2]=original_pilot;

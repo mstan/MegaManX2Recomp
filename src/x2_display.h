@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,12 +20,20 @@ const char *X2Display_GetFixedAspect(void);
 /* Presentation identity is local and never enters simulation decisions. */
 void X2Display_SetPresentationSeat(int seat);
 int X2Display_PresentationSeat(void);
+/* Explicit offline launch policy; two native fields share one presentation. */
+void X2Display_SetLocalSplit(bool enabled);
+bool X2Display_LocalSplit(void);
 int X2Display_SimulationMargin(void);
 struct Ppu;
 /* Native scanout state still advances once per line. The independent view
  * resolves the two retail world streams without replacing guest resources. */
 bool X2Display_BeginIndependentFrame(struct Ppu *ppu);
 void X2Display_DrawIndependentLine(struct Ppu *ppu,int line);
+bool X2Display_BeginLocalSplitFrame(struct Ppu *ppu);
+void X2Display_DrawLocalSplitLine(struct Ppu *ppu,int line);
+void X2Display_CaptureLocalSplitNative(const struct Ppu *ppu);
+int X2Display_DrawLocalSplit(uint8_t *dst,size_t pitch,const uint8_t *field,
+                            int width,int height,double alpha);
 
 typedef struct X2DisplayViewport {
   int x, y, width, height;
