@@ -205,7 +205,9 @@ static uint16_t background(const Ppu *p,unsigned layer,int x,int y,int *color){
     if((frame.stage==4 && (frame.ram[0x1fc9]&64)) ||
        (frame.stage==6 && (frame.ram[0x1fc3]&64)))current+=5;
     const Palette *pal=prepare_palette(phase);
-    if(pal && pal->valid[index] && (phase!=current || frame.ram[0xa1]))*color=pal->colors[index];
+    /* The upload queue also contains ordinary palette animations. Its count
+     * does not invalidate this phase's completed native CGRAM colors. */
+    if(pal && pal->valid[index] && phase!=current)*color=pal->colors[index];
   }
   unsigned priority=tile&0x2000?(layer==2 && (p->bgmode&8)?15:high[layer]):low[layer];
   return (uint16_t)((priority<<12)|(layer<<8)|index);
