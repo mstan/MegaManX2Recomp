@@ -5392,7 +5392,7 @@ static void coop_native_check(unsigned roster) {
     bool human_checkpoint_focus=getenv("MMX2_HUMAN_CHECKPOINT")!=NULL;
     bool suspend_focus=getenv("MMX2_NATIVE_SUSPEND_PROBE")!=NULL;
     bool handoff_focus=getenv("MMX2_INDEPENDENT_DOOR_PROBE")!=NULL;
-    bool dash_art_focus=getenv("MMX2_DASH_ART_PROBE")!=NULL || getenv("MMX2_LOW_ROOF_PROBE")!=NULL;
+    bool dash_art_focus=getenv("MMX2_DASH_ART_PROBE")!=NULL || getenv("MMX2_LOW_ROOF_PROBE")!=NULL || getenv("MMX2_ZERO_ROOF_FUNCTIONAL_PROBE")!=NULL;
     bool stage_reset_focus=getenv("MMX2_STAGE_RESET_PROBE")!=NULL;
     bool retry_scan_focus=getenv("MMX2_RETRY_SCAN_PROBE")!=NULL;
     bool rewind_focus=getenv("MMX2_REWIND_UI_PROBE")!=NULL;
@@ -5472,7 +5472,7 @@ static void coop_native_check(unsigned roster) {
     if(retry_scan_focus)coop_retry_scan_check();
     if(hunter_focus)coop_hunter_award_check();
     if(intro_finish_focus)coop_intro_finish_check();
-    if(dash_art_focus) {if(getenv("MMX2_LOW_ROOF_PROBE"))coop_low_roof_check();else coop_dash_art_check();}
+    if(dash_art_focus) {if(getenv("MMX2_LOW_ROOF_PROBE") || getenv("MMX2_ZERO_ROOF_FUNCTIONAL_PROBE"))coop_low_roof_check();else coop_dash_art_check();}
     if(overlap_visual_focus)coop_overlap_visual_check();
     if(render_replay_focus)coop_render_replay_check();
     if(getenv("MMX2_INDEPENDENT_VIEW_PROBE"))coop_independent_native_check();
@@ -5810,9 +5810,9 @@ int main(int argc,char **argv) {
         printf("Native dash flame failure mask: %02x\n",coop_dash_missing);
         check(!coop_dash_missing,"either actual co-op dash creates its native visible flame at its creator in both rosters");
       }
-      if(getenv("MMX2_LOW_ROOF_PROBE") && !getenv("MMX2_HUMAN_SCENE_EXPORT")) {
+      if((getenv("MMX2_LOW_ROOF_PROBE") || getenv("MMX2_ZERO_ROOF_FUNCTIONAL_PROBE")) && !getenv("MMX2_HUMAN_SCENE_EXPORT")) {
         printf("Native low-roof control failure mask: %02x seen=%02x\n",coop_roof_bad,coop_roof_seen);
-        check(coop_roof_seen==15 && !coop_roof_bad,"both imported Zero seats retain native short dash, direction and speed while standing is blocked");
+        check(coop_roof_seen==(getenv("MMX2_ZERO_ROOF_FUNCTIONAL_PROBE")?6u:15u) && !coop_roof_bad,"both imported Zero seats retain native short dash, direction and speed while standing is blocked");
       }
       if(getenv("MMX2_CHASER_REJOIN_PROBE")) {
         printf("Native Chaser P1 return failure mask: %02x\n",coop_chaser_rejoin_fail);

@@ -143,6 +143,58 @@ static void coop_roof_admit(unsigned caster,bool stock) {
   coop_roof_admission_state(caster,stock,step,y);
   check(step<180 && !coop_roof_route.active,"native commands and camera admit a healthy actual grounded clear entry with all position assistance off before Dash");
 }
+static void coop_roof_functional(const void *source,size_t n,void *stopped,size_t capacity) {
+  unsigned roster=coop_context.players[0].character,caster=roster==X2_COOP_ZERO?0:1,other=caster^1;
+  check(RtlLoadSnapshotFromMemory(source,n),"functional Zero roof check restores the genuinely admitted co-op source");
+  uint8_t hp[2]={coop_hurt_body(0)[0x27]&127,coop_hurt_body(1)[0x27]&127},energy[2][X2_COOP_ENERGY_BYTES];
+  unsigned lives=g_ram[0x1fb3],other_x=coop_word(coop_hurt_body(other)+5),other_y=coop_word(coop_hurt_body(other)+8);
+  for(unsigned seat=0;seat<2;++seat)memcpy(energy[seat],seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);
+  /* Reuse the clear entry and real directional preparation. From here only
+   * ordinary inputs advance either body; no motion/action/support is supplied. */
+  for(unsigned tick=0;tick<6;++tick)frame((tick<4?SNES_PAD_LEFT:0)<<(caster*12));
+  unsigned entry=0;const uint8_t *b=coop_hurt_body(caster);
+  for(;entry<32;++entry) {
+    frame((SNES_PAD_A|SNES_PAD_LEFT)<<(caster*12));b=coop_hurt_body(caster);
+    unsigned x=coop_word(b+5);if(x>=1418 && x<=1430 && coop_roof_short(b))break;
+  }
+  printf("Functional Zero roof entry: roster=%u caster=%u ticks=%u XY=%u,%u action=%02x/%02x box=%04x VX=%d ground=%02x/%02x standing_blocked=%u\n",
+      roster,caster,entry,coop_word(b+5),coop_word(b+8),b[2],b[3],coop_word(b+0x20),(int16_t)coop_word(b+0x1a),b[0x2b],b[0x2c],coop_roof_standing(b));fflush(stdout);
+  check(entry<32 && coop_word(b+8)==1183 && coop_roof_standing(b),"actual Zero Left+Dash enters the real low roof before functional stop/restart checks");
+  for(unsigned tick=0;tick<8;++tick)frame(0);b=coop_hurt_body(caster);
+  printf("Functional Zero roof stop: roster=%u caster=%u XY=%u,%u action=%02x/%02x box=%04x VX=%d facing=%02x ground=%02x/%02x\n",
+      roster,caster,coop_word(b+5),coop_word(b+8),b[2],b[3],coop_word(b+0x20),(int16_t)coop_word(b+0x1a),b[0x69],b[0x2b],b[0x2c]);fflush(stdout);
+  check(coop_roof_inside(b) && coop_roof_short(b) && coop_roof_standing(b) && !coop_word(b+0x1a),
+      "released ordinary input naturally stops Zero inside the roof while retaining native14/B045 short grounded clearance");
+  coop_roof_resources(caster,false,hp,energy,lives);
+  size_t sn=RtlSaveSnapshotToMemory(stopped,capacity);check(sn,"the naturally stopped short Zero saves through the ordinary current-build path");
+  coop_combat_replay("naturally stopped short Zero retains its eight-frame canonical rollback future");
+  for(unsigned branch=0;branch<2;++branch) {
+    check(RtlLoadSnapshotFromMemory(stopped,sn),"functional escape/turn restores the actual stopped current-build Zero state");
+    unsigned start_x=coop_word(coop_hurt_body(caster)+5),direction=branch?SNES_PAD_RIGHT:SNES_PAD_LEFT,escape=0,correct_motion=0;
+    for(;escape<32;++escape) {
+      frame(direction<<(caster*12));b=coop_hurt_body(caster);
+      int vx=(int16_t)coop_word(b+0x1a);unsigned x=coop_word(b+5);
+      correct_motion|=branch?x>start_x && vx>0 && (b[0x69]&64):x<start_x && vx<0 && !(b[0x69]&64);
+      check(!coop_roof_standing(b) || coop_roof_short(b),"normal restart and reversal never restore tall standing inside the actual roof");
+      if((branch?x>=1446:x+6<1408) && coop_word(b+8)==1183)break;
+    }
+    unsigned recovery=0;
+    for(;recovery<24;++recovery) {
+      frame(0);b=coop_hurt_body(caster);
+      if(b[1]==2 && !b[2] && b[3]==2 && coop_word(b+0x20)==0xa153 &&
+          ((b[0x2b]|b[0x2c])&4) && !coop_word(b+0x1a) && !coop_roof_standing(b))break;
+    }
+    printf("Functional Zero roof escape: roster=%u caster=%u direction=%s steps=%u motion=%u recovery=%u XY=%u,%u action=%02x/%02x box=%04x VX=%d facing=%02x ground=%02x/%02x\n",
+        roster,caster,branch?"right-turn":"left-restart",escape,correct_motion,recovery,coop_word(b+5),coop_word(b+8),b[2],b[3],coop_word(b+0x20),(int16_t)coop_word(b+0x1a),b[0x69],b[0x2b],b[0x2c]);fflush(stdout);
+    check(escape<32 && correct_motion && recovery<24 && coop_word(b+8)==1183,
+        "held direction alone restarts or reverses the stopped slide, escapes the roof and legally recovers full standing");
+    check(coop_word(coop_hurt_body(other)+5)==other_x && coop_word(coop_hurt_body(other)+8)==other_y &&
+        coop_context.players[0].status==X2_COOP_ALIVE && coop_context.players[1].status==X2_COOP_ALIVE,
+        "Zero roof controls preserve the uncommanded teammate's position and both living seats");
+    coop_roof_resources(caster,false,hp,energy,lives);
+  }
+  coop_roof_seen|=1u<<(roster*2+caster);
+}
 static void coop_low_roof_check(void) {
   const size_t cap=2u*1024u*1024u;uint8_t *source=malloc(cap),*entered=malloc(cap),*caller=malloc(cap);
   check(source && entered && caller,"single authored roof comparison allocates its ordinary snapshots");
@@ -185,6 +237,11 @@ static void coop_low_roof_check(void) {
   n=RtlSaveSnapshotToMemory(source,cap);check(n,"position-only prior-route bypass and genuinely admitted lower room save before unchanged Dash comparisons");
   if(coop_human_scene_export("low-roof")) {
     check(RtlLoadSnapshotFromMemory(caller,caller_n),"human roof source restores its original caller");
+    free(source);free(entered);free(caller);return;
+  }
+  if(getenv("MMX2_ZERO_ROOF_FUNCTIONAL_PROBE")) {
+    coop_roof_functional(source,n,entered,cap);
+    check(RtlLoadSnapshotFromMemory(caller,caller_n),"functional roof qualification restores its untouched caller");
     free(source);free(entered);free(caller);return;
   }
   unsigned original_traversed=0;
