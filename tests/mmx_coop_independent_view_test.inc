@@ -2,6 +2,8 @@
  * Existing stage1 enrollment supplies the source. Only the camera policy,
  * presentation seat and matched damage protection are prerequisites. Native
  * inputs create movement, cameras, allocation, resource phases and pixels.
+ * NET030 also bypasses physical backtracking at one authored resource plane;
+ * its explicit position/Y-hold prerequisite supplies no phase or upload.
  * This does not cover later rooms, diagonal admission or encounter pans. */
 enum { COOP_VIEW_SAMPLES=6,COOP_VIEW_STEP=64 };
 typedef struct CoopNativeViewPicture {int x,y;unsigned chr,palette;uint32_t pixels[256*224];} CoopNativeViewPicture;
@@ -9,6 +11,8 @@ static CoopNativeViewPicture coop_view_original[COOP_VIEW_SAMPLES];
 static unsigned coop_view_native_seen,coop_view_native_bad;
 static unsigned coop_view_effects_seen;
 static bool coop_view_resource_span;
+static int coop_view_resource_hover_seat=-1;
+enum { COOP_RESOURCE_WEST_X=2304-32,COOP_RESOURCE_WEST_Y=384-17 };
 static CoopNativeViewPicture coop_view_resource_still[COOP_VIEW_SAMPLES];
 static bool coop_native_idle_ready(void) {
   if(g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b] || g_ram[0x1f63])return false;
@@ -112,11 +116,57 @@ static void coop_view_resource_prepare(void) {
       "actual native checkpoint supplies living grounded bodies east of the authored palette boundary");
   coop_view_resource_palette(1);
 }
+static bool coop_view_resource_west_visible(bool stock,unsigned owner) {
+  int x=coop_word(g_ram+0x1e5d),y=coop_word(g_ram+0x1e60);
+  if(!stock){X2CoopView v=X2CoopViewsForPlayer(g_ram,&coop_context,owner,false);x=v.x;y=v.y;}
+  return COOP_RESOURCE_WEST_X-12>=x && COOP_RESOURCE_WEST_X+12<x+256 &&
+      COOP_RESOURCE_WEST_Y-20>=y && COOP_RESOURCE_WEST_Y+16<y+224;
+}
+static void coop_view_resource_cross(bool stock,unsigned owner,unsigned tick) {
+  const uint8_t *r=g_snes->cart->rom+0x29u*32768+(0xd7d3&32767);
+  uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(owner);
+  /* 29:D7D3 is17/01 at2304,384. FD77 uses06:F1BA=05: body X,
+   * not camera X or body Y. FD4F's west-side change invokesFDDF's high
+   * nibble0 and realB1A8/NMI. Prepare one clear point two tiles west,
+   * with the ordinary lower edge one pixel above the authored Y plane.
+   * Physical backtracking/standing and transition timing are bypassed. */
+  check(r[0]==2 && coop_word(r+1)==384 && r[3]==0x17 && r[4]==1 && (coop_word(r+5)&8191)==2304 &&
+      coop_view_resource_west_visible(stock,owner) && b[1]==2 && b[2]!=0x0c && (b[0x27]&127) && !b[0x6e] && !b[0xa3],
+      "resource position prerequisite retains its authored record, actual view and living native controller");
+  bool clear=true;int first_x=0,first_y=0,first_type=0;
+  for(int y=-20;y<=16;++y)for(int x=-10;x<=10;x+=5) {
+    int type=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,COOP_RESOURCE_WEST_X+x,COOP_RESOURCE_WEST_Y+y);
+    if(type && clear){clear=false;first_x=COOP_RESOURCE_WEST_X+x;first_y=COOP_RESOURCE_WEST_Y+y;first_type=type;}
+  }
+  if(!clear)printf("Native resource west prerequisite blocked: stock=%u tick=%u point=%d,%d class=%02x\n",stock,tick,first_x,first_y,first_type);
+  check(clear,"the single source-derived west position has a clear actual native body footprint");
+  coop_place(b,COOP_RESOURCE_WEST_X,COOP_RESOURCE_WEST_Y);
+  b[4]=b[7]=0;memcpy(b+0x22,b+5,2);memcpy(b+0x24,b+8,2);memset(b+0x1a,0,4);
+  coop_view_resource_hover_seat=(int)owner;
+  printf("Native resource position bypass: stock=%u owner=%u tick=%u body=%u,%u palette_before=%u camera=%u,%u\n",
+      stock,owner,tick,coop_word(b+5),coop_word(b+8),g_ram[0x1f1a],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+}
+static void coop_view_resource_hold_y(bool stock) {
+  if(!coop_view_resource_span || coop_view_resource_hover_seat<0)return;
+  uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body((unsigned)coop_view_resource_hover_seat);
+  /* Raster-only approach: native Left still owns X and its velocity. */
+  b[7]=0;b[8]=(uint8_t)COOP_RESOURCE_WEST_Y;b[9]=(uint8_t)(COOP_RESOURCE_WEST_Y>>8);
+  memcpy(b+0x24,b+8,2);memset(b+0x1c,0,2);
+}
+static bool coop_view_resource_preserved(const uint8_t hp[2],const uint16_t energy[2][9],unsigned lives) {
+  bool equal=g_ram[0x1fb3]==lives;
+  for(unsigned seat=0;seat<2;++seat) {
+    equal&=(coop_hurt_body(seat)[0x27]&127)==hp[seat];
+    const uint8_t *e=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+    for(unsigned i=0;i<9;++i)equal&=(coop_word(e+i*2)&0x3fff)==energy[seat][i];
+  }
+  return equal;
+}
 static void coop_view_native_step(unsigned input,bool stock) {
-  if(stock){g_ram[X2_COOP_BODY+0x28]=128;frame(input);return;}
+  if(stock){coop_view_resource_hold_y(true);g_ram[X2_COOP_BODY+0x28]=128;frame(input);return;}
   for(unsigned seat=0;seat<2;++seat)coop_hurt_body(seat)[0x28]=128;
   unsigned prior=coop_item_probe_slot,world=coop_world_updates,hardware=0;coop_item_probe_slot=~0u;
-  do{frame(input);++hardware;}while(coop_world_updates==world && hardware<16);
+  do{coop_view_resource_hold_y(false);frame(input);++hardware;}while(coop_world_updates==world && hardware<16);
   coop_item_probe_slot=prior;
   check(coop_world_updates==world+1,"independent gate advances one actual native world update");
 }
@@ -215,12 +265,19 @@ static void coop_independent_native_check(void) {
   check(source && before && after,"native independent gate buffers allocate");
   size_t n=RtlSaveSnapshotToMemory(source,cap);check(n,"native independent gate retains its untouched stage1 source");
   coop_view_resource_span=getenv("MMX2_RESOURCE_SPAN_PROBE")!=NULL;
+  coop_view_resource_hover_seat=-1;
   uint8_t *entry=NULL;size_t entry_n=0;
   if(coop_view_resource_span) {
     entry=malloc(cap);check(entry!=NULL,"resource span keeps its caller's original source");memcpy(entry,source,n);entry_n=n;
     coop_view_resource_prepare();n=RtlSaveSnapshotToMemory(source,cap);check(n,"actual original upper-room checkpoint saves");
   }
-  unsigned x=coop_context.players[0].character==X2_COOP_X?0:1,other=x^1,origin=coop_word(coop_hurt_body(x)+5),reference_move=0,reference_pan=0;
+  unsigned x=coop_context.players[0].character==X2_COOP_X?0:1,other=x^1,origin=coop_word(coop_hurt_body(x)+5),reference_move=0,reference_pan=0,resource_cross_tick=~0u,resource_approach_move=0;
+  uint8_t resource_hp[2];uint16_t resource_energy[2][9];unsigned resource_lives=g_ram[0x1fb3];
+  if(coop_view_resource_span)for(unsigned seat=0;seat<2;++seat) {
+    resource_hp[seat]=coop_hurt_body(seat)[0x27]&127;
+    const uint8_t *e=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+    for(unsigned i=0;i<9;++i)resource_energy[seat][i]=(uint16_t)(coop_word(e+i*2)&0x3fff);
+  }
   int prior_renderer=snesrecomp_desktop_new_renderer();snesrecomp_desktop_set_new_renderer(1);
   check(X2Display_SetFixedAspect("native"),"native independent gate fixes the agreed geometry");
   check(X2CoopContextSelect(&coop_context,g_ram,x),"independent positive projects native X");coop_context.anchor=(uint8_t)x;
@@ -228,16 +285,35 @@ static void coop_independent_native_check(void) {
   coop_view_native_step(0,true);
   for(unsigned tick=0;tick<=(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP;++tick) {
     if(!(tick%COOP_VIEW_STEP))coop_view_native_picture(&coop_view_original[tick/COOP_VIEW_STEP],-1);
-    if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP)coop_view_native_step(coop_view_native_input(tick),true);
+    if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP) {
+      if(coop_view_resource_span && resource_cross_tick==~0u && coop_view_resource_west_visible(true,x)) {
+        resource_approach_move=origin-coop_word(g_ram+X2_COOP_BODY+5);
+        coop_view_resource_cross(true,x,tick);resource_cross_tick=tick;origin=coop_word(g_ram+X2_COOP_BODY+5);
+      }
+      coop_view_native_step(coop_view_native_input(tick),true);
+    }
   }
-  reference_move=coop_view_resource_span?origin-coop_word(g_ram+X2_COOP_BODY+5):coop_word(g_ram+X2_COOP_BODY+5)-origin;
+  coop_view_resource_hover_seat=-1;
+  reference_move=coop_view_resource_span?resource_approach_move+origin-coop_word(g_ram+X2_COOP_BODY+5):coop_word(g_ram+X2_COOP_BODY+5)-origin;
   reference_pan=(unsigned)(coop_view_resource_span?coop_view_original[0].x-coop_view_original[COOP_VIEW_SAMPLES-1].x:coop_view_original[COOP_VIEW_SAMPLES-1].x-coop_view_original[0].x);
   printf("Native independent original prerequisite: roster=%u Xseat=%u move=%u pan=%u source=%d,%d..%d,%d phases=%u/%u..%u/%u\n",coop_context.players[0].character,x,reference_move,reference_pan,coop_view_original[0].x,coop_view_original[0].y,coop_view_original[5].x,coop_view_original[5].y,coop_view_original[0].chr,coop_view_original[0].palette,coop_view_original[5].chr,coop_view_original[5].palette);
-  check(reference_move>=192 && reference_pan>=64 && reference_pan<4096,"genuine original inputs traverse native terrain and move its camera before candidate decisions");
+  check(reference_move>=192 && reference_pan>=64 && reference_pan<4096,coop_view_resource_span?
+      "genuine original Left movement excluding the position bypass and native camera pan remain positive":
+      "genuine original inputs traverse native terrain and move its camera before candidate decisions");
   if(coop_view_resource_span) {
-    check(coop_view_original[0].palette==1 && coop_view_original[COOP_VIEW_SAMPLES-1].palette==0 &&
-        coop_word(g_ram+X2_COOP_BODY+5)<2304,"actual original Left input crosses29:D7D3 and changes native palette1 to0");
+    if(resource_cross_tick==~0u || coop_view_original[COOP_VIEW_SAMPLES-1].palette!=0) {
+      coop_native_idle_state("resource-phase-after-position-approach",(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP,true);
+      for(unsigned d=0x1d18;d<0x1e58;d+=16)if(g_ram[d] && g_ram[d+10]==0x17 && g_ram[d+11]==1) {
+        unsigned f=coop_word(g_ram+d+12);bool stream=f>=0xfa02 && f<=0xfffb;
+        printf("Native resource phase controller: slot=%04x mode=%02x/%02x/%02x xy=%u,%u stream=%04x flag=%02x record=29:%04x palette=%u pending=%u\n",
+            d,g_ram[d],g_ram[d+1],g_ram[d+2],coop_word(g_ram+d+5),coop_word(g_ram+d+8),f,stream?g_ram[f]:0,stream?coop_word(g_ram+f+3):0,g_ram[0x1f1a],g_ram[0xa1]);
+      }
+    }
+    check(resource_cross_tick!=~0u && coop_view_original[0].palette==1 && coop_view_original[COOP_VIEW_SAMPLES-1].palette==0 &&
+        coop_word(g_ram+X2_COOP_BODY+5)<COOP_RESOURCE_WEST_X && g_ram[X2_COOP_BODY+1]==2 && g_ram[X2_COOP_BODY+2]!=0x0c && (g_ram[X2_COOP_BODY+0x27]&127),
+        "original resource controller earns palette1 to0 after the explicit position prerequisite and subsequent real Left movement");
     coop_view_resource_palette(0);
+    check(coop_view_resource_preserved(resource_hp,resource_energy,resource_lives),"original resource position approach preserves both private HP, all eighteen meter bytes and shared lives");
     check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets) && RtlLoadSnapshotFromMemory(source,n) &&
         X2CoopContextSelect(&coop_context,g_ram,x),"stationary resource control restores the identical native source");
     coop_context.anchor=(uint8_t)x;
@@ -293,11 +369,15 @@ static void coop_independent_native_check(void) {
       if(bad)coop_view_native_bad|=2u<<(coop_context.players[0].character*3);
       if(tick==COOP_VIEW_STEP*3)coop_view_native_replay(x,tick);
     }
-    if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP)coop_view_native_step(coop_view_native_input(tick)<<(x*12),false);
+    if(tick<(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP) {
+      if(coop_view_resource_span && tick==resource_cross_tick)coop_view_resource_cross(false,x,tick);
+      coop_view_native_step(coop_view_native_input(tick)<<(x*12),false);
+    }
   }
   if(coop_view_resource_span) {
-    check(coop_word(coop_hurt_body(x)+5)<2304 && coop_word(coop_hurt_body(other)+5)>2304 &&
+    check(coop_word(coop_hurt_body(x)+5)<COOP_RESOURCE_WEST_X && coop_word(coop_hurt_body(other)+5)>2304 &&
         (phases&(1u<<16)) && (phases&(1u<<17)),"both actual independent bodies retain opposite source spans after the genuine native palette transition");
+    check(coop_view_resource_preserved(resource_hp,resource_energy,resource_lives),"independent resource position approach preserves both private HP, all eighteen meter bytes and shared lives");
     coop_view_native_replay(x,COOP_VIEW_SAMPLES*COOP_VIEW_STEP);
   }
   unsigned drift=(unsigned)abs((int)coop_word(coop_hurt_body(other)+5)-(int)stationary);
@@ -308,7 +388,7 @@ static void coop_independent_native_check(void) {
   check(X2Display_SetFixedAspect(NULL),"independent gate restores adaptive default presentation");
   check(RtlLoadSnapshotFromMemory(source,n),"independent gate restores its untouched native source");
   if(entry){check(RtlLoadSnapshotFromMemory(entry,entry_n),"resource span restores its caller's original stage source");free(entry);}
-  coop_view_resource_span=false;PreparePpuFrame();free(source);free(before);free(after);
+  coop_view_resource_hover_seat=-1;coop_view_resource_span=false;PreparePpuFrame();free(source);free(before);free(after);
 }
 
 /* NET021/025/026/028, CAM008: one actual visible native retry-scan hostile
