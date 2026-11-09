@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 240 passed, 44 open**
-(10 acceptance items awaiting known repairs; 34 partial/unverified).
+**284 co-op acceptance items: 241 passed, 43 open**
+(9 acceptance items awaiting known repairs; 34 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -41,9 +41,9 @@ No complete campaign acceptance or release-ready package is claimed.
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 15 | 1 | 0 | 1 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
-| NET: Current-state, rewind, rollback and online play | 30 | 25 | 5 | 4 | 1 |
+| NET: Current-state, rewind, rollback and online play | 30 | 26 | 4 | 3 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **240** | **44** | **10** | **34** |
+| **Total** | **284** | **241** | **43** | **9** | **34** |
 
 ## Next implementation/evaluation queue
 
@@ -68,7 +68,8 @@ E182 qualifies CAM-011 native weather/subscreen composition and actual owner tra
 E183 qualifies WPN-006 full native charged Crystal field/cancellation.
 E184 identifies WPN-033 noncreator frozen-block support as a measured implementation gap.
 E185 qualifies NET-026 original/remote first admission and retains native visit history.
-Current240PASS/10I/34U=44open.
+E186 qualifies NET-008 real rewind compositor and SDL pad modal flow.
+Current241PASS/9I/34U=43open.
 E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
@@ -487,7 +488,7 @@ These56 generic route/content audits are outside the co-op task. Applicable co-o
 - [x] **NET-005** (PASS) Charged release, active beam and active saber/native-hit ownership survive actual rollback. Evidence/gap: E02,E04 X1: G030,G071.
 - [x] **NET-006** (PASS) Personal native menus and shared subtank ownership survive checked actual rollback. Evidence/gap: E02 X1: G003,G071.
 - [x] **NET-007** (PASS) Active native refill survives actual rollback with identical collector/resource result. Evidence/gap: E02 X1: G042,G043,G071.
-- [ ] **NET-008** (I) Real co-op rewind UI renders oldest history, selects charge/scene frames and handles confirm/cancel/modal input. Evidence: E78 real two-entry charged history renders0 thumbnails, six-entry native-menu history renders6; both rosters reproduce visibility mask05. Actual event-pump selection/cancel/confirm, oldest canonical restoration,8-frame future and history trimming pass. Shared pre-existing renderer defect is beads-8wg.2.200, deferred to the final fix phase. Full compositor/pad and remaining scene presentation are not claimed. X1: G072.
+- [x] **NET-008** (PASS) Real co-op rewind UI renders oldest history, selects charge/scene frames and handles confirm/cancel/modal input. E158 repairs the shared short-history filmstrip defect; E186/native53 qualifies both rosters with actual201-frame Zero charge and native personal-menu histories of2/6 entries. Real keyboard event-pump oldest selection/cancel/confirm, full512x448 frozen compositor/bottom512x176 filmstrip pixels, actual SDL virtual-device pad Left/cancel/confirm through RunRewindLoop, closing-edge guest isolation, unchanged modal clocks, exact oldest canonical restoration/8-frame future and history trimming all pass. Eight actual pad modal runs close at16/21 presents before40-pump fallback; thumbnail failure mask00. Child0/two completion markers/full fresh/reset/plugin/offline-cleanup/resume tails. This software-path qualification does not claim the owner physical-controller or final packaged handoff gates. X1: G072.
 - [x] **NET-009** (PASS) Current-state capture interrupts all suspended controller/contact/item/platform continuations safely. E166 adds18 actual finite cuts across both rosters to E103 five terrain/owned-object identities per roster. Controller/contact/large-solid/small-item passes1/2 and actual owner draw states return genuinely pending, with valid bound native contexts. Ordinary save/load and rollback exactly retain the complete eight-frame canonical future, composed picture and native PCM prefix plus resumed audio. Invalid pending deadlines/execution records reject before mutation, incoming mid-frame pads do not replace saved inputs, and completion publishes/counts the frame once. Native15 baseline and continuation child0/two markers/full fresh/reset/plugin/resume tails; source2e7f5c6/engine91301ef3 preserves real generated caller blocks/ABI without timing normalization. E176 corrected4237 C3 profile retains all22 cuts and adds10 explicit cuts for the five E103 terrain/owned identities per roster, first attempt, with unchanged full canonical/picture/PCM/input/frame/prewrite and ordinary+rollback oracle. Current profile has32 qualified cuts. X1: G001,G016,G071.
 - [x] **NET-010** (PASS) Repeated hardware resets execute actual boot/NMI and reproduce checked canonical state. Evidence/gap: E02 X1: G053,G071.
 - [x] **NET-011** (PASS) A fresh process imports its configured X3 source before restoring/replaying the checked active co-op save. Evidence/gap: E02 X1: G071,G073.
@@ -795,3 +796,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E184:** WPN-033 moves U->I without pass credit: native49 original/creator13-contact support controls qualify, all four noncreator cases in both rosters have zero support after actual eligible approach. Raw child1 remains; prepared4dfeb38/format23 ownership repair and two review corrections are not accepted. Other native49 original setup failures remain separate: Burner has no proven offensive-entry witness; one-shot co-op scan counter is skipped by core DC59 redirect; palette0/native colors now qualify but conservation fails. Current239PASS/11I/34U=45open;284active/64OUT.
 
 - **E185:** NET-026 passes native52 original/remote scan90 timing, one birth/24 native updates, flags/resources/rollback and affected NET-025 visit/cull/death/reentry in both rosters. Frozen Crystal support now passes creator/noncreator/both riders, standing, occupied pools, withdrawal and four actual finite helper cuts; caller-refusal target11 remains independently unverified, so WPN-033 stays I. Native50 resource jobs pass bounded source/pixel controls but lack resource-sensitive compared pixels; NET-030 stays I. Current240PASS/10I/34U=44open;284active/64OUT.
+
+- **E186:** NET-008 passes actual charged/menu2/6 history, keyboard and real SDL virtual-pad modal flow, full512x448 composition, oldest canonical/future and guest input isolation in both rosters. Native53/source0221956/engine4237, SHA6a810319d82b6b0ced0380089e634ecb184cb86a509290a650edb7a53e93e2b2, child0/two markers/full tails. Native52 ladder proves real D911 admission but rejects its first ladderless viewport; a specific authored3448/1080 point is now prepared. Machine source advances through declared transfers but final sampledPC leaves the uploader before a frame-wait witness; actual final-return observation remains pending. Resource sensitivity iszero in the chosen samples; positive scratch-API validation is prepared before more scenes. Prior-column Wheel destruction is not a roof criterion; replace that unnecessary gate with an explicit earlier-route position bypass and real region commands/clear healthy roof entry. Current241PASS/9I/34U=43open;284active/64OUT.

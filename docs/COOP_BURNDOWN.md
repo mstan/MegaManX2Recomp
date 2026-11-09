@@ -9773,3 +9773,82 @@ build-coop-title/temp-batch51-* and temp-batch52-*; the default co-op local
 profile temp is build-coop-checks/temp-native51-core. Wrapper-created profiles
 are cleaned. Retain needed evidence and clean disposable temps at handoff.
 No final staged package, owner selector/controller handoff or release is claimed.
+
+## E186: Real rewind modal, compositor and SDL pad flow qualify
+
+NET-008 I->PASS; current241PASS/9I/34U=43open,284active/64historicalOUT.
+Native53/source0221956952eecac36c84a9080d88c89cfa36c9af/engine4237,
+frozen `mmx_repair_batch53_0221956.exe`, SHA256
+6a810319d82b6b0ced0380089e634ecb184cb86a509290a650edb7a53e93e2b2.
+`batch53-rewind-modal` finishes child0/two completion markers/full fresh/reset/
+plugin/offline-cleanup/resume tails. It uses the existing
+SNESRECOMP_OVERLAY_SELFTEST_PAD=0 SDL virtual-device option with unattended
+dummy video/audio, not an owner-controller or visible-window claim.
+
+The real shared modal records both actual201-held-frame Zero full charge
+and actual native personal-menu scenes, with2/6 history entries per roster.
+All retained keyboard event-pump oldest/Right/Left/ignoredF1/cancel/confirm
+checks pass; actual filmstrip thumbnail count matches2/6, failure mask00.
+The existing short-history renderer repair from E158 is reused unchanged.
+
+The real RunRewindLoop/PresentFrozenWithOverlay now also executes with
+saved/restored scratch renderer callbacks, actual native center frozen pixels
+and the actual panel/OSD. Every pixel of the complete512x448 scaled field
+and bottom512x176 strip matches, including positive actual panel coverage.
+The existing SDL virtual-controller attach/device-added/button path owns
+seat0; no input word or rewind selection is assigned. Actual Left/cancel
+and multi-edge Left/east-confirm close all eight roster/history/modal cases
+at16/21 presentations, before the existing40-pump fallback. The held closing
+edge is excluded from guest input. Cancel retains exact latest canonical
+state/guest clock; confirm restores exact oldest canonical state, reproduces
+the original8-frame future and trims abandoned history. The test detaches
+its own pad and restores renderer/frozen buffers/device/config state. Physical
+owner input/reconnect and packaged presentation remain their REL handoff gates.
+
+Other native52 decisions remain separate original prerequisites, without
+pass credit. Its new lower-room checkpoint3 reaches both native idle controls
+at374; actual original camera follow admits D911 once through DD95 at3664,
+1136, flagFBF6=01, genuine initialized HP4. At68 approach calls the live target
+is3667,1139/camera3656,1096. That exact native viewport contains no class12/13,
+so the ladder query rejects rather than manufacturing a refusal action.
+Source5be0237 instead identifies one authored class12 at3448/1080 (raw byte12
+at16:E4EB through screen36/block0147) and clear target3496/1080/floor1120.
+It preserves real D911 initialization and uses position-only earlier approach
+before genuine Up; freeze/teammate/occupied-pool/caller11 remain unverified.
+
+The native52 machine prerequisite advances1758/15872 then samples83C8 at
+source4F start2160: a genuine402-byte advance, not a stall. c218a95 recognizes
+that source-initialized readiness handshake. Native53 then advances40 hardware
+frames to15580/15872 before sampled PC7E26D4/X1/Y0/pointer69:0A9D no longer
+represents an uploader cursor or the selected frame-wait return. Observe the
+actual final native terminator/return before declaring transaction completion;
+no broad PC allowlist, ports/results or ordinary/world budget changes follow.
+
+Native52 resource/CHR sensitivity controls keep exact unchanged scratch
+redraws, canonical purity and prior native source/pixel/future results, but
+all chosen compared masks have0 resource-sensitive pixels; the palette BG2
+central contrast is also0. NET-030 remains I. Source4237 has no decoded-tile/
+RGB-palette cache requiring invalidation. f67899e prepares a single visible
+native-color direct-copy versus CGRAM-port control before another scene;
+no acceptance mask, phase/result or production cache is changed.
+
+Native52 roof setup's first real Wheel clears3/5 rows (E149's qualified
+three-row/six-cell result); a second cast from the exposed floor clears0more
+and rejects. Requiring the earlier column destruction was an unnecessary
+added prerequisite. Native02:EB53 tests only body position for EF6F/F081;
+it does not require destruction flags. Replace that setup with an explicitly
+recorded earlier-route position bypass through1384/959 and1384/1136,
+observing native maxY/X then minY commands. Disable assistance and require
+actual camera/healthy-clear-ground entry1456/1183 before unchanged roof Dash
+checks. No column clearance, earlier route or Wheel behavior is claimed.
+
+Native53 Burner remains rejected before an offensive-overlap witness.
+The earlier guard incorrectly compared the actual native row0x16 to decimal16;
+26184cf corrects that source error and class17 table response06, without
+moving an additional result or changing clocks. Actual missing entry still
+needs attribution before an original damage or co-op verdict. Shared default
+simulation/runtime remains the native52 accepted profile; latest changes are
+qualification-only. No prepared owner package/selector/controller or release
+is claimed. E185 is durably commented centrally; remote push helper reported
+another sync in progress, so synchronization must finish through the normal
+helper without deleting locks or restarting the database.
