@@ -2283,6 +2283,7 @@ static void coop_capsule_observe(CpuState *cpu,uint32_t pc) {
 #include "mmx_coop_subtank_acquired_test.inc"
 static void coop_upgrade_lock_probe(bool tank) {
   bool acquired_tank=tank && getenv("MMX2_SUBTANK_EARNED_PROBE");
+  if(tank && getenv("MMX2_SUBTANK_ENTRY_PROBE")) {coop_subtank_first_entry();return;}
   bool independent_tank=getenv("MMX2_SUBTANK_INDEPENDENT_PROBE")!=NULL;
   bool prior_independent=X2CoopViewsIndependent();const char *prior_aspect=X2Display_GetFixedAspect();
   /* Original stage1 events29:D69A (heart0B/sub1 at1008/597) and
@@ -5670,6 +5671,7 @@ int main(int argc,char **argv) {
       if(getenv("MMX2_CAPSULE_INTERRUPT_PROBE"))check(!coop_capsule_interrupt_bad,"actual capsule fatal interruption retains its living survivor, native roles and team lives");
       if(getenv("MMX2_INDEPENDENT_FALLEN_TARGET_PROBE"))check(coop_fallen_target_seen==15,
           "both actual fallen victims and rosters exercise native independent targeting and caller restoration");
+      if(getenv("MMX2_SUBTANK_ENTRY_PROBE"))check(coop_subtank_entry_seen==3,"both rosters qualify original and remote-only native one-shot first admission");
       if(getenv("MMX2_SUBTANK_INDEPENDENT_PROBE"))check(coop_subtank_visit_seen==15,
           "both actual SubTank collectors and rosters preserve native collected flags through independent view visits");
       if(getenv("MMX2_CAPTURE_INDEPENDENT_PROBE"))check(coop_capture_independent_seen==3,

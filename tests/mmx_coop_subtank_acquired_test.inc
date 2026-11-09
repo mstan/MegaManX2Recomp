@@ -18,6 +18,118 @@ static unsigned coop_subtank_visit_pool(unsigned flag) {
     count+=g_ram[d] && g_ram[d+10]==5 && g_ram[d+11]==0x40 && coop_word(g_ram+d+12)==flag;
   return count;
 }
+/* NET026: one unconsumed DBEF admission, before any collected result.
+ * Original DCE9 runs through its existing routed entry for read-only DD55/
+ * DD95 observation. The detached original has no co-op runtime to intercept
+ * its scan; fixed native width retains the original admission rectangle. */
+static unsigned coop_subtank_entry_seen;
+typedef struct CoopTankEntry {bool active,stock;unsigned flag,scans,eligible,birth_scan,returned,births,slot,updates,last_update;} CoopTankEntry;
+static CoopTankEntry coop_tank_entry;
+static void coop_subtank_entry_observe(CpuState *cpu,uint32_t pc) {
+  if(!coop_tank_entry.active)return;unsigned at=pc&0x7fffff;
+  if(at==0x00dc59) {
+    ++coop_tank_entry.scans;
+    if(coop_subtank_visit_inside(coop_tank_entry.stock) && !coop_tank_entry.eligible)coop_tank_entry.eligible=coop_tank_entry.scans;
+    if(!coop_subtank_visit_inside(coop_tank_entry.stock))check(!g_ram[coop_tank_entry.flag] && !coop_subtank_visit_pool(coop_tank_entry.flag),
+        "the actual unconsumed scripted record stays unallocated outside both native frontiers");
+    return;
+  }
+  if(at==0x00cfad) {
+    if(coop_tank_entry.births && cpu->D==coop_tank_entry.slot) {
+      check(coop_tank_entry.last_update!=coop_tank_entry.scans,"the admitted native item advances at most once in one actual world scan");
+      coop_tank_entry.last_update=coop_tank_entry.scans;++coop_tank_entry.updates;
+    }
+    return;
+  }
+  if(coop_word(g_ram+0x14)!=coop_tank_entry.flag || coop_word(g_ram+0x18)!=0xdbef || cpu->X<0x1518 || cpu->X>=0x1818 || (cpu->X-0x1518)%48)return;
+  if(at==0x00dd55) {
+    if(!cpu->_flag_Z)return;
+    check(cpu->D==0 && cpu->DB==0x29 && !g_ram[coop_tank_entry.flag] && !g_ram[cpu->X],
+        "actual DD54 allocator return selects an empty native small-item slot for the still-unconsumed DBEF recipe");
+    ++coop_tank_entry.returned;coop_tank_entry.slot=cpu->X;return;
+  }
+  check(coop_tank_entry.returned==1 && !coop_tank_entry.births && cpu->X==coop_tank_entry.slot &&
+      g_ram[coop_tank_entry.flag]==1 && g_ram[cpu->X] && g_ram[cpu->X+10]==5 && g_ram[cpu->X+11]==0x40 &&
+      coop_word(g_ram+cpu->X+12)==coop_tank_entry.flag && coop_word(g_ram+cpu->X+5)==2168 && coop_word(g_ram+cpu->X+8)==575,
+      "the actual small-pool constructor initializes exactly one original DBEF actor and its native stream flag");
+  unsigned inside=coop_subtank_visit_inside(coop_tank_entry.stock);
+  check(inside==(coop_tank_entry.stock?1u:2u) && coop_tank_entry.eligible,
+      "first native one-shot admission belongs to the original eligible view or the remote-only independent view");
+  coop_tank_entry.births=1;coop_tank_entry.birth_scan=coop_tank_entry.scans;
+}
+static void coop_subtank_entry_step(unsigned input,bool stock,bool height) {
+  if(height) {
+    uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(1);
+    b[8]=575&255;b[9]=575>>8; /* Hover bypass only; X moves by native Right. */
+  }
+  unsigned before=coop_tank_entry.scans,tick=0;
+  do {frame(input);++tick;}while(coop_tank_entry.scans==before && tick<16);
+  check(coop_tank_entry.scans==before+1,"one admission sample completes exactly one actual native stream scan");
+}
+static void coop_subtank_first_entry(void) {
+  const size_t cap=2u*1024u*1024u;uint8_t *caller=malloc(cap),*source=malloc(cap);
+  bool prior=X2CoopViewsIndependent();const char *aspect=X2Display_GetFixedAspect();
+  check(caller && source,"first-admission source buffers allocate");size_t cn=RtlSaveSnapshotToMemory(caller,cap);check(cn,"one-shot entry keeps its caller source");
+  X2CoopViewsConfigure(false);check(X2Display_SetFixedAspect("native"),"one-shot admission uses original native-size frontiers");
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;g_ram[0x1fad]=2;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=0;
+  check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"one-shot entry selects unmodified native stage2 checkpoint0");
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  unsigned tick=0;for(;tick<3000;++tick){frame(0);if(coop_checkpoint<0 && coop_native_idle_ready())break;}
+  coop_native_idle_state("one-shot-source",tick,false);check(tick<3000,"native stage entry releases both initialized one-shot subjects");
+  unsigned flag=0;for(unsigned f=0xfa02;f<=0xfff6;f+=5)if(coop_word(g_ram+f+3)==0xdbef){check(!flag,"the actual stream contains exactly one selected DBEF recipe");flag=f;}
+  check(flag && !g_ram[flag] && !coop_subtank_visit_pool(flag) && !(g_ram[0x1fd0]&0x40),"the original initial stream starts with DBEF genuinely unallocated and unearned");
+  /* Real02:F0A3 tests1248<=X<1280 and384<=Y<928. Bypass travel by
+   * positioning initialized bodies at1264/900; native region commands alone
+   * must install minX1024/minY512 while DBEF remains outside the viewport. */
+  for(tick=0;tick<320;++tick) {
+    for(unsigned seat=0;seat<2;++seat)coop_place(coop_hurt_body(seat),1264,900);
+    frame(0);check(!g_ram[flag] && !coop_subtank_visit_pool(flag) && !coop_subtank_visit_inside(true),"the real native camera-limit unlock cannot prematurely allocate DBEF");
+    if(coop_word(g_ram+0x1e6e)==1024 && coop_word(g_ram+0x1e78)==512)break;
+  }
+  coop_native_idle_state("one-shot-native-unlock",tick,false);check(tick<320,"the actual F0A3 body predicate installs its authored limits without supplied camera or limit state");
+  for(tick=0;tick<320;++tick) {
+    for(unsigned seat=0;seat<2;++seat)coop_place(coop_hurt_body(seat),1952,575);
+    frame(0);check(!g_ram[flag] && !coop_subtank_visit_pool(flag) && !coop_subtank_visit_inside(true),"body-only vertical and horizontal approach stays outside the selected native frontier");
+    if(coop_word(g_ram+0x1e5d)==1824 && coop_word(g_ram+0x1e60)==512)break;
+  }
+  coop_native_idle_state("one-shot-approach",tick,false);check(tick<320,"native camera follow supplies the matched outside-record approach source");
+  size_t sn=RtlSaveSnapshotToMemory(source,cap);check(sn,"actual unconsumed approach source saves");
+  check(interp_bridge_add_pre_opcode_hook(0x00dc59,coop_subtank_entry_observe) && interp_bridge_add_pre_opcode_hook(0x00dd55,coop_subtank_entry_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x00dd95,coop_subtank_entry_observe) && interp_bridge_add_pre_opcode_hook(0x00cfad,coop_subtank_entry_observe),"first admission observes existing native scan, small-pool return/constructor and item-update gateways");
+  unsigned original_lag=0;
+  for(unsigned lane=0;lane<2;++lane) {
+    bool stock=!lane;check(RtlLoadSnapshotFromMemory(source,sn),"each first-admission lane restores the identical unconsumed source");
+    if(stock) {
+      unsigned x=coop_context.players[0].character==X2_COOP_X?0:1;
+      check(X2CoopContextSelect(&coop_context,g_ram,x),"original first-admission control projects actual native X");coop_context.anchor=(uint8_t)x;
+      check(X2CoopRuntimeDetach(),"first-admission positive uses the original single-player code");X2CoopControllerSetRoutingEnabled(true);
+    }
+    /* With the original detached, this enables the existing DCE9 interpreter
+     * observation route only. No co-op context intercepts original admission. */
+    X2CoopViewsConfigure(true);X2Display_SetPresentationSeat(stock?-1:1);
+    coop_tank_entry=(CoopTankEntry){.active=true,.stock=stock,.flag=flag,.last_update=~0u};
+    uint8_t hp[2],energy[2][X2_COOP_ENERGY_BYTES],tanks[4],upgrades=g_ram[0x1fd0],lives=g_ram[0x1fb3];memcpy(tanks,g_ram+0x1fb6,4);
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat){const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);hp[seat]=b[0x27]&127;memcpy(energy[seat],stock||seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy,X2_COOP_ENERGY_BYTES);}
+    for(unsigned wait=0;wait<16;++wait)coop_subtank_entry_step(0,stock,true);
+    check(!coop_tank_entry.eligible && !coop_tank_entry.births && !g_ram[flag] && !coop_subtank_visit_pool(flag),"the measured original and dual-view source remains unallocated outside both actual frontiers");
+    if(!stock)check(X2CoopRuntimeActive() && X2CoopViewsIndependent() && X2CoopViewsState()->valid==3 && X2CoopViewsState()->camera_valid==3 &&
+        coop_context.anchor==0,"actual dual-view simulation supplies both authored histories before remote-only first admission");
+    for(tick=0;tick<320 && !coop_tank_entry.births;++tick)coop_subtank_entry_step(SNES_PAD_RIGHT<<(stock?0:12),stock,true);
+    unsigned lag=coop_tank_entry.birth_scan-coop_tank_entry.eligible;
+    printf("Native one-shot first admission: roster=%u stock=%u ticks=%u scans=%u first_eligible=%u birth=%u lag=%u slot=%04x returns=%u births=%u inside=%u flag=%04x/%02x\n",coop_context.players[0].character,stock,tick,coop_tank_entry.scans,coop_tank_entry.eligible,coop_tank_entry.birth_scan,lag,coop_tank_entry.slot,coop_tank_entry.returned,coop_tank_entry.births,coop_subtank_visit_inside(stock),flag,g_ram[flag]);fflush(stdout);
+    check(tick<320 && coop_tank_entry.births==1 && coop_tank_entry.returned==1 && coop_subtank_visit_pool(flag)==1,"genuine native Right and camera entry supply one unconsumed scripted actor");
+    if(stock)original_lag=lag;else check(lag==original_lag,"remote-only independent first admission retains the actual original eligible-scan timing");
+    unsigned updates=coop_tank_entry.updates;for(unsigned wait=0;wait<24;++wait)coop_subtank_entry_step(0,stock,true);
+    check(coop_tank_entry.births==1 && coop_tank_entry.updates==updates+24 && g_ram[flag]==1 && coop_subtank_visit_pool(flag)==1,
+        "the one admitted native item advances once per world scan and retains its original unconsumed stream flag");
+    for(unsigned seat=0;seat<(stock?1u:2u);++seat){const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);const uint8_t *e=stock||seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;check((b[0x27]&127)==hp[seat] && !memcmp(e,energy[seat],X2_COOP_ENERGY_BYTES),"first admission preserves every measured private HP and weapon reserve");}
+    check(g_ram[0x1fd0]==upgrades && !memcmp(tanks,g_ram+0x1fb6,4) && g_ram[0x1fb3]==lives,"one-shot admission does not supply a collection, inventory or life result");
+    coop_tank_entry.active=false;
+    if(stock)check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original first-admission positive restores attachment");
+    else {coop_combat_replay("the actual independent one-shot birth, native flag and private resources survive canonical rollback");coop_subtank_entry_seen|=1u<<coop_context.players[0].character;}
+  }
+  X2CoopViewsConfigure(prior);X2Display_SetPresentationSeat(-1);check(X2Display_SetFixedAspect(aspect) && RtlLoadSnapshotFromMemory(caller,cn),"one-shot entry restores its caller policy and native state");free(caller);free(source);
+}
 static void coop_subtank_hold_return(bool stock,const AcquiredTankReference *reference) {
   for(unsigned seat=0;seat<(stock?1u:2u);++seat)
     coop_place(stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat),reference->return_x,reference->return_y);
