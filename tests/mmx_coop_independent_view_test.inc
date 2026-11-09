@@ -11,9 +11,27 @@ static CoopNativeViewPicture coop_view_original[COOP_VIEW_SAMPLES];
 static unsigned coop_view_native_seen,coop_view_native_bad;
 static unsigned coop_view_effects_seen;
 static bool coop_view_resource_span,coop_view_chr_span;
+static bool coop_view_resource_stock;
 static int coop_view_resource_hover_seat=-1;
 enum { COOP_RESOURCE_WEST_X=2304-32,COOP_RESOURCE_WEST_Y=384-17 };
 static CoopNativeViewPicture coop_view_resource_still[COOP_VIEW_SAMPLES];
+static void coop_view_resource_protect(CpuState *cpu,uint32_t pc) {
+  if(!coop_view_resource_span && !coop_view_chr_span)return;
+  unsigned at=pc&65535;
+  if(at!=0x9428 && (at!=0x94c3 || cpu->D!=X2_COOP_BODY ||
+      (!coop_view_resource_stock && X2CoopRuntimeController()->pass)))return;
+  /* Entry9428 precedes native PEA09D8/PLD and core9430; D is still the
+   * caller. Clear both bodies because the partner redirects straight to9430.
+   * 943C..9443 must fold native88 into8A with the approach bit clear so
+   * actual input/Fire remains available. At final94C3 the core has captured
+   * the partner/restored primary/pass0; its earlier redirect skips us.
+   * Arm both only then: D752 reads body88/8A, not28, before hostile contact.
+   * Only native body state carries protection across rollback; no HP changes. */
+  for(unsigned seat=0;seat<(coop_view_resource_stock?1u:2u);++seat) {
+    uint8_t *b=coop_view_resource_stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+    if(at==0x9428)b[0x88]&=127;else b[0x88]|=128;
+  }
+}
 static bool coop_native_idle_ready(void) {
   if(g_ram[0xd1]!=4 || g_ram[0xd2]!=4 || g_ram[0x1f24] || g_ram[0x1f2b] || g_ram[0x1f63])return false;
   for(unsigned seat=0;seat<2;++seat) {
@@ -185,13 +203,24 @@ static void coop_view_resource_hold_y(bool stock) {
   memcpy(b+0x24,b+8,2);memset(b+0x1c,0,2);
 }
 static bool coop_view_resource_preserved(const uint8_t hp[2],const uint16_t energy[2][9],unsigned lives) {
-  bool equal=g_ram[0x1fb3]==lives;
   for(unsigned seat=0;seat<2;++seat) {
-    equal&=(coop_hurt_body(seat)[0x27]&127)==hp[seat];
+    const uint8_t *b=coop_hurt_body(seat);
+    if((b[0x27]&127)!=hp[seat]) {
+      printf("Native resource first conservation difference: stock=%u seat=%u HP=%u/%u mode=%02x/%02x/%02x protection88/8A=%02x/%02x xy=%u,%u\n",
+          coop_view_resource_stock,seat,b[0x27]&127,hp[seat],b[1],b[2],b[3],b[0x88],b[0x8a],coop_word(b+5),coop_word(b+8));return false;
+    }
     const uint8_t *e=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
-    for(unsigned i=0;i<9;++i)equal&=(coop_word(e+i*2)&0x3fff)==energy[seat][i];
+    for(unsigned i=0;i<9;++i) {
+      unsigned now=coop_word(e+i*2)&0x3fff,want=energy[seat][i];
+      if(now!=want) {
+        unsigned high=(now&255)==(want&255);
+        printf("Native resource first conservation difference: stock=%u seat=%u energy_byte=%u expected=%02x actual=%02x\n",
+            coop_view_resource_stock,seat,i*2+high,(want>>(high*8))&255,(now>>(high*8))&255);return false;
+      }
+    }
   }
-  return equal;
+  if(g_ram[0x1fb3]!=lives){printf("Native resource first conservation difference: stock=%u lives=%u/%u\n",coop_view_resource_stock,g_ram[0x1fb3],lives);return false;}
+  return true;
 }
 static void coop_view_native_step(unsigned input,bool stock) {
   if(stock){coop_view_resource_hold_y(true);g_ram[X2_COOP_BODY+0x28]=128;frame(input);return;}
@@ -299,6 +328,9 @@ static void coop_independent_native_check(void) {
   coop_view_chr_span=getenv("MMX2_CHR_SPAN_PROBE")!=NULL;
   check(!coop_view_resource_span || !coop_view_chr_span,"palette and nonempty CHR spans use their separate authored originals");
   bool spans=coop_view_resource_span || coop_view_chr_span;
+  coop_view_resource_stock=false;
+  if(spans)check(interp_bridge_add_pre_opcode_hook(0x089428,coop_view_resource_protect) &&
+      interp_bridge_add_pre_opcode_hook(0x0894c3,coop_view_resource_protect),"resource approaches bracket native damage protection around both completed controllers without blocking Fire");
   coop_view_resource_hover_seat=-1;
   uint8_t *entry=NULL;size_t entry_n=0;
   if(spans) {
@@ -317,6 +349,7 @@ static void coop_independent_native_check(void) {
   check(X2Display_SetFixedAspect("native"),"native independent gate fixes the agreed geometry");
   check(X2CoopContextSelect(&coop_context,g_ram,x),"independent positive projects native X");coop_context.anchor=(uint8_t)x;
   check(X2CoopRuntimeDetach(),"independent positive executes original single-player code");X2CoopViewsConfigure(false);X2Display_SetPresentationSeat(-1);
+  coop_view_resource_stock=true;
   coop_view_native_step(0,true);
   for(unsigned tick=0;tick<=(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP;++tick) {
     if(!(tick%COOP_VIEW_STEP))coop_view_native_picture(&coop_view_original[tick/COOP_VIEW_STEP],-1);
@@ -371,6 +404,7 @@ static void coop_independent_native_check(void) {
   }
   check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"independent original positive restores co-op attachment");
   check(RtlLoadSnapshotFromMemory(source,n),"independent candidate restores exactly the original input source");
+  coop_view_resource_stock=false;
   X2CoopViewsConfigure(true);X2Display_SetPresentationSeat((int)x);coop_view_native_step(0,false);
   unsigned stationary=coop_word(coop_hurt_body(other)+5),split=0,compared=0,differences=0,opaque=0,phases=0;
   for(unsigned tick=0;tick<=(COOP_VIEW_SAMPLES-1)*COOP_VIEW_STEP;++tick) {
@@ -439,7 +473,7 @@ static void coop_independent_native_check(void) {
   check(X2Display_SetFixedAspect(NULL),"independent gate restores adaptive default presentation");
   check(RtlLoadSnapshotFromMemory(source,n),"independent gate restores its untouched native source");
   if(entry){check(RtlLoadSnapshotFromMemory(entry,entry_n),"resource span restores its caller's original stage source");free(entry);}
-  coop_view_resource_hover_seat=-1;coop_view_resource_span=coop_view_chr_span=false;PreparePpuFrame();free(source);free(before);free(after);
+  coop_view_resource_hover_seat=-1;coop_view_resource_stock=false;coop_view_resource_span=coop_view_chr_span=false;PreparePpuFrame();free(source);free(before);free(after);
 }
 
 /* NET021/025/026/028, CAM008: one actual visible native retry-scan hostile
