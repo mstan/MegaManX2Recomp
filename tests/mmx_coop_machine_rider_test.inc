@@ -203,7 +203,18 @@ static void coop_machine_earn_ledge(bool stock,unsigned machine) {
    * Right path, position hold or health/controller result is supplied here. */
   for(;approach<512 && g_ram[machine+1]!=2;++approach) {
     for(unsigned s=0;s<(stock?1u:2u);++s)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(s))[0x28]=128;
-    check(coop_machine_live(stock),"native intro retains actual living gameplay after position assistance is released");
+    bool live=coop_machine_live(stock);
+    if(!live) {
+      printf("Native machine intro live rejection: roster=%u stock=%u updates=%u scene=%02x/%02x locks=%02x/%02x parent=%04x mode=%02x/%02x camera=%u,%u\n",
+          coop_context.players[0].character,stock,approach,g_ram[0xd1],g_ram[0xd2],g_ram[0x1f24],g_ram[0x1f2b],machine,g_ram[machine+1],g_ram[machine+2],coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));
+      for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+        const uint8_t *b=stock?g_ram+X2_COOP_BODY:coop_hurt_body(seat);
+        printf("Native machine intro body: seat=%u body=%02x/%02x/%02x HP=%u support=%02x/%02x protection28/88/8A=%02x/%02x/%02x xy=%u,%u\n",
+            seat,b[1],b[2],b[3],b[0x27]&127,b[0x2b],b[0x2c],b[0x28],b[0x88],b[0x8a],coop_word(b+5),coop_word(b+8));
+      }
+      fflush(stdout);
+    }
+    check(live,"native intro retains actual living gameplay after position assistance is released");
     coop_charged_native_frame(0,8);
   }
   printf("Native machine intro prerequisite: roster=%u stock=%u updates=%u mode=%u/%u camera=%u,%u count=%u box=%04x\n",
