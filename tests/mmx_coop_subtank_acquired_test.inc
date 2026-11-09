@@ -25,12 +25,43 @@ static unsigned coop_subtank_visit_pool(unsigned flag) {
 static unsigned coop_subtank_entry_seen;
 typedef struct CoopTankEntry {bool active,stock;unsigned flag,scans,eligible,birth_scan,returned,births,slot,updates,last_update;} CoopTankEntry;
 static CoopTankEntry coop_tank_entry;
+static unsigned coop_subtank_entry_inside(bool stock) {
+  unsigned inside=0;
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    X2CoopView v=stock?(X2CoopView){coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),0}:
+        X2CoopViewsForPlayer(g_ram,&coop_context,seat,false);
+    /* This fixed-height Right gate uses the actual native column frontier:
+     * DC86..DC9D submits cameraX+0100, and DCF2..DCF4 rounds with FFE0.
+     * DCE9 then scans the whole32px column without testing each recipe X.
+     * DBEF at2168 belongs to2144..2175; its native first admission may
+     * precede raster visibility. This is not the collected-visit rectangle. */
+    int first=v.x&~31,last=(v.x+256)&~31;
+    if((2168&~31)>=first && (2168&~31)<=last && 575>=v.y-32 && 575<v.y+256)inside|=1u<<seat;
+  }
+  return inside;
+}
+static void coop_subtank_entry_frontier_state(const char *phase) {
+  bool stock=coop_tank_entry.stock;
+  printf("Native one-shot frontier: phase=%s stock=%u scans=%u eligible=%u native_columns_mask=%u raster_mask=%u camera=%u,%u previous=%u,%u DCE9_column=%u y_start=%u y_size=%u flag=%04x/%02x\n",
+      phase,stock,coop_tank_entry.scans,coop_tank_entry.eligible,coop_subtank_entry_inside(stock),coop_subtank_visit_inside(stock),
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e7a),coop_word(g_ram+0x1e7c),
+      coop_word(g_ram),coop_word(g_ram+2),coop_word(g_ram+4),coop_tank_entry.flag,g_ram[coop_tank_entry.flag]);
+  for(unsigned seat=0;seat<(stock?1u:2u);++seat) {
+    X2CoopView v=stock?(X2CoopView){coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),0}:
+        X2CoopViewsForPlayer(g_ram,&coop_context,seat,false);
+    printf("Native one-shot actual view: stock=%u seat=%u origin=%d,%d columns=%d..%d record_column=%u y_interval=%d..%d\n",
+        stock,seat,v.x,v.y,v.x&~31,(v.x+256)&~31,2168&~31,v.y-32,v.y+256);
+  }
+  fflush(stdout);
+}
 static void coop_subtank_entry_observe(CpuState *cpu,uint32_t pc) {
   if(!coop_tank_entry.active)return;unsigned at=pc&0x7fffff;
   if(at==0x00dc59) {
     ++coop_tank_entry.scans;
-    if(coop_subtank_visit_inside(coop_tank_entry.stock) && !coop_tank_entry.eligible)coop_tank_entry.eligible=coop_tank_entry.scans;
-    if(!coop_subtank_visit_inside(coop_tank_entry.stock))check(!g_ram[coop_tank_entry.flag] && !coop_subtank_visit_pool(coop_tank_entry.flag),
+    if(coop_subtank_entry_inside(coop_tank_entry.stock) && !coop_tank_entry.eligible) {
+      coop_tank_entry.eligible=coop_tank_entry.scans;coop_subtank_entry_frontier_state("first-eligible");
+    }
+    if(!coop_subtank_entry_inside(coop_tank_entry.stock))check(!g_ram[coop_tank_entry.flag] && !coop_subtank_visit_pool(coop_tank_entry.flag),
         "the actual unconsumed scripted record stays unallocated outside both native frontiers");
     return;
   }
@@ -52,7 +83,8 @@ static void coop_subtank_entry_observe(CpuState *cpu,uint32_t pc) {
       g_ram[coop_tank_entry.flag]==1 && g_ram[cpu->X] && g_ram[cpu->X+10]==5 && g_ram[cpu->X+11]==0x40 &&
       coop_word(g_ram+cpu->X+12)==coop_tank_entry.flag && coop_word(g_ram+cpu->X+5)==2168 && coop_word(g_ram+cpu->X+8)==575,
       "the actual small-pool constructor initializes exactly one original DBEF actor and its native stream flag");
-  unsigned inside=coop_subtank_visit_inside(coop_tank_entry.stock);
+  unsigned inside=coop_subtank_entry_inside(coop_tank_entry.stock);
+  coop_subtank_entry_frontier_state("birth-before-admission-assert");
   check(inside==(coop_tank_entry.stock?1u:2u) && coop_tank_entry.eligible,
       "first native one-shot admission belongs to the original eligible view or the remote-only independent view");
   coop_tank_entry.births=1;coop_tank_entry.birth_scan=coop_tank_entry.scans;
@@ -83,13 +115,13 @@ static void coop_subtank_first_entry(void) {
    * must install minX1024/minY512 while DBEF remains outside the viewport. */
   for(tick=0;tick<320;++tick) {
     for(unsigned seat=0;seat<2;++seat)coop_place(coop_hurt_body(seat),1264,900);
-    frame(0);check(!g_ram[flag] && !coop_subtank_visit_pool(flag) && !coop_subtank_visit_inside(true),"the real native camera-limit unlock cannot prematurely allocate DBEF");
+    frame(0);check(!g_ram[flag] && !coop_subtank_visit_pool(flag) && !coop_subtank_entry_inside(true),"the real native camera-limit unlock cannot prematurely allocate DBEF");
     if(coop_word(g_ram+0x1e6e)==1024 && coop_word(g_ram+0x1e78)==512)break;
   }
   coop_native_idle_state("one-shot-native-unlock",tick,false);check(tick<320,"the actual F0A3 body predicate installs its authored limits without supplied camera or limit state");
   for(tick=0;tick<320;++tick) {
     for(unsigned seat=0;seat<2;++seat)coop_place(coop_hurt_body(seat),1952,575);
-    frame(0);check(!g_ram[flag] && !coop_subtank_visit_pool(flag) && !coop_subtank_visit_inside(true),"body-only vertical and horizontal approach stays outside the selected native frontier");
+    frame(0);check(!g_ram[flag] && !coop_subtank_visit_pool(flag) && !coop_subtank_entry_inside(true),"body-only vertical and horizontal approach stays outside the selected native frontier");
     if(coop_word(g_ram+0x1e5d)==1824 && coop_word(g_ram+0x1e60)==512)break;
   }
   coop_native_idle_state("one-shot-approach",tick,false);check(tick<320,"native camera follow supplies the matched outside-record approach source");
@@ -116,7 +148,7 @@ static void coop_subtank_first_entry(void) {
         coop_context.anchor==0,"actual dual-view simulation supplies both authored histories before remote-only first admission");
     for(tick=0;tick<320 && !coop_tank_entry.births;++tick)coop_subtank_entry_step(SNES_PAD_RIGHT<<(stock?0:12),stock,true);
     unsigned lag=coop_tank_entry.birth_scan-coop_tank_entry.eligible;
-    printf("Native one-shot first admission: roster=%u stock=%u ticks=%u scans=%u first_eligible=%u birth=%u lag=%u slot=%04x returns=%u births=%u inside=%u flag=%04x/%02x\n",coop_context.players[0].character,stock,tick,coop_tank_entry.scans,coop_tank_entry.eligible,coop_tank_entry.birth_scan,lag,coop_tank_entry.slot,coop_tank_entry.returned,coop_tank_entry.births,coop_subtank_visit_inside(stock),flag,g_ram[flag]);fflush(stdout);
+    printf("Native one-shot first admission: roster=%u stock=%u ticks=%u scans=%u first_eligible=%u birth=%u lag=%u slot=%04x returns=%u births=%u inside=%u flag=%04x/%02x\n",coop_context.players[0].character,stock,tick,coop_tank_entry.scans,coop_tank_entry.eligible,coop_tank_entry.birth_scan,lag,coop_tank_entry.slot,coop_tank_entry.returned,coop_tank_entry.births,coop_subtank_entry_inside(stock),flag,g_ram[flag]);fflush(stdout);
     check(tick<320 && coop_tank_entry.births==1 && coop_tank_entry.returned==1 && coop_subtank_visit_pool(flag)==1,"genuine native Right and camera entry supply one unconsumed scripted actor");
     if(stock)original_lag=lag;else check(lag==original_lag,"remote-only independent first admission retains the actual original eligible-scan timing");
     unsigned updates=coop_tank_entry.updates;for(unsigned wait=0;wait<24;++wait)coop_subtank_entry_step(0,stock,true);
