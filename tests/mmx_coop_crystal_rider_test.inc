@@ -3,6 +3,8 @@ static unsigned coop_crystal_rider_slot,coop_crystal_rider_stock,coop_crystal_ri
 static unsigned coop_crystal_pool_active,coop_crystal_pool_owner,coop_crystal_pool_allocations,coop_crystal_pool_returns,coop_crystal_finite_owner;
 static unsigned coop_crystal_caller_unready;
 static void coop_native_suspend_source_check(unsigned prepared_source);
+static bool coop_native_idle_ready(void);
+static unsigned coop_crystal_ladder_active,coop_crystal_ladder_slot,coop_crystal_ladder_flag,coop_crystal_ladder_births;
 static unsigned coop_crystal_rider_top[2],coop_crystal_rider_carry[2],coop_crystal_rider_missing;
 static int coop_crystal_original_top;
 static int coop_crystal_original_contact_top;
@@ -67,6 +69,14 @@ static void coop_crystal_rider_observe(CpuState *cpu,uint32_t pc) {
   unsigned at=pc&0x7fffff;
   if(at==0x00daff && coop_crystal_pool_active && coop_context.current==coop_crystal_pool_owner && cpu->X==coop_crystal_rider_slot) {
     check(cpu->_flag_Z && !g_ram[cpu->X],"counterpart Fire actually allocates its empty matching native shot slot");++coop_crystal_pool_returns;
+  }
+  if(at==0x00dd95 && coop_crystal_ladder_active && coop_word(g_ram+0x18)==0xd911) {
+    unsigned d=cpu->X;
+    check(coop_word(g_ram+0x14)==coop_crystal_ladder_flag && d>=0xd18 && d<0x10d8 && !((d-0xd18)%64) &&
+        g_ram[d] && g_ram[d+10]==0x10 && !g_ram[d+11] && coop_word(g_ram+d+12)==coop_crystal_ladder_flag &&
+        coop_word(g_ram+d+5)==3664 && coop_word(g_ram+d+8)==1136 && g_ram[coop_crystal_ladder_flag]==1,
+        "actual native DD95 constructs the authored unconsumed D911 target at X3664/Y1136");
+    coop_crystal_ladder_slot=d;++coop_crystal_ladder_births;
   }
   if(!coop_crystal_rider_active)return;
   if((at==0x00d1cd || at==0x00d1f1) && cpu->D==coop_crystal_rider_enemy){++coop_crystal_rider_native.enemy;return;}
@@ -174,7 +184,73 @@ static void coop_crystal_occupied_cuts(unsigned caster,unsigned block) {
       !memcmp(absent.players[seat].energy,fired.players[seat].energy,X2_COOP_ENERGY_BYTES),"native finite support and actual withdrawal preserve both private HP and all18 energy bytes");
   check(g_ram[0x1fb3]==lives,"native finite support and actual withdrawal preserve lives");
 }
+static void coop_crystal_ladder_source(void) {
+  /* One original lower-room candidate. Native checkpoint3 at06:A4C5+$20C
+   * owns X3328..4096/Y1024..1536; checkpoint2 still owns upper Y256. */
+  if(coop_context.players[0].character!=X2_COOP_X)return;
+  const size_t cap=2u*1024u*1024u;uint8_t *saved=malloc(cap);check(saved!=NULL,"original ladder candidate preserves its caller");
+  size_t sn=RtlSaveSnapshotToMemory(saved,cap);check(sn,"original ladder candidate saves its active source");
+  bool independent=X2CoopViewsIndependent();
+  check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist) &&
+      interp_bridge_add_pre_opcode_hook(0x00dd95,coop_crystal_rider_observe) &&
+      interp_bridge_add_pre_opcode_hook(0x089430,coop_crystal_approach_guard) &&
+      interp_bridge_add_pre_opcode_hook(0x0894c1,coop_crystal_approach_guard),"original lower-room candidate reuses native checkpoint, birth and protection boundaries");
+  coop_crystal_fire_stock=false;coop_crystal_fire_caster=0;coop_crystal_approach_protection=true;
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
+  g_ram[0x1fad]=1;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=3;
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  unsigned ready=0;for(;ready<3000;++ready){frame(0);if(coop_checkpoint<0 && coop_native_idle_ready() && !g_ram[0xa1])break;}
+  printf("Crystal authored lower-room readiness: ticks=%u bodies=%u,%u/%u,%u camera=%u,%u limits=%u/%u/%u/%u\n",ready,
+      coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8),
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),coop_word(g_ram+0x1e66),coop_word(g_ram+0x1e68),coop_word(g_ram+0x1e6a),coop_word(g_ram+0x1e6c));fflush(stdout);
+  check(ready<3000,"unmodified checkpoint3 genuinely initializes both ordinary living grounded controls");
+  check(coop_context.anchor==0,"original ladder candidate retains its actual X world owner");
+  for(;ready<3000 && !X2CoopRuntimeDetach();++ready)frame(0);
+  check(ready<3000,"ladder candidate reaches a quiescent original X source within the existing initialization budget");
+  X2CoopControllerSetRoutingEnabled(true);X2CoopViewsConfigure(true);coop_crystal_fire_stock=true;
+  coop_crystal_ladder_flag=0;coop_crystal_ladder_slot=coop_crystal_ladder_births=0;
+  for(unsigned flag=0xfa00;flag<0xfffc;flag+=3)if(coop_word(g_ram+flag+1)==0xd911){check(!coop_crystal_ladder_flag,"authored D911 has one native stream binding");coop_crystal_ladder_flag=flag;}
+  check(coop_crystal_ladder_flag && !g_ram[coop_crystal_ladder_flag],"authored D911 is genuinely unconsumed before its native lower-room view entry");
+  coop_crystal_ladder_active=1;unsigned approach=0;
+  for(;approach<320;++approach) {
+    /* Position-only approach/hover bypass. Native camera, limits, stream,
+     * enemy initialization and every later input result remain unsupplied. */
+    coop_place(g_ram+X2_COOP_BODY,3664+96,1136);frame(0);
+    unsigned d=coop_crystal_ladder_slot;
+    if(d && g_ram[d] && g_ram[d+1]==2 && (g_ram[d+0x27]&127)==4 && g_ram[d+14] &&
+        coop_word(g_ram+0x1e60)>=1024 && coop_word(g_ram+0x1e60)<1136 &&
+        coop_word(g_ram+0x1e5d)<3664 && coop_word(g_ram+0x1e5d)+256>3664)break;
+  }
+  coop_crystal_ladder_active=0;unsigned d=coop_crystal_ladder_slot;
+  printf("Crystal authored native target: approach=%u births=%u slot=%04x flag=%04x/%02x HP=%u XY=%u,%u camera=%u,%u\n",approach,
+      coop_crystal_ladder_births,d,coop_crystal_ladder_flag,g_ram[coop_crystal_ladder_flag],d?(g_ram[d+0x27]&127):0,d?coop_word(g_ram+d+5):0,d?coop_word(g_ram+d+8):0,
+      coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60));fflush(stdout);
+  check(approach<320 && coop_crystal_ladder_births==1,"original native camera follow and admission expose the real initialized D911 target without supplied bounds or flags");
+  int cx=coop_word(g_ram+0x1e5d),cy=coop_word(g_ram+0x1e60),lx=-1,ly=-1,best=99999;unsigned ladders=0,tops=0;
+  /* Exactly one live current viewport, selecting one nearest Up-ladder tile.
+   * This does not use another checkpoint's stale block/layout resource data. */
+  for(int y=(cy+15)&~15;y+15<cy+224;y+=16)for(int x=(cx+15)&~15;x+15<cx+256;x+=16) {
+    int type=X2CoopTerrainClass(g_ram,g_snes->cart->rom,g_snes->cart->romImageSize,x+8,y+8);
+    tops+=type==0x13;if(type!=0x12)continue;++ladders;
+    int distance=abs(x+8-(int)coop_word(g_ram+d+5))+abs(y+8-(int)coop_word(g_ram+d+8));
+    if(distance<best){best=distance;lx=x+8;ly=y+8;}
+  }
+  printf("Crystal live lower-room ladder decision: camera=%d,%d native12=%u native13=%u selected=%d,%d target=%u,%u distance=%d\n",cx,cy,ladders,tops,lx,ly,coop_word(g_ram+d+5),coop_word(g_ram+d+8),best);fflush(stdout);
+  check(lx>=0,"the one actual lower-room viewport supplies an authored class12 Up-ladder candidate beside the genuine native target");
+  coop_place(g_ram+X2_COOP_BODY,(unsigned)lx,(unsigned)ly);unsigned up=0;
+  for(;up<8;++up){frame(SNES_PAD_UP);unsigned action=g_ram[X2_COOP_BODY+2];if(action==0x24 || action==0x26 || action==0x28 || action==0x2a)break;}
+  printf("Crystal genuine lower-room Up: ticks=%u player=%02x/%02x/%02x XY=%u,%u target=%04x/%02x HP=%u\n",up,g_ram[X2_COOP_BODY+1],g_ram[X2_COOP_BODY+2],g_ram[X2_COOP_BODY+3],
+      coop_word(g_ram+X2_COOP_BODY+5),coop_word(g_ram+X2_COOP_BODY+8),d,g_ram[d+10],g_ram[d+0x27]&127);fflush(stdout);
+  check(up<8 && g_ram[d] && g_ram[d+10]==0x10 && (g_ram[d+0x27]&127)==4,
+      "actual Up enters native support-refusal control while the authored eligible Crystal target stays alive and untouched");
+  const char *export_path=getenv("MMX2_CRYSTAL_LADDER_EXPORT");if(export_path)check(RtlSaveSnapshot(export_path),"genuine original lower-room ladder and target source exports");
+  printf("Crystal lower-room original prerequisite ONLY; native freeze, eligible teammate, occupied pools and caller11 remain UNVERIFIED\n");
+  coop_crystal_approach_protection=false;g_ram[X2_COOP_BODY+0x88]&=127;
+  check(X2CoopRuntimeAttach(&coop_context,coop_zero_assets),"original ladder prerequisite restores its co-op attachment");
+  check(RtlLoadSnapshotFromMemory(saved,sn),"original ladder prerequisite restores untouched source gameplay");X2CoopViewsConfigure(independent);free(saved);
+}
 static void coop_crystal_rider_check(const void *ready,size_t n,unsigned enemy) {
+  if(getenv("MMX2_CRYSTAL_LADDER_SOURCE")){coop_crystal_ladder_source();return;}
   check(interp_bridge_add_pre_opcode_hook(0x08cce7,coop_crystal_rider_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08cd2e,coop_crystal_rider_observe) &&
         interp_bridge_add_pre_opcode_hook(0x08cd49,coop_crystal_rider_observe) &&

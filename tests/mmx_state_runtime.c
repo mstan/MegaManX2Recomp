@@ -139,7 +139,7 @@ static void coop_contact_check(void) {
   if(getenv("MMX2_CRYSTAL_TIME_PROBE")) {coop_crystal_time_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_MINE_OWNER_PROBE")) {coop_mine_owner_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_SHARED_HIT_PROBE")) {coop_shared_hit_check(ready,n,coop_enemy);free(ready);return;}
-  if(getenv("MMX2_CRYSTAL_RIDER_PROBE")) {coop_crystal_rider_check(ready,n,coop_enemy);free(ready);return;}
+  if(getenv("MMX2_CRYSTAL_RIDER_PROBE") || getenv("MMX2_CRYSTAL_LADDER_SOURCE")) {coop_crystal_rider_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_HURT_PROBE")) {coop_hurt_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_HURT_CHARGE_PROBE")) {coop_hurt_charge_check(ready,n,coop_enemy);free(ready);return;}
   if(getenv("MMX2_DEATH_OVERLAP_PROBE")) {coop_death_overlap_check(ready,n,coop_enemy);free(ready);return;}
@@ -5329,7 +5329,7 @@ static void coop_native_check(unsigned roster) {
     bool giga_focus=getenv("MMX2_ZERO_STATE_LOCK_PROBE")!=NULL || getenv("MMX2_MINE_OWNER_PROBE")!=NULL || getenv("MMX2_LIFECYCLE_GUARD_PROBE")!=NULL || getenv("MMX2_SHARED_HIT_PROBE")!=NULL || getenv("MMX2_CRYSTAL_TIME_PROBE")!=NULL || getenv("MMX2_SHORYUKEN_PROBE")!=NULL || getenv("MMX2_GIGA_ENERGY_PROBE")!=NULL || getenv("MMX2_GIGA_CAST_PROBE")!=NULL || getenv("MMX2_GIGA_WORLD_PROBE")!=NULL;
     bool charge_landing_focus=getenv("MMX2_CHARGE_LANDING_PROBE")!=NULL;
     bool interaction_focus=getenv("MMX2_PLAYER_OVERLAP_PROBE")!=NULL;
-    bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL;
+    bool crystal_rider_focus=getenv("MMX2_CRYSTAL_RIDER_PROBE")!=NULL || getenv("MMX2_CRYSTAL_LADDER_SOURCE")!=NULL;
     bool charged_pair_focus=getenv("MMX2_CHARGED_PAIR_PROBE")!=NULL;
     bool charged_native_focus=getenv("MMX2_CHARGED_NATIVE_PROBE")!=NULL;
     bool platform_timing_focus=getenv("MMX2_PLATFORM_TIMING_PROBE")!=NULL || getenv("MMX2_PLATFORM_JOIN_PROBE")!=NULL || getenv("MMX2_PLATFORM_DROP_PROBE")!=NULL || getenv("MMX2_CRUSH_CONTACT_PROBE")!=NULL || getenv("MMX2_LIFT_PROBE")!=NULL;
@@ -5717,7 +5717,7 @@ int main(int argc,char **argv) {
         printf("Native charged-pair failure mask: %02x\n",coop_charged_pair_bad);
         check(!coop_charged_pair_bad,"simultaneous native charged-buster poses and pixels match each own single-shooter control");
       }
-      if(getenv("MMX2_CRYSTAL_RIDER_PROBE")) {
+      if(getenv("MMX2_CRYSTAL_RIDER_PROBE") && !getenv("MMX2_CRYSTAL_LADDER_SOURCE")) {
         printf("Native Crystal support failure mask: %02x\n",coop_crystal_rider_missing);
         check(!coop_crystal_rider_missing,"actual native frozen-enemy support admits creator and teammate riders in both rosters");
       }
