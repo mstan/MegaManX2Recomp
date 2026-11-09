@@ -4,8 +4,8 @@ Tracking: `beads-8wg.18.4`. Branch: `feat/x2-coop`. As of 2026-11-08.
 The [area ledger](COOP_BURNDOWN.md) retains detailed findings/evidence.
 The [X1 gotcha crosswalk](COOP_X1_GOTCHAS.md) maps actual reference failures to these IDs.
 
-**284 co-op acceptance items: 237 passed, 47 open**
-(11 acceptance items awaiting known repairs; 36 partial/unverified).
+**284 co-op acceptance items: 238 passed, 46 open**
+(11 acceptance items awaiting known repairs; 35 partial/unverified).
 Several I items share a repair; these counts do not count distinct root causes.
 The original 348-row inventory retains 64 OUT records removed from the co-op scope. Those removals are not passed tests.
 These are case counts, not estimated effort or a percentage complete.
@@ -37,13 +37,13 @@ No complete campaign acceptance or release-ready package is claimed.
 | WPN: Native X2 weapons and special effects | 33 | 27 | 6 | 3 | 3 |
 | DMG: Contact, capture, damage and death | 17 | 13 | 4 | 0 | 4 |
 | OBJ: Platforms, solid mechanisms and vehicles | 20 | 14 | 6 | 0 | 6 |
-| CAM: Shared and independent camera policy | 16 | 10 | 6 | 2 | 4 |
+| CAM: Shared and independent camera policy | 16 | 11 | 5 | 2 | 3 |
 | SCN: Doors, native scripts and X-specific upgrades | 16 | 15 | 1 | 0 | 1 |
 | BOS: Co-op boss encounters, rewards and rematches | 16 | 16 | 0 | 0 | 0 |
 | STY: X-Hunters, final Zero branches and endings | 14 | 14 | 0 | 0 | 0 |
 | NET: Current-state, rewind, rollback and online play | 30 | 24 | 6 | 5 | 1 |
 | REL: Launcher, controls, platforms and delivery | 16 | 5 | 11 | 1 | 10 |
-| **Total** | **284** | **237** | **47** | **11** | **36** |
+| **Total** | **284** | **238** | **46** | **11** | **35** |
 
 ## Next implementation/evaluation queue
 
@@ -64,7 +64,8 @@ effects and NET-027 independent fallen/living/captured targeting.
 E178 qualifies CAM-013 actual physical independent LAN and NET-025 native
 visit history in both rosters. E179 qualifies full native armor fidelity.
 E180 additionally qualifies WPN-012 charged Silk damage/cancellation.
-Current237PASS/11I/36U=47open.
+E182 qualifies CAM-011 native weather/subscreen composition and actual owner transfer.
+Current238PASS/11I/35U=46open.
 E163 qualifies WPN-032 native Giga
 radial presentation and SCN-016 recorded-
 movie fatal recovery, reusing their accepted timing/audio/role components.
@@ -337,7 +338,7 @@ requirements below. No human-ready build, shared pin/merge or release is claimed
 - [ ] **CAM-008** (U) Co-op activation/culling preserves mechanism ownership, collected flags and finite pools at representative scene boundaries. Evidence/gap: Remaining co-op checks concern boundary rearming/collected-state ownership and finite pools, not full stage routes. X1: G060,G063,G065.
 - [x] **CAM-009** (PASS) The qualified21:9 stage2 frontier cannot consume boss23 before its native door trigger. Evidence/gap: E05,E07 X1: G060.
 - [ ] **CAM-010** (I) Representative supported co-op widths preserve scripted-record timing through the distinct Zero/fortress entry paths. E142 demonstrated native256 P2 failure in both rosters while original/P1 native and448-wide P2 controls admitted the real scene. E165 source5f1112b repairs the pre-entry guard: actual native camera Y280 precedes the original admission threshold that later sets272. TRACE source24a7af9/engine d8ad394e now admits actual class68 by240 Right frames in both native256 P2 rosters, camera3584/272, control58, both seats ALIVE/HP16, counterpart parked and entrant unparked. Approach/earlier collection eligibility are assisted; admission/actor/parking results remain native. Reuse E142 original/P1/wide and completed rescued-scene/Sigma controls. Distinct fortress paths and remaining supported-width/script-timing scope still require qualification; no full scene/width matrix or blanket pass. X1: G060,G074.
-- [ ] **CAM-011** (U) Co-op camera/owner/view changes preserve weather/subscreen composition, native center pixels and HUD occlusion. Evidence/gap: E141 stage2/checkpoint0 remains clear for1200 displayed calls (main13/sub00/math00, BG3 scroll0/0); this rejects the native-weather prerequisite before any composition/owner/view verdict. Stop stationary waits and historical-save searches; unused probe retired. A genuine active-weather control is still required; no stage-by-stage weather audit. X1: G040.
+- [x] **CAM-011** (PASS) Co-op camera/owner/view changes preserve weather/subscreen composition, native center pixels and HUD occlusion. E182 native46/sourcea0bcd58/engine4237, frozen SHA4ef83ee35304d5591590a4cd7755b2fbb1e0d66c89153677979290b64af59440, batch46-weather child0/two markers/full fresh-reset-plugin-resume tails. Actual stage2/DAE5 weather reaches state8/4/backdrop02/sub02/main1B/sub04/math13 through native allocation/camera follow. Matched original/native256/adaptive428 controls and both actual co-op owners in both rosters have positive center/west/east weather contributions, zero center pixel differences and zero opaque HUD weather/view differences. Real Select withdrawal transfers ownership; injured privateHP5/9, all18 meter bytes, lives and eight-frame canonical rollback remain correct. Every raster preserves full canonical simulation, CPU/register/clock state and all guest RAM. Explicit real-body XY/previousXY/velocity hover bypasses approach/standing only; no weather/controller/PPU/camera/limit result is supplied, and no terrain/enrollment/wind-force acceptance follows. E141 clear-weather absence and native45 exact-main19 prerequisite are superseded. X1: G040.
 - [ ] **CAM-012** (U) Map wraps move stored partner coordinates and camera history on the same native frame. Evidence/gap: Never interpret a stale pre-wrap body as a pit target. X1: G068.
 - [x] **CAM-013** (PASS) Experimental online views use the agreed session seat's authored view without the couch tether. E159 actual native independent source pixels/render purity/history remain accepted. E178 frozen native38/source d891b07/engine4237 supplies real two-physical-Windows LAN in both rosters: all four peers finish720 ticks with matching common profile0/transcriptf13bc168/qualificationb7f01f7d, actual distances367..369 and483 beyond224, distinct assigned local-view pictures, render/canonical/history purity and actual separated-history restoration on70/143/61/84 rollback callbacks. Original charge201/beams1/saber1/menus3, bothHP16/all18 private meter bytes/lives and offline-policy restoration pass. Position/camera/history/results are not seeded. Native contact protection is a replay-safe test precondition using actual body88 outside controller/Fire work. Native38 SHA5a112f86839650967960d949199efc8b3665ddb4d95c36a1aa6dd6edb76ea433; all children0 and both physical pairs report their full pass. Independent world activation, collected flags, finite pools and resources remain separate rows. X1: G062.
 - [ ] **CAM-014** (I) A remote entrant adopts current/previous camera origin and limits before scripted anchor transfer. Evidence/gap: Target X1 Sigma shaft fix6faeb10. X1: G055,G068.
@@ -783,3 +784,5 @@ Current284 active criteria:177PASS/15I/92U=107open,64 historical OUT unchanged. 
 - **E179:** VIS-009 passes by combining actual earned head/leg controls with the native full-prior-progress overlap case, allparts/bothrosters/facings/formation/return/fade/resources/rollback. Native41/sourceed0652d/engine4237 SHA899522904a1031ebe1bc41110dbea81ac6fd7d00a6e0a4d734e4b471b05fdfe8, child0/two markers/full fresh-reset-plugin-resume tails. Earlier full-mode source admitted P2X before survivingZero control; requiring actual both-body idle/control readiness resolves it without weakening facing/pixel checks. Weather reaches genuine state8 but rejects its position/camera approach; palette source rejects before real grounding/P2 enrollment; Crystal source starts action0E, freshFire has no observed entry, then recovers to0A with no new edge. These original setup failures remain unqualified, not product defects/passes. Current236PASS/12I/36U=48open;284active/64OUT.
 
 - **E180:** WPN-012 passes: retained E162 native pictures/models/debit plus native44 actual material2 eight-piece release/hostile damage and original active-R/release interaction in both X seats, all strict resources/rollback/full tails. Native43 collected SubTank visit checks pass both rosters/collectors but do not observe unconsumed first allocation, so NET-026 stays open. Native43 machine/roof/Crystal/weather/resource failures remain rejected original prerequisites, without new product-defect or pass credit. Current237PASS/11I/36U=47open;284active/64OUT.
+
+- **E182:** CAM-011 passes original/native/adaptive moving-weather pixels, both margins, opaque HUD, actual Select owner transfer, both rosters/private resources/full raster purity/rollback. Native46/sourcea0bcd58/engine4237, batch46-weather child0/two markers/full tails; explicit position hover does not claim ground or wind. Charged Crystal original full663/R control now qualifies, but its co-op field mismatch/R observation remains unresolved. Ordinary Crystal, unconsumed admission and machine intro still reject bounded prerequisites without pass credit. Current238PASS/11I/35U=46open;284active/64OUT.

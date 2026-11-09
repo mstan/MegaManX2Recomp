@@ -9527,3 +9527,47 @@ resource and canonical/RAM/CPU-purity gates; runtime pending. First-admission
 prepared4568666 separately requires actual F0A3 region commands and original
 unconsumed DBEF admission before any remote-only comparison. Neither preparation
 is a measured pass. Current237PASS/11I/36U=47open;284active/64OUT.
+
+## E182: Native moving-weather composition and owner transfer qualify
+
+Native46/sourcea0bcd58e82fefca8c1c647de570c250172ad2aaa/engine4237fa3790816d498d1759a7dc73c016c3b155de,
+frozen `mmx_repair_batch46_a0bcd58.exe`, SHA256
+4ef83ee35304d5591590a4cd7755b2fbb1e0d66c89153677979290b64af59440.
+`batch46-weather` finishes child0/two common markers/full fresh-reset-plugin-
+offline-cleanup-resume tails on Windows SERVER. CAM-011 passes.
+
+Original native stage2/DAE5 really allocates the weather controller and its
+class02/sub02 backdrop, then reaches state8/4/main1B/sub04/math13 with moving
+BG3 scroll. Native main1B legitimately includes BG2; the corrected predicate
+retains every other actual state/backdrop/subscreen/math condition. Explicit
+real-body XY/previousXY/velocity hover keeps the source in its authored region
+through camera approach, weather wait and actual Select withdrawal. No terrain,
+standing, enrollment or personal-wind verdict follows; weather state, stream,
+queue, PPU, camera and limits remain native and are never supplied.
+
+Both rosters compare native256/adaptive428 with/without the BG3 overlay. The
+original has1607 center/548 west/540 east changed pixels; co-op owners have
+1567/536/548 then1723/596/604 in X-first, and1571/536/548 then1732/596/604 in
+Zero-first. Every native/adaptive center comparison has zero differences.
+Both-player opaque HUD1432 pixels and surviving-owner HUD716 pixels remain
+identical across width and weather controls. Real P1 Select withdrawal gives
+P2 actual world ownership; both private injuredHP5/9/all18 energy bytes and
+team lives remain correct. Each render preserves the complete canonical
+simulation prefix, actual CPU/register/clock state and all guest RAM; active
+weather/owner cases pass eight-frame canonical rollback. This is the required
+composition/owner/view decision, separate from DMG-013 wind forces.
+Current238PASS/11I/35U=46open;284active/64historicalOUT unchanged.
+
+Other native46 jobs are not accepted: charged Crystal original full663-frame
+field/R refusal and post-retirement2->4 switch now qualify, but the co-op lane
+has661 composite-state differences starting1 and an unobserved interior R
+witness. First category attribution and a source-valid completed-controller
+observation are needed before a product verdict. Ordinary Crystal genuinely
+creates the native D911 freeze and two actual support/carry contacts; the
+corrected support union still retains only2/required8, so its original rider
+positive remains incomplete. One-shot setup genuinely executes F0A3 at122 calls
+and reaches native camera1824/512 at135 calls with DBEF still unconsumed; its
+first-admission oracle rejects before a co-op verdict. Machine's actual original
+intro at149 updates retains HP16/world4/4 but reaches body02/1E/04 and parent
+00/06; its ordinary-control predicate excludes that state, with no hurt/death
+or damage demonstrated. These source prerequisites remain separate decisions.
