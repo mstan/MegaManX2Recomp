@@ -9,27 +9,35 @@ typedef struct CoopCrystalFieldSample {
   uint16_t colors[128];
   uint32_t pixels[COOP_CRYSTAL_FIELD_PIXELS];
 } CoopCrystalFieldSample;
+static const unsigned coop_crystal_field_fields[]={0,1,2,3,4,5,6,7,8,9,10,11,0x11,0x16,0x17,0x18,0x1a,0x1b,0x1c,0x1d,0x20,0x21,0x30,0x31,0x32,0x37,0x38,0x39,0x3a,0x3b,0x3c,0x3d};
+static const unsigned coop_crystal_field_globals[]={0x8d1,0x8d2,0x8d3,0x8d4,0x8d5,0x8d6,0x8d7,
+    0x952,0x953,0x954,0x955,0x956,0x957,0x958,0x959,0x95a,0x95b,
+    0x1f25,0x1f26,0x1f27,0x1f28,0x1f29,0x1f2a,0x1f2b,0x1f32,0x1f33,0x1f44,0x1f45,0x1f4e,0x1f4f};
 static void coop_crystal_field_picture(uint32_t *pixels);
 static bool coop_crystal_field_observing,coop_crystal_field_stock;
-static bool coop_crystal_field_r_pending;
 static unsigned coop_crystal_field_owner,coop_crystal_field_r_reads,coop_crystal_field_r_tick;
 static unsigned coop_crystal_field_cost[9];
-static void coop_crystal_field_r_observe(CpuState *cpu,uint32_t pc) {
-  if(!coop_crystal_field_observing || cpu->D!=X2_COOP_BODY ||
-      (!coop_crystal_field_stock && coop_context.current!=coop_crystal_field_owner))return;
-  const uint8_t *b=g_ram+X2_COOP_BODY;
-  bool active=g_ram[0x1f45] && !g_ram[0x1f2b] && !g_ram[0x1f4f];
-  if((pc&65535)==0x9430) {
-    coop_crystal_field_r_pending=active && (coop_word(b+0x3a)&0x10) && b[0x33]==2;return;
-  }
-  if(coop_crystal_field_r_pending) {
-    check(active && (coop_word(b+0x3a)&0x10) && b[0x33]==2,
-        "actual native controller reads active R and retains Crystal through its field refusal");
-    ++coop_crystal_field_r_reads;coop_crystal_field_r_pending=false;
-  }
-}
 static const uint8_t *coop_crystal_field_body(unsigned owner,bool stock) {
   return stock?g_ram+X2_COOP_BODY:coop_hurt_body(owner);
+}
+static void coop_crystal_field_r_observe(CpuState *cpu,uint32_t pc) {
+  if(!coop_crystal_field_observing || cpu->D!=X2_COOP_BODY || (pc&65535)!=0x94c3)return;
+  /* Core94C3 precedes this observer. Its first completion projects the
+   * partner and redirects, skipping later hooks. Its final completion saves
+   * that body and restores the primary with pass=0. Read the completed
+   * owner's actual native/saved body, regardless of which one is projected.
+   * This also avoids assuming the compiled94C1 interior is a hook gateway. */
+  if(!coop_crystal_field_stock && (!X2CoopRuntimeActive() || X2CoopRuntimeController()->pass))return;
+  const uint8_t *b=coop_crystal_field_body(coop_crystal_field_owner,coop_crystal_field_stock);
+  bool active=g_ram[0x1f45] && !g_ram[0x1f2b] && !g_ram[0x1f4f];
+  if(active && (coop_word(b+0x36)&0x10) && (coop_word(b+0x3a)&0x10)) {
+    printf("Native Crystal completed R refusal: stock=%u owner=%u current=%u selected=%u held=%04x edge=%04x field=%u gates=%u/%u\n",
+        coop_crystal_field_stock,coop_crystal_field_owner,coop_context.current,b[0x33],
+        coop_word(b+0x36),coop_word(b+0x3a),g_ram[0x1f45],g_ram[0x1f2b],g_ram[0x1f4f]);
+    check(b[0x33]==2,
+        "actual native controller reads active R and retains Crystal through its field refusal");
+    ++coop_crystal_field_r_reads;
+  }
 }
 static const uint8_t *coop_crystal_field_slot(unsigned owner,bool stock,unsigned i) {
   return stock?g_ram+X2_COOP_SHOTS+i*64:coop_hurt_owned_shot(owner,X2_COOP_SHOTS+i*64);
@@ -43,19 +51,38 @@ static unsigned coop_crystal_field_live(unsigned owner,bool stock,unsigned *mode
   return count;
 }
 static void coop_crystal_field_sample(CoopCrystalFieldSample *out,unsigned owner,bool stock) {
-  static const unsigned fields[]={0,1,2,3,4,5,6,7,8,9,10,11,0x11,0x16,0x17,0x18,0x1a,0x1b,0x1c,0x1d,0x20,0x21,0x30,0x31,0x32,0x37,0x38,0x39,0x3a,0x3b,0x3c,0x3d};
-  static const unsigned globals[]={0x8d1,0x8d2,0x8d3,0x8d4,0x8d5,0x8d6,0x8d7,
-      0x952,0x953,0x954,0x955,0x956,0x957,0x958,0x959,0x95a,0x95b,
-      0x1f25,0x1f26,0x1f27,0x1f28,0x1f29,0x1f2a,0x1f2b,0x1f32,0x1f33,0x1f44,0x1f45,0x1f4e,0x1f4f};
   memset(out,0,sizeof(*out));
   for(unsigned i=0;i<9;++i) {
     const uint8_t *p=coop_crystal_field_slot(owner,stock,i);
-    for(unsigned f=0;f<sizeof(fields)/sizeof(fields[0]);++f)out->shots[i][f]=p[fields[f]];
+    for(unsigned f=0;f<sizeof(coop_crystal_field_fields)/sizeof(coop_crystal_field_fields[0]);++f)out->shots[i][f]=p[coop_crystal_field_fields[f]];
   }
-  for(unsigned i=0;i<sizeof(globals)/sizeof(globals[0]);++i)out->globals[i]=g_ram[globals[i]];
+  for(unsigned i=0;i<sizeof(coop_crystal_field_globals)/sizeof(coop_crystal_field_globals[0]);++i)out->globals[i]=g_ram[coop_crystal_field_globals[i]];
   memcpy(out->tables,g_ram+0x1c640,sizeof(out->tables));
   memcpy(out->colors,g_ppu->cgram,sizeof(out->colors));
   coop_crystal_field_picture(out->pixels);
+}
+static unsigned coop_crystal_field_difference(const CoopCrystalFieldSample *expected,const CoopCrystalFieldSample *actual,unsigned tick,unsigned reported) {
+  unsigned count=0,first=0;
+  if(!(reported&1))for(unsigned i=0;i<9*32;++i)if(expected->shots[i/32][i%32]!=actual->shots[i/32][i%32]){if(!count)first=i;++count;}
+  if(count){reported|=1;printf("Native Crystal first mismatch: tick=%u category=shots differences=%u slot=%04x field=%02x expected=%02x actual=%02x\n",
+      tick,count,X2_COOP_SHOTS+(first/32)*64,coop_crystal_field_fields[first%32],expected->shots[first/32][first%32],actual->shots[first/32][first%32]);}
+  count=0;
+  if(!(reported&2))for(unsigned i=0;i<sizeof(actual->globals);++i)if(expected->globals[i]!=actual->globals[i]){if(!count)first=i;++count;}
+  if(count){reported|=2;printf("Native Crystal first mismatch: tick=%u category=globals differences=%u WRAM=%04x expected=%02x actual=%02x\n",
+      tick,count,coop_crystal_field_globals[first],expected->globals[first],actual->globals[first]);}
+  count=0;
+  if(!(reported&4))for(unsigned i=0;i<sizeof(actual->tables);++i)if(expected->tables[i]!=actual->tables[i]){if(!count)first=i;++count;}
+  if(count){reported|=4;printf("Native Crystal first mismatch: tick=%u category=HDMA differences=%u WRAM=%06x expected=%02x actual=%02x\n",
+      tick,count,0x7fc640+first,expected->tables[first],actual->tables[first]);}
+  count=0;
+  if(!(reported&8))for(unsigned i=0;i<128;++i)if(expected->colors[i]!=actual->colors[i]){if(!count)first=i;++count;}
+  if(count){reported|=8;printf("Native Crystal first mismatch: tick=%u category=palette differences=%u CGRAM=%u expected=%04x actual=%04x\n",
+      tick,count,first,expected->colors[first],actual->colors[first]);}
+  count=0;
+  if(!(reported&16))for(unsigned i=0;i<COOP_CRYSTAL_FIELD_PIXELS;++i)if(expected->pixels[i]!=actual->pixels[i]){if(!count)first=i;++count;}
+  if(count){reported|=16;printf("Native Crystal first mismatch: tick=%u category=BG1 differences=%u pixel=%u,%u expected=%08x actual=%08x\n",
+      tick,count,first%256,first/256,(unsigned)expected->pixels[first],(unsigned)actual->pixels[first]);}
+  return reported;
 }
 static void coop_crystal_field_lane(CoopCrystalFieldSample *reference,unsigned *reference_frames,unsigned owner,bool stock) {
   CoopCrystalFieldSample *actual=malloc(sizeof(*actual));uint32_t *quiet=malloc(COOP_CRYSTAL_FIELD_PIXELS*4);
@@ -67,9 +94,9 @@ static void coop_crystal_field_lane(CoopCrystalFieldSample *reference,unsigned *
     const uint8_t *e=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
     for(unsigned i=0;i<9;++i)energy[seat][i]=(uint16_t)(coop_word(e+i*2)&0x3fff);
   }
-  coop_crystal_field_stock=stock;coop_crystal_field_owner=owner;coop_crystal_field_r_reads=0;coop_crystal_field_r_pending=false;coop_crystal_field_observing=true;
+  coop_crystal_field_stock=stock;coop_crystal_field_owner=owner;coop_crystal_field_r_reads=0;coop_crystal_field_observing=true;
   if(stock)coop_crystal_field_r_tick=~0u;
-  unsigned seen=0,active=0,raster=0,geometry=0,retired=0,mismatches=0,first_bad=~0u,frames=0,live_frames=0,non_attacking=0;
+  unsigned seen=0,active=0,raster=0,geometry=0,retired=0,mismatches=0,first_bad=~0u,frames=0,live_frames=0,non_attacking=0,difference_categories=0;
   bool active_replay=false;
   for(;frames<COOP_CRYSTAL_FIELD_LIMIT;++frames) {
     unsigned mode=0,live=coop_crystal_field_live(owner,stock,&mode);
@@ -92,6 +119,7 @@ static void coop_crystal_field_lane(CoopCrystalFieldSample *reference,unsigned *
       check(frames<*reference_frames,"co-op field remains within the actual original allocation lifetime");
       if(memcmp(actual,reference+frames,sizeof(*actual))) {
         if(first_bad==~0u)first_bad=frames;
+        difference_categories=coop_crystal_field_difference(reference+frames,actual,frames,difference_categories);
         ++mismatches;
       }
       if(mode==2 && live==1 && !active_replay) {
