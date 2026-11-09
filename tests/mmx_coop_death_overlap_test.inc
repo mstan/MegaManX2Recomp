@@ -35,15 +35,18 @@ typedef struct DeathOverlapArt {
 static unsigned death_overlap_art(DeathOverlapArt *stats) {
   CaptureSimulationFrame(1);
   size_t size=X2CoopRuntimeStateSize(),cc=X2CoopContextSize(),bytes=g_ppu->renderPitch*224u;
+  /* X2RS23 appends the110-byte owned-platform continuation after the visible
+   * camera. Keep this current-build observer on the presentation context. */
+  const size_t tail=6u+27u+1u+64u+18u;
   uint8_t *state=malloc(size),*picture=malloc(bytes);X2CoopContext shown;
   if(!state || !picture || X2CoopRuntimeStateSave(state,size)!=size ||
-      !X2CoopContextLoad(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc))check(false,"overlapping death presentation decodes");
+      !X2CoopContextLoad(&shown,state+size-tail-18*sizeof(X2ShotArt)-cc,cc))check(false,"overlapping death presentation decodes");
   memcpy(picture,g_ppu->renderBuffer,bytes);
   unsigned visible=0,dead=0;
   for(unsigned seat=0;seat<2;++seat) {
     const X2CoopPlayer *p=&shown.players[seat];const uint8_t *b=p->body;
     if(p->status!=X2_COOP_FALLEN)continue;dead|=1u<<seat;
-    int bx=(int)coop_word(b+5)-(int)coop_word(state+size-6),by=(int)coop_word(b+8)-(int)coop_word(state+size-4);
+    int bx=(int)coop_word(b+5)-(int)coop_word(state+size-tail),by=(int)coop_word(b+8)-(int)coop_word(state+size-tail+2);
     if(b[2]!=0x0c || b[3]>2 || !b[0xe] || bx<24 || bx>232 || by<32 || by>216)continue;
     ++stats->bodies[seat];unsigned pose=b[0x17]&127;
     if(!stats->seen[seat][pose]) {stats->seen[seat][pose]=1;++stats->poses[seat];}
@@ -56,7 +59,7 @@ static unsigned death_overlap_art(DeathOverlapArt *stats) {
       for(unsigned y=0;exact && y<128;++y)exact=!memcmp(plane->pixels+y*plane->stride,expected+y*128,128*sizeof(uint16_t));
       if(!exact)check(false,"overlapping Zero death retains exact original X3 pixels and placement");
       uint8_t original_visibility=b[0xe];shown.players[seat].body[0xe]=0;
-      if(X2CoopContextSave(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc)!=cc || !X2CoopRuntimeStateLoad(state,size))
+      if(X2CoopContextSave(&shown,state+size-tail-18*sizeof(X2ShotArt)-cc,cc)!=cc || !X2CoopRuntimeStateLoad(state,size))
         check(false,"Zero death reference hides only its saved presentation");
       CaptureSimulationFrame(1);unsigned changed=0,bad=0;
       for(unsigned y=0;y<224;++y)for(unsigned x=0;x<256+g_ppu->extraLeftRight*2;++x)if(memcmp(picture+y*g_ppu->renderPitch+x*4,g_ppu->renderBuffer+y*g_ppu->renderPitch+x*4,3)) {
@@ -65,7 +68,7 @@ static unsigned death_overlap_art(DeathOverlapArt *stats) {
       }
       if(bad)check(false,"visible Zero death changes only original opaque body pixels");
       shown.players[seat].body[0xe]=original_visibility;
-      if(X2CoopContextSave(&shown,state+size-6-18*sizeof(X2ShotArt)-cc,cc)!=cc || !X2CoopRuntimeStateLoad(state,size))check(false,"Zero body visibility restores");
+      if(X2CoopContextSave(&shown,state+size-tail-18*sizeof(X2ShotArt)-cc,cc)!=cc || !X2CoopRuntimeStateLoad(state,size))check(false,"Zero body visibility restores");
       CaptureSimulationFrame(1);
       if(memcmp(picture,g_ppu->renderBuffer,bytes))check(false,"death body reference preserves the actual composed frame");
       if(changed) {++stats->composed[seat];visible|=1u<<seat;}
