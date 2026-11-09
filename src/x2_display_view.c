@@ -283,14 +283,20 @@ static bool begin_independent_frame(Ppu *p,int seat,int extra_dx,int extra_dy){
   for(size_t i=0;i<p->extraObjectCount && frame.count<EXTRA_PIECES;++i){
     const PpuExtraObject *o=&p->extraObjects[i];
     if(o->order==UINT32_MAX && o->width<=16 && o->height<=16)continue;
+    bool hud=X2CoopRuntimeHasHud() && i+1==p->extraObjectCount;
+    if(hud && X2Display_LocalSplit())continue;
     PpuExtraObject object=*o;
     /* Runtime prepares private planes once for seat0. Their pixels and
      * lifetimes are shared; only their view-relative positions differ.
      * The final native HUD plane stays anchored in each local field. */
-    if(!(X2CoopRuntimeHasHud() && i+1==p->extraObjectCount)) {
+    if(!hud) {
       object.x+=extra_dx;object.y+=extra_dy;
     }
     frame.objects[frame.count++]=object;
+  }
+  if(X2Display_LocalSplit() && X2CoopRuntimeHasHud() && frame.count<EXTRA_PIECES) {
+    const PpuExtraObject *hud=X2CoopRuntimeLocalHud((unsigned)seat);
+    if(hud)frame.objects[frame.count++]=*hud;
   }
   world_objects(p);return true;
 }
