@@ -5,7 +5,7 @@ static uint32_t coop_continuation_keys[2][96];
 static void coop_continuation_sample(uint8_t *state,size_t rs,unsigned tick,unsigned lane) {
   if(!state)return;
   unsigned roster=coop_context.players[0].character;
-  check(X2CoopRuntimeStateSave(state,rs)==rs && state[4]==22,"actual current native continuation fields serialize");
+  check(X2CoopRuntimeStateSave(state,rs)==rs && state[4]==23,"actual current native continuation fields serialize");
   const uint8_t *p=state+8+X2CoopContextSize();
   unsigned flags[7]={p[24],0,0,0,0,0,0},pc[7]={0x9430,0xc31d,0,0,0,0,0};p+=26;
   for(unsigned kind=1;kind<6;++kind,p+=27){flags[kind]=p[26];if(kind>1)pc[kind]=coop_word(p+24);}
@@ -38,9 +38,13 @@ static void coop_continuation_sample(uint8_t *state,size_t rs,unsigned tick,unsi
 static unsigned coop_suspend_target,coop_suspend_pass,coop_suspend_seen[2],coop_suspend_armed;
 static unsigned coop_suspend_hits,coop_suspend_rejected;
 static uint8_t *coop_suspend_state;static size_t coop_suspend_size;
-static const uint32_t coop_suspend_pcs[]={0x089430,0x08d752,0x00d42a,0x08cc7f,0x08cc7f,0x0593b5,0x08c31d,0x00d107,0x00d0a0};
+static const uint32_t coop_suspend_pcs[]={0x089430,0x08d752,0x00d42a,0x08cc7f,0x08cc7f,0x0593b5,0x08c31d,0x00d107,0x00d0a0,0x08cc7f,0x08cd2e,0x018f77};
 static unsigned coop_suspend_flag(unsigned target,const uint8_t *state) {
   const uint8_t *p=state+8+X2CoopContextSize();
+  if(target>=9) {
+    p=state+X2CoopRuntimeStateSize()-112;
+    return coop_word(p+24)==(coop_suspend_pcs[target]&65535)?p[26]:0;
+  }
   if(!target)return p[24];
   if(target==5) {
     p+=26+4*27;return coop_word(p+24)==0x93b5?p[26]:0;
@@ -84,7 +88,8 @@ static bool coop_suspend_pcm_same(const char *golden,const char *prefix,const ch
   equal=equal && fgetc(a)==EOF && !ferror(a);fclose(a);return equal;
 }
 static void coop_native_suspend_source_check(unsigned prepared_source) {
-  bool prepared_slab=prepared_source==1,prepared_burner=prepared_source==2;
+  bool prepared_slab=prepared_source==1,prepared_burner=prepared_source==2,prepared_crystal=prepared_source>=3;
+  uint8_t expected_pools[2][X2_COOP_SHOT_BYTES];
   const size_t cap=2u*1024u*1024u;
   uint8_t *source=malloc(cap),*ready=malloc(cap),*start=malloc(cap),*pending=malloc(cap),*expected=malloc(cap),*actual=malloc(cap);
   coop_suspend_size=X2CoopRuntimeStateSize();coop_suspend_state=malloc(coop_suspend_size);
@@ -119,13 +124,15 @@ static void coop_native_suspend_source_check(unsigned prepared_source) {
       "actual native constructors supply the qualified solid and small-platform rectangles");
   rn=RtlRollbackSaveToMemory(ready,cap);check(rn,"finite native source saves after real initialization");
   }
-  for(unsigned target=prepared_burner?6:prepared_slab?5:0;target<(prepared_burner?9u:prepared_slab?6u:5u);++target) {
+  for(unsigned target=prepared_source==4?11:prepared_crystal?9:prepared_burner?6:prepared_slab?5:0;
+      target<(prepared_source==4?12u:prepared_crystal?11u:prepared_burner?9u:prepared_slab?6u:5u);++target) {
     check(interp_bridge_add_pre_opcode_hook(coop_suspend_pcs[target],coop_suspend_observe),"finite native observer follows the existing ownership callback");
-    for(unsigned pass=target==8?2:1;pass<=(target==2?1u:2u);++pass) {
+    for(unsigned pass=target>=8?2:1;pass<=(target==2?1u:2u);++pass) {
       check(RtlRollbackLoadFromMemory(ready,rn),"finite native case restores the same actual initialized source");
       coop_suspend_target=target;coop_suspend_pass=target==2?0:pass;coop_suspend_armed=1;
       coop_suspend_hits=coop_suspend_rejected=0;
       size_t bn=0;unsigned attempts=0,frame_before=0,input=(prepared_burner?SNES_PAD_Y|(SNES_PAD_Y<<12):prepared_slab?0:SNES_PAD_Y|(SNES_PAD_RIGHT<<12))|(1u<<30);
+      if(prepared_crystal)input=(prepared_source==4?SNES_PAD_UP<<(coop_crystal_finite_owner*12):0)|(1u<<30);
       AudioTraceStats audio;uint64_t prefix_start=0;
       for(;attempts<8 && !X2NativeFramePending(NULL);++attempts) {
         bn=RtlRollbackSaveToMemory(start,cap);check(bn,"uninterrupted comparison saves the actual next-frame source");
@@ -159,6 +166,14 @@ static void coop_native_suspend_source_check(unsigned prepared_source) {
       printf("Finite native capture: roster=%u target=%u requested_pass=%u observed_pass=%u pc=%06x CPU=%02x:%04x S=%04x frame=%u attempts=%u\n",
           coop_context.players[0].character,target,pass,coop_suspend_flag(target,coop_suspend_state),coop_suspend_pcs[target],g_cpu.PB,
           (unsigned)interp_bridge_lle_resume_pc()&65535,g_cpu.S,frame_before,attempts);
+      if(prepared_crystal) {
+        const uint8_t *borrow=coop_suspend_state+coop_suspend_size-112;X2CoopContext logical;
+        unsigned owner=borrow[27],offset=coop_word(borrow+8)-X2_COOP_SHOTS;
+        check(X2CoopContextLoad(&logical,coop_suspend_state+8,X2CoopContextSize()) && offset<X2_COOP_SHOT_BYTES &&
+            borrow[28] && !memcmp(logical.players[owner^1].shots+offset,borrow+28,64) &&
+            memcmp(logical.players[owner].shots+offset,borrow+28,64) && g_ram[X2_COOP_SHOTS+offset+10]==7,
+            "actual midborrow state keeps the genuine occupied counterpart slot separate from the live creator actor");
+      }
       size_t pn=RtlRollbackSaveToMemory(pending,cap);check(pn,"returned pending hardware frame saves its native cursor and timing");
       const char *prefix=getenv("MMX2_NATIVE_SUSPEND_PREFIX");check(prefix!=NULL,"finite native evidence reuses the existing QA directory");
       char golden[1024],partial[1024],sliced[1024];
@@ -188,9 +203,10 @@ static void coop_native_suspend_source_check(unsigned prepared_source) {
       same(actual,gn,expected,unchanged,"rejected native execution record preserves the complete live machine");
       check(RtlRollbackLoadFromMemory(start,bn),"uninterrupted native baseline restores its exact frame source");
       audio_trace_get_stats(&audio);uint64_t audio_start=audio.produced;
-      frame(input&0xffffff);for(unsigned tick=0;tick<8;++tick)frame(tick<4?SNES_PAD_Y:0);
+      frame(input&0xffffff);for(unsigned tick=0;tick<8;++tick)frame(!prepared_crystal && tick<4?SNES_PAD_Y:0);
       size_t en=RtlNetplaySnapshotToMemory(expected,cap);uint64_t picture=coop_suspend_picture();
       coop_suspend_pcm(golden,audio_start);
+      if(prepared_crystal){X2CoopContext logical=coop_context;X2CoopContextCapture(&logical,g_ram);for(unsigned seat=0;seat<2;++seat)memcpy(expected_pools[seat],logical.players[seat].shots,X2_COOP_SHOT_BYTES);}
       for(unsigned replay=0;replay<2;++replay) {
         check(RtlRollbackLoadFromMemory(pending,pn),"finite native rollback restores its actual pending hardware frame");
         if(replay) {
@@ -201,7 +217,7 @@ static void coop_native_suspend_source_check(unsigned prepared_source) {
          * this hardware frame. The next complete frame accepts its new pad. */
         RtlRunFrame(SNES_PAD_SELECT|(SNES_PAD_START<<12));
         check(!X2NativeFramePending(NULL) && snes_frame_counter==frame_before+1,"resumed slice completes the same frame exactly once");
-        CaptureSimulationFrame(1);for(unsigned tick=0;tick<8;++tick)frame(tick<4?SNES_PAD_Y:0);
+        CaptureSimulationFrame(1);for(unsigned tick=0;tick<8;++tick)frame(!prepared_crystal && tick<4?SNES_PAD_Y:0);
         size_t an=RtlNetplaySnapshotToMemory(actual,cap);
         size_t eh=RtlNetplaySnapshotHashedBytes(en),ah=RtlNetplaySnapshotHashedBytes(an),difference=0;
         while(difference<eh && difference<ah && expected[difference]==actual[difference])++difference;
@@ -218,6 +234,7 @@ static void coop_native_suspend_source_check(unsigned prepared_source) {
         }
         same(expected,RtlNetplaySnapshotHashedBytes(en),actual,RtlNetplaySnapshotHashedBytes(an),"sliced native frame retains its complete uninterrupted canonical future");
         check(coop_suspend_picture()==picture,"sliced native frame retains the actual uninterrupted composed picture");
+        if(prepared_crystal){X2CoopContext logical=coop_context;X2CoopContextCapture(&logical,g_ram);for(unsigned seat=0;seat<2;++seat)check(!memcmp(expected_pools[seat],logical.players[seat].shots,X2_COOP_SHOT_BYTES),"the actual finite borrowed-support future preserves every byte in both native owner pools");}
         coop_suspend_pcm(sliced,audio_start);
         check(coop_suspend_pcm_same(golden,partial,sliced),"actual prefix plus resumed native PCM exactly matches the uninterrupted hardware frame and future");
       }

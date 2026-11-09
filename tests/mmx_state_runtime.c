@@ -3835,7 +3835,7 @@ static void coop_cadence_cost_observe(CpuState *cpu,uint32_t pc) {
    * producer's flags after its hook, never a guessed seat/PC predicate. The
    * existing serializer copies private test state without advancing clocks. */
   if(X2CoopRuntimeStateSave(coop_cadence_cost_state,coop_cadence_cost_size)!=coop_cadence_cost_size ||
-      coop_cadence_cost_state[4]!=22)check(false,"native cadence attribution reads the current actual pass state");
+      coop_cadence_cost_state[4]!=23)check(false,"native cadence attribution reads the current actual pass state");
   unsigned next=0;
   if(coop_cadence_cost_state[5]) {
     const uint8_t *p=coop_cadence_cost_state+8+X2CoopContextSize();
