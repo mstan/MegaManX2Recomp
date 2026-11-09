@@ -230,6 +230,72 @@ static void coop_machine_observe(CpuState *cpu,uint32_t pc) {
     }
   }
 }
+static bool coop_machine_spc_cursor(const unsigned begin[6],const unsigned end[6],unsigned *position) {
+  unsigned pc=interp_bridge_lle_resume_pc()&0x7fffff;
+  if(pc<0x0083d0 || pc>0x008456 || g_cpu.D || coop_word(g_ram+0x10)!=0x8000 || g_cpu.Y>=0x8000)return false;
+  unsigned source=(unsigned)g_ram[0x12]*32768+g_cpu.Y,prefix=0;
+  for(unsigned i=0;i<6;++i) {
+    if(source>=begin[i] && source<=end[i]) {*position=prefix+source-begin[i];return true;}
+    prefix+=end[i]-begin[i];
+  }
+  return false;
+}
+static void coop_machine_release_frame(bool stock,unsigned machine) {
+  unsigned pc=interp_bridge_lle_resume_pc()&0x7fffff;
+  /* Native02:CD6C has queued ordinary control before CD76 requests music1B.
+   * Only this already-running, genuinely earned upload is a prerequisite;
+   * every ordinary world step keeps the existing16-hardware-frame guard. */
+  if(pc<0x0083d0 || pc>0x008456 || coop_machine_intro_owner(machine)!=3 || !coop_machine_live_in_intro(stock,machine)) {
+    coop_charged_native_frame(0,8);return;
+  }
+  const uint8_t *rom=g_snes->cart->rom;size_t size=g_snes->cart->romImageSize;
+  static const uint8_t ids[]={0x4e,0x4f,0x50,0x54,0x55,0x1b};
+  unsigned map=rom[6u*32768u+0x77+0x1b];const uint8_t *request=rom+6u*32768u+0x87+map;
+  check(request[0]==0x1b && !memcmp(request+1,ids,5) && request[6]==255,
+      "native Serges music1B declares the actual five instrument uploads and final track");
+  unsigned begin[6],end[6],total=0;
+  for(unsigned i=0;i<6;++i) {
+    const uint8_t *entry=rom+9u*32768u+ids[i]*3;
+    unsigned cursor=((unsigned)entry[2]+9)*32768+(coop_word(entry)&32767);begin[i]=cursor;
+    /* 8405..8432 reads count/destination headers. Each positive count owns
+     * exactly that many bytes; the zero-count header ends its native stream. */
+    for(;;) {
+      check(cursor<=size && size-cursor>=4,"native music stream header stays inside the actual ROM");
+      unsigned count=coop_word(rom+cursor);cursor+=4;
+      check(count<=size-cursor,"native music block's declared bytes stay inside the actual ROM");
+      if(!count)break;cursor+=count;
+    }
+    end[i]=cursor;total+=cursor-begin[i];
+  }
+  check(total==0x3e00,"actual Serges music streams provide the finite3E00-byte upload prerequisite");
+  unsigned position=0;
+  check(coop_machine_spc_cursor(begin,end,&position),"actual native SPC cursor belongs to the declared Serges transaction");
+  unsigned start=position,remaining=total-position,hardware=0,world=coop_world_updates,prior=coop_item_probe_slot;
+  coop_item_probe_slot=~0u;
+  while(hardware<remaining && position<total && coop_world_updates==world) {
+    frame(0);++hardware;
+    check(coop_world_updates==world || coop_world_updates==world+1,"music prerequisite never skips an actual native world");
+    pc=interp_bridge_lle_resume_pc()&0x7fffff;
+    /* 8100/8103 is the native09CE frame wait after returning from gameplay;
+     * an arbitrary PC outside the uploader could instead be an interrupt. */
+    bool returned=(pc==0x008100 || pc==0x008103 || coop_world_updates==world+1) &&
+        g_ram[0xfffd]==0x1b && g_ram[0xfffe]==1;
+    if(returned) {position=total;break;}
+    unsigned next=0;bool progress=coop_machine_spc_cursor(begin,end,&next) && next>position && next<=total;
+    if(!progress)printf("Native machine SPC prerequisite rejection: hardware=%u cursor=%u/%u next=%u PC=%06x X=%04x Y=%04x pointer=%02x:%04x\n",
+        hardware,position,total,next,pc,g_cpu.X,g_cpu.Y,g_ram[0x12],coop_word(g_ram+0x10));
+    check(progress,"each added native upload frame advances its finite declared source cursor");position=next;
+  }
+  coop_item_probe_slot=prior;
+  printf("Native machine SPC prerequisite: roster=%u stock=%u hardware=%u source_bytes=%u/%u world=%u/%u PC=%06x\n",
+      coop_context.players[0].character,stock,hardware,position-start,total-start,world,coop_world_updates,interp_bridge_lle_resume_pc());fflush(stdout);
+  /* A fully read final header may still await its native echo/RTS. The
+   * unchanged ordinary16-frame guard must finish that protocol and one world.
+   * If the draining frame already reached that world, count it only once. */
+  check(position==total && g_ram[0xfffd]==0x1b,"native Serges upload reaches its final declared track without supplied completion");
+  if(coop_world_updates==world)coop_charged_native_frame(0,8);
+  else check(coop_world_updates==world+1,"completed native upload supplies exactly one world update");
+}
 static void coop_machine_earn_ledge(bool stock,unsigned machine) {
   unsigned shooter=coop_context.players[0].character==X2_COOP_X?0:1;
   unsigned approach=0;
@@ -268,7 +334,7 @@ static void coop_machine_earn_ledge(bool stock,unsigned machine) {
   for(;release<release_budget && !coop_machine_fire_ready(stock,shooter);++release) {
     check(coop_machine_live_in_intro(stock,machine),"only the actual machine/Serges intro or queued native release may precede ordinary Fire readiness");
     for(unsigned s=0;s<(stock?1u:2u);++s)(stock?g_ram+X2_COOP_BODY:coop_hurt_body(s))[0x28]=128;
-    coop_charged_native_frame(0,8);
+    coop_machine_release_frame(stock,machine);
   }
   unsigned serges=coop_word(g_ram+0x1f1f);
   printf("Native machine control release: roster=%u stock=%u updates=%u/%u CD94=%02x serges=%04x mode=%02x/%02x HP=%u timer=%02x body=%02x/%02x/%02x script6E/A3/A5=%02x/%02x/%02x\n",
