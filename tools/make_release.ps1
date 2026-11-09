@@ -46,6 +46,7 @@ $exeName = 'MegaManX2SNESRecomp.exe'
 $exe = Join-Path $build $exeName
 $assets = Join-Path $build 'assets'
 $mods = Join-Path $build 'mods'
+$cache = Join-Path $build 'CMakeCache.txt'
 
 if (-not (Test-Path -LiteralPath $exe)) {
   throw "Release executable missing: $exe"
@@ -101,6 +102,11 @@ New-Item -ItemType Directory -Path (Join-Path $stage 'tools') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'tools\replay_diagnostic.py') -Destination (Join-Path $stage 'tools')
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $stage
 Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination $stage
+Copy-Item -LiteralPath (Join-Path $root 'tools\Play Split Screen.cmd') -Destination $stage
+$releaseNotes = Join-Path $root "RELEASE_NOTES_v$Version.md"
+if (Test-Path -LiteralPath $releaseNotes) {
+  Copy-Item -LiteralPath $releaseNotes -Destination $stage
+}
 New-Item -ItemType Directory -Path (Join-Path $stage 'docs') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'docs\COVERAGE_2026-10-18.md') -Destination (Join-Path $stage 'docs')
 foreach ($document in @('DIAGNOSTICS.md', 'WIDESCREEN.md', 'SAVE_STATES.md', 'CX4.md')) {
@@ -125,7 +131,6 @@ if (Test-Path -LiteralPath $stageMods) {
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -ErrorAction Stop }
 }
 # Never publish an unattended diagnostic build.
-$cache = Join-Path $build 'CMakeCache.txt'
 if (Select-String -LiteralPath $cache -Pattern '^SNESRECOMP_ENABLE_TRACE:[^=]+=ON$' -Quiet) {
   throw 'Refusing to package a trace build (SNESRECOMP_ENABLE_TRACE=ON).'
 }
@@ -143,7 +148,13 @@ if (Select-String -LiteralPath $cache -Pattern '^SNESRECOMP_ENABLE_TRACE:[^=]+=O
 # fails the release rather than shipping. Builds that link the MinGW runtime
 # statically (SNESRECOMP_STATIC_RUNTIME, the default) correctly ship no
 # libgcc/libstdc++/libwinpthread at all.
-. (Join-Path $root 'snesrecomp\tools\release\RuntimeDllClosure.ps1')
+$engine = Join-Path $root 'snesrecomp'
+$engineSetting = Select-String -LiteralPath $cache -Pattern '^SNESRECOMP_ROOT:[^=]+=(.+)$' |
+  Select-Object -First 1
+if ($engineSetting) {
+  $engine = $engineSetting.Matches[0].Groups[1].Value
+}
+. (Join-Path $engine 'tools\release\RuntimeDllClosure.ps1')
 
 $sdlDll = "$SdlBackend.dll"
 $sdlSource = Join-Path $build $sdlDll
