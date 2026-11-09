@@ -183,6 +183,10 @@ static void coop_low_roof_check(void) {
   frame(0);
   coop_roof_resources(xseat,false,setup_hp,setup_energy,setup_lives);
   n=RtlSaveSnapshotToMemory(source,cap);check(n,"position-only prior-route bypass and genuinely admitted lower room save before unchanged Dash comparisons");
+  if(coop_human_scene_export("low-roof")) {
+    check(RtlLoadSnapshotFromMemory(caller,caller_n),"human roof source restores its original caller");
+    free(source);free(entered);free(caller);return;
+  }
   unsigned original_traversed=0;
   for(unsigned lane=0;lane<3;++lane) {
     bool stock=lane==0;unsigned caster=lane<2?xseat:xseat^1;

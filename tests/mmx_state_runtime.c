@@ -1412,11 +1412,79 @@ static void coop_pickup_check(void) {
 #include "mmx_coop_hunter_award_test.inc"
 #include "mmx_coop_intro_finish_test.inc"
 #include "mmx_coop_dash_art_test.inc"
+/* Private prepared-validation sources: export real cooperative state at an
+ * existing ready boundary, then return before automated outcome checks. */
+static bool coop_human_scene_export(const char *scene) {
+  const char *prefix=getenv("MMX2_HUMAN_SCENE_EXPORT");if(!prefix)return false;
+  check(X2CoopRuntimeAttached() && X2CoopRuntimeActive(),"human scene has an actual attached cooperative simulation");
+  unsigned current=coop_context.current;
+  if(getenv("MMX2_HUMAN_WEAPON_PREREQUISITES")) {
+    /* Explicit earlier-progression/resource bypass only. Match the existing
+     * charged-weapon setup's native arms bit and C000|1C00 meter encoding.
+     * No selection, attack, projectile, victim or success state is supplied. */
+    g_ram[0x1fd0]|=2;
+    for(unsigned seat=0;seat<2;++seat) {
+      check(X2CoopContextSelect(&coop_context,g_ram,seat),"human weapon prerequisites project each private inventory");
+      for(unsigned slot=0;slot<X2_COOP_ENERGY_BYTES/2;++slot) {
+        g_ram[X2_COOP_ENERGY+slot*2]=0;g_ram[X2_COOP_ENERGY+slot*2+1]=0xdc;
+      }
+      X2CoopContextCapture(&coop_context,g_ram);
+    }
+    check(X2CoopContextSelect(&coop_context,g_ram,current),"human weapon prerequisites restore the actual world owner");
+    unsigned unlocked=0;for(unsigned i=0;i<8;++i)unlocked+=(g_ram[X2_COOP_ENERGY+i*2+1]&64)!=0;
+    check(unlocked==8,"human weapon source actually contains all eight shared native unlocks");
+    for(unsigned seat=0;seat<2;++seat) {
+      const uint8_t *e=seat==coop_context.current?g_ram+X2_COOP_ENERGY:coop_context.players[seat].energy;
+      for(unsigned slot=0;slot<X2_COOP_ENERGY_BYTES/2;++slot)check((coop_word(e+slot*2)&0x3fff)==0x1c00,
+          "human weapon source retains each actual private full meter");
+    }
+    printf("Human scene bypass: all eight shared native weapon unlocks; both private nine-meter reserves28.0; native arms upgrade bit02. No attacks or outcomes supplied.\n");
+  }
+  for(unsigned seat=0;seat<2;++seat)check(coop_context.players[seat].status==X2_COOP_ALIVE &&
+      !coop_context.players[seat].transport.phase && (coop_hurt_body(seat)[0x27]&127),"human scene retains both actual living roster members and positive private HP");
+  char path[1024];check(snprintf(path,sizeof(path),"%s.%s-r%u.sav",prefix,scene,coop_context.players[0].character)<(int)sizeof(path),"human scene export path fits");
+  check(RtlSaveSnapshot(path),"genuine current-build cooperative human scene exports");
+  printf("Human scene exported: path=%s stage=%u variant=%u checkpoint=%u roster=%u camera=%u,%u body=%u,%u/%u,%u armor=%02x\n",
+      path,g_ram[0x1fad],g_ram[0x1fae],g_ram[0x1fb4],coop_context.players[0].character,coop_word(g_ram+0x1e5d),coop_word(g_ram+0x1e60),
+      coop_word(coop_hurt_body(0)+5),coop_word(coop_hurt_body(0)+8),coop_word(coop_hurt_body(1)+5),coop_word(coop_hurt_body(1)+8),g_ram[0x1fd0]);fflush(stdout);
+  return true;
+}
 #include "mmx_coop_low_roof_test.inc"
 #include "mmx_coop_armor_visual_test.inc"
 #include "mmx_coop_overlap_visual_test.inc"
 #include "mmx_coop_render_replay_test.inc"
 #include "mmx_coop_independent_view_test.inc"
+static void coop_human_checkpoint_export(void) {
+  unsigned stage=0,checkpoint=0;
+  check(getenv("MMX2_HUMAN_SCENE_EXPORT") &&
+      sscanf(getenv("MMX2_HUMAN_CHECKPOINT"),"%u,%u",&stage,&checkpoint)==2 && stage<=8 && checkpoint<=1,
+      "human checkpoint preparation selects one ordinary authored stage/checkpoint source");
+  const size_t cap=2u*1024u*1024u;uint8_t *caller=malloc(cap);check(caller!=NULL,"human checkpoint caller allocates");
+  size_t n=RtlSaveSnapshotToMemory(caller,cap);check(n,"human checkpoint preserves its untouched caller");
+  /* The original checkpoint directory supplies all positions, terrain,
+   * actors and room limits. No checkpoint ROM field or result is patched. */
+  memset(g_ram+0x1f00,0,0x50);g_ram[0x1faf]=0x40;g_ram[0x1fd2]=1;
+  g_ram[0x1fad]=(uint8_t)stage;g_ram[0x1fae]=0;g_ram[0x1ebf]=1;g_ram[0x1fb2]=0;coop_checkpoint=(int)checkpoint;
+  check(interp_bridge_add_pre_opcode_hook(0x009fe9,coop_checkpoint_assist),"human source requests the unchanged original checkpoint loader");
+  g_ram[0xd0]=2;g_ram[0xd1]=2;g_ram[0xd2]=4;g_ram[0xd3]=0;
+  unsigned tick=0;
+  for(;tick<3000;++tick) {
+    frame(0);bool ready=coop_checkpoint<0 && X2CoopRuntimeActive() && g_ram[0xd1]==4 && g_ram[0xd2]==4 &&
+        !g_ram[0x1f24] && !g_ram[0x1f2b] && !g_ram[0x1f63];
+    for(unsigned seat=0;seat<2;++seat) {
+      const uint8_t *b=coop_hurt_body(seat);const X2CoopPlayer *p=&coop_context.players[seat];
+      ready=ready && p->status==X2_COOP_ALIVE && !p->transport.phase && b[1]==2 && b[3]==2 &&
+          (b[2]==0 || b[2]==8 || b[2]==0x0a) && (b[0x27]&127) && !b[0x6e] && !(b[0xa3]&128);
+    }
+    if(ready)break;
+  }
+  coop_native_idle_state("human-authored-checkpoint",tick,false);
+  check(tick<3000 && g_ram[0x1fad]==stage && g_ram[0x1fb4]==checkpoint,
+      "native checkpoint loader genuinely initializes both living ordinary controllers before human export");
+  char scene[64];snprintf(scene,sizeof(scene),"stage%u-cp%u",stage,checkpoint);
+  check(coop_human_scene_export(scene),"human checkpoint source exports without asserting any mechanism outcome");
+  check(RtlLoadSnapshotFromMemory(caller,n),"human checkpoint export restores its original caller");coop_checkpoint=-1;free(caller);
+}
 static void coop_crystal_field_picture(uint32_t *pixels) {
   static CoopNativeViewPicture picture;
   /* Class10 drives BG1 vertical HDMA; reuse the existing native BG1 renderer
@@ -4775,6 +4843,12 @@ static void coop_boss_check(bool rematch) {
     check(!rematch && stage==10 && checkpoint==1 && boss_kind==0x61,
         "machine-only early setup selects its authored original checkpoint");
     unsigned native_machine=coop_machine_checkpoint_prepare();
+    if(coop_human_scene_export("machine-platform")) {
+      /* Both bodies have16 actual released support updates on the real
+       * item17 platforms. Leave the machine/cannons intact for human play. */
+      check(RtlLoadSnapshotFromMemory(saved,n),"human machine source restores its original caller");
+      coop_checkpoint=-1;coop_enemy=saved_enemy;free(saved);free(ready);free(expected);return;
+    }
     size_t mn=RtlSaveSnapshotToMemory(ready,cap);check(mn,"actual living authored-platform source saves before generic boss approach");
     coop_machine_rider_check(ready,mn,native_machine);goto restore_source;
   }
@@ -5315,6 +5389,7 @@ static void coop_native_check(unsigned roster) {
     bool overlap_visual_focus=getenv("MMX2_OVERLAP_VISUAL_PROBE")!=NULL;
     bool render_replay_focus=getenv("MMX2_RENDER_REPLAY_PROBE")!=NULL;
     bool independent_focus=getenv("MMX2_INDEPENDENT_VIEW_PROBE")!=NULL || getenv("MMX2_INDEPENDENT_VISIT_PROBE")!=NULL;
+    bool human_checkpoint_focus=getenv("MMX2_HUMAN_CHECKPOINT")!=NULL;
     bool suspend_focus=getenv("MMX2_NATIVE_SUSPEND_PROBE")!=NULL;
     bool handoff_focus=getenv("MMX2_INDEPENDENT_DOOR_PROBE")!=NULL;
     bool dash_art_focus=getenv("MMX2_DASH_ART_PROBE")!=NULL || getenv("MMX2_LOW_ROOF_PROBE")!=NULL;
@@ -5336,7 +5411,7 @@ static void coop_native_check(unsigned roster) {
     bool cadence_focus=getenv("MMX2_COOP_CADENCE_PROBE")!=NULL && strcmp(getenv("MMX2_COOP_CADENCE_PROBE"),"claw");
     bool hunter_focus=getenv("MMX2_HUNTER_AWARD_PROBE")!=NULL;
     bool intro_finish_focus=getenv("MMX2_INTRO_FINISH_PROBE")!=NULL;
-    bool focused=handoff_focus || suspend_focus || independent_focus || silk_focus || intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
+    bool focused=human_checkpoint_focus || handoff_focus || suspend_focus || independent_focus || silk_focus || intro_finish_focus || hunter_focus || zero_audio_focus || burner_focus || cadence_focus || platform_timing_focus || charged_native_focus || charged_pair_focus || crystal_rider_focus || render_replay_focus || retry_scan_focus || overlap_visual_focus || dash_art_focus || stage_reset_focus || rewind_focus || bubble_focus || pool_focus || friendly_focus || pickup_focus || charge_landing_focus || interaction_focus || boss_focus || vehicle_focus || death_focus || heart_focus || refill_focus || intro_focus || giga_focus || rematch_focus || vertical_focus || voluntary_focus || midpoint_focus;
     if(boss_focus)check(getenv("MMX2_BOSS_CHECK") && getenv("MMX2_STORY_EXIT_CHECK"),
         "focused qualification requires the real normal boss/result checks");
     if(vehicle_focus)check(getenv("MMX2_VEHICLE_CHECK")!=NULL,"focused vehicle qualification requires native vehicle checks");
@@ -5388,6 +5463,7 @@ static void coop_native_check(unsigned roster) {
     if(refill_focus || pickup_focus)coop_pickup_check();
     if(zero_audio_focus)coop_zero_audio_check(zero);
     if(suspend_focus)coop_native_suspend_check();
+    if(human_checkpoint_focus)coop_human_checkpoint_export();
     if(burner_focus)coop_burner_owner_check();
     if(silk_focus)coop_silk_item_check();
     if(friendly_focus) {coop_friendly_weapon_check();coop_zero_combat_check(zero);}
@@ -5680,7 +5756,7 @@ int main(int argc,char **argv) {
           "both roster assignments qualify actual independent native capsule pans and release");
       if(getenv("MMX2_ZERO_FIRELOCK_PROBE"))check(!coop_zero_firelock_missing,"actual Zero attacks remain blocked by the original stage-clear lock in both rosters");
       if(getenv("MMX2_CAPTURE_CHILD_PROBE"))check(!coop_capture_child_missing,"actual native capture child retains its eligible victim and release through partner approach in both rosters");
-      if(getenv("MMX2_MACHINE_RIDER_PROBE"))check(coop_machine_seen==3 && !coop_machine_bad,"both rosters earn the stationary native ledge, support either or both riders and retain actual zero carry without moving separated non-riders");
+      if(getenv("MMX2_MACHINE_RIDER_PROBE") && !getenv("MMX2_HUMAN_SCENE_EXPORT"))check(coop_machine_seen==3 && !coop_machine_bad,"both rosters earn the stationary native ledge, support either or both riders and retain actual zero carry without moving separated non-riders");
       if(getenv("MMX2_WEATHER_CHECK"))check(coop_weather_seen==3 && !coop_weather_bad,"actual weather preserves native center and co-op HUD through adaptive views and actual world ownership changes in both rosters");
       if(getenv("MMX2_ZERO_STATE_LOCK_PROBE"))check(!coop_zero_state_lock_missing,"actual Zero buster/saber inputs remain blocked by either personal menu and actual dying/fallen states in both rosters");
       if(getenv("MMX2_ZERO_CAPSULE_LOCK"))check(!coop_zero_capsule_lock_bad,"actual capsule recorded input blocks Zero's real buster and saber requests in both rosters");
@@ -5734,7 +5810,7 @@ int main(int argc,char **argv) {
         printf("Native dash flame failure mask: %02x\n",coop_dash_missing);
         check(!coop_dash_missing,"either actual co-op dash creates its native visible flame at its creator in both rosters");
       }
-      if(getenv("MMX2_LOW_ROOF_PROBE")) {
+      if(getenv("MMX2_LOW_ROOF_PROBE") && !getenv("MMX2_HUMAN_SCENE_EXPORT")) {
         printf("Native low-roof control failure mask: %02x seen=%02x\n",coop_roof_bad,coop_roof_seen);
         check(coop_roof_seen==15 && !coop_roof_bad,"both imported Zero seats retain native short dash, direction and speed while standing is blocked");
       }
