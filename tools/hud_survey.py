@@ -19,37 +19,24 @@ from __future__ import annotations
 
 import argparse
 import os
-import socket
+from pathlib import Path
+import os
+import sys
+sys.path.insert(0, str(Path(os.environ.get('SNESRECOMP_ROOT', Path(__file__).resolve().parents[1] / 'snesrecomp')) / 'tools'))
+from sneslib.client import DebugClient, GameplayClient
 import sys
 import time
 
 PORT = int(os.environ.get('DBG_PORT', '4383'))
 
 
-class Dbg:
+class Dbg(GameplayClient):
     def __init__(self, port=PORT):
-        self.s = socket.create_connection(('127.0.0.1', port), 15)
-        self.s.settimeout(30)
+        super().__init__(port, timeout=60)
+        self._ensure_connected()
 
-    def q(self, cmd: str) -> str:
-        self.s.sendall((cmd + '\n').encode())
-        buf = b''
-        while b'\n' not in buf:
-            c = self.s.recv(1 << 20)
-            if not c:
-                raise ConnectionError('server closed')
-            buf += c
-        return buf.split(b'\n')[0].decode()
-
-    def frame(self) -> int:
-        return int(self.q('ping').split('"frame":')[1].rstrip('}'))
-
-    def wait(self, n, timeout=30.0):
-        a = self.frame(); t0 = time.time()
-        while self.frame() - a < n:
-            if time.time() - t0 > timeout:
-                raise TimeoutError(f'only {self.frame()-a}/{n} frames advanced')
-            time.sleep(0.02)
+    def wait(self, count, timeout=None):
+        self.wait_frames(count)
 
     def oam(self):
         """(sprites, high) -- 128 x (x, y, tile, attr) plus the 32-byte high table."""
@@ -81,7 +68,7 @@ class Dbg:
         except Exception:
             pass
         try:
-            self.s.close()
+            super().close()
         except Exception:
             pass
 

@@ -22,37 +22,24 @@ Two different discriminators, because the two states allow different things:
 from __future__ import annotations
 
 import collections
-import socket
+from pathlib import Path
+import os
+import sys
+sys.path.insert(0, str(Path(os.environ.get('SNESRECOMP_ROOT', Path(__file__).resolve().parents[1] / 'snesrecomp')) / 'tools'))
+from sneslib.client import DebugClient, GameplayClient
 import sys
 import time
 
 PORT = 4383
 
 
-class Dbg:
-    def __init__(self):
-        self.s = socket.create_connection(('127.0.0.1', PORT), 20)
-        self.s.settimeout(60)
+class Dbg(GameplayClient):
+    def __init__(self, port=PORT):
+        super().__init__(port, timeout=60)
+        self._ensure_connected()
 
-    def q(self, c):
-        self.s.sendall((c + '\n').encode())
-        b = b''
-        while b'\n' not in b:
-            ch = self.s.recv(1 << 20)
-            if not ch:
-                raise ConnectionError('closed')
-            b += ch
-        return b.split(b'\n')[0].decode()
-
-    def frame(self):
-        return int(self.q('ping').split('"frame":')[1].rstrip('}'))
-
-    def wait(self, n, timeout=30):
-        a = self.frame(); t0 = time.time()
-        while self.frame() - a < n:
-            if time.time() - t0 > timeout:
-                return
-            time.sleep(0.02)
+    def wait(self, count, timeout=None):
+        self.wait_frames(count)
 
     def oam(self):
         h = self.q('dump_oam').split('"hex":"')[1].split('"')[0]
@@ -66,7 +53,7 @@ class Dbg:
             self.q('clear_controller')
         except Exception:
             pass
-        self.s.close()
+        super().close()
 
 
 def xhi(high, s):
