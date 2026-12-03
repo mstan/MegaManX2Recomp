@@ -29,7 +29,7 @@
 #include "snes/ppu.h"
 #include "snes/saveload.h"
 #include "snes/ws_shadow.h"
-#include "snes/mmx23_background.h"
+#include "background_profile.h"
 #include "types.h"
 #include "widescreen.h"
 
@@ -307,7 +307,7 @@ void X2ConfigureWsBgMargins(void) {
   /* This actor's BG2 art is already in its local map before the native
    * streamer uploads the full front. Resolve gutters from that live map,
    * including cannon destruction, even while the native view is empty. */
-  Mmx23ConfigureWsBgMarginsForRoom(g_snes,g_ppu,g_ram,g_ws_active,
+  SnesMetatileConfigureMargins(g_snes,g_ppu,g_ram,&kX2BackgroundProfile,g_ws_active,
                                   repeat_right,repeat_right != 0);
   /* The arena's BG2 is a complete circular parallax canvas. Its HDMA scroll
    * exposes columns beyond the finite world-source layout (for example
