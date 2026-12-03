@@ -5,13 +5,13 @@ bind_legacy_profiles = true
 historical_profiles = ["tier2_coverage.json"]
 
 [[prepare]]
-script = "tools/diz_annotations.py"
-args = ["--game", "x2", "--rom", "{rom}"]
+engine_script = "tools/diz_annotations.py"
+args = ["--project-root", "{project_root}", "--rom", "{rom}"]
 
 [[postprocess]]
 script = "tools/apply_overrides.py"
 args = ["--gen-dir", "{out_dir}"]
 
 [[postprocess]]
-script = "tools/diz_annotations.py"
-args = ["--game", "x2", "--rom", "{rom}", "--annotate-generated", "{out_dir}"]
+engine_script = "tools/diz_annotations.py"
+args = ["--project-root", "{project_root}", "--rom", "{rom}", "--annotate-generated", "{out_dir}"]
