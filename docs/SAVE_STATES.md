@@ -2,8 +2,9 @@
 
 F7 opens the save-state browser; F8 opens rewind. In recomp-ui, use the
 Hotkeys page to rebind or clear either action, including modifier keys.
-Existing F7/F8 quick-load defaults migrate to F11/F12; Shift+F1 through
-Shift+F10 still save directly. User config.ini and keybinds.ini stay local.
+F1-F4 load slots 1-4 and Shift+F1-F4 save them. No other slot has
+a key: the browser (F7) loads and saves every slot, and an older config.ini that
+names keys for slots 5 and up has those ignored. User config.ini and keybinds.ini stay local.
 
 The save browser has 12 slots: arrows select, X loads, S saves, Escape
 closes. On a controller, Select+R opens it; Up/Down select, A loads, X saves,

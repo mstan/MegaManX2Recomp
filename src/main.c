@@ -31,14 +31,13 @@ int X2Display_GetCurrentFrameWidth(void) { return snesrecomp_desktop_frame_width
 #define MMX_DESKTOP_ENTRY main
 #endif
 int MMX_DESKTOP_ENTRY(int argc,char **argv) {
-  ConfigUseStateMenuDefaults();
   static const SnesDesktopHostGame game={
     .display_name="Mega Man X2",.window_title="Mega Man X2 (Recompiled)",
     .launcher_title="Mega Man X2 — Launcher",.region="(USA)",
     .rom_file=SNESRECOMP_ROM_FILE,.expected_sha256_hex=SNESRECOMP_ROM_EXPECTED_SHA256,
     .expected_crc32_hex=SNESRECOMP_ROM_EXPECTED_CRC32,.game_id=SNESRECOMP_ROM_GAME_ID,
     .build_version=SNESRECOMP_BUILD_VERSION,.env_prefix="MMX",.game_info=&kX2GameInfo,
-    .debug_port=4383,.widescreen_supported=1,.native_widescreen=1,.state_menu_hotkeys=1,
+    .debug_port=4383,.widescreen_supported=1,.native_widescreen=1,
     .simulation_hz=60.0,.create_spc_player=SmwSpcPlayer_Create,.prepare_frame=prepare_frame,
     .begin_sim_frame=begin_frame,.window_base_width=X2Display_GetWindowBaseWidth,
     .window_base_height=X2Display_GetWindowBaseHeight,.replay_session=&kX2ReplaySession,
