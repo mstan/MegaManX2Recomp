@@ -16,8 +16,8 @@ SNESRECOMP_REWIND_DEPTH and SNESRECOMP_REWIND_INTERVAL settings control it.
 
 New states include the title's execution cursor and the framework's complete
 CPU, interpreter, APU timing and PPU rollback residue. States are intended
-for matching runtime builds; old states retain the earlier compatibility
-path. A file load or reset starts a new rewind history. There is no netplay
+for matching runtime builds; states from an older build are refused.
+A file load or reset starts a new rewind history. There is no netplay
 menu for these single-player games.
 
 ## Focused verification
